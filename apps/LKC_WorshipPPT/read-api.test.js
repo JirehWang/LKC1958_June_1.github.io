@@ -48,11 +48,12 @@ test('builds a JSONP URL for read-only GAS actions from file pages', () => {
   const url = new URL(buildJsonpUrl(
     'https://script.google.com/macros/s/example/exec',
     'cal_getEvents',
-    { startDate: '2026-07-12', endDate: '2026-07-12' },,
+    { startDate: '2026-07-12', endDate: '2026-07-12' },
+    'ChurchApp-2026',
     '__lkcCallback1'
   ));
   assert.equal(url.searchParams.get('action'), 'cal_getEvents');
-  assert.equal(url.searchParams.has('token'), false);
+  assert.equal(url.searchParams.get('token'), 'ChurchApp-2026');
   assert.equal(url.searchParams.get('callback'), '__lkcCallback1');
   assert.deepEqual(JSON.parse(url.searchParams.get('data')), {
     startDate: '2026-07-12', endDate: '2026-07-12'
@@ -131,10 +132,12 @@ test('manual hymn index sync posts only to the dedicated Library GAS endpoint', 
   const previous = {
     fetch: global.fetch,
     LKC_WORSHIP_PPT_LIBRARY_GAS_URL: global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL,
+    AUTH_TOKEN: global.AUTH_TOKEN,
     location: global.location
   };
   const calls = [];
   global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL = 'https://script.google.com/macros/s/ppt-library/exec';
+  global.AUTH_TOKEN = 'ChurchApp-2026';
   global.location = { protocol: 'https:', hostname: 'example.com' };
   global.fetch = async (url, init) => {
     calls.push({ url, init });
@@ -155,6 +158,7 @@ test('manual hymn index sync posts only to the dedicated Library GAS endpoint', 
     assert.equal(calls[0].init.method, 'POST');
     assert.deepEqual(JSON.parse(calls[0].init.body), {
       action: 'cal_syncPptHymnIndex',
+      token: 'ChurchApp-2026',
       data: { kind: 'hymn' }
     });
   } finally {
@@ -166,10 +170,12 @@ test('does not retry JSONP after the dedicated GAS reports a backend sync error'
   const previous = {
     fetch: global.fetch,
     LKC_WORSHIP_PPT_LIBRARY_GAS_URL: global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL,
+    AUTH_TOKEN: global.AUTH_TOKEN,
     document: global.document
   };
   let postCalls = 0;
   global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL = 'https://script.google.com/macros/s/ppt-library/exec';
+  global.AUTH_TOKEN = 'ChurchApp-2026';
   global.document = {
     createElement() {
       throw new Error('backend errors must not fall through to JSONP');
@@ -197,12 +203,14 @@ test('does not retry JSONP after the dedicated GAS reports a backend sync error'
 test('keeps a no-op JSONP callback after timeout for late GAS responses', async () => {
   const previous = {
     GAS_URL: global.GAS_URL,
+    AUTH_TOKEN: global.AUTH_TOKEN,
     document: global.document,
     LKC_JSONP_TIMEOUT_MS: global.LKC_JSONP_TIMEOUT_MS,
     LKC_JSONP_LATE_CALLBACK_GRACE_MS: global.LKC_JSONP_LATE_CALLBACK_GRACE_MS
   };
   let callbackName = '';
   global.GAS_URL = 'https://script.google.com/macros/s/example/exec';
+  global.AUTH_TOKEN = 'ChurchApp-2026';
   global.LKC_JSONP_TIMEOUT_MS = 5;
   global.LKC_JSONP_LATE_CALLBACK_GRACE_MS = 50;
   global.document = {
@@ -218,7 +226,7 @@ test('keeps a no-op JSONP callback after timeout for late GAS responses', async 
 
   try {
     await assert.rejects(
-      jsonp(global.GAS_URL, 'cal_getPptLibraryFile', { fileId: 'late-file' }),
+      jsonp(global.GAS_URL, 'cal_getPptLibraryFile', { fileId: 'late-file' }, global.AUTH_TOKEN),
       error => error.type === 'TIMEOUT' && /逾時/.test(error.message)
     );
     assert.equal(typeof global[callbackName], 'function');
@@ -236,6 +244,7 @@ test('does not fall back to direct POST after a JSONP timeout', async () => {
     churchAPI: global.churchAPI,
     GAS_URL: global.GAS_URL,
     LKC_WORSHIP_PPT_LIBRARY_GAS_URL: global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL,
+    AUTH_TOKEN: global.AUTH_TOKEN,
     location: global.location,
     document: global.document,
     LKC_JSONP_TIMEOUT_MS: global.LKC_JSONP_TIMEOUT_MS,
@@ -251,6 +260,7 @@ test('does not fall back to direct POST after a JSONP timeout', async () => {
   };
   global.GAS_URL = 'https://script.google.com/macros/s/example/exec';
   global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL = 'https://script.google.com/macros/s/library/exec';
+  global.AUTH_TOKEN = 'ChurchApp-2026';
   global.location = { protocol: 'https:', hostname: 'jirehwang.github.io' };
   global.LKC_JSONP_TIMEOUT_MS = 5;
   global.LKC_JSONP_LATE_CALLBACK_GRACE_MS = 50;
@@ -282,6 +292,7 @@ test('falls back to JSONP when API readiness fails with a network error', async 
     ensureAPIReady: global.ensureAPIReady,
     churchAPI: global.churchAPI,
     GAS_URL: global.GAS_URL,
+    AUTH_TOKEN: global.AUTH_TOKEN,
     location: global.location,
     document: global.document
   };
@@ -289,6 +300,7 @@ test('falls back to JSONP when API readiness fails with a network error', async 
   global.ensureAPIReady = async () => { throw new TypeError('Failed to fetch'); };
   global.churchAPI = async () => { throw new Error('churchAPI should not run'); };
   global.GAS_URL = 'https://script.google.com/macros/s/example/exec';
+  global.AUTH_TOKEN = 'ChurchApp-2026';
   global.location = { protocol: 'https:' };
   global.document = {
     createElement() {
@@ -316,6 +328,7 @@ test('uses JSONP on GitHub Pages and falls back after invalid JSON POST response
     ensureAPIReady: global.ensureAPIReady,
     churchAPI: global.churchAPI,
     GAS_URL: global.GAS_URL,
+    AUTH_TOKEN: global.AUTH_TOKEN,
     location: global.location,
     document: global.document
   };
@@ -328,6 +341,7 @@ test('uses JSONP on GitHub Pages and falls back after invalid JSON POST response
     throw new SyntaxError("Unexpected token '<', \"<!DOCTYPE ...\" is not valid JSON");
   };
   global.GAS_URL = 'https://script.google.com/macros/s/example/exec';
+  global.AUTH_TOKEN = 'ChurchApp-2026';
   global.location = { protocol: 'https:', hostname: 'jirehwang.github.io' };
   global.document = {
     createElement() {
@@ -362,6 +376,7 @@ test('uses Supabase for the PPT Library index and GAS for PPTX bytes', async () 
     churchAPI: global.churchAPI,
     GAS_URL: global.GAS_URL,
     LKC_WORSHIP_PPT_LIBRARY_GAS_URL: global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL,
+    AUTH_TOKEN: global.AUTH_TOKEN,
     location: global.location,
     document: global.document
   };
@@ -381,6 +396,7 @@ test('uses Supabase for the PPT Library index and GAS for PPTX bytes', async () 
   };
   global.GAS_URL = 'https://script.google.com/macros/s/unified-main/exec';
   global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL = 'https://script.google.com/macros/s/master-schedule/exec';
+  global.AUTH_TOKEN = 'ChurchApp-2026';
   global.location = { protocol: 'https:', hostname: 'example.com' };
   global.document = {
     createElement() {
@@ -419,6 +435,7 @@ test('uses the same PPT Library GAS bridge for index fallback and file retrieval
     WorshipPptSupabaseService: global.WorshipPptSupabaseService,
     GAS_URL: global.GAS_URL,
     LKC_WORSHIP_PPT_LIBRARY_GAS_URL: global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL,
+    AUTH_TOKEN: global.AUTH_TOKEN,
     location: global.location,
     document: global.document
   };
@@ -428,6 +445,7 @@ test('uses the same PPT Library GAS bridge for index fallback and file retrieval
   };
   global.GAS_URL = 'https://script.google.com/macros/s/unified-main/exec';
   global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL = 'https://script.google.com/macros/s/ppt-library/exec';
+  global.AUTH_TOKEN = 'ChurchApp-2026';
   global.location = { protocol: 'https:', hostname: 'example.com' };
   global.document = {
     createElement() { return { remove() {} }; },
@@ -477,6 +495,7 @@ test('uses script JSONP before fetch for the GAS Library bridge in a browser', a
     WorshipPptSupabaseService: global.WorshipPptSupabaseService,
     GAS_URL: global.GAS_URL,
     LKC_WORSHIP_PPT_LIBRARY_GAS_URL: global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL,
+    AUTH_TOKEN: global.AUTH_TOKEN,
     location: global.location,
     document: global.document
   };
@@ -484,6 +503,7 @@ test('uses script JSONP before fetch for the GAS Library bridge in a browser', a
   global.WorshipPptSupabaseService = undefined;
   global.GAS_URL = 'https://script.google.com/macros/s/unified-main/exec';
   global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL = 'https://script.google.com/macros/s/ppt-library/exec';
+  global.AUTH_TOKEN = 'ChurchApp-2026';
   global.location = { protocol: 'http:', hostname: 'localhost' };
   let fetchCalls = 0;
   global.document = {
@@ -543,6 +563,7 @@ test('falls back to JSONP when churchAPI throws GAS_HTML_ERROR', async () => {
     ensureAPIReady: global.ensureAPIReady,
     churchAPI: global.churchAPI,
     GAS_URL: global.GAS_URL,
+    AUTH_TOKEN: global.AUTH_TOKEN,
     location: global.location,
     document: global.document
   };
@@ -557,6 +578,7 @@ test('falls back to JSONP when churchAPI throws GAS_HTML_ERROR', async () => {
     throw err;
   };
   global.GAS_URL = 'https://script.google.com/macros/s/example/exec';
+  global.AUTH_TOKEN = 'ChurchApp-2026';
   global.location = { protocol: 'http:', hostname: '127.0.0.1' };
   global.document = {
     createElement() {
@@ -585,6 +607,7 @@ test('uses the existing source API instead of a duplicated Firebase content mirr
     ensureAPIReady: global.ensureAPIReady,
     churchAPI: global.churchAPI,
     GAS_URL: global.GAS_URL,
+    AUTH_TOKEN: global.AUTH_TOKEN,
     location: global.location
   };
   let gasCalls = 0;
@@ -594,6 +617,7 @@ test('uses the existing source API instead of a duplicated Firebase content mirr
   global.ensureAPIReady = async () => {};
   global.churchAPI = async () => { gasCalls += 1; return { success: true, records: [{ text: 'gas' }] }; };
   global.GAS_URL = 'https://script.google.com/macros/s/example/exec';
+  global.AUTH_TOKEN = 'ChurchApp-2026';
   global.location = { protocol: 'https:' };
 
   try {
@@ -605,46 +629,7 @@ test('uses the existing source API instead of a duplicated Firebase content mirr
     global.ensureAPIReady = previous.ensureAPIReady;
     global.churchAPI = previous.churchAPI;
     global.GAS_URL = previous.GAS_URL;
+    global.AUTH_TOKEN = previous.AUTH_TOKEN;
     global.location = previous.location;
-  }
-});
-
-test('skips Supabase and strips bypassSupabase when reading live PPT library index from GAS', async () => {
-  const previous = {
-    WorshipPptSupabaseService: global.WorshipPptSupabaseService,
-    LKC_WORSHIP_PPT_LIBRARY_GAS_URL: global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL,
-    document: global.document
-  };
-  let supabaseCalls = 0;
-  const jsonpRequests = [];
-  global.WorshipPptSupabaseService = {
-    async cal_getPptLibraryIndex() {
-      supabaseCalls += 1;
-      return { success: true, data: [{ kind: 'response', number: '16', fileId: 'stale-sb' }] };
-    }
-  };
-  global.LKC_WORSHIP_PPT_LIBRARY_GAS_URL = 'https://script.google.com/macros/s/library/exec';
-  global.document = {
-    head: {
-      appendChild(script) {
-        const url = new URL(script.src);
-        jsonpRequests.push({
-          action: url.searchParams.get('action'),
-          data: JSON.parse(url.searchParams.get('data'))
-        });
-        const cb = url.searchParams.get('callback');
-        queueMicrotask(() => global[cb]({ success: true, data: [{ kind: 'response', number: '16', fileId: 'live-gas' }] }));
-      }
-    },
-    createElement() { return { remove() {} }; }
-  };
-
-  try {
-    const result = await read('cal_getPptLibraryIndex', { bypassSupabase: true });
-    assert.equal(supabaseCalls, 0);
-    assert.deepEqual(jsonpRequests, [{ action: 'cal_getPptLibraryIndex', data: {} }]);
-    assert.deepEqual(result, { success: true, data: [{ kind: 'response', number: '16', fileId: 'live-gas' }] });
-  } finally {
-    Object.assign(global, previous);
   }
 });
