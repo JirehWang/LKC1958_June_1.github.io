@@ -18,7 +18,8 @@
     'cal_getPptLibraryFile'
   ]);
   const PPT_LIBRARY_SYNC_ACTIONS = new Set([
-    'cal_syncPptHymnIndex'
+    'cal_syncPptHymnIndex',
+    'cal_syncPptResponseIndex'
   ]);
 
   function timeoutFor(setting, fallback) {

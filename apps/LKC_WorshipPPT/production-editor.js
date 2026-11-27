@@ -59,7 +59,9 @@
     } else {
       const libraryButtonLabel = activeLibraryKind === 'hymn'
         ? '同步聖詩索引並載入'
-        : '載入雲端 PPT 資料庫';
+        : activeLibraryKind === 'response'
+          ? '同步啟應文索引並載入'
+          : '載入雲端 PPT 資料庫';
       form.insertAdjacentHTML('beforeend', `<button type="button" class="button" id="load-library-section">${libraryButtonLabel}</button>${item.libraryError ? `<p class="inline-note">${item.libraryError}</p>` : ''}`);
       if (active !== 'response') form.insertAdjacentHTML('beforeend', `<label class="field"><span>聖詩頁白色色塊透明度</span><div class="range-wrap"><input id="library-image-opacity" type="range" min="40" max="80" value="${item.opacity || 60}"><output class="range-value">${item.opacity || 60}%</output></div><small>數值越高，背景越淡。調整後會自動記住，下次開啟沿用。</small></label>`);
     }
@@ -94,13 +96,17 @@
       try {
         loadLibrary.disabled = true;
         let syncResult = null;
-        if (activeLibraryKind === 'hymn') {
-          status('正在掃描並同步聖詩索引…');
+        if (['hymn', 'response'].includes(activeLibraryKind)) {
+          const libraryKindLabel = activeLibraryKind === 'hymn' ? '聖詩' : '啟應文';
+          status(`正在掃描並同步${libraryKindLabel}索引…`);
           try {
-            if (typeof window.syncHymnLibraryIndex !== 'function') {
-              throw new Error('聖詩索引同步介面尚未載入');
-            }
-            syncResult = await window.syncHymnLibraryIndex(item.sourceValue);
+            const syncIndex = typeof window.syncPptLibraryIndex === 'function'
+              ? number => window.syncPptLibraryIndex(activeLibraryKind, number)
+              : activeLibraryKind === 'hymn' && typeof window.syncHymnLibraryIndex === 'function'
+                ? number => window.syncHymnLibraryIndex(number)
+                : null;
+            if (!syncIndex) throw new Error(`${libraryKindLabel}索引同步介面尚未載入`);
+            syncResult = await syncIndex(item.sourceValue);
           } catch (error) {
             // Still read the index: the sync may have committed before timing out.
             syncSummary = `索引同步未能確認：${error.message}；`;

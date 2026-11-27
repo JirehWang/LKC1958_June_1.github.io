@@ -257,7 +257,7 @@ WorshipPPT 不複製行事曆與週報內容到 Firebase；資料直接由既有
 - 聖經：由主 GAS `LKC_WorshipPPT` 的 `cal_queryBible` action 讀取，沿用 `read-api.js` 的 POST／JSONP 備援。
 - PPT Library：索引先讀 Supabase `worship_ppt_library_index`；索引缺資料時才呼叫 `LKC_WorshipPPT_LIBRARY` 的 GAS bridge。索引只保存 `fileId`、類型、編號與顯示資訊，不保存 PPTX binary。
 - PPTX 檔案：取得索引 entry 後，只以 `fileId` 呼叫同一個 PPT Library GAS bridge 的 `cal_getPptLibraryFile`；瀏覽器不直接讀 Storage／Drive URL。
-- 聖詩索引維護：使用者在聖詩段落按「同步聖詩索引並載入」時，由 `read-api.js sync()` 呼叫獨立 Library GAS 的 `cal_syncPptHymnIndex`；完成後才重新讀取索引與目前 PPTX。
+- PPT Library 索引維護：使用者在聖詩或啟應文段落按「同步索引並載入」時，由 `read-api.js sync()` 呼叫獨立 Library GAS 的對應同步 action；完成後重新讀取索引與目前 PPTX。
 - 週報報告與讚美：`SundayBulletinSupabaseService.loadReports/loadPraise` 讀取 Supabase；`bulletin-content.js` 將服務結果交給 PPT model。
 
 ### 8.2 週報回退順序
@@ -282,19 +282,16 @@ WorshipPPT 不複製行事曆與週報內容到 Firebase；資料直接由既有
 
 這些都是唯讀 action。新增模板不可利用 `read()` 回退路徑執行寫入。
 
-### 8.4 聖詩索引手動同步
+### 8.4 聖詩與啟應文索引手動同步
 
-1. `production-editor.js` 只在 `kind=hymn` 的資料庫段落顯示同步標籤；啟應文段落維持原本的唯讀載入行為。
-2. `syncHymnLibraryIndex(number)` 送出 `{ action: 'cal_syncPptHymnIndex', data: { kind: 'hymn', number } }` 到 `LKC_WORSHIP_PPT_LIBRARY`，先嘗試 `POST`，跨來源失敗時才使用同一 action 的 JSONP 備援。`number` 是目前要載入的聖詩編號；不傳時仍可同步全部聖詩。
-3. Library GAS 以 `LockService` 鎖定，繞過 5 分鐘索引快取重新掃描聖詩 Drive 資料夾，與 Supabase `worship_ppt_library_index` 只比對 `kind / number / file_id / title / file_name`。有指定編號時只同步該編號，其他編號的重複檔案不阻擋本次載入；不指定編號時保留整批同步。同步只讀聖詩資料夾，不依賴啟應文資料夾的可用性。
-4. GAS 只 upsert 新增／內容變更的聖詩 metadata；Supabase 已有但 Drive 本次未出現的資料只計為 `preserved`，不刪除。服務金鑰只存在 GAS Script Properties：`PPT_LIBRARY_SUPABASE_URL`、`PPT_LIBRARY_SUPABASE_SERVICE_ROLE_KEY`。
-5. 每次成功、錯誤或被短暫冷卻的結果都由 GAS 寫入 `PPT_LIBRARY_SYNC_LOG`。即使同步回應失敗，前端仍讀取目前索引並嘗試載入，處理 GAS 已寫入而回應遺失的情況；畫面保留「索引同步未能確認」警示，只有 PPTX 實際載入後才顯示頁數，不宣稱同步成功。
-6. 手動同步強制掃描時清除 GAS 的五分鐘索引快取，避免新檔案已寫入 Supabase 卻被檔案下載的舊索引拒絕。同步請求結束時，無論成功或失敗，前端清除本頁的索引 Promise 快取，重新讀取 Supabase，再載入按鈕被點擊時的段落；同步期間切換段落不改變本次載入目標。
-7. 按鈕保留同步新增／更新／未變更的摘要；冷卻期間標示沿用上次結果。找不到檔案或 PPTX 下載失敗都顯示實際原因，不顯示「已載入 0 頁」。聖詩檔名必須符合第 11.1 節的 `.pptx` 結尾格式。
-8. 若指定的聖詩編號尚未存在於 Supabase 索引，GAS 繞過短暫同步冷卻，完成掃描與新增索引後才回覆；既有編號仍可沿用冷卻期間的同步結果。真正沒有符合檔名的來源檔案時，前端顯示找不到並保留同步摘要。
-9. GAS 的索引快取依聖詩／啟應文分開；下載先驗證聖詩資料夾，再驗證啟應文資料夾，已找到檔案便不依賴另一個資料夾。快取 JSON 損毀時重新掃描；快取寫入失敗不改變掃描或已提交同步的結果。指定編號不存在時回傳 `status=MISSING`，不寫入其他聖詩索引；指定編號有多份檔案時回報重複，不任意選檔。
-10. 同步 POST 的連線與回應內容共用 15 秒上限，逾時中止 Fetch 並轉 JSONP；Supabase 索引讀取 10 秒後轉 GAS；Fetch 備援讀取 45 秒後中止。JSONP 載入完卻未呼叫 callback 時立即回報 `INVALID_RESPONSE`，逾時後晚到的 callback 保留空函式至 script 完成，避免 `ReferenceError`。
-11. 失敗與零頁 PPTX 都不保留舊聖詩頁面；下一首仍可繼續下載。預覽點陣化失敗時保留原始 PPTX 供原生匯出。匯出略過缺少原始來源的聖詩及其標題頁，保留其他成功帶入的段落。
+1. `production-editor.js` 在 `kind=hymn` 與 `kind=response` 的資料庫段落都顯示「同步索引並載入」按鈕，並將目前段落的編號交給 `syncPptLibraryIndex(kind, number)`。
+2. 前端依類型只呼叫固定 action：聖詩使用 `cal_syncPptHymnIndex`／`kind=hymn`，啟應文使用 `cal_syncPptResponseIndex`／`kind=response`。`read-api.js sync()` 只接受這兩個同步 action，送往專用的 `LKC_WORSHIP_PPT_LIBRARY`；先嘗試 `POST`，跨來源失敗時才對同一個固定 action 使用 JSONP 備援。
+3. GAS 的兩個 action 共用 `_pptLibrarySyncIndex_()`，但各自固定資料類型、Drive 資料夾、Supabase 查詢範圍與短暫冷卻快取。`LockService` 防止同步同時執行；強制掃描會清除五分鐘索引快取，確保檔案 ID 更新後可立即下載。
+4. 有指定編號時只同步該編號；未指定時同步該類型全部索引。比對只包含 `kind / number / file_id / title / file_name`，只 upsert 新增或變更的 metadata；Supabase 已有但 Drive 本次未出現的資料只計為 `preserved`，不刪除，也不傳送 PPTX binary。指定編號不存在時回傳 `MISSING`，不會寫入另一種類型的資料。
+5. 每次成功、錯誤或冷卻結果都寫入 GAS `PPT_LIBRARY_SYNC_LOG`。若同步回應失敗，前端仍清除索引 Promise 快取並重讀 Supabase，再載入按鈕原本指向的段落；畫面保留「索引同步未能確認」警示，只有 PPTX 實際載入後才顯示頁數。
+6. 按鈕顯示新增／更新／未變更摘要，冷卻時標示沿用上次結果。找不到檔案或 PPTX 下載失敗時顯示實際原因，不顯示「已載入 0 頁」。預覽點陣化失敗時仍保留原始 PPTX 供原生匯出；失敗或零頁結果不保留舊投影片。
+7. 索引快取仍依聖詩／啟應文分開；檔案下載分別驗證兩個允許的資料夾。快取 JSON 損毀時重新掃描；快取寫入失敗不改變掃描或已提交同步的結果。聖詩檔名必須符合第 11.1 節的 `.pptx` 格式。
+8. 同步 POST 的連線與回應內容共用 15 秒上限，逾時中止 Fetch 並轉 JSONP；Supabase 索引讀取 10 秒後轉 GAS；Fetch 備援讀取 45 秒後中止。JSONP 載入完卻未呼叫 callback 時立即回報 `INVALID_RESPONSE`，逾時後晚到的 callback 保留空函式至 script 完成，避免 `ReferenceError`。
 
 ## 9. 行事曆欄位契約
 

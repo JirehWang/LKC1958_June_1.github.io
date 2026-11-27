@@ -232,25 +232,35 @@
     return { sectionId, state: 'loaded', pageCount: pages.length, entry };
   }
 
-  window.syncHymnLibraryIndex = async function(number) {
+  window.syncPptLibraryIndex = async function(kind, number) {
+    const normalizedKind = String(kind || '').trim().toLowerCase();
+    const actionByKind = {
+      hymn: 'cal_syncPptHymnIndex',
+      response: 'cal_syncPptResponseIndex'
+    };
+    const action = actionByKind[normalizedKind];
+    if (!action) throw new Error('不支援的 PPT Library 同步類型');
+    const label = normalizedKind === 'hymn' ? '聖詩' : '啟應文';
     if (typeof window.worshipSyncAPI !== 'function') {
-      throw new Error('聖詩索引同步介面尚未載入');
+      throw new Error(`${label}索引同步介面尚未載入`);
     }
-    const data = { kind: 'hymn' };
+    const data = { kind: normalizedKind };
     const requestedNumber = library.normalizeLibraryNumber(number);
     if (requestedNumber) data.number = requestedNumber;
     let result;
     try {
-      result = await window.worshipSyncAPI('cal_syncPptHymnIndex', data);
+      result = await window.worshipSyncAPI(action, data);
     } finally {
       // GAS can commit its upsert even if the browser loses the response.
       indexPromise = null;
     }
     if (result && result.success === false) {
-      throw new Error(result.message || '聖詩索引同步失敗');
+      throw new Error(result.message || `${label}索引同步失敗`);
     }
     return result && result.data ? result.data : result;
   };
+
+  window.syncHymnLibraryIndex = number => window.syncPptLibraryIndex('hymn', number);
 
   window.loadPptLibraryContent = async function(sectionIds) {
     const profile = window.activeWorshipTemplateProfile || {};
