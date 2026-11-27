@@ -225,7 +225,7 @@ test('index.html includes vendor-jszip before pptx-library.js', () => {
   assert.ok(jszipIndex !== -1, 'vendor-jszip.min.js must be present in index.html');
   assert.ok(pptxLibraryIndex !== -1, 'pptx-library.js must be present in index.html');
   assert.ok(jszipIndex < pptxLibraryIndex, 'vendor-jszip.min.js must be loaded before pptx-library.js');
-  assert.match(indexHtml, /ppt-library-integration\.js\?v=20261009a/);
+  assert.match(indexHtml, /ppt-library-integration\.js\?v=20261128a/);
 });
 
 test('manual hymn index sync requests a full GAS hymn scan before loading a section', async () => {
@@ -373,5 +373,51 @@ test('a preview rasterization failure preserves the original hymn for native exp
   assert.equal((await window.loadPptLibraryContent())[0].state, 'loaded');
   assert.equal(model['prayer-song'].pptPages[0].nativeExport, true);
   assert.match(model['prayer-song'].pptPages[0].previewError, /preview image failed/);
+});
+
+test('response sections bypass Supabase and reload fresh GAS index on manual reload', async () => {
+  const indexCalls = [];
+  let gasVersion = 1;
+  const { window, model } = loadIntegration({
+    librarySections: [['prayer-song', 'hymn'], ['response', 'response']]
+  }, {}, {
+    worshipReadAPI: async (action, data) => {
+      if (action === 'cal_getPptLibraryIndex') {
+        indexCalls.push({ ...data });
+        if (data && data.bypassSupabase) {
+          return {
+            data: [{
+              kind: 'response',
+              number: '16',
+              title: '啟應文 16',
+              fileId: `gas-response-v${gasVersion}`,
+              fileName: '16.pptx'
+            }]
+          };
+        }
+        return {
+          data: [
+            { kind: 'hymn', number: '261', title: '祈禱詩', fileId: 'sb-hymn-261', fileName: '261.pptx' },
+            { kind: 'response', number: '16', title: '啟應文 16', fileId: 'stale-sb-response', fileName: '16.pptx' }
+          ]
+        };
+      }
+      return { data: {} };
+    },
+    downloadAndParse: async entry => [{ objects: [], nativeSource: { packageId: entry.fileId } }]
+  });
+  model.response = { sourceValue: '16' };
+
+  const initial = await window.loadPptLibraryContent();
+  assert.deepEqual(Array.from(initial, item => item.state), ['loaded', 'loaded']);
+  assert.equal(model['prayer-song'].libraryFileId, 'sb-hymn-261');
+  assert.equal(model.response.libraryFileId, 'gas-response-v1');
+  assert.deepEqual(indexCalls, [{}, { bypassSupabase: true }]);
+
+  gasVersion = 2;
+  const reloaded = await window.reloadCurrentPptLibrarySection('response');
+  assert.equal(reloaded.state, 'loaded');
+  assert.equal(model.response.libraryFileId, 'gas-response-v2');
+  assert.deepEqual(indexCalls, [{}, { bypassSupabase: true }, { bypassSupabase: true }]);
 });
 

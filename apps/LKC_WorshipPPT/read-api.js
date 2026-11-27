@@ -63,17 +63,17 @@
     return root.GAS_URL;
   }
 
-  function buildJsonpUrl(endpoint, action, data, token, callbackName) {
+  function buildJsonpUrl(endpoint, action, data, callbackOrLegacyToken, legacyCallbackName) {
+    const callbackName = legacyCallbackName || callbackOrLegacyToken;
     const url = new URL(endpoint);
     url.searchParams.set('action', action);
-    url.searchParams.set('token', token || '');
     url.searchParams.set('data', JSON.stringify(data || {}));
     url.searchParams.set('callback', callbackName);
     url.searchParams.set('_lkc', `${Date.now()}_${callbackName}`);
     return url.toString();
   }
 
-  function jsonp(endpoint, action, data, token) {
+  function jsonp(endpoint, action, data) {
     if (typeof document === 'undefined') return Promise.reject(new Error('JSONP 只能在瀏覽器執行'));
     return new Promise((resolve, reject) => {
       const callbackName = `__lkcWorshipJsonp_${Date.now()}_${++callbackSequence}`;
@@ -127,7 +127,7 @@
         }
         fail(new Error('無法連線至雲端行事曆'));
       };
-      script.src = buildJsonpUrl(endpoint, action, data, token, callbackName);
+      script.src = buildJsonpUrl(endpoint, action, data, callbackName);
       document.head.appendChild(script);
     });
   }
@@ -146,11 +146,11 @@
     return JSON.parse(text.slice(start + prefix.length, end).replace(/;\s*$/, '').trim());
   }
 
-  async function fetchJsonp(endpoint, action, data, token) {
+  async function fetchJsonp(endpoint, action, data) {
     if (typeof root.fetch !== 'function') throw new Error('瀏覽器 fetch 尚未載入');
     const callbackName = `__lkcWorshipFetch_${Date.now()}_${++callbackSequence}`;
     const body = await fetchText(
-      buildJsonpUrl(endpoint, action, data, token, callbackName),
+      buildJsonpUrl(endpoint, action, data, callbackName),
       { credentials: 'omit' },
       timeoutFor('LKC_GAS_FETCH_TIMEOUT_MS', JSONP_TIMEOUT_MS),
       'PPT 資料庫備援讀取逾時'
@@ -160,13 +160,13 @@
     return result;
   }
 
-  async function postJson(endpoint, action, data, token) {
+  async function postJson(endpoint, action, data) {
     if (typeof root.fetch !== 'function') throw new Error('瀏覽器 fetch 尚未載入');
     const body = await fetchText(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       credentials: 'omit',
-      body: JSON.stringify({ action, token: token || '', data: data || {} })
+      body: JSON.stringify({ action, data: data || {} })
     }, timeoutFor('LKC_PPT_SYNC_POST_TIMEOUT_MS', 15000), '聖詩索引同步 POST 逾時');
     let result;
     try {
@@ -213,9 +213,15 @@
   }
 
   async function read(action, data) {
-    if (root.WorshipPptSupabaseService && typeof root.WorshipPptSupabaseService[action] === 'function') {
+    const rawData = data && typeof data === 'object' ? data : {};
+    const bypassSupabase = Boolean(rawData.bypassSupabase);
+    const forwardData = bypassSupabase
+      ? Object.fromEntries(Object.entries(rawData).filter(([key]) => key !== 'bypassSupabase'))
+      : rawData;
+
+    if (!bypassSupabase && root.WorshipPptSupabaseService && typeof root.WorshipPptSupabaseService[action] === 'function') {
       try {
-        const operation = () => root.WorshipPptSupabaseService[action](data || {});
+        const operation = () => root.WorshipPptSupabaseService[action](forwardData);
         const res = action === 'cal_getPptLibraryIndex'
           ? await withTimeout(operation, timeoutFor('LKC_PPT_INDEX_READ_TIMEOUT_MS', 10000), 'PPT 資料庫索引讀取逾時')
           : await operation();
@@ -238,7 +244,7 @@
     let jsonpError = null;
     if (useJsonpFirst) {
       try {
-        return await jsonp(endpoint, action, data || {}, root.AUTH_TOKEN || 'ChurchApp-2026');
+        return await jsonp(endpoint, action, forwardData);
       } catch (error) {
         jsonpError = error;
         if (isTimeoutError(error)) throw error;
@@ -247,7 +253,7 @@
           try {
             // GAS 的 JSONP 端點原生以 script tag 服務；Fetch 追蹤 GAS 302
             // 到 googleusercontent echo 時，部分瀏覽器會收到 404，故只作備援。
-            return await fetchJsonp(endpoint, action, data || {}, root.AUTH_TOKEN || 'ChurchApp-2026');
+            return await fetchJsonp(endpoint, action, forwardData);
           } catch (fetchError) {
             fetchError.cause = error;
             jsonpError = fetchError;
@@ -260,7 +266,7 @@
       try {
         if (root.ensureAPIReady) await root.ensureAPIReady();
         if (typeof root.churchAPI === 'function') {
-          return await root.churchAPI(action, data || {});
+          return await root.churchAPI(action, forwardData);
         }
       } catch (error) {
         if (!isJsonTransportError(error)) throw error;
@@ -268,7 +274,7 @@
       }
     }
     if (jsonpError) throw jsonpError;
-    return jsonp(endpoint, action, data || {}, root.AUTH_TOKEN || 'ChurchApp-2026');
+    return jsonp(endpoint, action, forwardData);
   }
 
   async function sync(action, data) {
@@ -277,16 +283,15 @@
     }
     const endpoint = endpointForAction(action);
     if (!endpoint) throw new Error('PPT Library GAS 同步網址尚未就緒');
-    const token = root.AUTH_TOKEN || 'ChurchApp-2026';
     let postError;
     try {
-      return await postJson(endpoint, action, data || {}, token);
+      return await postJson(endpoint, action, data || {});
     } catch (error) {
       if (error && error.type === 'BACKEND_ERROR') throw error;
       postError = error;
     }
     try {
-      return await jsonp(endpoint, action, data || {}, token);
+      return await jsonp(endpoint, action, data || {});
     } catch (error) {
       error.cause = postError;
       throw error;

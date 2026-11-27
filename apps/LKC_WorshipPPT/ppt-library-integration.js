@@ -2,6 +2,7 @@
   const library = window.TaiwaneseWorshipPptxLibrary;
   const fileCache = new Map();
   let indexPromise = null;
+  let gasIndexPromise = null;
   let fileLoadQueue = Promise.resolve();
   const PPT_MAX_ATTEMPTS = 2;
   const PPT_RETRY_DELAY_MS = 1500;
@@ -97,14 +98,27 @@
     throw lastError;
   }
 
-  async function getIndex() {
+  async function fetchNormalizedIndex(bypassSupabase) {
+    const payload = bypassSupabase ? { bypassSupabase: true } : {};
+    const result = await window.worshipReadAPI('cal_getPptLibraryIndex', payload);
+    const rows = extractIndexRows(result);
+    if (!rows) throw new Error('PPT 資料庫索引格式不正確');
+    return rows.map(normalizeIndexEntry).filter(Boolean);
+  }
+
+  async function getIndex(options = {}) {
+    if (options.bypassSupabase) {
+      if (!gasIndexPromise) {
+        const request = fetchNormalizedIndex(true).catch(error => {
+          if (gasIndexPromise === request) gasIndexPromise = null;
+          throw error;
+        });
+        gasIndexPromise = request;
+      }
+      return gasIndexPromise;
+    }
     if (!indexPromise) {
-      const request = (async function() {
-        const result = await window.worshipReadAPI('cal_getPptLibraryIndex', {});
-        const rows = extractIndexRows(result);
-        if (!rows) throw new Error('PPT 資料庫索引格式不正確');
-        return rows.map(normalizeIndexEntry).filter(Boolean);
-      })().catch(error => {
+      const request = fetchNormalizedIndex(false).catch(error => {
         if (indexPromise === request) indexPromise = null;
         throw error;
       });
@@ -268,9 +282,14 @@
     const targets = (Array.isArray(profile.librarySections) ? profile.librarySections : defaultTargets)
       .filter(([sectionId]) => !sectionIds || sectionIds.includes(sectionId));
     if (!targets.length) return [];
-    const entries = await getIndex();
+    const needsHymn = targets.some(([, kind]) => kind === 'hymn');
+    const needsResponse = targets.some(([, kind]) => kind === 'response');
+    const hymnEntries = needsHymn ? await getIndex() : [];
+    // 啟應文會定期更換整套配色檔案（Drive fileId 隨之改變），直接向 Library GAS 取得最新資料夾索引，不依賴 Supabase 舊 fileId。
+    const responseEntries = needsResponse ? await getIndex({ bypassSupabase: true }) : [];
     const results = [];
     for (const [sectionId, kind] of targets) {
+      const entries = kind === 'response' ? responseEntries : hymnEntries;
       results.push(await loadSection(sectionId, kind, entries));
     }
     return results;
@@ -314,6 +333,7 @@
   };
 
   window.reloadCurrentPptLibrarySection = async function(sectionId = active) {
+    if (sectionId === 'response') gasIndexPromise = null;
     const result = await window.loadPptLibraryContent([sectionId]);
     render();
     return result[0];
