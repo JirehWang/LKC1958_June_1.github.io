@@ -11,7 +11,6 @@
 // ── 常數區 ───────────────────────────────────────────────────
 const GROUP_SHEET_ID = '1yErbbQUXmnOGga-CyyEnC1E3sM6JrdNZYn7PkOe8jp0';
 // const ADMIN_CODE     = 'LK31'; // Moved to the bottom to avoid redeclaration error
-const SECRET_TOKEN   = 'ChurchApp-2026'; // 與前端 _AUTH_TOKEN 一致
 
 // ── 小組試算表快取（同一次請求內共用）──────────────────────────
 let _groupSsCache = null;

@@ -82,7 +82,7 @@ function _handleMinistryRequest(body) {
   const token  = body.token;
   const data   = body.data || {};
 
-  if (token !== SECRET_TOKEN) {
+  if (!isValidSharedGasToken_(token)) {
     return _groupResponseJSON({ success: false, message: "Unauthorized: 金鑰驗證失敗" });
   }
 
@@ -213,7 +213,7 @@ function _handleGroupRequest(body) {
   const data   = body.data || {};
 
   // 🛡️ Token 驗證
-  if (token !== SECRET_TOKEN) {
+  if (!isValidSharedGasToken_(token)) {
     return _groupResponseJSON({ success: false, message: "Unauthorized: 金鑰驗證失敗" });
   }
 
@@ -353,7 +353,7 @@ function _handleCalendarRequest(body) {
   const token  = body.token;
   const data   = body.data || {};
 
-  if (token !== SECRET_TOKEN) {
+  if (!isValidSharedGasToken_(token)) {
     return _groupResponseJSON({ success: false, message: "Unauthorized: 金鑰驗證失敗" });
   }
 
@@ -425,7 +425,7 @@ function _handleWorshipRequest(body) {
   const token  = body.token;
   const data   = body.data || {};
 
-  if (token !== SECRET_TOKEN) {
+  if (!isValidSharedGasToken_(token)) {
     return _groupResponseJSON({ success: false, message: "Unauthorized: 金鑰驗證失敗" });
   }
 

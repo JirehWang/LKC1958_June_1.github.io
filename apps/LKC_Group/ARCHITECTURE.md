@@ -11,8 +11,8 @@
 
 ### 2. 依存金鑰與路由設定
 * **_GAS_KEY**：宣告為 `LKC_Group_TEST`。
-* **中央安全路由**：引用根目錄 `../../config.js`，自動將該 key 映射到 GAS 後端 URL（與主日出席共用同一組整合型 GAS 伺服器網址：`https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec`）。
-* **Token 驗證**：請求標頭自動注入 `ChurchApp-2026` 作為授權憑證。
+* **中央安全路由**：引用根目錄 `../../config.js`，由中央 Gateway 白名單轉送請求；前端不保存各 GAS 部署網址。
+* **Token 驗證**：前端不再附帶共用 GAS token。Gateway 從 Script Properties 讀取 token 並注入上游請求；小組專屬代碼仍由小組 API 驗證。
 
 ---
 
