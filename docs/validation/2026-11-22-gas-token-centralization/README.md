@@ -2,7 +2,7 @@
 
 ## Status
 
-The central Gateway is deployed with `GAS_SHARED_TOKEN` in its Script Properties. The active calendar deployment is v53 and the merged Main GAS deployment is v99. Read-only requests through the existing Gateway route keys now succeed for both systems. Token rotation remains deferred as requested.
+The central Gateway is deployed with `GAS_SHARED_TOKEN` in its Script Properties. The active calendar deployment is v53 and the merged Main GAS deployment is v99. Read-only requests through the Gateway succeed for both systems. The public front-end `config.js` is now routed through the Gateway and no longer sends the shared token. Token rotation remains deferred as requested.
 
 ## Scope and design
 
@@ -27,7 +27,7 @@ The central Gateway is deployed with `GAS_SHARED_TOKEN` in its Script Properties
 - A dry-run executed the local gateway code for all 23 route keys and both GET/POST paths. All 21 root front-end keys matched; the two remaining routes are used by the standalone Sunday Bulletin app. The 23 keys map to nine GAS deployments.
 - The dry-run confirmed token injection only on shared-token routes, no token on vehicle lookup, rejection of an inherited/unknown route key, and generic upstream errors without token text.
 - The Worship PPT bulletin loader now resolves the Sunday Bulletin route through `getGASProxyUrl` instead of calling a deployment URL directly.
-- A read-only request to the current gateway's base health URL returned its sync-controller health response. This confirms the existing deployment is reachable, not that the new proxy code is deployed.
+- Gateway v4 is active. Read-only requests through its proxy to both target systems succeeded, confirming the deployed proxy code is serving the routes.
 - The deployed Gateway accepted requests with no shared token in the browser request body and routed `LKC_MasterSchedule` → `cal_getTypes` (HTTP 200, success, 4 types) and `LKC_MinistrySchedule` → `ministry_getGroups` (HTTP 200, 37 groups).
 - Calendar deployment v52 initially exposed that its explicit manifest listed only `script.external_request`, which prevented `SpreadsheetApp.openById`. The manifest was restored to v51's automatic scope detection and redeployed as v53; the same read-only calendar request then succeeded. The web app remains `USER_DEPLOYING` / `ANYONE_ANONYMOUS`.
 - Main GAS v99 preserves its existing explicit scopes and newer remote-only features; only Gateway token validation was patched into the current remote source.
@@ -37,7 +37,7 @@ The central Gateway is deployed with `GAS_SHARED_TOKEN` in its Script Properties
 
 1. **Complete:** `GAS_SHARED_TOKEN` is stored in `sync_controller_gas` Script Properties; the successful routed requests confirm Gateway injection and target verification.
 2. **Complete:** Gateway v4 is active; Calendar v53 and merged Main GAS v99 are deployed to their existing production deployment IDs.
-3. **Complete for these routes:** Calendar and Ministry use the existing Gateway route keys. No front-end token or route change was needed in this deployment.
+3. **Complete:** the public `config.js` routes allowlisted browser calls through the Gateway; it no longer defines or sends the shared token. Calendar and Ministry use their existing route keys.
 4. **Deferred:** rotate the compromised token when ready. Because the Gateway preserves the existing public access model for actions guarded only by this token, rotation alone will not restrict those actions; stronger restrictions require backend user or role authorization.
 
 ## Coverage limits

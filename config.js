@@ -15,36 +15,37 @@
 //   window.sessionManager                  — sessionStorage 管理
 //   window.APIError                        — 自訂錯誤類別
 (function() {
-  // 📝 子系統 → GAS 部署網址 對應表
+  // 📝 前端可用的 GAS route key；實際部署網址只保存在中央 gateway 後端。
   const _URL_ROUTER = {
-    "LKC_worship":                      "https://script.google.com/macros/s/AKfycbyk_6tUucVg-U4rRQjYHvk632teZyxufDkNX_X1WRUXPMGgsTaemVXD_mv9kBDjuSwOnA/exec",
-    "LKC_MasterSchedule":               "https://script.google.com/macros/s/AKfycbwiYYWgKxmLRAEaE_pbp_kWyAzlRPcwYVQfvmJVamRJvosvt5wTTkvwebbFBkP8rMqX/exec",
-    "LKC_WorshipPPT":                   "https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec",
-    // 禮拜 PPT Library 唯讀橋接：只處理 index fallback 與 fileId -> PPTX binary，
-    // 不代表 Supabase 儲存 PPTX，也不應被主行事曆／聖經 action 共用。
-    "LKC_WorshipPPT_LIBRARY":            "https://script.google.com/macros/s/AKfycbwiYYWgKxmLRAEaE_pbp_kWyAzlRPcwYVQfvmJVamRJvosvt5wTTkvwebbFBkP8rMqX/exec",
-    "LKC_PrayerPPT":                    "https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec",
-    "LKC_MinistrySchedule":             "https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec",
-    "LKC_Group":                        "https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec",
-    "LKC_WhosCar":                      "https://script.google.com/macros/s/AKfycbxOkoaNquIx_V8n_7eS_5ULmoqxPVly_Bezx9_QsmWSzNOcojrCI9Oa6UNd5hOD2euS/exec",
-    "LKC_SundayserviceAttendance":      "https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec",
-    "LKC_SundayserviceAttendance_TEST": "https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec",
-    "LKC_MemberStatus":                 "https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec",
-    "LKC_MemberStatus_TEST":            "https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec",
-    "LKC_ChildrenAttendance":           "https://script.google.com/macros/s/AKfycbxxXU0AuFpIsDvkBXw0JVibi_jC-1H2-XL5GUR_wH1tndbKnEH9qfTIj1QTKLHmpnjStA/exec",
-    "LKC_ChildrenAttendance_TEST":      "https://script.google.com/macros/s/AKfycbxxXU0AuFpIsDvkBXw0JVibi_jC-1H2-XL5GUR_wH1tndbKnEH9qfTIj1QTKLHmpnjStA/exec",
-    // 🔀 方案 B 整合：小組系統共用主日 GAS
-    "LKC_Group_TEST":                   "https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec",
-    // 🔀 方案 C 整合：事工管理共用主日 GAS（action 自動加 ministry_ 前綴）
-    "LKC_MinistrySchedule_TEST":        "https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec",
-    "LKC_NewFamily":                    "https://script.google.com/macros/s/AKfycbzU4f0XKtniINXQMbIK5QDPuT3ub2HeyiEYI60oUM3YHipdf-02uvuP3lp963dogxml/exec",
-    // 🔀 Phase 5 & 6 整合測試版：行事曆與敬拜團併入主 GAS
-    "LKC_MasterSchedule_TEST":          "https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec",
-    "LKC_worship_TEST":                 "https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec",
-    // 🪙 奉獻管理系統（獨立 GAS 專案）
-    "LKC_Offering":                     "https://script.google.com/macros/s/AKfycbwOM66vKlyd27kBiZlLavBBoaNAWlSHtXW__wAOB-1NxzqGk_TKaW_ixqBO0s0RfxqMTA/exec",
-    "LKC_Offering_TEST":                "https://script.google.com/macros/s/AKfycbwOM66vKlyd27kBiZlLavBBoaNAWlSHtXW__wAOB-1NxzqGk_TKaW_ixqBO0s0RfxqMTA/exec",
+    "LKC_worship": true,
+    "LKC_MasterSchedule": true,
+    "LKC_WorshipPPT": true,
+    // 禮拜 PPT Library 唯讀橋接，不應被主行事曆／聖經 action 共用。
+    "LKC_WorshipPPT_LIBRARY": true,
+    "LKC_PrayerPPT": true,
+    "LKC_MinistrySchedule": true,
+    "LKC_Group": true,
+    "LKC_WhosCar": true,
+    "LKC_SundayserviceAttendance": true,
+    "LKC_SundayserviceAttendance_TEST": true,
+    "LKC_MemberStatus": true,
+    "LKC_MemberStatus_TEST": true,
+    "LKC_ChildrenAttendance": true,
+    "LKC_ChildrenAttendance_TEST": true,
+    "LKC_Group_TEST": true,
+    "LKC_MinistrySchedule_TEST": true,
+    "LKC_NewFamily": true,
+    "LKC_MasterSchedule_TEST": true,
+    "LKC_worship_TEST": true,
+    "LKC_Offering": true,
+    "LKC_Offering_TEST": true,
   };
+
+  // 瀏覽器只呼叫中央 GAS gateway；各系統部署網址由 gateway 後端管理。
+  const _GAS_GATEWAY_URL = 'https://script.google.com/macros/s/AKfycbySKQ7JF7b1S_H7L2oPZJKOttGnEO_ZeAc8uTSd7xCCyRPa5SbL1e791BM0T0lJg33q/exec';
+  const _gatewayUrlFor = (key) => `${_GAS_GATEWAY_URL}?target=${encodeURIComponent(key)}`;
+  window.GAS_GATEWAY_BASE_URL = _GAS_GATEWAY_URL;
+  window.getGASProxyUrl = _gatewayUrlFor;
 
   // 📝 子系統 → 後端 action 自動前綴（避免不同系統 action 名稱衝突）
   const _ACTION_PREFIX = {
@@ -56,8 +57,6 @@
     "LKC_ChildrenAttendance":    "children_",
     "LKC_ChildrenAttendance_TEST": "children_",
   };
-
-  const _AUTH_TOKEN = "ChurchApp-2026";
   const _SESSION_TTL_MS = 3600000; // 1 小時
   const _GAS_REQUEST_TIMEOUT_MS = 45000;
   const _APP_VERSION = window.LKC_APP_VERSION || '2026-06-14-observability-v2';
@@ -112,12 +111,12 @@
     console.error(`🚨 [路由錯誤] 找不到對應的 GAS：未宣告 window._GAS_KEY，且 pathname='${repoName}' / hostname='${hostname}' 都不在 _URL_ROUTER 中`);
     window.GAS_URL = null;
   } else {
-    window.GAS_URL = _URL_ROUTER[currentKey];
-    console.log(`✅ [${currentKey}] 中央路由系統已就緒`);
+    window.GAS_URL = _gatewayUrlFor(currentKey);
+    console.log(`✅ [${currentKey}] 中央 GAS gateway 已就緒`);
   }
 
   if (window._WORSHIP_PPT_LIBRARY_GAS_KEY && _URL_ROUTER[window._WORSHIP_PPT_LIBRARY_GAS_KEY]) {
-    window.LKC_WORSHIP_PPT_LIBRARY_GAS_URL = _URL_ROUTER[window._WORSHIP_PPT_LIBRARY_GAS_KEY];
+    window.LKC_WORSHIP_PPT_LIBRARY_GAS_URL = _gatewayUrlFor(window._WORSHIP_PPT_LIBRARY_GAS_KEY);
   }
 
   // Phase 2 browser observability：中央 config 頁面保留既有 API logger，
@@ -129,8 +128,6 @@
     captureErrors: true,
     captureFetch: false
   };
-
-  window.AUTH_TOKEN = _AUTH_TOKEN;
 
   // ============================================================
   //  🎯 自訂 APIError
@@ -439,7 +436,7 @@
   }
 
   async function _doDirectCall(realAction, data) {
-    const requestBody = { action: realAction, token: window.AUTH_TOKEN, data: data };
+    const requestBody = { action: realAction, data: data };
     const configuredTimeout = Number(window.LKC_GAS_REQUEST_TIMEOUT_MS);
     const timeoutMs = Number.isFinite(configuredTimeout) && configuredTimeout > 0
       ? configuredTimeout
@@ -548,7 +545,7 @@
             const payload = freshDirect
               ? freshDirect.payload
               : {
-                  requestBytes: _jsonSizeBytes({ action: realAction, token: window.AUTH_TOKEN, data: data }),
+                  requestBytes: _jsonSizeBytes({ action: realAction, data: data }),
                   responseBytes: _jsonSizeBytes(result),
                   itemCount: _estimateItemCount(result)
                 };
@@ -1150,3 +1147,4 @@
     document.dispatchEvent(new Event('churchAPIReady'));
   }
 })();
+
