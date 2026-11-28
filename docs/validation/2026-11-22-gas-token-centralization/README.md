@@ -2,7 +2,7 @@
 
 ## Status
 
-The central Gateway is deployed with `GAS_SHARED_TOKEN` in its Script Properties. The active calendar deployment is v53 and the merged Main GAS deployment is v99. Read-only requests through the Gateway succeed for both systems. The public front-end `config.js` is now routed through the Gateway and no longer sends the shared token. Token rotation remains deferred as requested.
+The central Gateway is deployed with `GAS_SHARED_TOKEN` in its Script Properties. The active calendar deployment is v53 and the merged Main GAS deployment is v99. Read-only requests through the Gateway succeed for both systems. The public front-end `config.js` is now routed through the Gateway and no longer sends the shared token. Both Ministry entry pages now use cache version `20261128_gateway_v4` for this config; their existing test route key is preserved. Token rotation remains deferred as requested.
 
 ## Scope and design
 
