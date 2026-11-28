@@ -169,6 +169,7 @@ flowchart LR
     end
 
     subgraph GAS["Google Apps Script 後端<br/>D:\program\LKC"]
+        GatewayGAS["sync_controller_gas<br/>中央 Gateway / token 驗證"]
         MainGAS["主日出席_測試版<br/>合併主 GAS"]
         ChildrenGAS["兒童出席_GAS<br/>兒童獨立 GAS"]
         NewFamilyGAS["新家人管理系統<br/>獨立 GAS"]
@@ -178,7 +179,7 @@ flowchart LR
 
         LegacyGroupGAS["小組點名_測試版<br/>舊/分支 GAS"]
         LegacyMinistryGAS["事工管理<br/>舊/分支 GAS"]
-        LegacyCalendarGAS["教會行事曆<br/>舊/分支 GAS"]
+        CalendarStandaloneGAS["教會行事曆<br/>獨立 GAS（正式行事曆 route）"]
         LegacyWorshipGAS["敬拜團<br/>舊/分支 GAS"]
     end
 
@@ -186,7 +187,7 @@ flowchart LR
         Sheets["Google Sheets<br/>會友/出席/小組/事工/行事曆/敬拜/奉獻/新家人"]
         RTDB["Firebase Realtime Database<br/>cache/{action}/{subkey}<br/>logs"]
         ScriptCache["GAS CacheService"]
-        Props["GAS Script Properties<br/>Service Account / platform secrets"]
+        Props["GAS Script Properties<br/>Gateway：GAS_SHARED_TOKEN；各專案：自有設定"]
         AIConfig["LKC系統設定試算表<br/>AI_Config / GEMINI_API_KEY"]
         Gemini["Gemini API"]
         FHL["FHL Bible API"]
@@ -196,19 +197,21 @@ flowchart LR
     Portal --> PrayerPptFE
     FE --> Config
     Config --> FirebaseClient
-    Config --> MainGAS
+    Config --> GatewayGAS
     MemberStatusFE --> Config
-    Config --> ChildrenGAS
-    Config --> NewFamilyGAS
-    Config --> OfferingGAS
-    Config --> CarGAS
     PrayerPptFE -->|"churchAPI: cal_parsePrayerImage"| Config
 
-    BulletinFE --> BulletinGAS
-    BulletinFE --> MainGAS
-    BulletinFE --> LegacyMinistryGAS
-    BulletinFE --> LegacyCalendarGAS
-    BulletinFE --> LegacyWorshipGAS
+    GatewayGAS -->|"LKC_MasterSchedule：正式行事曆"| CalendarStandaloneGAS
+    GatewayGAS -->|"LKC_MinistrySchedule、*_TEST、合併版路由"| MainGAS
+    GatewayGAS --> ChildrenGAS
+    GatewayGAS --> NewFamilyGAS
+    GatewayGAS --> OfferingGAS
+    GatewayGAS --> CarGAS
+    GatewayGAS --> BulletinGAS
+    GatewayGAS -->|"server-to-server token verification"| Props
+    MainGAS -->|"isValidSharedGasToken_"| GatewayGAS
+    CalendarStandaloneGAS -->|"isValidSharedGasToken_"| GatewayGAS
+    BulletinFE --> GatewayGAS
 
     MainGAS --> Sheets
     MainGAS --> ScriptCache
@@ -217,6 +220,11 @@ flowchart LR
     MainGAS --> AIConfig
     MainGAS --> Gemini
     MainGAS --> FHL
+
+    CalendarStandaloneGAS --> Sheets
+    CalendarStandaloneGAS --> AIConfig
+    CalendarStandaloneGAS --> Gemini
+    CalendarStandaloneGAS --> FHL
 
     ChildrenGAS --> Sheets
     ChildrenGAS --> ScriptCache
@@ -234,6 +242,8 @@ flowchart LR
     BulletinGAS --> FHL
 ```
 
+正式行事曆 `LKC_MasterSchedule` 經 Gateway 轉送至獨立「教會行事曆」GAS；`LKC_MasterSchedule_TEST` 與事工正式／測試 route 經 Gateway 轉送至合併主 GAS。事工正式資料仍由合併主 GAS 寫入，舊「事工管理」獨立 GAS 不屬於目前正式 route。瀏覽器請求不帶共用 token；Gateway 從自己的 Script Properties 讀取 `GAS_SHARED_TOKEN`，只在後端代理請求中附上，目標 GAS 再向 Gateway 驗證。
+
 ## 2. 前端中央 API 與快取流程
 
 ```mermaid
@@ -241,7 +251,9 @@ sequenceDiagram
     participant App as 子系統前端
     participant Config as config.js / churchAPI
     participant FBCache as Firebase RTDB cache
-    participant GAS as GAS_URL
+    participant Gateway as sync_controller_gas / GatewayProxy
+    participant GAS as 目標 GAS
+    participant Props as Gateway Script Properties
     participant Logger as Firebase logger
 
     App->>Config: churchAPI(action, data)
@@ -253,13 +265,23 @@ sequenceDiagram
         alt cache hit
             FBCache-->>Config: cached value
         else cache miss
-            Config->>GAS: POST { action, token, data }
-            GAS-->>Config: JSON result
+            Config->>Gateway: POST { target, action, data }（不含共用 token）
+            Gateway->>Props: 讀取 GAS_SHARED_TOKEN
+            Gateway->>GAS: POST { action, token, data }
+            GAS->>Gateway: server-to-server token verification
+            Gateway-->>GAS: valid / invalid
+            GAS-->>Gateway: JSON result
+            Gateway-->>Config: JSON result
             Config->>FBCache: 寫入 cache topic
         end
     else 寫入或不可快取 action
-        Config->>GAS: POST { action, token, data }
-        GAS-->>Config: JSON result
+        Config->>Gateway: POST { target, action, data }（不含共用 token）
+        Gateway->>Props: 讀取 GAS_SHARED_TOKEN
+        Gateway->>GAS: POST { action, token, data }
+        GAS->>Gateway: server-to-server token verification
+        Gateway-->>GAS: valid / invalid
+        GAS-->>Gateway: JSON result
+        Gateway-->>Config: JSON result
     end
 
     opt 寫入成功且有 invalidation 規則
@@ -363,7 +385,9 @@ flowchart TB
     end
 
     subgraph Backend["後端入口"]
+        Gateway["sync_controller_gas<br/>GatewayProxy.js / allowlist"]
         Main["合併主 GAS<br/>主日出席_測試版/Core.js"]
+        CalendarStandalone["正式行事曆 GAS<br/>教會行事曆/core.js"]
         ChildrenGAS["兒童出席_GAS/Core.js"]
         NewFamilyGAS["新家人管理系統/Code.js"]
         OfferingGAS["奉獻管理系統/程式碼.js"]
@@ -371,22 +395,25 @@ flowchart TB
         BulletinGAS["週報管理系統/程式碼.js"]
     end
 
-    Sunday --> NoPrefix --> Main
-    Group --> NoPrefix --> Main
-    Calendar --> CalendarPrefix --> Main
-    Ministry --> MinistryPrefix --> Main
-    Worship --> WorshipPrefix --> Main
-    MemberStatus --> MemberStatusPrefix --> Main
-    Children --> ChildrenPrefix --> ChildrenGAS
-    NewFamily --> NoPrefix --> NewFamilyGAS
-    Offering --> NoPrefix --> OfferingGAS
-    Car --> NoPrefix --> CarGAS
+    Sunday --> NoPrefix --> Gateway
+    Group --> NoPrefix --> Gateway
+    Calendar --> CalendarPrefix --> Gateway
+    Ministry --> MinistryPrefix --> Gateway
+    Worship --> WorshipPrefix --> Gateway
+    MemberStatus --> MemberStatusPrefix --> Gateway
+    Children --> ChildrenPrefix --> Gateway
+    NewFamily --> NoPrefix --> Gateway
+    Offering --> NoPrefix --> Gateway
+    Car --> NoPrefix --> Gateway
 
-    Bulletin --> BulletinGAS
-    Bulletin --> Main
-    Bulletin --> MinistryPrefix
-    Bulletin --> CalendarPrefix
-    Bulletin --> WorshipPrefix
+    Gateway -->|"LKC_MasterSchedule"| CalendarStandalone
+    Gateway -->|"LKC_MasterSchedule_TEST / LKC_MinistrySchedule / *_TEST"| Main
+    Gateway --> ChildrenGAS
+    Gateway --> NewFamilyGAS
+    Gateway --> OfferingGAS
+    Gateway --> CarGAS
+
+    Bulletin --> Gateway
 ```
 
 ### 主要 action 分組
