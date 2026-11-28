@@ -555,19 +555,25 @@
       const updates = { updated_at: new Date().toISOString() };
       if (data.typeId !== undefined) updates.type_id = data.typeId;
       if (data.date !== undefined || data['日期'] !== undefined) updates.date = data.date || data['日期'];
-      if (data.title !== undefined || data.name !== undefined || data['顯示標題'] !== undefined || data['聚會名稱'] !== undefined) {
-        updates.title = data.title || data.name || data['顯示標題'] || data['聚會名稱'];
-      }
-
       const rawValues = data.values !== undefined ? data.values : data.fields;
+      let normalizedValues = null;
       if (rawValues !== undefined && rawValues !== null) {
-        const { fieldValuesMap, valueRows } = normalizeValuesInput(rawValues, eventId);
-        updates.field_values = fieldValuesMap;
+        normalizedValues = normalizeValuesInput(rawValues, eventId);
+        updates.field_values = normalizedValues.fieldValuesMap;
 
         await sb.from('calendar_event_values').delete().eq('event_id', eventId);
-        if (valueRows.length > 0) {
-          await sb.from('calendar_event_values').insert(valueRows);
+        if (normalizedValues.valueRows.length > 0) {
+          await sb.from('calendar_event_values').insert(normalizedValues.valueRows);
         }
+      }
+
+      if (data.title !== undefined || data.name !== undefined || data['顯示標題'] !== undefined || data['聚會名稱'] !== undefined) {
+        let nextTitle = (data.title || data.name || data['顯示標題'] || data['聚會名稱'] || '').toString().trim();
+        if (!nextTitle && normalizedValues && Object.keys(normalizedValues.fieldValuesMap).length > 0) {
+          const firstVal = Object.values(normalizedValues.fieldValuesMap).find(v => v && String(v).trim());
+          if (firstVal) nextTitle = String(firstVal).trim().substring(0, 60);
+        }
+        updates.title = nextTitle || '聚會事項';
       }
 
       const { error } = await sb.from('calendar_events').update(updates).eq('event_id', eventId);

@@ -521,11 +521,44 @@ function _renderFieldInput(f, value) {
   </div>`;
 }
 
+function _getRootCalendarType(typeId) {
+  if (!_types || !Array.isArray(_types.flat)) return null;
+  let root = _types.flat.find(t => String(t.typeId) === String(typeId));
+  while (root && root.parentTypeId) {
+    const parent = _types.flat.find(p => String(p.typeId) === String(root.parentTypeId));
+    if (!parent || parent === root) break;
+    root = parent;
+  }
+  return root || null;
+}
+
+function resolveAutoEventTitle(typeId, valuesObj, fallbackRootTypeId) {
+  const root = _getRootCalendarType(typeId) || (fallbackRootTypeId ? _getRootCalendarType(fallbackRootTypeId) : null);
+  const rootName = root ? (root['名稱'] || root.name || '') : '';
+  const isSermon = rootName === '講道資訊' || Boolean(root && (root.syncToWorship || root.sync_to_worship));
+  if (!isSermon || !valuesObj) return '';
+
+  const fields = (_fieldsByType && (_fieldsByType[typeId] || (root && _fieldsByType[root.typeId]) || (fallbackRootTypeId && _fieldsByType[fallbackRootTypeId]))) || [];
+  const topicField = fields.find(f => {
+    const name = f['顯示名稱'] || f.fieldName || f.name || '';
+    return name === '講題' || name === '題目';
+  });
+  const speakerField = fields.find(f => {
+    const name = f['顯示名稱'] || f.fieldName || f.name || '';
+    return name === '講員';
+  });
+
+  const topic = topicField ? String(valuesObj[topicField.fieldId] || '').trim() : '';
+  const speaker = speakerField ? String(valuesObj[speakerField.fieldId] || '').trim() : '';
+  if (topic && speaker) return `${topic}(${speaker})`;
+  return topic || speaker || '';
+}
+
 async function saveEvent() {
   const eventId = document.getElementById('evf_eventId').value;
   const typeId = document.getElementById('evf_typeId').value;
   const date = document.getElementById('evf_date').value;
-  const title = document.getElementById('evf_title').value.trim();
+  const rawTitle = document.getElementById('evf_title').value.trim();
 
   if (!typeId) { alert('請選擇事項類型'); return; }
   if (!date)   { alert('請選擇日期'); return; }
@@ -554,6 +587,7 @@ async function saveEvent() {
     return;
   }
 
+  const title = rawTitle || resolveAutoEventTitle(typeId, valuesObj);
   const data = { typeId, date, title, values: valuesObj };
   try {
     let res;
@@ -764,7 +798,8 @@ async function confirmBatchAdd() {
   });
   if (missing) { missing.focus(); alert('有必填欄位尚未填寫'); return; }
 
-  const title = (document.getElementById('batch_title')?.value || '').trim();
+  const rawTitle = (document.getElementById('batch_title')?.value || '').trim();
+  const title = rawTitle || resolveAutoEventTitle(typeId, valuesObj);
   const events = _batchDates.map(d => ({ typeId, date: d, values: valuesObj, title }));
 
   try {
@@ -895,7 +930,7 @@ function _renderAiCard(ev, i, rootType, subTypes, fields) {
         </div>` : ''}
         <div class="col-md-${subTypes.length > 0 ? '4' : '6'}">
           <label class="form-label small mb-1 fw-bold">🏷️ 行程標題（選填）</label>
-          <input type="text" class="form-control form-control-sm ai-title" value="${escapeAttr(ev.title || '')}" placeholder="留空 = 自動取第一個欄位">
+          <input type="text" class="form-control form-control-sm ai-title" value="${escapeAttr(ev.title || '')}" placeholder="留空 = 自動取第一個欄位（講道資訊為 講題(講員)）">
         </div>
       </div>
       <div class="ai-card-fields">
@@ -979,7 +1014,8 @@ async function confirmAiBatchAdd() {
       errors.push(`第 ${i+1} 筆：必填欄位「${names}」未填`);
       return;
     }
-    payload.push({ typeId, date: ev.date, title: ev.title || '', values: ev.values || {} });
+    const resolvedTitle = String(ev.title || '').trim() || resolveAutoEventTitle(typeId, ev.values, _aiParseResult.rootTypeId);
+    payload.push({ typeId, date: ev.date, title: resolvedTitle, values: ev.values || {} });
   });
 
   if (payload.length === 0) {
@@ -1304,11 +1340,12 @@ function renderExcelPreview(matchedType, isSubTypeSheet, detectSource) {
     const errs = r.errors.length > 0
       ? `<span class="text-danger small fw-bold">⚠ ${r.errors.join('，')}</span>`
       : '<span class="text-success small fw-bold">✓ 格式正常</span>';
+    const previewTitle = r.title || resolveAutoEventTitle(r.typeId, r.values);
     html += `<tr class="${cls}">
       <td class="text-center text-muted">${r.idx}</td>
       <td class="fw-bold">${escapeHtml(r.date)}</td>
       <td>${escapeHtml(r.subTypeName || '(頂層)')}</td>
-      <td>${escapeHtml(r.title || '<span class="text-muted small">(自動依欄位)</span>')}</td>
+      <td>${previewTitle ? escapeHtml(previewTitle) : '<span class="text-muted small">(自動依欄位)</span>'}</td>
       <td><small class="text-secondary">${valuesPreview || '(無填寫)'}</small></td>
       <td>${errs}</td>
     </tr>`;
@@ -1322,7 +1359,12 @@ async function confirmExcelImport() {
   if (!_excelImportRows) return;
   const events = _excelImportRows
     .filter(r => r.errors.length === 0)
-    .map(r => ({ typeId: r.typeId, date: r.date, title: r.title, values: r.values }));
+    .map(r => ({
+      typeId: r.typeId,
+      date: r.date,
+      title: String(r.title || '').trim() || resolveAutoEventTitle(r.typeId, r.values),
+      values: r.values
+    }));
   if (events.length === 0) { alert('沒有可建立的列'); return; }
 
   try {

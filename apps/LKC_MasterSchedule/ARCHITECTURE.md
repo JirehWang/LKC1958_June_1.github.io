@@ -11,10 +11,10 @@
 
 ### 2. 依存金鑰與路由設定
 * **_GAS_KEY**：宣告為 `LKC_MasterSchedule`（測試環境自動切換為 `LKC_MasterSchedule_TEST`）。
-* **中央安全路由**：引用根目錄 `../../config.js`，對應 GAS 後端實體：
-  * 生產環境：`https://script.google.com/macros/s/AKfycbwiYYWgKxmLRAEaE_pbp_kWyAzlRPcwYVQfvmJVamRJvosvt5wTTkvwebbFBkP8rMqX/exec`
-  * 測試與合併環境：`https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec`
-* **Token 驗證**：自動注入 `ChurchApp-2026`。
+* **中央安全路由**：瀏覽器只呼叫中央 Gateway；GAS 部署網址由 Gateway 後端白名單管理。
+  * 生產環境：使用 `LKC_MasterSchedule` route key，由 Gateway 後端解析。
+  * 測試與合併環境：使用 `LKC_MasterSchedule_TEST` route key，由 Gateway 後端解析。
+* **Token 驗證**：共用 GAS token 由中央 Gateway 從 Script Properties 讀取並注入上游；瀏覽器不會收到或送出共用 token。
 
 ---
 
