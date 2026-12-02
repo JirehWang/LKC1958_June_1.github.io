@@ -102,8 +102,8 @@ test('keeps independent bounds and colors for the two liturgical content frames'
   );
   assert.ok(params.contentX < params.secondaryContentX);
   assert.ok(params.contentX + params.contentW <= params.secondaryContentX);
-  assert.equal(params.contentColor, '#000000');
-  assert.equal(params.secondaryContentColor, '#0070C0');
+  assert.equal(params.contentColor, '#ffcc00');
+  assert.equal(params.secondaryContentColor, '#E8E8E8');
   assert.equal(params.contentSize, 48);
   assert.equal(params.secondaryContentSize, 48);
 });

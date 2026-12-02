@@ -34,15 +34,15 @@
       titleSize: 60,
       titleX: pct(title[0], 1280), titleY: pct(title[1], 720),
       titleW: pct(title[2], 1280), titleH: pct(title[3], 720),
-      titleAlign: 'center', titleColor: '#000000',
+      titleAlign: 'center', titleColor: '#ffcc00',
       contentSize: 48,
       contentX: pct(primaryBox[0], 1280), contentY: pct(primaryBox[1], 720),
       contentW: pct(primaryBox[2], 1280), contentH: pct(primaryBox[3], 720),
-      contentAlign: 'left', contentColor: '#000000', lineSpacing: options.primaryLineSpacing || 1.5,
+      contentAlign: 'left', contentColor: '#ffcc00', lineSpacing: options.primaryLineSpacing || 1.5,
       secondaryContentSize: 48,
       secondaryContentX: pct(secondaryBox[0], 1280), secondaryContentY: pct(secondaryBox[1], 720),
       secondaryContentW: pct(secondaryBox[2], 1280), secondaryContentH: pct(secondaryBox[3], 720),
-      secondaryContentAlign: 'left', secondaryContentColor: '#0070C0', secondaryLineSpacing: options.secondaryLineSpacing || 1.5
+      secondaryContentAlign: 'left', secondaryContentColor: '#E8E8E8', secondaryLineSpacing: options.secondaryLineSpacing || 1.5
     };
   }
 
@@ -54,8 +54,8 @@
       secondaryLabel: options.showLabels ? '華' : '',
       primaryBody,
       secondaryBody,
-      primaryColor: '#000000',
-      secondaryColor: '#0070C0',
+      primaryColor: '#ffcc00',
+      secondaryColor: '#E8E8E8',
       showTitle: true,
       layout: dualLayout(primaryBox, secondaryBox, titleBox, options)
     };

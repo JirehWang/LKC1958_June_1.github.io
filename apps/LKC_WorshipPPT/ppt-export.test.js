@@ -362,7 +362,7 @@ test('exports bilingual liturgy as two independent content text boxes', async ()
   assert.equal(slides[0].texts[1].text.replace(/\n/g, ''), '(台)我信上帝，全能的父。');
   assert.equal(slides[0].texts[2].text.replace(/\n/g, ''), '(華)我信上帝，全能的父。');
   assert.equal(slides[0].texts[1].opts.color, '000000');
-  assert.equal(slides[0].texts[2].opts.color, '0070C0');
+  assert.equal(slides[0].texts[2].opts.color, 'E8E8E8');
   assert.ok(slides[0].texts[1].opts.x + slides[0].texts[1].opts.w <= slides[0].texts[2].opts.x);
 });
 

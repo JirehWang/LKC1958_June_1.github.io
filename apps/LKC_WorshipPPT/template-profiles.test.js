@@ -107,7 +107,7 @@ test('creates separate Taiwanese and Mandarin text frames for creed and Lord Pra
   }
   assert.equal(model.creed.pptPages[0].primaryLabel, '台');
   assert.equal(model.creed.pptPages[0].secondaryLabel, '華');
-  assert.equal(model.creed.pptPages[0].secondaryColor, '#0070C0');
+  assert.equal(model.creed.pptPages[0].secondaryColor, '#E8E8E8');
   assert.equal(model.creed.pptPages[1].primaryLabel, '');
   assert.equal(model['lord-prayer'].pptPages[1].secondaryLabel, '');
   assert.equal(model.creed.pptPages[1].layout.lineSpacing, 1.25);

@@ -11,14 +11,14 @@
     titleW: 80,
     titleH: 16,
     titleAlign: 'center',
-    titleColor: '#111111',
+    titleColor: '#ffcc00',
     contentSize: 48,
     contentX: 8,
     contentY: 24,
     contentW: 84,
     contentH: 68,
     contentAlign: 'left',
-    contentColor: '#111111',
+    contentColor: '#ffcc00',
     lineSpacing: 1.5
   };
   const HYMN_TITLE_SECTIONS = new Set(['pre-hymn-1', 'pre-hymn-2', 'hymn-1', 'hymn-2', 'doxology']);
@@ -31,11 +31,11 @@
       .replace(/[\u0000-\u0008\u000E-\u001F\uD800-\uDFFF\uFFFE\uFFFF]/gu, '');
   }
 
-  function normalizeColor(value, fallback = '#111111') {
+  function normalizeColor(value, fallback = '#ffcc00') {
     const color = String(value || '').trim().toLowerCase();
     if (/^#[0-9a-f]{6}$/.test(color)) return color;
     if (/^#[0-9a-f]{3}$/.test(color)) return `#${color.slice(1).split('').map(char => char + char).join('')}`;
-    return normalizeColor(fallback, '#111111');
+    return normalizeColor(fallback, '#ffcc00');
   }
 
   function isSupportedBackgroundImage(file) {
@@ -395,14 +395,14 @@
         titleW: 86.2,
         titleH: 19.4,
         titleAlign: 'center',
-        titleColor: '#000000',
+        titleColor: '#ffcc00',
         contentSize: 48,
         contentX: 5.9,
         contentY: 23.3,
         contentW: 42,
         contentH: 66.5,
         contentAlign: 'left',
-        contentColor: '#000000',
+        contentColor: '#ffcc00',
         lineSpacing: 1.5,
         secondaryContentSize: 48,
         secondaryContentX: 51.1,
@@ -410,7 +410,7 @@
         secondaryContentW: 43,
         secondaryContentH: 66.5,
         secondaryContentAlign: 'left',
-        secondaryContentColor: '#0070C0',
+        secondaryContentColor: '#E8E8E8',
         secondaryLineSpacing: 1.5
       };
     }
@@ -464,7 +464,7 @@
         titleW: 86.2,
         titleH: 23.8,
         titleAlign: 'center',
-        titleColor: '#111111'
+        titleColor: '#ffcc00'
       };
     }
     if (page.kind === 'praise-title') {
@@ -505,7 +505,7 @@
         contentW: 84,
         contentH: songH || 10.8,
         contentAlign: 'center',
-        contentColor: '#111111',
+        contentColor: '#ffcc00',
         lineSpacing: 1.2,
         secondaryContentSize: secondarySize,
         secondaryContentX: 8,
@@ -513,7 +513,7 @@
         secondaryContentW: 84,
         secondaryContentH: secondaryH || 7.2,
         secondaryContentAlign: 'center',
-        secondaryContentColor: '#111111',
+        secondaryContentColor: '#ffcc00',
         secondaryLineSpacing: 1.2
       };
     }

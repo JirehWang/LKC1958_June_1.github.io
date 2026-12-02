@@ -15,13 +15,13 @@
     titleY: 6,
     titleW: 80,
     titleH: 16,
-    titleColor: '#111111',
+    titleColor: '#ffcc00',
     contentSize: 48,
     contentX: 8,
     contentY: 24,
     contentW: 84,
     contentH: 68,
-    contentColor: '#111111',
+    contentColor: '#ffcc00',
     lineSpacing: 1.5
   };
   const SECTION_SUBTITLES = {
@@ -404,8 +404,8 @@
       const hasStoredContentBounds = ['contentX', 'contentY', 'contentW', 'contentH']
         .some(key => Object.prototype.hasOwnProperty.call(storedParams, key));
 
-      const titleColor = (params.titleColor || '#111111').replace('#', '');
-      const contentColor = (params.contentColor || '#111111').replace('#', '');
+      const titleColor = (params.titleColor || '#ffcc00').replace('#', '');
+      const contentColor = (params.contentColor || '#ffcc00').replace('#', '');
 
       // 4. Render Slide Content by kind
       if (entry.nativeExport) {
@@ -494,7 +494,7 @@
             x: slideX(params.titleX), y: slideY(params.titleY),
             w: slideX(params.titleW), h: slideY(params.titleH),
             fontSize: scaledFont(params.titleSize || 60),
-            color: (params.titleColor || '#000000').replace('#', ''),
+            color: (params.titleColor || '#ffcc00').replace('#', ''),
             fontFace: 'Microsoft JhengHei', align: params.titleAlign || 'center',
             valign: 'top', bold: true, margin: 0
           });
@@ -503,7 +503,7 @@
           x: slideX(params.contentX), y: slideY(params.contentY),
           w: slideX(params.contentW), h: slideY(params.contentH),
           fontSize: scaledFont(params.contentSize || 48),
-          color: (params.contentColor || entry.primaryColor || '#000000').replace('#', ''),
+          color: (params.contentColor || entry.primaryColor || '#ffcc00').replace('#', ''),
           fontFace: 'Microsoft JhengHei', align: params.contentAlign || 'left',
           valign: 'top', bold: true,
           lineSpacing: Math.round(scaledFont(params.contentSize || 48) * (params.lineSpacing || 1.5)),
@@ -513,7 +513,7 @@
           x: slideX(params.secondaryContentX), y: slideY(params.secondaryContentY),
           w: slideX(params.secondaryContentW), h: slideY(params.secondaryContentH),
           fontSize: scaledFont(params.secondaryContentSize || 48),
-          color: (params.secondaryContentColor || entry.secondaryColor || '#0070C0').replace('#', ''),
+          color: (params.secondaryContentColor || entry.secondaryColor || '#E8E8E8').replace('#', ''),
           fontFace: 'Microsoft JhengHei', align: params.secondaryContentAlign || 'left',
           valign: 'top', bold: true,
           lineSpacing: Math.round(scaledFont(params.secondaryContentSize || 48) * (params.secondaryLineSpacing || 1.5)),
@@ -583,7 +583,7 @@
             y: slideY(params.secondaryContentY == null ? Number(params.contentY) + 10.8 : params.secondaryContentY),
             w: slideX(params.secondaryContentW || 84), h: slideY(params.secondaryContentH || 10.8),
             fontSize: scaledFont(params.secondaryContentSize || 24),
-            color: (params.secondaryContentColor || '#111111').replace('#', ''),
+            color: (params.secondaryContentColor || '#ffcc00').replace('#', ''),
             fontFace: 'Microsoft JhengHei', align: params.secondaryContentAlign || 'center',
             valign: 'top', bold: true,
             lineSpacing: params.secondaryLineSpacing ? Math.round(scaledFont(params.secondaryContentSize || 24) * params.secondaryLineSpacing) : undefined,
@@ -613,7 +613,7 @@
           w: slideX(params.titleW != null ? params.titleW : 86.2),
           h: slideY(params.titleH != null ? params.titleH : 23.8),
           fontSize: scaledFont(params.titleSize || 60),
-          color: (params.titleColor || '#111111').replace('#', ''),
+          color: (params.titleColor || '#ffcc00').replace('#', ''),
           fontFace: 'Microsoft JhengHei',
           align: params.titleAlign || 'center',
           valign: 'middle',

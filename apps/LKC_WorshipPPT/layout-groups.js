@@ -295,14 +295,14 @@
       titleW: numberValue('lg-title-w', isCar ? 86.2 : 80),
       titleH: numberValue('lg-title-h', isCar ? 23.8 : 16),
       titleAlign: inputValue('lg-title-align', 'center'),
-      titleColor: production.normalizeColor(inputValue('lg-title-color', '#111111'), '#111111'),
+      titleColor: production.normalizeColor(inputValue('lg-title-color', '#ffcc00'), '#ffcc00'),
       contentSize: numberValue('lg-content-size', 48),
       contentX: numberValue('lg-content-x', 8),
       contentY: numberValue('lg-content-y', 24),
       contentW: numberValue('lg-content-w', 84),
       contentH: numberValue('lg-content-h', 68),
       contentAlign: inputValue('lg-content-align', 'left'),
-      contentColor: production.normalizeColor(inputValue('lg-content-color', '#111111'), '#111111'),
+      contentColor: production.normalizeColor(inputValue('lg-content-color', '#ffcc00'), '#ffcc00'),
       lineSpacing: numberValue('lg-line-spacing', 1.5)
     };
     if (document.getElementById('lg-secondary-content-size')) {
@@ -313,7 +313,7 @@
         secondaryContentW: numberValue('lg-secondary-content-w', 43),
         secondaryContentH: numberValue('lg-secondary-content-h', 66.5),
         secondaryContentAlign: inputValue('lg-secondary-content-align', 'left'),
-        secondaryContentColor: production.normalizeColor(inputValue('lg-secondary-content-color', '#0070C0'), '#0070C0'),
+        secondaryContentColor: production.normalizeColor(inputValue('lg-secondary-content-color', '#E8E8E8'), '#E8E8E8'),
         secondaryLineSpacing: numberValue('lg-secondary-line-spacing', 1.5)
       });
     }
@@ -395,7 +395,7 @@
     }
   }
 
-  function computedColor(value, fallback = '#111111') {
+  function computedColor(value, fallback = '#ffcc00') {
     const match = String(value || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
     if (!match) return production.normalizeColor(value, fallback);
     return `#${match.slice(1, 4).map(channel => Math.max(0, Math.min(255, Number(channel))).toString(16).padStart(2, '0')).join('')}`;
@@ -437,13 +437,13 @@
     const isCarNotice = currentSelectionKind() === 'car-notice';
     const isPraise = currentSelectionKind() === 'praise-title';
     const titleFallback = isCarNotice
-      ? { titleSize: 60, titleX: 6.9, titleY: 28.9, titleW: 86.2, titleH: 23.8, titleAlign: 'center', titleColor: '#111111' }
+      ? { titleSize: 60, titleX: 6.9, titleY: 28.9, titleW: 86.2, titleH: 23.8, titleAlign: 'center', titleColor: '#ffcc00' }
       : isPraise
-        ? { titleSize: 60, titleX: 10, titleY: 28.1, titleW: 80, titleH: 17.8, titleAlign: 'center', titleColor: '#111111' }
-        : { titleSize: 60, titleX: 10, titleY: 6, titleW: 80, titleH: 16, titleAlign: 'center', titleColor: '#111111' };
+        ? { titleSize: 60, titleX: 10, titleY: 28.1, titleW: 80, titleH: 17.8, titleAlign: 'center', titleColor: '#ffcc00' }
+        : { titleSize: 60, titleX: 10, titleY: 6, titleW: 80, titleH: 16, titleAlign: 'center', titleColor: '#ffcc00' };
     const contentFallback = isPraise
-      ? { contentSize: 36, contentX: 8, contentY: 50.4, contentW: 84, contentH: 10.8, contentAlign: 'center', contentColor: '#111111', lineSpacing: 1.2 }
-      : { contentSize: 48, contentX: 8, contentY: 24, contentW: 84, contentH: 68, contentAlign: 'left', contentColor: '#111111', lineSpacing: 1.5 };
+      ? { contentSize: 36, contentX: 8, contentY: 50.4, contentW: 84, contentH: 10.8, contentAlign: 'center', contentColor: '#ffcc00', lineSpacing: 1.2 }
+      : { contentSize: 48, contentX: 8, contentY: 24, contentW: 84, contentH: 68, contentAlign: 'left', contentColor: '#ffcc00', lineSpacing: 1.5 };
     const importedObjects = Array.from(content.querySelectorAll('.ppt-object-text'));
     if (importedObjects.length) {
       const measureImported = (role, prefix, fallback) => {
@@ -477,11 +477,11 @@
     const secondaryFallback = isPraise ? {
       secondaryContentSize: 36, secondaryContentX: 8, secondaryContentY: 61.2,
       secondaryContentW: 84, secondaryContentH: 10.8, secondaryContentAlign: 'center',
-      secondaryContentColor: '#111111', secondaryLineSpacing: 1.2
+      secondaryContentColor: '#ffcc00', secondaryLineSpacing: 1.2
     } : {
       secondaryContentSize: 48, secondaryContentX: 51.1, secondaryContentY: 23.3,
       secondaryContentW: 43, secondaryContentH: 66.5, secondaryContentAlign: 'left',
-      secondaryContentColor: '#0070C0', secondaryLineSpacing: 1.5
+      secondaryContentColor: '#E8E8E8', secondaryLineSpacing: 1.5
     };
     return {
       ...measure(content.querySelector('h1'), 'title', titleFallback),
@@ -507,7 +507,7 @@
     if (isCarNotice) {
       const isExported = model['car-notice'] ? model['car-notice'].includeInExport !== false : true;
       return `<div class="layout-parameter-tabs"><button type="button" class="is-active" data-layout-tab="title">標題</button></div>
-      <div class="layout-params" data-layout-pane="title"><label>字級<input id="lg-title-size" type="number" value="60"></label><label>X<input id="lg-title-x" type="number" value="6.9"></label><label>Y<input id="lg-title-y" type="number" value="28.9"></label><label>寬<input id="lg-title-w" type="number" value="86.2"></label><label>高<input id="lg-title-h" type="number" value="23.8"></label><label>對齊<select id="lg-title-align"><option value="center">置中</option><option value="left">靠左</option><option value="right">靠右</option></select></label><label>文字顏色<input id="lg-title-color" type="color" value="#111111"></label></div>
+      <div class="layout-params" data-layout-pane="title"><label>字級<input id="lg-title-size" type="number" value="60"></label><label>X<input id="lg-title-x" type="number" value="6.9"></label><label>Y<input id="lg-title-y" type="number" value="28.9"></label><label>寬<input id="lg-title-w" type="number" value="86.2"></label><label>高<input id="lg-title-h" type="number" value="23.8"></label><label>對齊<select id="lg-title-align"><option value="center">置中</option><option value="left">靠左</option><option value="right">靠右</option></select></label><label>文字顏色<input id="lg-title-color" type="color" value="#ffcc00"></label></div>
       <div style="margin-top:12px;padding:9px 12px;background:#f4f7f5;border:1px solid #cbd8cf;border-radius:6px;display:flex;align-items:center;justify-content:space-between;font-size:13px;">
         <span style="font-weight:600;color:#243a30;">PPTX 匯出設定</span>
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0;font-weight:normal;">
@@ -519,7 +519,7 @@
     const contentTabLabel = isPraise ? '歌名' : isDual ? '台語內文' : '內文';
     const secondaryTabLabel = isPraise ? '署名／演出者' : '華語內文';
 
-    const secondaryColorDefault = isPraise ? '#111111' : '#0070c0';
+    const secondaryColorDefault = isPraise ? '#ffcc00' : '#e8e8e8';
     const secondaryAlignDefault = isPraise ? 'center' : 'left';
     const secondaryXDefault = isPraise ? '8' : '51.1';
     const secondaryYDefault = isPraise ? '61.2' : '23.3';
@@ -529,8 +529,8 @@
     const secondarySpacingDefault = isPraise ? '1.2' : '1.5';
 
     return `<div class="layout-parameter-tabs"><button type="button" class="is-active" data-layout-tab="title">標題</button><button type="button" data-layout-tab="content">${contentTabLabel}</button>${hasSecondary ? `<button type="button" data-layout-tab="secondary-content">${secondaryTabLabel}</button>` : ''}</div>
-      <div class="layout-params" data-layout-pane="title"><label>字級<input id="lg-title-size" type="number" value="60"></label><label>X<input id="lg-title-x" type="number" value="10"></label><label>Y<input id="lg-title-y" type="number" value="6"></label><label>寬<input id="lg-title-w" type="number" value="80"></label><label>高<input id="lg-title-h" type="number" value="16"></label><label>對齊<select id="lg-title-align"><option value="center">置中</option><option value="left">靠左</option><option value="right">靠右</option></select></label><label>文字顏色<input id="lg-title-color" type="color" value="#111111"></label></div>
-      <div class="layout-params is-hidden" data-layout-pane="content"><label>字級<input id="lg-content-size" type="number" value="${isPraise ? '36' : '48'}"></label><label>X<input id="lg-content-x" type="number" value="8"></label><label>Y<input id="lg-content-y" type="number" value="${isPraise ? '50.4' : '24'}"></label><label>寬<input id="lg-content-w" type="number" value="84"></label><label>高<input id="lg-content-h" type="number" value="${isPraise ? '10.8' : '68'}"></label><label>對齊<select id="lg-content-align"><option value="${isPraise ? 'center' : 'left'}">${isPraise ? '置中' : '靠左'}</option><option value="${isPraise ? 'left' : 'center'}">${isPraise ? '靠左' : '置中'}</option><option value="right">靠右</option></select></label><label>行距<input id="lg-line-spacing" type="number" value="${isPraise ? '1.2' : '1.5'}" step="0.1"></label><label>文字顏色<input id="lg-content-color" type="color" value="#111111"></label></div>${hasSecondary ? `<div class="layout-params is-hidden" data-layout-pane="secondary-content"><label>字級<input id="lg-secondary-content-size" type="number" value="${secondarySizeDefault}"></label><label>X<input id="lg-secondary-content-x" type="number" value="${secondaryXDefault}"></label><label>Y<input id="lg-secondary-content-y" type="number" value="${secondaryYDefault}"></label><label>寬<input id="lg-secondary-content-w" type="number" value="${secondaryWDefault}"></label><label>高<input id="lg-secondary-content-h" type="number" value="${secondaryHDefault}"></label><label>對齊<select id="lg-secondary-content-align"><option value="${secondaryAlignDefault}">${secondaryAlignDefault === 'center' ? '置中' : '靠左'}</option><option value="${secondaryAlignDefault === 'center' ? 'left' : 'center'}">${secondaryAlignDefault === 'center' ? '靠左' : '置中'}</option><option value="right">靠右</option></select></label><label>行距<input id="lg-secondary-line-spacing" type="number" value="${secondarySpacingDefault}" step="0.1"></label><label>文字顏色<input id="lg-secondary-content-color" type="color" value="${secondaryColorDefault}"></label></div>` : ''}`;
+      <div class="layout-params" data-layout-pane="title"><label>字級<input id="lg-title-size" type="number" value="60"></label><label>X<input id="lg-title-x" type="number" value="10"></label><label>Y<input id="lg-title-y" type="number" value="6"></label><label>寬<input id="lg-title-w" type="number" value="80"></label><label>高<input id="lg-title-h" type="number" value="16"></label><label>對齊<select id="lg-title-align"><option value="center">置中</option><option value="left">靠左</option><option value="right">靠右</option></select></label><label>文字顏色<input id="lg-title-color" type="color" value="#ffcc00"></label></div>
+      <div class="layout-params is-hidden" data-layout-pane="content"><label>字級<input id="lg-content-size" type="number" value="${isPraise ? '36' : '48'}"></label><label>X<input id="lg-content-x" type="number" value="8"></label><label>Y<input id="lg-content-y" type="number" value="${isPraise ? '50.4' : '24'}"></label><label>寬<input id="lg-content-w" type="number" value="84"></label><label>高<input id="lg-content-h" type="number" value="${isPraise ? '10.8' : '68'}"></label><label>對齊<select id="lg-content-align"><option value="${isPraise ? 'center' : 'left'}">${isPraise ? '置中' : '靠左'}</option><option value="${isPraise ? 'left' : 'center'}">${isPraise ? '靠左' : '置中'}</option><option value="right">靠右</option></select></label><label>行距<input id="lg-line-spacing" type="number" value="${isPraise ? '1.2' : '1.5'}" step="0.1"></label><label>文字顏色<input id="lg-content-color" type="color" value="#ffcc00"></label></div>${hasSecondary ? `<div class="layout-params is-hidden" data-layout-pane="secondary-content"><label>字級<input id="lg-secondary-content-size" type="number" value="${secondarySizeDefault}"></label><label>X<input id="lg-secondary-content-x" type="number" value="${secondaryXDefault}"></label><label>Y<input id="lg-secondary-content-y" type="number" value="${secondaryYDefault}"></label><label>寬<input id="lg-secondary-content-w" type="number" value="${secondaryWDefault}"></label><label>高<input id="lg-secondary-content-h" type="number" value="${secondaryHDefault}"></label><label>對齊<select id="lg-secondary-content-align"><option value="${secondaryAlignDefault}">${secondaryAlignDefault === 'center' ? '置中' : '靠左'}</option><option value="${secondaryAlignDefault === 'center' ? 'left' : 'center'}">${secondaryAlignDefault === 'center' ? '靠左' : '置中'}</option><option value="right">靠右</option></select></label><label>行距<input id="lg-secondary-line-spacing" type="number" value="${secondarySpacingDefault}" step="0.1"></label><label>文字顏色<input id="lg-secondary-content-color" type="color" value="${secondaryColorDefault}"></label></div>` : ''}`;
   }
 
   function renderFloatingPanel() {
@@ -788,7 +788,7 @@
             const sourceBaseSize = Number(rect.element.dataset.sourceFontSize) || 18;
             const relativeSize = (Number(run.dataset.sourceFontSize) || sourceBaseSize) / sourceBaseSize;
             run.style.fontSize = `${production.pointsToCanvasCqw(Number(params[`${prefix}Size`]) * textScale * relativeSize)}cqw`;
-            if (params[`${prefix}Color`]) run.style.color = production.normalizeColor(params[`${prefix}Color`], '#111111');
+            if (params[`${prefix}Color`]) run.style.color = production.normalizeColor(params[`${prefix}Color`], '#ffcc00');
           });
         });
       };
@@ -816,7 +816,7 @@
     wrap(secondaryBody, 'secondaryContent', dualWidthMultiplier);
     const place = (element, prefix) => {
       if (!element) return;
-      if (params[`${prefix}Color`]) element.style.color = production.normalizeColor(params[`${prefix}Color`], '#111111');
+      if (params[`${prefix}Color`]) element.style.color = production.normalizeColor(params[`${prefix}Color`], '#ffcc00');
       if (params[`${prefix}X`] == null) return;
       element.style.position = 'absolute';
       element.style.left = `${params[`${prefix}X`]}%`;
