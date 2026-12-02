@@ -39,13 +39,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      GAS_GATEWAY_URL: https://script.google.com/macros/s/AKfycbySKQ7JF7b1S_H7L2oPZJKOttGnEO_ZeAc8uTSd7xCCyRPa5SbL1e791BM0T0lJg33q/exec
       SYNC_LEDGER_GAS_URL: https://script.google.com/macros/s/AKfycbySKQ7JF7b1S_H7L2oPZJKOttGnEO_ZeAc8uTSd7xCCyRPa5SbL1e791BM0T0lJg33q/exec
       SYNC_LEDGER_GAS_TOKEN: ${{ secrets.SYNC_LEDGER_GAS_TOKEN }}
-      SUNDAY_ATTENDANCE_GAS_URL: ${{ secrets.SUNDAY_ATTENDANCE_GAS_URL }}
-      SUNDAY_ATTENDANCE_GAS_TOKEN: ${{ secrets.SUNDAY_ATTENDANCE_GAS_TOKEN }}
-      NEW_FAMILY_GAS_URL: ${{ secrets.NEW_FAMILY_GAS_URL }}
-      NEW_FAMILY_GAS_TOKEN: ${{ secrets.NEW_FAMILY_GAS_TOKEN }}
-      BULLETIN_GAS_URL: ${{ secrets.BULLETIN_GAS_URL }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       GROUP_ADMIN_CODE: ${{ secrets.GROUP_ADMIN_CODE }}

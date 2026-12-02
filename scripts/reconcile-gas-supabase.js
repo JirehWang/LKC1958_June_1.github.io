@@ -179,14 +179,15 @@ function readSupabaseConfig(env = process.env) {
 }
 
 function readAuditConfig(env = process.env) {
+  const gatewayBaseUrl = text(env.GAS_GATEWAY_URL)
+    || 'https://script.google.com/macros/s/AKfycbySKQ7JF7b1S_H7L2oPZJKOttGnEO_ZeAc8uTSd7xCCyRPa5SbL1e791BM0T0lJg33q/exec';
+  const gatewayUrlFor = (target) => `${gatewayBaseUrl}?target=${encodeURIComponent(target)}`;
   return {
     ledgerUrl: text(env.SYNC_LEDGER_GAS_URL),
     ledgerToken: text(env.SYNC_LEDGER_GAS_TOKEN),
-    mainGasUrl: resolveUrl(env.SUNDAY_ATTENDANCE_GAS_URL, 'LKC_SundayserviceAttendance'),
-    mainGasToken: text(env.SUNDAY_ATTENDANCE_GAS_TOKEN || env.GAS_AUTH_TOKEN),
-    newFamilyGasUrl: resolveUrl(env.NEW_FAMILY_GAS_URL, 'LKC_NewFamily'),
-    newFamilyGasToken: text(env.NEW_FAMILY_GAS_TOKEN || env.GAS_AUTH_TOKEN),
-    bulletinGasUrl: text(env.BULLETIN_GAS_URL || env.GAS_SYNC_URL) || readDefaultGasUrl(),
+    mainGasUrl: gatewayUrlFor('LKC_SundayserviceAttendance'),
+    newFamilyGasUrl: gatewayUrlFor('LKC_NewFamily'),
+    bulletinGasUrl: gatewayUrlFor('LKC_SundayBulletin'),
     groupAdminCode: text(env.GROUP_ADMIN_CODE),
     supabase: readSupabaseConfig(env)
   };
@@ -254,11 +255,10 @@ function createGasReader(config, options = {}) {
     retryDelayMs: options.retryDelayMs ?? 750
   };
 
-  const call = async (url, action, data, token) => {
+  const call = async (url, action, data) => {
     if (!text(url)) throw new SourceUnavailableError('GAS', '缺少 GAS endpoint：' + action);
     const payload = await postJsonWithRetry(url, {
       action,
-      token: text(token),
       data: data || {},
       payload: data || {}
     }, requestOptions);
@@ -266,8 +266,8 @@ function createGasReader(config, options = {}) {
   };
 
   return {
-    main: (action, data) => call(config.mainGasUrl, action, data, config.mainGasToken),
-    newFamily: (action, data) => call(config.newFamilyGasUrl, action, data, config.newFamilyGasToken),
+    main: (action, data) => call(config.mainGasUrl, action, data),
+    newFamily: (action, data) => call(config.newFamilyGasUrl, action, data),
     bulletin: config.bulletinGasUrl
   };
 }
@@ -284,12 +284,13 @@ function normalizeMemberGas(record) {
         role: record[9]
       }
     : (record || {});
+  const groupName = text(row.group_name || row.group);
   return {
     uid: text(row.uid),
     name: text(row.name),
     gender: text(row.gender),
-    group_name: text(row.group_name || row.group),
-    role: text(row.role || '小羊'),
+    group_name: groupName,
+    role: groupName ? text(row.role || '小羊') : '',
     is_excluded: booleanValue(row.is_excluded),
     note: text(row.note || (row.metadata && row.metadata.note))
   };
@@ -866,8 +867,7 @@ function printUsage() {
     '--domains a,b,c          指定資料域；預設全部',
     '',
     '必要環境變數：SYNC_LEDGER_GAS_URL、SYNC_LEDGER_GAS_TOKEN。',
-    '建議環境變數：SUPABASE_SERVICE_ROLE_KEY、SUNDAY_ATTENDANCE_GAS_TOKEN、',
-    'NEW_FAMILY_GAS_TOKEN、GROUP_ADMIN_CODE。'
+    '建議環境變數：SUPABASE_SERVICE_ROLE_KEY、GROUP_ADMIN_CODE。'
   ].join('\n'));
 }
 
