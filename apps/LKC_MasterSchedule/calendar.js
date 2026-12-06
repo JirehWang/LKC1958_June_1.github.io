@@ -10,6 +10,8 @@ let _activeTypeIds = new Set(); // 當前篩選顯示的 typeIds
 let _fieldsByType = {}; // typeId → fields (cache)
 let _currentDetailEvent = null;
 let _isInitialLoad = true;
+let _eventFormDraftValues = {}; // fieldId -> value（切換場次/類型時保留已輸入內容）
+let _eventFormDraftNames = {};  // 欄位名稱 -> value（跨類型切換時的名稱備援）
 
 const SCRIPTURE_FIELD_NAMES = new Set(['經文', '宣召', '金句']);
 
@@ -358,7 +360,47 @@ function populateTypeSelect() {
   sel.innerHTML = html;
 }
 
+function _resetEventFormDraft(existingValues) {
+  _eventFormDraftValues = {};
+  _eventFormDraftNames = {};
+  if (!existingValues) return;
+
+  if (Array.isArray(existingValues)) {
+    existingValues.forEach(v => {
+      if (!v || !v.fieldId) return;
+      const val = (v.value !== undefined ? v.value : v['值']) || '';
+      _eventFormDraftValues[v.fieldId] = val;
+      const fname = String(v.fieldName || v['顯示名稱'] || v.name || '').trim();
+      if (fname) _eventFormDraftNames[fname] = val;
+    });
+  } else if (typeof existingValues === 'object') {
+    Object.entries(existingValues).forEach(([fid, v]) => {
+      const val = (typeof v === 'object' && v !== null && v.value !== undefined ? v.value : v) || '';
+      _eventFormDraftValues[fid] = val;
+    });
+  }
+}
+
+function _captureCurrentFormDraftValues() {
+  const inputs = document.querySelectorAll('#evf_fieldsContainer [data-fid]');
+  if (!inputs || inputs.length === 0) return;
+  inputs.forEach(el => {
+    const fid = el.dataset.fid;
+    if (!fid) return;
+    let val;
+    if (el.dataset.multi === '1') {
+      val = Array.from(el.querySelectorAll('input[type="checkbox"]:checked')).map(c => c.value).join(',');
+    } else {
+      val = el.value;
+    }
+    _eventFormDraftValues[fid] = val;
+    const fname = String(el.dataset.fname || '').trim();
+    if (fname) _eventFormDraftNames[fname] = val;
+  });
+}
+
 function openAddEventModal(dateStr) {
+  _resetEventFormDraft();
   document.getElementById('eventModalTitle').innerText = '新增事項';
   document.getElementById('evf_eventId').value = '';
   document.getElementById('evf_typeId').value = '';
@@ -381,6 +423,7 @@ function openAddEventModal(dateStr) {
 }
 
 async function openEditEventModal(event) {
+  _resetEventFormDraft(event.values);
   document.getElementById('eventModalTitle').innerText = '編輯事項';
   document.getElementById('evf_eventId').value = event.eventId;
   document.getElementById('evf_typeId').value = event.typeId;
@@ -408,13 +451,14 @@ async function openEditEventModal(event) {
 }
 
 async function onTypeChanged() {
+  _captureCurrentFormDraftValues();
   const tid = document.getElementById('evf_typeId').value;
   if (!tid) {
     document.getElementById('evf_fieldsContainer').innerHTML =
       '<div class="text-muted text-center py-4">請先選擇事項類型</div>';
     return;
   }
-  await renderFieldsForType(tid, []);
+  await renderFieldsForType(tid, _eventFormDraftValues);
 }
 
 async function renderFieldsForType(typeId, existingValues) {
@@ -453,7 +497,19 @@ async function renderFieldsForType(typeId, existingValues) {
     });
   }
 
-  container.innerHTML = fields.map(f => _renderFieldInput(f, valMap[f.fieldId] || '')).join('');
+  container.innerHTML = fields.map(f => {
+    const fname = String(f['顯示名稱'] || f.fieldName || f.name || '').trim();
+    let val = '';
+    if (Object.prototype.hasOwnProperty.call(valMap, f.fieldId)) {
+      val = valMap[f.fieldId];
+    } else if (fname && Object.prototype.hasOwnProperty.call(_eventFormDraftNames, fname)) {
+      val = _eventFormDraftNames[fname];
+    }
+    if (fname && val !== '') {
+      _eventFormDraftNames[fname] = val;
+    }
+    return _renderFieldInput(f, val);
+  }).join('');
 }
 
 function _renderFieldInput(f, value) {
@@ -472,26 +528,28 @@ function _renderFieldInput(f, value) {
     ? 'onblur="if(window.BibleFormatter) this.value = window.BibleFormatter.format(this.value)"'
     : '';
 
+  const commonAttrs = `data-fid="${fid}" data-fname="${escapeAttr(fieldName)}" data-req="${f.required}"`;
+
   let inputHtml = '';
   switch (f['欄位類型']) {
     case 'longtext':
-      inputHtml = `<textarea class="form-control field-input" rows="3" data-fid="${fid}" data-req="${f.required}" ${onblurAttr}>${escapeHtml(value)}</textarea>`;
+      inputHtml = `<textarea class="form-control field-input" rows="3" ${commonAttrs} ${onblurAttr}>${escapeHtml(value)}</textarea>`;
       break;
     case 'date':
-      inputHtml = `<input type="date" class="form-control field-input" value="${v}" data-fid="${fid}" data-req="${f.required}">`;
+      inputHtml = `<input type="date" class="form-control field-input" value="${v}" ${commonAttrs}>`;
       break;
     case 'time':
-      inputHtml = `<input type="time" class="form-control field-input" value="${v}" data-fid="${fid}" data-req="${f.required}">`;
+      inputHtml = `<input type="time" class="form-control field-input" value="${v}" ${commonAttrs}>`;
       break;
     case 'number':
-      inputHtml = `<input type="number" class="form-control field-input" value="${v}" data-fid="${fid}" data-req="${f.required}">`;
+      inputHtml = `<input type="number" class="form-control field-input" value="${v}" ${commonAttrs}>`;
       break;
     case 'url':
-      inputHtml = `<input type="url" class="form-control field-input" value="${v}" data-fid="${fid}" data-req="${f.required}" placeholder="https://...">`;
+      inputHtml = `<input type="url" class="form-control field-input" value="${v}" ${commonAttrs} placeholder="https://...">`;
       break;
     case 'select': {
       const opts = (Array.isArray(f['下拉選項']) ? f['下拉選項'] : []);
-      inputHtml = `<select class="form-select field-input" data-fid="${fid}" data-req="${f.required}">
+      inputHtml = `<select class="form-select field-input" ${commonAttrs}>
         <option value="">-- 請選擇 --</option>
         ${opts.map(o => `<option value="${escapeAttr(o)}" ${o === value ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}
       </select>`;
@@ -500,7 +558,7 @@ function _renderFieldInput(f, value) {
     case 'multiselect': {
       const opts = (Array.isArray(f['下拉選項']) ? f['下拉選項'] : []);
       const selected = String(value || '').split(',').map(s => s.trim());
-      inputHtml = `<div class="border rounded p-2 bg-light" data-fid="${fid}" data-req="${f.required}" data-multi="1">
+      inputHtml = `<div class="border rounded p-2 bg-light" ${commonAttrs} data-multi="1">
         ${opts.map(o => `
           <div class="form-check form-check-inline">
             <input class="form-check-input" type="checkbox" value="${escapeAttr(o)}" id="ms_${fid}_${escapeAttr(o)}" ${selected.includes(o) ? 'checked' : ''}>
@@ -512,7 +570,7 @@ function _renderFieldInput(f, value) {
     }
     case 'text':
     default:
-      inputHtml = `<input type="text" class="form-control field-input" value="${v}" data-fid="${fid}" data-req="${f.required}" ${onblurAttr}>`;
+      inputHtml = `<input type="text" class="form-control field-input" value="${v}" ${commonAttrs} ${onblurAttr}>`;
   }
 
   return `<div class="mb-2">
