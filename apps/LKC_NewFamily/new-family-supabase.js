@@ -249,7 +249,9 @@
       const visitDateRaw = payload['首次來訪日'];
       const { ymd: firstVisitDate, prefix: datePrefix } = getTaiwanDateParts(visitDateRaw);
       const serviceType = String(payload['聚會別'] || '').trim();
-      const serviceCode = serviceType === '華語' ? '2' : (serviceType === '台語' ? '1' : (serviceType.includes('學') || serviceType.includes('青') ? '3' : '1'));
+      const serviceCode = serviceType.includes('聯合')
+        ? '0'
+        : (serviceType === '華語' ? '2' : (serviceType === '台語' ? '1' : (serviceType.includes('學') || serviceType.includes('青') ? '3' : '1')));
       const basePrefix = `${datePrefix}${serviceCode}`;
 
       let formNumber = payload['表單號'];
