@@ -31,7 +31,7 @@
         const res = await fetch(apiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: action, payload: payload, token: 'ChurchApp-2026' })
+          body: JSON.stringify({ action: action, payload: payload })
         });
         result = await res.json();
       } else {
@@ -524,40 +524,24 @@
       members.forEach(m => memberMap.set(m.uid, m));
 
       if (mode === 'single') {
-        const isCombined = type.includes('合計');
-        let presentUidSet = new Set();
+        const presentUidSet = new Set();
         let nfMale = 0, nfFemale = 0;
-        let sumMemberCounts = 0;
-        let totalPresentMale = 0, totalPresentFemale = 0;
 
         records.forEach(r => {
           const uids = r.present_uids || [];
-          uids.forEach(uid => {
-            presentUidSet.add(uid);
-            const m = memberMap.get(uid);
-            if (m) {
-              if (m.gender === '男') totalPresentMale++;
-              else if (m.gender === '女') totalPresentFemale++;
-            }
-          });
-          sumMemberCounts += uids.length;
+          uids.forEach(uid => presentUidSet.add(uid));
           nfMale += Number(r.new_friends_male || 0);
           nfFemale += Number(r.new_friends_female || 0);
         });
 
         let presentMale = 0, presentFemale = 0;
-        if (isCombined) {
-          presentMale = totalPresentMale;
-          presentFemale = totalPresentFemale;
-        } else {
-          presentUidSet.forEach(uid => {
-            const m = memberMap.get(uid);
-            if (m) {
-              if (m.gender === '男') presentMale++;
-              else if (m.gender === '女') presentFemale++;
-            }
-          });
-        }
+        presentUidSet.forEach(uid => {
+          const m = memberMap.get(uid);
+          if (m) {
+            if (m.gender === '男') presentMale++;
+            else if (m.gender === '女') presentFemale++;
+          }
+        });
 
         const details = members
           .filter(m => !m.is_excluded || presentUidSet.has(m.uid))
@@ -576,7 +560,7 @@
           .sort((a, b) => (b.attended ? 1 : 0) - (a.attended ? 1 : 0));
 
         return {
-          presentCount: isCombined ? sumMemberCounts : presentUidSet.size,
+          presentCount: presentUidSet.size,
           newFriends: nfMale + nfFemale,
           nfMale,
           nfFemale,
@@ -590,24 +574,28 @@
         const validDays = serviceDates.size;
         const memberDatesMap = new Map();
         let nfMale = 0, nfFemale = 0;
-        let totalPresentMale = 0, totalPresentFemale = 0;
-        let sumMemberCounts = 0;
 
         records.forEach(r => {
           const uids = r.present_uids || [];
           uids.forEach(uid => {
             if (!memberDatesMap.has(uid)) memberDatesMap.set(uid, new Set());
             memberDatesMap.get(uid).add(r.date);
-
-            const m = memberMap.get(uid);
-            if (m) {
-              if (m.gender === '男') totalPresentMale++;
-              else if (m.gender === '女') totalPresentFemale++;
-            }
           });
-          sumMemberCounts += uids.length;
           nfMale += Number(r.new_friends_male || 0);
           nfFemale += Number(r.new_friends_female || 0);
+        });
+
+        // 依 (date, uid) 去重計算總出席人次與男女人數，避免同日跨場次重複計算
+        let sumMemberCounts = 0;
+        let totalPresentMale = 0, totalPresentFemale = 0;
+        memberDatesMap.forEach((datesSet, uid) => {
+          const daysAttended = datesSet.size;
+          sumMemberCounts += daysAttended;
+          const m = memberMap.get(uid);
+          if (m) {
+            if (m.gender === '男') totalPresentMale += daysAttended;
+            else if (m.gender === '女') totalPresentFemale += daysAttended;
+          }
         });
 
         const totalAttendedPersons = sumMemberCounts + nfMale + nfFemale;
