@@ -193,14 +193,19 @@ function initWorshipPage() {
   var currentMonth = today.getMonth(); // 0-11
   var currentQuarter = 'Q' + (Math.floor(currentMonth / 3) + 1);
 
-  var yearSelect = document.getElementById('yearSelect');
-  var quarterSelect = document.getElementById('quarterSelect');
-  if (yearSelect && Array.from(yearSelect.options).some(function(opt) { return opt.value === String(currentYear); })) {
-    yearSelect.value = String(currentYear);
+  function setSelectIfOptionExists(selectId, targetValue) {
+    var selectEl = document.getElementById(selectId);
+    if (selectEl && Array.from(selectEl.options).some(function(opt) { return opt.value === targetValue; })) {
+      selectEl.value = targetValue;
+    }
   }
-  if (quarterSelect && Array.from(quarterSelect.options).some(function(opt) { return opt.value === currentQuarter; })) {
-    quarterSelect.value = currentQuarter;
-  }
+
+  ['yearSelect', 'editYearSelect'].forEach(function(id) {
+    setSelectIfOptionExists(id, String(currentYear));
+  });
+  ['quarterSelect', 'editQuarterSelect'].forEach(function(id) {
+    setSelectIfOptionExists(id, currentQuarter);
+  });
 
   loadDashboard();
 }
