@@ -4,6 +4,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>⛪ 教會主日出席點名系統</title>
+  <script>
+    (function() {
+      try {
+        var p = new URLSearchParams(window.location.search);
+        var isSessionQr = Boolean(
+          (p.get('cat') && p.get('grp')) ||
+          p.get('agmSession') ||
+          p.get('agmViewer') === '1' ||
+          p.get('agmRole') === 'viewer'
+        );
+        if (isSessionQr) {
+          document.documentElement.classList.add('qr-entry-mode');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=20260831_v3_fast">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -217,6 +233,13 @@
         top: 0px; left: 0px; width: 72px; height: 72px; opacity: 0;
       }
     }
+    html.qr-entry-mode #main-nav,
+    html.qr-entry-mode #back-to-home-btn {
+      display: none !important;
+    }
+    html.qr-entry-mode #content-area {
+      display: block !important;
+    }
   </style>
 </head>
 <body>
@@ -302,7 +325,7 @@
     </div>
 
     <div id="content-area" style="display:none;">
-      <button class="btn btn-outline-secondary mb-3 shadow-sm" onclick="showHome()">← 回主選單</button>
+      <button id="back-to-home-btn" class="btn btn-outline-secondary mb-3 shadow-sm" onclick="showHome()">← 回主選單</button>
       
       <div id="page-ATTENDANCE" class="page-section"></div>
       <div id="page-AGM_ATTENDANCE" class="page-section"></div>
