@@ -204,6 +204,8 @@
             20% { transform: scaleY(1.0); }
         }
     </style>
+  <link rel="stylesheet" href="../../modern-web-enhancements.css">
+  <script src="../../modern-dialog.js" defer></script>
 </head>
 <body>
 
@@ -422,7 +424,7 @@
                                 </div>
 
                                 ${event["地點"] ? `<div class="info-row small mt-2"><span class="info-label">📍 地點:</span> <span>${event["地點"]}</span></div>` : ''}
-                                ${event["經文"] ? `<div class="info-row small"><span class="info-label">📖 經文:</span> <span><a href="verse_view.html?q=${encodeURIComponent(event["經文"])}" target="_blank" class="verse-link">${event["經文"]}</a></span></div>` : ''}
+                                ${event["經文"] ? `<div class="info-row small"><span class="info-label">📖 經文:</span> <span><a href="verse_view.html?q=${encodeURIComponent(event["經文"])}" target="_blank" rel="noopener noreferrer" class="verse-link">${event["經文"]}</a></span></div>` : ''}
                             </div>
                         </div>
                     `;

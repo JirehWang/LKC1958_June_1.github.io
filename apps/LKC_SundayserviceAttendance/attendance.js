@@ -408,7 +408,7 @@
   // 解鎖日期編輯確認
   window.unlockDateEdit = function() {
     if (typeof autoJumpConfig !== 'undefined' && autoJumpConfig.active) {
-      alert("⚠️ 透過場次 QR Code 進入，不可修改日期！");
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert("⚠️ 透過場次 QR Code 進入，不可修改日期！") : globalThis.alert?.("⚠️ 透過場次 QR Code 進入，不可修改日期！"));
       return;
     }
     if (confirm("確定要修改點名日期嗎？\n(這將會載入您所選擇日期的點名狀態，以避免誤觸)")) {
@@ -449,7 +449,7 @@
   function showAttendanceLoadError(message, retryFn) {
     var listBody = document.getElementById('attendanceListBody');
     if (!listBody) {
-      alert(message);
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert(message) : globalThis.alert?.(message));
       return;
     }
     listBody.innerHTML = '';
@@ -582,12 +582,12 @@
     const category = document.getElementById('newGroupCategory').value;
     const groupName = document.getElementById('newGroupName').value.trim();
     const btn = document.getElementById('saveNewGroupBtn');
-    if (!groupName) return alert("請輸入群組名稱！");
+    if (!groupName) return (globalThis.ModernDialog ? globalThis.ModernDialog.alert("請輸入群組名稱！") : globalThis.alert?.("請輸入群組名稱！"));
     if (btn) { btn.disabled = true; btn.innerText = "⏳ 建立中..."; }
     google.script.run
-      .withFailureHandler(err => { alert(err.message); if (btn) { btn.disabled = false; btn.innerText = "確認新增"; } })
+      .withFailureHandler(err => { (globalThis.ModernDialog ? globalThis.ModernDialog.alert(err.message) : globalThis.alert?.(err.message)); if (btn) { btn.disabled = false; btn.innerText = "確認新增"; } })
       .withSuccessHandler(config => {
-        alert(`✅ 成功在 [${category}] 建立「${groupName}」！`);
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert(`✅ 成功在 [${category}] 建立「${groupName}」！`) : globalThis.alert?.(`✅ 成功在 [${category}] 建立「${groupName}」！`));
         if (btn) { btn.disabled = false; btn.innerText = "確認新增"; }
         closeGroupAddModal();
         globalGroupConfig = config;
@@ -745,12 +745,12 @@
       note: document.getElementById('editNote_Att').value.trim(),
       isExcluded: document.getElementById('editIsExcluded_Att').checked
     };
-    if (!newData.name) return alert("請輸入姓名！");
+    if (!newData.name) return (globalThis.ModernDialog ? globalThis.ModernDialog.alert("請輸入姓名！") : globalThis.alert?.("請輸入姓名！"));
     if (btn) { btn.disabled = true; btn.innerText = "儲存中..."; }
     google.script.run.withSuccessHandler(function(msg) {
           if (btn) { btn.disabled = false; btn.innerText = "確認儲存"; }
           if (msg.includes("成功")) { closeAttendanceAddModal(); setTimeout(function(){ silentRefreshList(); }, 600); } 
-          else { alert(msg); }
+          else { (globalThis.ModernDialog ? globalThis.ModernDialog.alert(msg) : globalThis.alert?.(msg)); }
       }).addMember(newData); 
   }
 
@@ -805,7 +805,7 @@ function executeRevoke(uid, displayName) {
       });
     }).then(function(msg) {
         if (msg === 'STALE_REVISION') {
-          alert('已被其他裝置更新，畫面將重新整理');
+          (globalThis.ModernDialog ? globalThis.ModernDialog.alert('已被其他裝置更新，畫面將重新整理') : globalThis.alert?.('已被其他裝置更新，畫面將重新整理'));
           switchType(currentAttType);
           return;
         }
@@ -824,7 +824,7 @@ function executeRevoke(uid, displayName) {
                 bindAttendanceCardClick(card);
             }
             localPendingActions[uid] = { time: Date.now(), updatedAt: Date.now(), state: false };
-            alert("✅ 撤銷成功！");
+            (globalThis.ModernDialog ? globalThis.ModernDialog.alert("✅ 撤銷成功！") : globalThis.alert?.("✅ 撤銷成功！"));
             var submittedCards = container.querySelectorAll('.att-item.submitted').length;
             var maleEl = document.getElementById('newFriendsMale');
             var femaleEl = document.getElementById('newFriendsFemale');
@@ -833,11 +833,11 @@ function executeRevoke(uid, displayName) {
             var presentEl = document.getElementById('presentCount');
             if (presentEl) presentEl.innerText = submittedCards + nfMale + nfFemale;
         } else {
-            alert(msg);
+            (globalThis.ModernDialog ? globalThis.ModernDialog.alert(msg) : globalThis.alert?.(msg));
         }
         if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
     }).catch(function(error) {
-      alert(error && error.message ? error.message : error);
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert(error && error.message ? error.message : error) : globalThis.alert?.(error && error.message ? error.message : error));
       if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
     });
 }
@@ -946,7 +946,7 @@ function executeRevoke(uid, displayName) {
     var totalNf = maleCount + femaleCount;
     var grandTotal = memberCount + totalNf;
     if (grandTotal === 0) {
-        if (!confirm("⚠️ 目前沒有勾選任何名單，新朋友也是 0 人。\n確定要執行送出嗎？(這將會把新朋友數量歸零)")) return;
+        if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm("⚠️ 目前沒有勾選任何名單，新朋友也是 0 人。\n確定要執行送出嗎？(這將會把新朋友數量歸零)", { title: '送出確認' }) : Promise.resolve(confirm("⚠️ 目前沒有勾選任何名單，新朋友也是 0 人。\n確定要執行送出嗎？(這將會把新朋友數量歸零)"))))) return;
     } else {
         var confirmMsg = "📊 本次點名總計：" + grandTotal + " 人\n" +
                          "------------------------\n" +
@@ -954,7 +954,7 @@ function executeRevoke(uid, displayName) {
                          "✨ 新朋友：" + totalNf + " 人 (男:" + maleCount + " / 女:" + femaleCount + ")\n" +
                          "------------------------\n" +
                          "確定要正式送出紀錄嗎？";
-        if (!confirm(confirmMsg)) return;
+        if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm(confirmMsg, { title: '送出點名確認' }) : Promise.resolve(confirm(confirmMsg))))) return;
     }
     // 送出 UID 列表（後端會用主日 cache 反查姓名/性別，前端不再傳遞 (男)/(女) 後綴）
     var presentList = Array.from(checked).map(function(cb) {
@@ -969,11 +969,11 @@ function executeRevoke(uid, displayName) {
     } catch (error) {
       var ackMessage = String(error && error.message || error || '');
       if (/admin-restricted-operation|operation-not-allowed|匿名/.test(ackMessage)) {
-        alert('Firebase 尚未取得 ACK：請先在 Firebase Console 啟用 Anonymous Authentication，再重試。');
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert('Firebase 尚未取得 ACK：請先在 Firebase Console 啟用 Anonymous Authentication，再重試。') : globalThis.alert?.('Firebase 尚未取得 ACK：請先在 Firebase Console 啟用 Anonymous Authentication，再重試。'));
       } else if (/FIREBASE_SERVICE_ACCOUNT/.test(ackMessage)) {
-        alert('Firebase 尚未取得 ACK：GAS 尚未完成 Firebase 服務帳號設定，請稍後重試。');
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert('Firebase 尚未取得 ACK：GAS 尚未完成 Firebase 服務帳號設定，請稍後重試。') : globalThis.alert?.('Firebase 尚未取得 ACK：GAS 尚未完成 Firebase 服務帳號設定，請稍後重試。'));
       } else {
-        alert('點名暫存尚未取得 Firebase ACK，請確認網路後重試。');
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert('點名暫存尚未取得 Firebase ACK，請確認網路後重試。') : globalThis.alert?.('點名暫存尚未取得 Firebase ACK，請確認網路後重試。'));
       }
       if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
       return;
@@ -983,15 +983,15 @@ function executeRevoke(uid, displayName) {
     var dateText = dateInput ? formatDateToSlash(dateInput.value) : '';
       google.script.run.withSuccessHandler(function(msg) {
         if (msg === 'STALE_REVISION') {
-          alert('已被其他裝置更新，畫面將重新整理');
+          (globalThis.ModernDialog ? globalThis.ModernDialog.alert('已被其他裝置更新，畫面將重新整理') : globalThis.alert?.('已被其他裝置更新，畫面將重新整理'));
         } else {
-          alert(msg);
+          (globalThis.ModernDialog ? globalThis.ModernDialog.alert(msg) : globalThis.alert?.(msg));
         }
         if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
         attIsRendering = false; 
         switchType(currentAttType); 
       }).withFailureHandler(function(err) {
-        alert("送出失敗：" + err.message);
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert("送出失敗：" + err.message) : globalThis.alert?.("送出失敗：" + err.message));
         if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
         attIsRendering = false;
       }).saveAttendance(dateText, presentList, currentAttType, maleCount, femaleCount, currentFormalRevision);
@@ -1450,7 +1450,7 @@ function executeRevoke(uid, displayName) {
   function triggerVenueDownload() {
     const cat = document.getElementById('categorySelect').value;
     const grp = document.getElementById('groupSelect').value;
-    if (!cat || !grp || grp === "載入中...") { alert("⚠️ 請先選擇點名類別與群組！"); return; }
+    if (!cat || !grp || grp === "載入中...") { (globalThis.ModernDialog ? globalThis.ModernDialog.alert("⚠️ 請先選擇點名類別與群組！") : globalThis.alert?.("⚠️ 請先選擇點名類別與群組！")); return; }
     downloadVenueJumpCard(cat, grp);
   }
 

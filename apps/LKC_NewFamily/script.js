@@ -251,7 +251,7 @@ document.querySelectorAll('.tab').forEach(button => {
 form.addEventListener('submit', async event => {
   event.preventDefault();
 
-  if (!confirm('確認要送出此筆新家人資料嗎？')) {
+  if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm('確認要送出此筆新家人資料嗎？', { title: '送出確認' }) : Promise.resolve(confirm('確認要送出此筆新家人資料嗎？'))))) {
     return;
   }
 
@@ -313,13 +313,13 @@ sessionCancelBtn.addEventListener('click', closeSessionModal);
 sessionModal.addEventListener('click', event => {
   if (event.target === sessionModal) closeSessionModal();
 });
-sessionConfirmBtn.addEventListener('click', () => {
+sessionConfirmBtn.addEventListener('click', async () => {
   const selectedSession = sessionSelect.value;
   if (!selectedSession) {
-    alert('請選擇點名場次');
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('請選擇點名場次') : globalThis.alert?.('請選擇點名場次'));
     return;
   }
-  if (!confirm('確認是否加入會友清單及當天點名紀錄？')) return;
+  if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm('確認是否加入會友清單及當天點名紀錄？', { title: '加入會友確認' }) : Promise.resolve(confirm('確認是否加入會友清單及當天點名紀錄？'))))) return;
   closeSessionModal();
   addSelectedMembers(selectedSession);
 });
@@ -2580,7 +2580,7 @@ async function closeSelectedCases() {
     return;
   }
 
-  if (!confirm(`確認將 ${selectedCases.length} 筆資料移到「已結案」嗎？`)) return;
+  if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm(`確認將 ${selectedCases.length} 筆資料移到「已結案」嗎？`, { title: '批次結案' }) : Promise.resolve(confirm(`確認將 ${selectedCases.length} 筆資料移到「已結案」嗎？`))))) return;
 
   setNotice(trackingNotice, '結案處理中...');
   closeBtn.disabled = true;
@@ -2607,7 +2607,7 @@ async function closeSelectedCases() {
 
 async function deleteSingleCase(item) {
   const name = item['姓名'] || '此筆資料';
-  if (!confirm(`確認要永久刪除新朋友「${name}」的追蹤資料嗎？此操作將無法復原。`)) {
+  if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm(`確認要永久刪除新朋友「${name}」的追蹤資料嗎？此操作將無法復原。`, { title: '刪除確認', danger: true }) : Promise.resolve(confirm(`確認要永久刪除新朋友「${name}」的追蹤資料嗎？此操作將無法復原。`))))) {
     return;
   }
 

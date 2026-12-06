@@ -517,7 +517,7 @@ const App = {
   },
 
   async deleteDraft(date) {
-    if (!confirm(`確定要刪除 ${date} 的草稿？`)) return;
+    if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm(`確定要刪除 ${date} 的草稿？`, { title: '刪除草稿', danger: true }) : Promise.resolve(confirm(`確定要刪除 ${date} 的草稿？`))))) return;
     try {
       await DraftManager.delete(date);
       this.showDraftModal();

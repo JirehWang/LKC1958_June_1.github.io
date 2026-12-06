@@ -3,7 +3,7 @@
 <head>
   <meta name="robots" content="noindex, nofollow">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>車牌管理系統 Pro</title>
   
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
@@ -48,7 +48,7 @@
     .scanner-overlay::before { content: '請將車牌對準框內'; position: absolute; top: -35px; left: 0; width: 100%; text-align: center; color: #4fffb0; font-weight: bold; font-size: 16px; }
     #zoom-control { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 15px; z-index: 10; background: rgba(0,0,0,0.6); padding: 10px 20px; border-radius: 30px; color: white; width: 60%; max-width: 300px; }
     #zoom-control input { flex: 1; accent-color: #4fffb0; }
-    #switch-btn { position: absolute; top: 20px; right: 20px; width: 45px; height: 45px; background: rgba(255, 255, 255, 0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 10; backdrop-filter: blur(5px); cursor: pointer; }
+    #switch-btn { position: absolute; top: 20px; right: 20px; width: 45px; height: 45px; background: rgba(255, 255, 255, 0.2); border: none; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 10; backdrop-filter: blur(5px); cursor: pointer; }
     #switch-btn svg { fill: white; width: 24px; }
     .camera-controls { padding: 20px; background: rgba(0,0,0,0.9); display: flex; justify-content: center; gap: 15px; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
     .btn-cam-cancel { padding: 15px 30px; border-radius: 25px; background: #444; color: white; border: none; font-size: 16px; font-weight: bold; cursor: pointer; }
@@ -59,13 +59,19 @@
     .modal-content { background: white; width: 90%; max-width: 400px; padding: 25px; border-radius: 24px; position: relative; animation: slideUp 0.3s ease-out; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
     @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     .modal-header { font-size: 20px; font-weight: bold; color: var(--admin); margin-bottom: 20px; text-align: center; }
-    .modal-close { position: absolute; top: 15px; right: 20px; font-size: 28px; color: #aaa; cursor: pointer; }
+    .modal-close { position: absolute; top: 15px; right: 20px; font-size: 28px; color: #aaa; cursor: pointer; background: none; border: none; padding: 0; line-height: 1; }
+    button, input, select, [role="button"] { touch-action: manipulation; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
     .btn-scan-import { width: 100%; background: #f0f7ff; color: var(--primary); border: 2px dashed var(--primary); padding: 14px; border-radius: 12px; margin-bottom: 20px; font-weight: bold; cursor: pointer; font-size: 16px;}
     .btn-submit-save { width: 100%; background: var(--admin); color: white; border: none; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: bold; margin-top: 10px; cursor: pointer; }
     .input-field { width: 100%; padding: 12px; box-sizing: border-box; margin-bottom: 15px; border: 2px solid #eee; border-radius: 10px; font-size: 15px; outline: none;}
     .input-field:focus { border-color: var(--admin); }
     canvas { display: none; }
   </style>
+  <link rel="stylesheet" href="../../modern-web-enhancements.css">
+  <script src="../../modern-dialog.js" defer></script>
 </head>
 <body>
 
@@ -99,9 +105,9 @@
         <span>➕</span>
       </div>
       
-      <div id="switch-btn" onclick="switchCamera()">
-        <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
-      </div>
+      <button type="button" id="switch-btn" aria-label="切換前後鏡頭" onclick="switchCamera()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+      </button>
     </div>
     <div class="camera-controls">
       <button class="btn-cam-cancel" onclick="closeCameraModal()">取消</button>
@@ -111,7 +117,7 @@
 
   <div class="modal-overlay" id="dbModal">
     <div class="modal-content">
-      <div class="modal-close" onclick="closeDBModal()">×</div>
+      <button type="button" class="modal-close" aria-label="關閉視窗" onclick="closeDBModal()">×</button>
       <div class="modal-header">建立 / 編輯車主</div>
       <button class="btn-scan-import" onclick="openCameraModal('form')">📷 開啟鏡頭掃描並帶入</button>
       
@@ -192,7 +198,7 @@
         video.srcObject = currentStream;
         setupZoomControl();
       } catch (e) {
-        alert("⚠ 相機啟動失敗，請確認權限！");
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert("⚠ 相機啟動失敗，請確認權限！") : globalThis.alert?.("⚠ 相機啟動失敗，請確認權限！"));
         closeCameraModal();
       }
     }
@@ -338,7 +344,7 @@
           const clean = result.replace(/[^A-Z0-9-]/g, "");
           document.getElementById('adminPlate').value = clean; 
           tip.innerText = "✅ 車牌已帶入表單"; 
-      } else alert("❌ 無法辨識車牌，請重試");
+      } else (globalThis.ModernDialog ? globalThis.ModernDialog.alert("❌ 無法辨識車牌，請重試") : globalThis.alert?.("❌ 無法辨識車牌，請重試"));
     }
 
     // =====================================
@@ -419,7 +425,7 @@
           data.forEach((item) => {
               const jsonStr = encodeURIComponent(JSON.stringify(item));
               listHTML += `
-                <div class="candidate-item" onclick="selectCandidate('${jsonStr}')">
+                <div class="candidate-item" onclick="selectCandidate('${jsonStr}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                    <div class="candidate-plate">${item[1]}</div>
                    <div class="candidate-hint">點擊查看 ➔</div>
                 </div>
@@ -463,18 +469,19 @@
       const p = document.getElementById('adminPlate').value.trim();
       const n = document.getElementById('adminName').value.trim();
       const t = document.getElementById('adminTel').value.trim();
-      if (!p || !n) { alert("車號與姓名為必填！"); return; }
+      if (!p || !n) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert("車號與姓名為必填！") : globalThis.alert?.("車號與姓名為必填！")); return; }
       
       const btn = document.getElementById('saveBtn');
       btn.innerText = "⏳ 儲存中..."; btn.disabled = true;
       fetch(`${GAS_API_URL}?action=savePlate&plate=${encodeURIComponent(p)}&name=${encodeURIComponent(n)}&tel=${encodeURIComponent(t)}`)
         .then(res => res.json())
         .then(res => {
-          alert(res.message);
-          if (res.status === "success") { 
-             closeDBModal(); 
-             fetchAllData(); 
-          }
+          return (globalThis.ModernDialog ? globalThis.ModernDialog.alert(res.message) : Promise.resolve(alert(res.message))).then(() => {
+            if (res.status === "success") {
+              closeDBModal();
+              fetchAllData();
+            }
+          });
         })
         .finally(() => { btn.innerText = "💾 儲存至資料庫"; btn.disabled = false; });
     }

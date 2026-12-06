@@ -5,6 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>林口教會管理系統</title>
+    <link rel="stylesheet" href="modern-web-enhancements.css">
+    <script type="speculationrules">
+      {
+        "prefetch": [
+          {
+            "where": { "href_matches": "apps/*" },
+            "eagerness": "moderate"
+          }
+        ]
+      }
+    </script>
 
     <style>
         * {
@@ -429,6 +440,7 @@
     © 林口教會管理系統
 </footer>
 
+<script src="modern-dialog.js"></script>
 <script src="admin-cache-coordinator.js"></script>
 <script>
     // 當頁面載入或視窗大小改變時，重新計算對角線漸層
@@ -593,7 +605,8 @@
     }
 
     async function clearAllDataCache() {
-        if (!confirm('這會清除所有系統的資料快取，短時間內可能讓各系統重新讀取 GAS 並變慢。確定要繼續嗎？')) return;
+        const confirmed = await window.ModernDialog.confirm('這會清除所有系統的資料快取，短時間內可能讓各系統重新讀取 GAS 並變慢。確定要繼續嗎？', { title: '清除全部資料快取', danger: true });
+        if (!confirmed) return;
         setCacheUiBusy(true, '正在清除全部資料快取...');
         try {
             const result = await window.AdminCacheCoordinator.refreshAllCacheGroups(CACHE_GROUPS, {
@@ -611,7 +624,8 @@
     }
 
     async function repairFrontendCache() {
-        if (!confirm('這會清除本機 PWA/前端快取並重新載入，但不會清除雲端資料快取。確定要繼續嗎？')) return;
+        const confirmed = await window.ModernDialog.confirm('這會清除本機 PWA/前端快取並重新載入，但不會清除雲端資料快取。確定要繼續嗎？', { title: '修復前端版本 / PWA' });
+        if (!confirmed) return;
         setCacheUiBusy(true, '正在修復前端版本/PWA...');
         try {
             if ('caches' in window) {

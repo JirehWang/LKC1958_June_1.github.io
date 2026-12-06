@@ -1,0 +1,51 @@
+/* Shared Modern Web Guidance baseline enhancements (progressive, zero-specificity where appropriate) */
+:root {
+  color-scheme: light;
+}
+
+:where(button, a, input, select, textarea, summary, [role="button"]) {
+  touch-action: manipulation;
+}
+
+:where(input, select, textarea, progress, meter) {
+  accent-color: #2563eb;
+}
+
+:where(h1, h2, h3, .modal-title, .card-title) {
+  text-wrap: balance;
+}
+
+:where(p, li) {
+  text-wrap: pretty;
+}
+
+:where(input, select, textarea):user-invalid {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.16);
+}
+
+:where(
+  input[required],
+  input[pattern],
+  input[type="email"],
+  input[type="url"],
+  select[required],
+  textarea[required]
+):user-valid {
+  border-color: #16a34a;
+}
+
+.lkc-content-auto,
+.member-list > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

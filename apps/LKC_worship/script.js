@@ -440,7 +440,7 @@ async function changeDateOverride(date, typeId, selectEl) {
     // 只重渲染清單（保留下拉狀態）
     renderScheduleDateList();
   } catch (err) {
-    alert('❌ ' + err.message);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ ' + err.message) : globalThis.alert?.('❌ ' + err.message));
     if (selectEl) selectEl.value = old; // 回復
   } finally {
     if (selectEl) selectEl.disabled = false;
@@ -463,7 +463,7 @@ async function saveDefaultSubType() {
     renderCalLinkUI();
     renderScheduleDateList(); // 預設變了，每列「實際採用」也要更新
   } catch (err) {
-    alert('❌ ' + err.message);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ ' + err.message) : globalThis.alert?.('❌ ' + err.message));
   }
 }
 
@@ -474,7 +474,7 @@ async function reloadScheduleDates() {
     _scheduleDates = res.data || [];
     renderScheduleDateList();
   } catch (err) {
-    alert('❌ ' + err.message);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ ' + err.message) : globalThis.alert?.('❌ ' + err.message));
   }
 }
 
@@ -488,10 +488,10 @@ async function clearCalLinkCacheBtn() {
       await window.churchAPIInvalidate('getSchedule');
       await window.churchAPIInvalidate('getScheduleByDateRange');
     }
-    alert('✅ 已清空所有快取（GAS + Firebase），重新載入中...');
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('✅ 已清空所有快取（GAS + Firebase），重新載入中...') : globalThis.alert?.('✅ 已清空所有快取（GAS + Firebase），重新載入中...'));
     await loadCalLinkSettings();
   } catch (err) {
-    alert('❌ ' + err.message);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ ' + err.message) : globalThis.alert?.('❌ ' + err.message));
   }
 }
 
@@ -604,7 +604,7 @@ function addTeamMember() {
   const statusSel = document.getElementById('newTeamMemberStatus');
   const raw = (input.value || '').trim();
   const status = statusSel ? statusSel.value : '正式';
-  if (!raw) { alert('⚠️ 請輸入姓名'); return; }
+  if (!raw) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert('⚠️ 請輸入姓名') : globalThis.alert?.('⚠️ 請輸入姓名')); return; }
 
   // 解析「姓名 (LK00001)」格式
   const m = raw.match(/^(.+?)\s*\((LK\d+)\)\s*$/i);
@@ -617,7 +617,7 @@ function addTeamMember() {
     if (matched.length === 1) {
       uid = matched[0].uid;
     } else if (matched.length > 1) {
-      alert(`⚠️ 主日有多位「${name}」，請從下拉選單點選正確的一位（會顯示編號區別）`);
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert(`⚠️ 主日有多位「${name}」，請從下拉選單點選正確的一位（會顯示編號區別）`) : globalThis.alert?.(`⚠️ 主日有多位「${name}」，請從下拉選單點選正確的一位（會顯示編號區別）`));
       return;
     } else {
       // 主日沒有 → 提示先去主日建檔
@@ -631,7 +631,7 @@ function addTeamMember() {
   const dup = _editingTeamMembers.some(em =>
     (uid && em.uid === uid) || (!uid && em.name === name && !em.uid)
   );
-  if (dup) { alert('此人已經在團員名單中'); return; }
+  if (dup) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert('此人已經在團員名單中') : globalThis.alert?.('此人已經在團員名單中')); return; }
 
   _editingTeamMembers.push({
     name: name,
@@ -667,12 +667,12 @@ async function saveTeamMembersToServer() {
     const res = await callAPI('saveTeamMembers', { members: _editingTeamMembers });
     if (res && res.status === 'success') {
       _worshipTeamCache = null; // 失效：「位置與同工」下次開啟時會重新拉
-      alert('✅ ' + (res.message || '已儲存'));
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert('✅ ' + (res.message || '已儲存')) : globalThis.alert?.('✅ ' + (res.message || '已儲存')));
     } else {
-      alert('❌ 儲存失敗：' + (res && res.message ? res.message : '未知錯誤'));
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ 儲存失敗：' + (res && res.message ? res.message : '未知錯誤')) : globalThis.alert?.('❌ 儲存失敗：' + (res && res.message ? res.message : '未知錯誤')));
     }
   } catch (err) {
-    alert('❌ 儲存失敗：' + err.message);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ 儲存失敗：' + err.message) : globalThis.alert?.('❌ 儲存失敗：' + err.message));
   }
 }
 
@@ -1304,7 +1304,7 @@ function renderPersonnelTagPicker(td, currentValue) {
     e.stopPropagation();
     const team = await ensureWorshipTeamLoaded();
     if (!team || team.length === 0) {
-      alert('⚠️ 敬拜團員名單為空\n請先到「👥 敬拜團員名單」分頁新增成員');
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert('⚠️ 敬拜團員名單為空\n請先到「👥 敬拜團員名單」分頁新增成員') : globalThis.alert?.('⚠️ 敬拜團員名單為空\n請先到「👥 敬拜團員名單」分頁新增成員'));
       return;
     }
     const existingNames = new Set(

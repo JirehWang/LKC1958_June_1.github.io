@@ -122,11 +122,11 @@
     if (currentMode === 'range') {
       req.start = document.getElementById('statsStart').value;
       const rawEnd = document.getElementById('statsEnd').value;
-      if (!req.start || !rawEnd) return alert("請選擇起訖日期");
+      if (!req.start || !rawEnd) return (globalThis.ModernDialog ? globalThis.ModernDialog.alert("請選擇起訖日期") : globalThis.alert?.("請選擇起訖日期"));
       req.end = getNextDayString(rawEnd); 
     } else {
       req.date = document.getElementById('statsSingleDate').value;
-      if (!req.date) return alert("請選擇日期");
+      if (!req.date) return (globalThis.ModernDialog ? globalThis.ModernDialog.alert("請選擇日期") : globalThis.alert?.("請選擇日期"));
     }
     const tbody = document.getElementById('statsTableBody');
     tbody.innerHTML = '<tr><td colspan="4" class="text-center p-5"><div class="spinner-border text-primary mb-2"></div><div class="text-muted">正在分析數據...</div></td></tr>';
@@ -284,7 +284,7 @@
   }
 
   function exportToCSV() {
-    if (!currentStatsData || !currentStatsData.details) { alert("請先進行查詢"); return; }
+    if (!currentStatsData || !currentStatsData.details) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert("請先進行查詢") : globalThis.alert?.("請先進行查詢")); return; }
     const baseSheetSelect = document.getElementById('baseSheetSource');
     const baseSheetName = baseSheetSelect ? baseSheetSelect.value : "會友名單";
     let csvRows = [];
@@ -331,7 +331,7 @@
   var trendRawData = null;
 
   function openTrendModal() {
-    if (!currentStatsData) return alert("請先查詢");
+    if (!currentStatsData) return (globalThis.ModernDialog ? globalThis.ModernDialog.alert("請先查詢") : globalThis.alert?.("請先查詢"));
     document.getElementById('trendModal').style.display = 'flex';
     runTrendAnalysis();
   }
@@ -354,7 +354,7 @@
 
     let recentWeeks = parseInt(document.getElementById('trendRecentWeeks').value, 10) || 8;
     if (recentWeeks < 3) {
-      alert("近期分析週數至少需設定為 3 週！");
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert("近期分析週數至少需設定為 3 週！") : globalThis.alert?.("近期分析週數至少需設定為 3 週！"));
       recentWeeks = 3;
       document.getElementById('trendRecentWeeks').value = 3;
     }
@@ -477,7 +477,7 @@ function renderTrendResult(data, threshold) {
   }
 
   function exportTrendCSV() {
-    if (!trendRawData) { alert("請先進行分析"); return; }
+    if (!trendRawData) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert("請先進行分析") : globalThis.alert?.("請先進行分析")); return; }
     const threshold = parseInt(document.getElementById('trendDropThreshold').value) || 20;
     const data = trendRawData;
     const grpSelect = document.getElementById('statsGroupSelect');

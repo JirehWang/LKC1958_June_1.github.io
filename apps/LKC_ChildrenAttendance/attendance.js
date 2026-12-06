@@ -50,7 +50,7 @@
   function showAttendanceLoadError(message, retryFn) {
     var listBody = document.getElementById('attendanceListBody');
     if (!listBody) {
-      alert(message);
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert(message) : globalThis.alert?.(message));
       return;
     }
     listBody.innerHTML = '';
@@ -178,15 +178,15 @@
     if (!category) {
       category = document.getElementById('newGroupCategory').value;
     }
-    if (!category) return alert("請選擇或輸入類別名稱！");
+    if (!category) return (globalThis.ModernDialog ? globalThis.ModernDialog.alert("請選擇或輸入類別名稱！") : globalThis.alert?.("請選擇或輸入類別名稱！"));
     const groupName = document.getElementById('newGroupName').value.trim();
     const btn = document.getElementById('saveNewGroupBtn');
-    if (!groupName) return alert("請輸入群組名稱！");
+    if (!groupName) return (globalThis.ModernDialog ? globalThis.ModernDialog.alert("請輸入群組名稱！") : globalThis.alert?.("請輸入群組名稱！"));
     if (btn) { btn.disabled = true; btn.innerText = "⏳ 建立中..."; }
     google.script.run
-      .withFailureHandler(err => { alert(err.message); if (btn) { btn.disabled = false; btn.innerText = "確認新增"; } })
+      .withFailureHandler(err => { (globalThis.ModernDialog ? globalThis.ModernDialog.alert(err.message) : globalThis.alert?.(err.message)); if (btn) { btn.disabled = false; btn.innerText = "確認新增"; } })
       .withSuccessHandler(config => {
-        alert(`✅ 成功在 [${category}] 建立「${groupName}」！`);
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert(`✅ 成功在 [${category}] 建立「${groupName}」！`) : globalThis.alert?.(`✅ 成功在 [${category}] 建立「${groupName}」！`));
         if (btn) { btn.disabled = false; btn.innerText = "確認新增"; }
         closeGroupAddModal();
         document.getElementById('newGroupCategoryCustom').value = '';
@@ -304,12 +304,12 @@
       note: document.getElementById('editNote_Att').value.trim(),
       isExcluded: document.getElementById('editIsExcluded_Att').checked
     };
-    if (!newData.name) return alert("請輸入姓名！");
+    if (!newData.name) return (globalThis.ModernDialog ? globalThis.ModernDialog.alert("請輸入姓名！") : globalThis.alert?.("請輸入姓名！"));
     if (btn) { btn.disabled = true; btn.innerText = "儲存中..."; }
     google.script.run.withSuccessHandler(function(msg) {
           if (btn) { btn.disabled = false; btn.innerText = "確認儲存"; }
           if (msg.includes("成功")) { closeAttendanceAddModal(); setTimeout(function(){ silentRefreshList(); }, 600); } 
-          else { alert(msg); }
+          else { (globalThis.ModernDialog ? globalThis.ModernDialog.alert(msg) : globalThis.alert?.(msg)); }
       }).addMember(newData); 
   }
 
@@ -337,7 +337,7 @@ function executeRevoke(uid, displayName) {
     if (btn) { btn.disabled = true; btn.innerHTML = '正在撤銷...'; }
     google.script.run.withSuccessHandler(function(msg) {
         if (msg === "STALE_REVISION") {
-            alert('已被其他裝置更新，畫面將重新整理');
+            (globalThis.ModernDialog ? globalThis.ModernDialog.alert('已被其他裝置更新，畫面將重新整理') : globalThis.alert?.('已被其他裝置更新，畫面將重新整理'));
         } else if (msg === "OK") {
             var container = document.getElementById('attendanceListBody');
             var checkbox = container.querySelector('input[data-uid="' + uid + '"]');
@@ -358,7 +358,7 @@ function executeRevoke(uid, displayName) {
                 };
             }
             localPendingActions[uid] = { time: Date.now(), state: false };
-            alert("✅ 撤銷成功！");
+            (globalThis.ModernDialog ? globalThis.ModernDialog.alert("✅ 撤銷成功！") : globalThis.alert?.("✅ 撤銷成功！"));
             var submittedCards = container.querySelectorAll('.att-item.submitted').length;
             var maleEl = document.getElementById('newFriendsMale');
             var femaleEl = document.getElementById('newFriendsFemale');
@@ -367,7 +367,7 @@ function executeRevoke(uid, displayName) {
             var presentEl = document.getElementById('presentCount');
             if (presentEl) presentEl.innerText = submittedCards + nfMale + nfFemale;
         } else {
-            alert(msg);
+            (globalThis.ModernDialog ? globalThis.ModernDialog.alert(msg) : globalThis.alert?.(msg));
         }
         if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
     }).revokeAttendance(uid, currentAttType, attUserId, getCurrentAttendanceDateText(), currentFormalRevision);
@@ -480,12 +480,12 @@ function executeRevoke(uid, displayName) {
     var dateDisplay = document.getElementById('todayDateDisplay');
     var dateText = getCurrentAttendanceDateText();
     google.script.run.withSuccessHandler(function(msg) {
-        alert(msg === 'STALE_REVISION' ? '已被其他裝置更新，畫面將重新整理' : msg);
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert(msg === 'STALE_REVISION' ? '已被其他裝置更新，畫面將重新整理' : msg) : globalThis.alert?.(msg === 'STALE_REVISION' ? '已被其他裝置更新，畫面將重新整理' : msg));
         if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
         attIsRendering = false; 
         switchType(currentAttType); 
       }).withFailureHandler(function(err) {
-        alert("送出失敗：" + err.message);
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert("送出失敗：" + err.message) : globalThis.alert?.("送出失敗：" + err.message));
         if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
         attIsRendering = false;
       }).saveAttendance(dateText, presentList, currentAttType, maleCount, femaleCount, currentFormalRevision);
@@ -791,7 +791,7 @@ function executeRevoke(uid, displayName) {
   function triggerVenueDownload() {
     const cat = document.getElementById('categorySelect').value;
     const grp = document.getElementById('groupSelect').value;
-    if (!cat || !grp || grp === "載入中...") { alert("⚠️ 請先選擇點名類別與群組！"); return; }
+    if (!cat || !grp || grp === "載入中...") { (globalThis.ModernDialog ? globalThis.ModernDialog.alert("⚠️ 請先選擇點名類別與群組！") : globalThis.alert?.("⚠️ 請先選擇點名類別與群組！")); return; }
     downloadVenueJumpCard(cat, grp);
   }
 

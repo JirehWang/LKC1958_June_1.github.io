@@ -203,7 +203,7 @@ async function saveType() {
 }
 
 async function confirmDeleteType(typeId, name) {
-  if (!confirm(`確定要刪除「${name}」嗎？\n⚠️ 連同子類型、欄位、事項都會一起刪除（不可復原）`)) return;
+  if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm(`確定要刪除「${name}」嗎？\n⚠️ 連同子類型、欄位、事項都會一起刪除（不可復原）`, { title: '刪除類型', danger: true }) : Promise.resolve(confirm(`確定要刪除「${name}」嗎？\n⚠️ 連同子類型、欄位、事項都會一起刪除（不可復原）`))))) return;
   showLoadingToast('刪除中...');
   try {
     const res = await callAPI('cal_deleteType', { typeId });
@@ -550,13 +550,13 @@ function ensureXLSXReady() {
 // ─── Excel 模板匯出（支援頂層 + 子類型）───
 async function exportFieldsTemplate() {
   const ctx = _currentFieldsContext;
-  if (!ctx || !_currentFieldsList) { alert('還沒載入欄位'); return; }
+  if (!ctx || !_currentFieldsList) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert('還沒載入欄位') : globalThis.alert?.('還沒載入欄位')); return; }
 
   await ensureXLSXReady();
 
   // 用「使用者按進來的那個類型」當模板主角
   const callerType = _calTypesFlat.find(t => t.typeId === ctx.callerTypeId);
-  if (!callerType) { alert('找不到類型'); return; }
+  if (!callerType) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert('找不到類型') : globalThis.alert?.('找不到類型')); return; }
 
   const isSubType = !!ctx.isSubType;
   // 子類型清單（僅頂層模板才需要）
@@ -652,16 +652,20 @@ async function exportFieldsTemplate() {
 
 // ─── 遷移 ───
 async function runMigration() {
-  if (!confirm(`即將進行：
+  if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm(`即將進行：
 1. 把舊「聚會資料 / 事工細項 / 講道資訊」備份成 _Backup_* 分頁
 2. 依新結構轉成事項
 
-舊資料不會被刪除，可以重複跑。是否繼續？`)) return;
+舊資料不會被刪除，可以重複跑。是否繼續？`, { title: '資料遷移確認' }) : Promise.resolve(confirm(`即將進行：
+1. 把舊「聚會資料 / 事工細項 / 講道資訊」備份成 _Backup_* 分頁
+2. 依新結構轉成事項
+
+舊資料不會被刪除，可以重複跑。是否繼續？`))))) return;
   try {
     const res = await callAPI('cal_migrateOldData');
     if (!res.success) throw new Error(res.message);
-    alert(res.message + '\n\n備份分頁：\n' + (res.backups || []).join('\n') + '\n\n' + (res.note || ''));
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert(res.message + '\n\n備份分頁：\n' + (res.backups || []).join('\n') + '\n\n' + (res.note || '')) : globalThis.alert?.(res.message + '\n\n備份分頁：\n' + (res.backups || []).join('\n') + '\n\n' + (res.note || '')));
   } catch (err) {
-    alert('❌ ' + err.message);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ ' + err.message) : globalThis.alert?.('❌ ' + err.message));
   }
 }

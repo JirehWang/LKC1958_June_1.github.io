@@ -329,7 +329,7 @@ function selectImageFiles(files) {
   const imageFiles = Array.from(files || []);
   if (!imageFiles.length) return;
   if (imageFiles.some(file => !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))) {
-    alert('僅支援 PNG、JPG 或 WebP 圖片。');
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('僅支援 PNG、JPG 或 WebP 圖片。') : globalThis.alert?.('僅支援 PNG、JPG 或 WebP 圖片。'));
     return;
   }
 
@@ -396,7 +396,7 @@ $('#import-cancel-text').onclick = () => importDialog.close();
 // Trigger AI Parsing
 parseButton.onclick = async () => {
   if (!selectedImageFiles.length) {
-    alert('請先選擇或拖入要辨識的手寫稿照片！');
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('請先選擇或拖入要辨識的手寫稿照片！') : globalThis.alert?.('請先選擇或拖入要辨識的手寫稿照片！'));
     return;
   }
 

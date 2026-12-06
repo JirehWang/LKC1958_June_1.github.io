@@ -12,7 +12,9 @@
         .drag-handle:hover { color: #555 !important; }
         .drag-handle:active { cursor: grabbing; }
     </style>
-    </head>
+      <link rel="stylesheet" href="../../modern-web-enhancements.css">
+  <script src="../../modern-dialog.js" defer></script>
+</head>
 <body class="page-group">
 
     <div id="loading-overlay">
@@ -29,7 +31,7 @@
             </div>
         </div>  
         <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end;">
-            <div id="scheduleBtn" class="schedule-link-btn" style="display: none;" onclick="goToSchedule()">🗓️ 前往排聚會表</div>
+            <div id="scheduleBtn" class="schedule-link-btn" style="display: none;" onclick="goToSchedule()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">🗓️ 前往排聚會表</div>
             <button id="concludeBtn" class="btn" style="display: none; background-color: #E91E63; margin-top: 0; padding: 6px 12px; font-size: 13px;" onclick="openConcludeModal()">🍀 結案封存</button>
         </div>
     </div>

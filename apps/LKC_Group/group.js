@@ -236,7 +236,7 @@ async function submitAttendanceEdit() {
 
 async function deleteAttendanceRecord() {
     const originalDate = document.getElementById('editOriginalDate').value;
-    if (!confirm(`確定要將【${originalDate}】的點名紀錄完全刪除嗎？刪除後無法復原喔！`)) return;
+    if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm(`確定要將【${originalDate}】的點名紀錄完全刪除嗎？刪除後無法復原喔！`, { title: '刪除點名紀錄', danger: true }) : Promise.resolve(confirm(`確定要將【${originalDate}】的點名紀錄完全刪除嗎？刪除後無法復原喔！`))))) return;
 
     showLoading("正在刪除紀錄...");
     try {
@@ -511,7 +511,7 @@ function closeMemberManagerModal() {
 
 async function initGroupWithMembers() {
     if (editingMembers.length === 0) return userNotification.warning('請先新增至少一位成員');
-    if (!confirm('確定要用這份名單建立小組成員與身分嗎？')) return;
+    if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm('確定要用這份名單建立小組成員與身分嗎？', { title: '建立名單確認' }) : Promise.resolve(confirm('確定要用這份名單建立小組成員與身分嗎？'))))) return;
 
     showLoading("正在建立雲端分頁，這可能需要幾秒鐘...");
     try {

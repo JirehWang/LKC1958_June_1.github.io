@@ -113,6 +113,8 @@
       box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15) !important;
     }
   </style>
+  <link rel="stylesheet" href="../../modern-web-enhancements.css">
+  <script src="../../modern-dialog.js" defer></script>
 </head>
 <body>
   <div class="app-container">
@@ -122,26 +124,27 @@
         <h1 class="fw-black mb-1" style="background: linear-gradient(135deg, #059669 0%, #2563eb 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 900; letter-spacing: -1px; font-size: 2rem;">兒童出席點名系統</h1>
         <p class="text-muted fw-bold small mb-2">Church Children's Attendance Portal</p>
         <a href="https://www.canva.com/design/DAHCGu-ynJs/eI1qlAREHLG-vLxNELzXxg/view?utm_content=DAHCGu-ynJs&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=h30d97a479b" 
-           target="_blank" 
+           target="_blank"
+           rel="noopener noreferrer"
            class="btn btn-sm btn-white px-3 shadow-sm border mt-1 bg-white" 
            style="font-size: 0.8rem; font-weight: 700; color: #475569;">
            📖 系統操作說明
         </a>
       </div>
       
-      <div class="card nav-card bg-gradient-green shadow mb-3" onclick="loadAttendancePage(null)">
+      <div class="card nav-card bg-gradient-green shadow mb-3" onclick="loadAttendancePage(null)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="d-flex align-items-center"><span class="nav-icon">🎤</span><span class="nav-text">主日點名系統</span></div>
       </div>
       
-      <div class="card nav-card bg-gradient-blue shadow mb-3" onclick="loadPage('MEMBERS')">
+      <div class="card nav-card bg-gradient-blue shadow mb-3" onclick="loadPage('MEMBERS')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="d-flex align-items-center"><span class="nav-icon">👥</span><span class="nav-text">會友名單管理</span></div>
       </div>
       
-      <div class="card nav-card bg-gradient-orange shadow mb-3" onclick="loadPage('STATS')">
+      <div class="card nav-card bg-gradient-orange shadow mb-3" onclick="loadPage('STATS')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="d-flex align-items-center"><span class="nav-icon">📊</span><span class="nav-text">出席統計查詢</span></div>
       </div>
  
-      <div class="card nav-card bg-gradient-pink shadow mb-3" onclick="loadPage('TREND_CHART')">
+      <div class="card nav-card bg-gradient-pink shadow mb-3" onclick="loadPage('TREND_CHART')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="d-flex align-items-center"><span class="nav-icon">📈</span><span class="nav-text">趨勢分析圖表</span></div>
       </div>
     </div>

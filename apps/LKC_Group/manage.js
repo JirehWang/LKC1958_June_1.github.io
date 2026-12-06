@@ -359,7 +359,7 @@ async function saveGroupEdit() {
 }
 
 async function concludeGroup(groupName) {
-    if (!confirm(`🍀 確定要將小組【${groupName}】結案嗎？\n\n此動作將會進行雲端封存，且會移除所有同工與成員的此小組關聯（但保留其在會友名單的名字），確定要執行嗎？`)) {
+    if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm(`🍀 確定要將小組【${groupName}】結案嗎？\n\n此動作將會進行雲端封存，且會移除所有同工與成員的此小組關聯（但保留其在會友名單的名字），確定要執行嗎？`, { title: '小組結案確認' }) : Promise.resolve(confirm(`🍀 確定要將小組【${groupName}】結案嗎？\n\n此動作將會進行雲端封存，且會移除所有同工與成員的此小組關聯（但保留其在會友名單的名字），確定要執行嗎？`))))) {
         return;
     }
     showLoading(`正在將小組【${groupName}】結案中...`);
@@ -383,7 +383,7 @@ async function concludeGroup(groupName) {
 }
 
 async function deleteGroup(groupName) {
-    if (!confirm(`⚠️ 警告：確定要徹底刪除小組【${groupName}】嗎？\n\n此動作將永久刪除該組在試算表中的所有分頁（名單與點名紀錄），且不可復原！`)) {
+    if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm(`⚠️ 警告：確定要徹底刪除小組【${groupName}】嗎？\n\n此動作將永久刪除該組在試算表中的所有分頁（名單與點名紀錄），且不可復原！`, { title: '刪除小組', danger: true }) : Promise.resolve(confirm(`⚠️ 警告：確定要徹底刪除小組【${groupName}】嗎？\n\n此動作將永久刪除該組在試算表中的所有分頁（名單與點名紀錄），且不可復原！`))))) {
         return;
     }
     showLoading(`正在徹底刪除【${groupName}】...`);
@@ -459,7 +459,7 @@ function renderMyClusterGroups() {
 
 // 移除小組
 async function removeGroupFromMyCluster(groupUuid) {
-    if (!confirm('確定要將該小組移出您的小組群嗎？')) return;
+    if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm('確定要將該小組移出您的小組群嗎？', { title: '移出小組群' }) : Promise.resolve(confirm('確定要將該小組移出您的小組群嗎？'))))) return;
 
     const myGroups = adminGroupsList.filter(g => g.clusterUuid === myClusterUuid);
     const targetUuids = myGroups

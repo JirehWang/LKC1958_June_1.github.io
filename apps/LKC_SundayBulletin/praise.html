@@ -241,6 +241,8 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="../../modern-web-enhancements.css">
+  <script src="../../modern-dialog.js" defer></script>
 </head>
 <body>
 
@@ -1665,8 +1667,8 @@
       showToast('請先從歌曲清單載入要刪除的歌曲', 'error');
       return;
     }
-    if (!window.confirm('確定要刪除「' + state.title + '」嗎？歌曲會從歌名清單隱藏。')) return;
-    if (!window.confirm('再次確認：刪除後不會再出現在下拉清單，確定繼續嗎？')) return;
+    if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm('確定要刪除「' + state.title + '」嗎？歌曲會從歌名清單隱藏。', { title: '刪除歌曲', danger: true }) : Promise.resolve(window.confirm('確定要刪除「' + state.title + '」嗎？歌曲會從歌名清單隱藏。'))))) return;
+    if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm('再次確認：刪除後不會再出現在下拉清單，確定繼續嗎？', { title: '再次確認', danger: true }) : Promise.resolve(window.confirm('再次確認：刪除後不會再出現在下拉清單，確定繼續嗎？'))))) return;
 
     const sbService = window.SundayBulletinSupabaseService;
     try {
@@ -1722,8 +1724,8 @@
       showToast('目前沒有可清除的本日歌曲', 'error');
       return;
     }
-    if (!window.confirm('確定要清除「' + state.date + '」目前指定的歌曲嗎？歌曲本體仍會保留。')) return;
-    if (!window.confirm('再次確認：清除後該日期的週報／PPT 將沒有讚美歌曲，確定繼續嗎？')) return;
+    if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm('確定要清除「' + state.date + '」目前指定的歌曲嗎？歌曲本體仍會保留。', { title: '清除指定歌曲', danger: true }) : Promise.resolve(window.confirm('確定要清除「' + state.date + '」目前指定的歌曲嗎？歌曲本體仍會保留。'))))) return;
+    if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm('再次確認：清除後該日期的週報／PPT 將沒有讚美歌曲，確定繼續嗎？', { title: '再次確認', danger: true }) : Promise.resolve(window.confirm('再次確認：清除後該日期的週報／PPT 將沒有讚美歌曲，確定繼續嗎？'))))) return;
 
     try {
       await unbindPraiseDateFromGas(state.date);

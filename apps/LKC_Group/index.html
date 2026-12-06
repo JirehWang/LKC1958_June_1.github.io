@@ -7,6 +7,8 @@
     <title>小組點名系統 - 主首頁</title>
     <link rel="stylesheet" href="style.css?v=20260831_v6_data">
     <link rel="manifest" href="../../manifest.json">
+  <link rel="stylesheet" href="../../modern-web-enhancements.css">
+  <script src="../../modern-dialog.js" defer></script>
 </head>
 <body class="page-home">
     <div id="loading-overlay">
@@ -194,7 +196,7 @@
     </div>
 
     <!-- 本週聚會人數彈窗 -->
-    <div id="weeklyModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:1000; align-items:center; justify-content:center;" onclick="if(event.target===this) closeWeeklyReport()">
+    <div id="weeklyModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:1000; align-items:center; justify-content:center;" onclick="if(event.target===this) closeWeeklyReport()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div style="background:#fff; border-radius:12px; width:90%; max-width:520px; padding:1.5rem; max-height:80vh; overflow-y:auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid #eee; padding-bottom:0.75rem;">
                 <h2 style="margin:0; font-size:16px;">📅 本週聚會人數</h2>

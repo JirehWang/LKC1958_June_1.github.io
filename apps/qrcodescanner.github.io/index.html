@@ -3,7 +3,7 @@
 <head>
   <script type="module" src="../../firebase/observability-browser.js"></script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QR Scanner</title>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <style>
@@ -59,7 +59,13 @@
       box-shadow: 0 0 12px rgba(40, 167, 69, 0.4);
     }
     #sound-btn.active svg { fill: white; }
+    button, [role="button"] { touch-action: manipulation; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
   </style>
+  <link rel="stylesheet" href="../../modern-web-enhancements.css">
+  <script src="../../modern-dialog.js" defer></script>
 </head>
 <body>
 
@@ -67,11 +73,11 @@
   <div id="flash"></div>
   <div id="reader"></div>
   
-  <div id="sound-btn" onclick="toggleSound()"></div>
+  <button type="button" id="sound-btn" aria-label="切換音效提示" onclick="toggleSound()"></button>
 
-  <div id="switch-btn" onclick="switchCamera()">
-    <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
-  </div>
+  <button type="button" id="switch-btn" aria-label="切換前後鏡頭" onclick="switchCamera()">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+  </button>
 
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec";
@@ -335,7 +341,7 @@
           if (currentCameraIndex === -1) currentCameraIndex = cameraList.length - 1;
           startCurrentCamera();
         }
-      } catch (err) { alert("?⊥????豢??”: " + err); }
+      } catch (err) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert("?⊥????豢??”: " + err) : globalThis.alert?.("?⊥????豢??”: " + err)); }
     }
 
     function startCurrentCamera() {
@@ -364,7 +370,7 @@
         }).catch(err2 => {
            tip.innerText = "???豢???憭望?";
            tip.style.background = "#dc3545";
-           alert("Camera failed in fallback mode: " + err2);
+           (globalThis.ModernDialog ? globalThis.ModernDialog.alert("Camera failed in fallback mode: " + err2) : globalThis.alert?.("Camera failed in fallback mode: " + err2));
          });
       });
     }

@@ -155,7 +155,7 @@
   }
 
   function exportToExcel() {
-    if (!lastFetchedData) return alert("目前沒有數據可以匯出！");
+    if (!lastFetchedData) return (globalThis.ModernDialog ? globalThis.ModernDialog.alert("目前沒有數據可以匯出！") : globalThis.alert?.("目前沒有數據可以匯出！"));
     const rows = [];
     const headers = ["日期", "正式會友總計", "新朋友總計", "當日總人數", ...lastFetchedData.groups];
     rows.push(headers);

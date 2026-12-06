@@ -72,7 +72,7 @@
           : '；來源核對完成，適用內容均已載入');
       status(`${calendarSummary}；${librarySummary}；${bulletinSummary}${bibleCheckSummary}${bibleSummary}${sourceCheckSummary}`);
       if (reminders.length && typeof window.alert === 'function') {
-        window.alert(reminderApi.formatMissingSourceReminder(reminders));
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert(reminderApi.formatMissingSourceReminder(reminders)) : globalThis.alert?.(reminderApi.formatMissingSourceReminder(reminders)));
       }
     } catch (error) {
       status(`${stage}帶入失敗：${error.message}`);

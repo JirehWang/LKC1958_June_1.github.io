@@ -171,7 +171,7 @@ const AdminController = {
 
     const text = textarea ? textarea.value : '';
     if (!text.trim()) {
-      alert('請先貼上資料！');
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert('請先貼上資料！') : globalThis.alert?.('請先貼上資料！'));
       return;
     }
 
@@ -252,18 +252,18 @@ const AdminController = {
     const date = dateInput ? dateInput.value : '';
 
     if (!token) {
-      alert('請先輸入管理權限密碼！');
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert('請先輸入管理權限密碼！') : globalThis.alert?.('請先輸入管理權限密碼！'));
       return;
     }
     
     // 簡易前端驗證
     if (token !== "LKC78213731") {
-      alert('管理密碼不正確，拒絕上傳！');
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert('管理密碼不正確，拒絕上傳！') : globalThis.alert?.('管理密碼不正確，拒絕上傳！'));
       return;
     }
 
     if (this.parsedItems.length === 0) {
-      alert('無有效的奉獻明細資料可上傳，請先解析貼上資料。');
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert('無有效的奉獻明細資料可上傳，請先解析貼上資料。') : globalThis.alert?.('無有效的奉獻明細資料可上傳，請先解析貼上資料。'));
       return;
     }
 
@@ -276,7 +276,7 @@ const AdminController = {
       const res = await OfferingAPI.adminAddOfferings(date, this.parsedItems, token);
       
       if (res && res.success) {
-        alert(`✅ 登錄成功！共寫入 ${res.count} 筆奉獻明細。`);
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert(`✅ 登錄成功！共寫入 ${res.count} 筆奉獻明細。`) : globalThis.alert?.(`✅ 登錄成功！共寫入 ${res.count} 筆奉獻明細。`));
         // 清空輸入
         const textarea = document.getElementById('excelPasteArea');
         if (textarea) textarea.value = '';
@@ -284,10 +284,10 @@ const AdminController = {
         if (previewSection) previewSection.style.display = 'none';
         this.parsedItems = [];
       } else {
-        alert('❌ 寫入失敗：' + (res.error || '原因未知'));
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ 寫入失敗：' + (res.error || '原因未知')) : globalThis.alert?.('❌ 寫入失敗：' + (res.error || '原因未知')));
       }
     } catch (e) {
-      alert('❌ 系統發生錯誤：' + e.message);
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ 系統發生錯誤：' + e.message) : globalThis.alert?.('❌ 系統發生錯誤：' + e.message));
     } finally {
       if (spinner) spinner.style.display = 'none';
     }
@@ -337,7 +337,7 @@ const AdminController = {
     if (!preview) return;
 
     if (!file.type.startsWith('image/')) {
-      alert('請選擇圖片檔案！');
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert('請選擇圖片檔案！') : globalThis.alert?.('請選擇圖片檔案！'));
       return;
     }
 
@@ -345,13 +345,13 @@ const AdminController = {
     const token = (adminTokenInput ? adminTokenInput.value : '').trim();
 
     if (!token) {
-      alert('請先在上面輸入財務同工權限密碼以進行 AI 辨識！');
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert('請先在上面輸入財務同工權限密碼以進行 AI 辨識！') : globalThis.alert?.('請先在上面輸入財務同工權限密碼以進行 AI 辨識！'));
       const fileInput = document.getElementById('aiFileInput');
       if (fileInput) fileInput.value = '';
       return;
     }
     if (token !== "LKC78213731") {
-      alert('管理密碼不正確，拒絕進行 AI 辨識！');
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert('管理密碼不正確，拒絕進行 AI 辨識！') : globalThis.alert?.('管理密碼不正確，拒絕進行 AI 辨識！'));
       const fileInput = document.getElementById('aiFileInput');
       if (fileInput) fileInput.value = '';
       return;
@@ -425,11 +425,11 @@ const AdminController = {
             statsInfo.textContent = `🤖 AI 辨識完成！成功解析：${validCount} 筆資料，合計金額：${formatCurrency(totalAmount)}`;
           }
         } else {
-          alert('❌ AI 辨識失敗：' + (res.error || '無法提取奉獻明細'));
+          (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ AI 辨識失敗：' + (res.error || '無法提取奉獻明細')) : globalThis.alert?.('❌ AI 辨識失敗：' + (res.error || '無法提取奉獻明細')));
           if (statsInfo) statsInfo.textContent = '❌ AI 辨識失敗';
         }
       } catch (err) {
-        alert('❌ 系統發生錯誤：' + err.message);
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ 系統發生錯誤：' + err.message) : globalThis.alert?.('❌ 系統發生錯誤：' + err.message));
         if (statsInfo) statsInfo.textContent = '❌ AI 辨識發生錯誤';
       } finally {
         if (spinner) spinner.style.display = 'none';

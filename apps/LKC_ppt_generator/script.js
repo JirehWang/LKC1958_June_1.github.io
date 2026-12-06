@@ -587,7 +587,7 @@ function buildTitleRangeText(pageVerses) {
 function exportToPPTX() {
     try {
         if (typeof PptxGenJS === 'undefined') {
-            alert('聖經 PPT 產生器錯誤：找不到 PptxGenJS 簡報繪圖庫。\n請檢查您的網路連線是否正常，若在教會投影等離線環境，建議將 PptxGenJS 庫下載存於本地使用。');
+            (globalThis.ModernDialog ? globalThis.ModernDialog.alert('聖經 PPT 產生器錯誤：找不到 PptxGenJS 簡報繪圖庫。\n請檢查您的網路連線是否正常，若在教會投影等離線環境，建議將 PptxGenJS 庫下載存於本地使用。') : globalThis.alert?.('聖經 PPT 產生器錯誤：找不到 PptxGenJS 簡報繪圖庫。\n請檢查您的網路連線是否正常，若在教會投影等離線環境，建議將 PptxGenJS 庫下載存於本地使用。'));
             return;
         }
 
@@ -720,12 +720,12 @@ function exportToPPTX() {
             })
             .catch((err) => {
                 console.error('PPTX 生成失敗:', err);
-                alert(`簡報匯出失敗！錯誤原因: ${err.message || err}`);
+                (globalThis.ModernDialog ? globalThis.ModernDialog.alert(`簡報匯出失敗！錯誤原因: ${err.message || err}`) : globalThis.alert?.(`簡報匯出失敗！錯誤原因: ${err.message || err}`));
                 showToast(`簡報產出失敗: ${err.message}`, 'danger');
             });
     } catch (err) {
         console.error('匯出 PPTX 過程中發生致命例外錯誤:', err);
-        alert(`聖經 PPT 產生器匯出異常！\n\n【錯誤訊息】\n${err.message}\n\n【詳細堆疊】\n${err.stack}`);
+        (globalThis.ModernDialog ? globalThis.ModernDialog.alert(`聖經 PPT 產生器匯出異常！\n\n【錯誤訊息】\n${err.message}\n\n【詳細堆疊】\n${err.stack}`) : globalThis.alert?.(`聖經 PPT 產生器匯出異常！\n\n【錯誤訊息】\n${err.message}\n\n【詳細堆疊】\n${err.stack}`));
         showToast('簡報生成發生例外錯誤！', 'danger');
     }
 }

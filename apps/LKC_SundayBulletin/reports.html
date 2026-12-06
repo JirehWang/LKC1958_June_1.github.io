@@ -285,6 +285,8 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="../../modern-web-enhancements.css">
+  <script src="../../modern-dialog.js" defer></script>
 </head>
 <body>
 
@@ -809,7 +811,7 @@
       return;
     }
 
-    if (!confirm(`確定要載入 ${targetDate} 的報告與代禱事項，並覆蓋目前的輸入內容嗎？\n(此操作不會改變目前的週報主日日期，僅套用內容)`)) {
+    if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm(`確定要載入 ${targetDate} 的報告與代禱事項，並覆蓋目前的輸入內容嗎？\n(此操作不會改變目前的週報主日日期，僅套用內容)`, { title: '載入雲端報告' }) : Promise.resolve(confirm(`確定要載入 ${targetDate} 的報告與代禱事項，並覆蓋目前的輸入內容嗎？\n(此操作不會改變目前的週報主日日期，僅套用內容)`))))) {
       return;
     }
 

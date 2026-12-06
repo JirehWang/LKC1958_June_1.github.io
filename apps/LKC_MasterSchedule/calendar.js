@@ -560,8 +560,8 @@ async function saveEvent() {
   const date = document.getElementById('evf_date').value;
   const rawTitle = document.getElementById('evf_title').value.trim();
 
-  if (!typeId) { alert('請選擇事項類型'); return; }
-  if (!date)   { alert('請選擇日期'); return; }
+  if (!typeId) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert('請選擇事項類型') : globalThis.alert?.('請選擇事項類型')); return; }
+  if (!date)   { (globalThis.ModernDialog ? globalThis.ModernDialog.alert('請選擇日期') : globalThis.alert?.('請選擇日期')); return; }
 
   // 收集欄位值
   const valuesObj = {};
@@ -583,7 +583,7 @@ async function saveEvent() {
   });
   if (missing) {
     missing.focus();
-    alert('有必填欄位尚未填寫');
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('有必填欄位尚未填寫') : globalThis.alert?.('有必填欄位尚未填寫'));
     return;
   }
 
@@ -604,14 +604,14 @@ async function saveEvent() {
     const view = _calendar.view;
     loadEventsForRange(window.formatYMD(view.activeStart), window.formatYMD(view.activeEnd));
   } catch (err) {
-    alert('❌ ' + err.message);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ ' + err.message) : globalThis.alert?.('❌ ' + err.message));
   }
 }
 
 async function deleteEvent() {
   const eventId = document.getElementById('evf_eventId').value;
   if (!eventId) return;
-  if (!confirm('確定刪除此事項？')) return;
+  if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm('確定刪除此事項？', { title: '刪除事項', danger: true }) : Promise.resolve(confirm('確定刪除此事項？'))))) return;
   try {
     const res = await callAPI('cal_deleteEvent', { eventId });
     if (!res.success) throw new Error(res.message);
@@ -620,7 +620,7 @@ async function deleteEvent() {
     const view = _calendar.view;
     loadEventsForRange(window.formatYMD(view.activeStart), window.formatYMD(view.activeEnd));
   } catch (err) {
-    alert('❌ ' + err.message);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ ' + err.message) : globalThis.alert?.('❌ ' + err.message));
   }
 }
 
@@ -660,7 +660,7 @@ function editFromDetail() {
 
 async function confirmDeleteFromDetail() {
   if (!_currentDetailEvent) return;
-  if (!confirm(`確定刪除「${_currentDetailEvent.title || _currentDetailEvent.typeName}」？`)) return;
+  if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm(`確定刪除「${_currentDetailEvent.title || _currentDetailEvent.typeName}」？`, { title: '刪除事項', danger: true }) : Promise.resolve(confirm(`確定刪除「${_currentDetailEvent.title || _currentDetailEvent.typeName}」？`))))) return;
   try {
     const res = await callAPI('cal_deleteEvent', { eventId: _currentDetailEvent.eventId });
     if (!res.success) throw new Error(res.message);
@@ -669,7 +669,7 @@ async function confirmDeleteFromDetail() {
     const view = _calendar.view;
     loadEventsForRange(window.formatYMD(view.activeStart), window.formatYMD(view.activeEnd));
   } catch (err) {
-    alert('❌ ' + err.message);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ ' + err.message) : globalThis.alert?.('❌ ' + err.message));
   }
 }
 
@@ -707,8 +707,8 @@ function openBatchModal() {
 function batchGenerateDates() {
   const start = document.getElementById('batch_startDate').value;
   const end = document.getElementById('batch_endDate').value;
-  if (!start || !end) { alert('請選擇起訖日期'); return; }
-  if (start > end) { alert('開始日期不可大於結束日期'); return; }
+  if (!start || !end) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert('請選擇起訖日期') : globalThis.alert?.('請選擇起訖日期')); return; }
+  if (start > end) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert('開始日期不可大於結束日期') : globalThis.alert?.('開始日期不可大於結束日期')); return; }
 
   const selectedWds = Array.from(document.querySelectorAll('.batch-wd.active')).map(b => parseInt(b.dataset.wd));
   const sd = new Date(start), ed = new Date(end);
@@ -1146,9 +1146,9 @@ function openExcelTypeSelectModal(fileName) {
 async function confirmExcelManualType() {
   const sel = document.getElementById('excelTypeSelectDropdown');
   const typeId = sel ? sel.value : '';
-  if (!typeId) { alert('請先選擇行程種類'); return; }
+  if (!typeId) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert('請先選擇行程種類') : globalThis.alert?.('請先選擇行程種類')); return; }
   const matchedType = (_types.flat || []).find(t => t.typeId === typeId);
-  if (!matchedType) { alert('找不到選取的類型'); return; }
+  if (!matchedType) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert('找不到選取的類型') : globalThis.alert?.('找不到選取的類型')); return; }
 
   bootstrap.Modal.getOrCreateInstance(document.getElementById('excelTypeSelectModal')).hide();
   if (_pendingExcelData && _pendingExcelData.wb) {
@@ -1168,7 +1168,7 @@ async function handleExcelUpload(ev) {
     ev.target.value = ''; // reset，方便重傳同一檔
 
     if (!wb.SheetNames || wb.SheetNames.length === 0) {
-      alert('Excel 活頁簿中沒有任何工作表');
+      (globalThis.ModernDialog ? globalThis.ModernDialog.alert('Excel 活頁簿中沒有任何工作表') : globalThis.alert?.('Excel 活頁簿中沒有任何工作表'));
       return;
     }
 
@@ -1199,7 +1199,7 @@ async function handleExcelUpload(ev) {
       openExcelTypeSelectModal(file.name);
     }
   } catch (err) {
-    alert('❌ Excel 解析失敗：' + err.message);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ Excel 解析失敗：' + err.message) : globalThis.alert?.('❌ Excel 解析失敗：' + err.message));
   }
 }
 
@@ -1222,13 +1222,13 @@ async function processExcelWithMatchedType(matchedType, detectSource, wb, prefer
 
   const ws = wb.Sheets[sheetName];
   if (!ws) {
-    alert(`❌ 找不到工作表「${sheetName}」`);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert(`❌ 找不到工作表「${sheetName}」`) : globalThis.alert?.(`❌ 找不到工作表「${sheetName}」`));
     return;
   }
 
   const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
   if (rows.length === 0) {
-    alert(`工作表「${sheetName}」沒有資料列`);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert(`工作表「${sheetName}」沒有資料列`) : globalThis.alert?.(`工作表「${sheetName}」沒有資料列`));
     return;
   }
 
@@ -1365,18 +1365,18 @@ async function confirmExcelImport() {
       title: String(r.title || '').trim() || resolveAutoEventTitle(r.typeId, r.values),
       values: r.values
     }));
-  if (events.length === 0) { alert('沒有可建立的列'); return; }
+  if (events.length === 0) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert('沒有可建立的列') : globalThis.alert?.('沒有可建立的列')); return; }
 
   try {
     const res = await callAPI('cal_addEventsBatch', { events });
     if (!res.success) throw new Error(res.message);
-    alert(`✅ ${res.message}`);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert(`✅ ${res.message}`) : globalThis.alert?.(`✅ ${res.message}`));
     clearEventsCache();
     bootstrap.Modal.getOrCreateInstance(document.getElementById('excelPreviewModal')).hide();
     const view = _calendar.view;
     loadEventsForRange(view.activeStart.toISOString().substring(0,10), view.activeEnd.toISOString().substring(0,10));
   } catch (err) {
-    alert('❌ ' + err.message);
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ ' + err.message) : globalThis.alert?.('❌ ' + err.message));
   }
 }
 

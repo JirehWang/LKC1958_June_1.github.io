@@ -241,6 +241,8 @@
       display: block !important;
     }
   </style>
+  <link rel="stylesheet" href="../../modern-web-enhancements.css">
+  <script src="../../modern-dialog.js" defer></script>
 </head>
 <body>
   <div class="app-container">
@@ -249,14 +251,15 @@
       <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="fw-bold mb-0 text-dark" style="font-size: 1.6rem; letter-spacing: -0.5px;">⛪ 主日出席點名系統</h2>
         <a href="https://www.canva.com/design/DAHCGu-ynJs/eI1qlAREHLG-vLxNELzXxg/view?utm_content=DAHCGu-ynJs&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=h30d97a479b" 
-           target="_blank" 
+           target="_blank"
+           rel="noopener noreferrer"
            class="text-secondary text-decoration-none border-bottom border-secondary pb-0" 
            style="font-size: 0.85rem;" title="查看系統操作說明">
            📖 操作說明
         </a>
       </div>
       
-      <div class="card nav-card mb-3" onclick="loadAttendancePage('台語')" style="--theme-color: var(--color-teal);">
+      <div class="card nav-card mb-3" onclick="loadAttendancePage('台語')" style="--theme-color: var(--color-teal);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="nav-card-body">
           <div class="nav-icon-wrapper">🎤</div>
           <div class="nav-text-group">
@@ -268,7 +271,7 @@
       </div>
       
       
-      <div class="card nav-card mb-3" onclick="loadPage('MEMBERS')" style="--theme-color: var(--color-green);">
+      <div class="card nav-card mb-3" onclick="loadPage('MEMBERS')" style="--theme-color: var(--color-green);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="nav-card-body">
           <div class="nav-icon-wrapper">👥</div>
           <div class="nav-text-group">
@@ -279,7 +282,7 @@
         <span class="nav-arrow">→</span>
       </div>
       
-      <div class="card nav-card mb-3" onclick="loadPage('STATS')" style="--theme-color: var(--color-gold);">
+      <div class="card nav-card mb-3" onclick="loadPage('STATS')" style="--theme-color: var(--color-gold);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="nav-card-body">
           <div class="nav-icon-wrapper">📊</div>
           <div class="nav-text-group">
@@ -290,7 +293,7 @@
         <span class="nav-arrow">→</span>
       </div>
 
-      <div class="card nav-card mb-3" onclick="loadPage('TREND_CHART')" style="--theme-color: var(--color-rose);">
+      <div class="card nav-card mb-3" onclick="loadPage('TREND_CHART')" style="--theme-color: var(--color-rose);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="nav-card-body">
           <div class="nav-icon-wrapper">📈</div>
           <div class="nav-text-group">
@@ -301,7 +304,7 @@
         <span class="nav-arrow">→</span>
       </div>
 
-      <div class="card nav-card mb-3" onclick="loadPage('AGM_ATTENDANCE')" style="--theme-color: #6366f1;">
+      <div class="card nav-card mb-3" onclick="loadPage('AGM_ATTENDANCE')" style="--theme-color: #6366f1;" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="nav-card-body">
           <div class="nav-icon-wrapper">🏛️</div>
           <div class="nav-text-group">
@@ -312,7 +315,7 @@
         <span class="nav-arrow">→</span>
       </div>
 
-      <div class="card nav-card mb-3" onclick="loadPage('AGM_VIEWER')" style="--theme-color: var(--color-green);">
+      <div class="card nav-card mb-3" onclick="loadPage('AGM_VIEWER')" style="--theme-color: var(--color-green);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div class="nav-card-body">
           <div class="nav-icon-wrapper">📺</div>
           <div class="nav-text-group">
