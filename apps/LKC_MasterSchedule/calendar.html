@@ -387,6 +387,10 @@
   <!-- 類型篩選 chips -->
   <div class="card mb-3 border-0 shadow-sm">
     <div class="card-body py-2 px-3">
+      <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+        <span class="text-muted small fw-bold">🔍 關鍵字搜尋：</span>
+        <input type="search" id="eventSearchInput" class="form-control form-control-sm" style="max-width: 280px;" placeholder="搜尋標題、講員、經文或內容..." oninput="onSearchInputChange(this.value)">
+      </div>
       <div class="d-flex align-items-center gap-2 flex-wrap">
         <span class="text-muted small fw-bold me-2">📂 顯示類型：</span>
         <div id="typeChipsContainer" class="d-flex flex-wrap gap-2 flex-grow-1">
@@ -456,6 +460,7 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-light border" data-bs-dismiss="modal">關閉</button>
         <button type="button" class="btn btn-outline-danger" id="evd_deleteBtn" onclick="confirmDeleteFromDetail()">🗑️ 刪除</button>
+        <button type="button" class="btn btn-outline-secondary" id="evd_duplicateBtn" onclick="duplicateFromDetail()">📋 複製</button>
         <button type="button" class="btn btn-primary" id="evd_editBtn" onclick="editFromDetail()">✏️ 編輯</button>
       </div>
     </div>

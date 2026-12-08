@@ -146,6 +146,43 @@ function initCalendar() {
     buttonText: { today: '今天', month: '月', week: '週', list: '列表' },
     dayMaxEvents: 4,
     moreLinkText: '+ 還有',
+    editable: true,
+    eventDurationEditable: false,
+    eventDrop: async function(info) {
+      const raw = info.event.extendedProps && info.event.extendedProps.raw;
+      const newDate = info.event.start ? window.formatYMD(info.event.start) : '';
+      if (!raw || !raw.eventId || !newDate || newDate === raw.date) {
+        info.revert();
+        return;
+      }
+      try {
+        const valuesObj = {};
+        (raw.values || []).forEach(v => {
+          if (v && v.fieldId) valuesObj[v.fieldId] = v.value || '';
+        });
+        const res = await callAPI('cal_updateEvent', {
+          eventId: raw.eventId,
+          typeId: raw.typeId,
+          date: newDate,
+          title: raw.title || '',
+          values: valuesObj
+        });
+        if (!res || !res.success) throw new Error((res && res.message) || '改期失敗');
+        clearEventsCache();
+        const view = _calendar.view;
+        await loadEventsForRange(window.formatYMD(view.activeStart), window.formatYMD(view.activeEnd));
+        if (window.userNotification) {
+          window.userNotification.success(`已改期至 ${newDate}`);
+        }
+      } catch (err) {
+        info.revert();
+        if (window.userNotification) {
+          window.userNotification.error('改期失敗：' + err.message);
+        } else {
+          (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ 改期失敗：' + err.message) : globalThis.alert?.('❌ 改期失敗：' + err.message));
+        }
+      }
+    },
 
     datesSet: function(info) {
       // 翻頁時重新拉
@@ -240,7 +277,7 @@ function renderTypeChips() {
                 data-tid="${t.typeId}" onclick="toggleChip('${t.typeId}')">${label}</span>`;
     }).join('');
     return `<div class="d-flex align-items-center gap-1 me-3">
-              <small class="text-muted">${group.root.icon || ''} ${group.root['名稱']}：</small>
+              <small class="text-muted fw-semibold" style="cursor:pointer;" title="點擊切換此類別全部顯示/隱藏" onclick="toggleGroupChips('${group.root.typeId}')">${group.root.icon || ''} ${group.root['名稱']}：</small>
               ${chipsHtml}
             </div>`;
   }).join('');
@@ -253,6 +290,40 @@ function toggleChip(typeId) {
     el.classList.toggle('off', !_activeTypeIds.has(typeId));
   });
   // 重新載當前範圍
+  const view = _calendar.view;
+  loadEventsForRange(window.formatYMD(view.activeStart), window.formatYMD(view.activeEnd));
+}
+
+let _searchKeyword = '';
+
+function onSearchInputChange(val) {
+  _searchKeyword = String(val || '').trim().toLowerCase();
+  if (!_calendar) return;
+  const view = _calendar.view;
+  loadEventsForRange(window.formatYMD(view.activeStart), window.formatYMD(view.activeEnd));
+}
+
+function toggleGroupChips(rootTypeId) {
+  const groupTypeIds = _selectableTypes
+    .filter(t => {
+      let cur = t;
+      while (cur.parentTypeId) {
+        cur = _types.flat.find(p => p.typeId === cur.parentTypeId) || cur;
+        if (!cur.parentTypeId) break;
+      }
+      return cur.typeId === rootTypeId;
+    })
+    .map(t => t.typeId);
+  if (groupTypeIds.length === 0) return;
+
+  const allOn = groupTypeIds.every(id => _activeTypeIds.has(id));
+  groupTypeIds.forEach(id => {
+    if (allOn) _activeTypeIds.delete(id);
+    else _activeTypeIds.add(id);
+  });
+  document.querySelectorAll('.filter-chip').forEach(el => {
+    el.classList.toggle('off', !_activeTypeIds.has(el.dataset.tid));
+  });
   const view = _calendar.view;
   loadEventsForRange(window.formatYMD(view.activeStart), window.formatYMD(view.activeEnd));
 }
@@ -273,7 +344,19 @@ function toggleAllChips(on) {
 function renderCalendarEvents(events) {
   if (!_calendar) return;
   _calendar.removeAllEvents();
-  (events || []).forEach(ev => {
+  const filteredEvents = _searchKeyword
+    ? (events || []).filter(ev => {
+        const parts = [
+          ev.title,
+          ev.typeName,
+          ev.typeFullName,
+          ev.date,
+          ...(ev.values || []).map(v => v && v.value)
+        ];
+        return parts.some(p => String(p || '').toLowerCase().includes(_searchKeyword));
+      })
+    : (events || []);
+  filteredEvents.forEach(ev => {
     const displayEvent = formatCalendarEventValues(ev);
     _calendar.addEvent({
       id: displayEvent.eventId,
@@ -715,6 +798,33 @@ function openEventDetail(event) {
 function editFromDetail() {
   bootstrap.Modal.getOrCreateInstance(document.getElementById('eventDetailModal')).hide();
   setTimeout(() => openEditEventModal(_currentDetailEvent), 300);
+}
+
+function duplicateFromDetail() {
+  if (!_currentDetailEvent) return;
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('eventDetailModal')).hide();
+  setTimeout(() => openDuplicateEventModal(_currentDetailEvent), 300);
+}
+
+async function openDuplicateEventModal(event) {
+  _resetEventFormDraft(event.values);
+  document.getElementById('eventModalTitle').innerText = '複製並新增事項';
+  document.getElementById('evf_eventId').value = '';
+  document.getElementById('evf_typeId').value = event.typeId;
+
+  let dateVal = event.date || window.formatYMD(new Date());
+  if (typeof dateVal === 'string') {
+    const match = dateVal.trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (match) {
+      dateVal = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+    }
+  }
+  document.getElementById('evf_date').value = dateVal;
+  document.getElementById('evf_title').value = event.title || '';
+  document.getElementById('evf_deleteBtn').style.display = 'none';
+
+  await renderFieldsForType(event.typeId, event.values);
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('eventModal')).show();
 }
 
 async function confirmDeleteFromDetail() {
