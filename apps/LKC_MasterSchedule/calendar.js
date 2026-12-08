@@ -302,8 +302,9 @@ async function loadEventsForRange(startDate, endDate) {
     }
 
     // 快取命中（未自訂篩選時直接秒顯）
-    if (!isCustomFilter && _eventsCache.has(cacheKey)) {
-      renderCalendarEvents(_eventsCache.get(cacheKey));
+    if (_eventsCache.has(cacheKey)) {
+      const _cached = _eventsCache.get(cacheKey);
+      renderCalendarEvents(isCustomFilter ? _cached.filter(ev => _activeTypeIds.has(ev.typeId)) : _cached);
       return;
     }
 
@@ -867,7 +868,7 @@ async function confirmBatchAdd() {
     clearEventsCache();
     bootstrap.Modal.getOrCreateInstance(document.getElementById('batchModal')).hide();
     const view = _calendar.view;
-    loadEventsForRange(view.activeStart.toISOString().substring(0,10), view.activeEnd.toISOString().substring(0,10));
+    loadEventsForRange(window.formatYMD(view.activeStart), window.formatYMD(view.activeEnd));
   } catch (err) {
     alert('❌ ' + err.message);
   }
@@ -1010,7 +1011,7 @@ function addAiEventCard() {
   _syncAiEventsFromDom();
   const subTypes = _types.flat.filter(t => t.parentTypeId === _aiParseResult.rootTypeId);
   _aiParseResult.events.push({
-    date: new Date().toISOString().substring(0, 10),
+    date: (window.formatYMD ? window.formatYMD(new Date()) : new Date().toISOString().substring(0, 10)),
     subTypeId: subTypes[0] ? subTypes[0].typeId : '',
     subTypeName: subTypes[0] ? subTypes[0]['名稱'] : '',
     title: '',
@@ -1091,7 +1092,7 @@ async function confirmAiBatchAdd() {
     clearEventsCache();
     bootstrap.Modal.getOrCreateInstance(document.getElementById('aiModal')).hide();
     const view = _calendar.view;
-    loadEventsForRange(view.activeStart.toISOString().substring(0,10), view.activeEnd.toISOString().substring(0,10));
+    loadEventsForRange(window.formatYMD(view.activeStart), window.formatYMD(view.activeEnd));
   } catch (err) {
     alert('❌ ' + err.message);
   }
@@ -1432,7 +1433,7 @@ async function confirmExcelImport() {
     clearEventsCache();
     bootstrap.Modal.getOrCreateInstance(document.getElementById('excelPreviewModal')).hide();
     const view = _calendar.view;
-    loadEventsForRange(view.activeStart.toISOString().substring(0,10), view.activeEnd.toISOString().substring(0,10));
+    loadEventsForRange(window.formatYMD(view.activeStart), window.formatYMD(view.activeEnd));
   } catch (err) {
     (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ ' + err.message) : globalThis.alert?.('❌ ' + err.message));
   }

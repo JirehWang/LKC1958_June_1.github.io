@@ -475,7 +475,8 @@ const App = {
     list.innerHTML = '<div class="empty-state">載入中...</div>';
     document.getElementById('modalOverlay').classList.add('show');
     try {
-      const drafts = await DraftManager.list();
+      const _listRes = await DraftManager.list();
+      const drafts = Array.isArray(_listRes) ? _listRes : (_listRes && Array.isArray(_listRes.drafts) ? _listRes.drafts : []);
       list.innerHTML = '';
       if (!drafts || drafts.length === 0) {
         list.innerHTML = '<div class="empty-state">尚無已儲存的草稿</div>';
@@ -505,10 +506,11 @@ const App = {
 
   async loadDraft(date) {
     try {
-      const data = await DraftManager.load(date);
-      if (!data) { this.showToast('載入失敗', 'error'); return; }
+      const _loadRes = await DraftManager.load(date);
+      const data = _loadRes && _loadRes.data ? _loadRes.data : (_loadRes && _loadRes.date ? _loadRes : null);
+      if (!data) { this.showToast((_loadRes && _loadRes.error) || '載入失敗', 'error'); return; }
       BulletinModel._current = data;
-      this._els.bulletinDate.value = data.date;
+      this._els.bulletinDate.value = data.date || date;
       this.syncFormFromModel();
       await this.autoFillGoldenVerseText();
       this.hideDraftModal();

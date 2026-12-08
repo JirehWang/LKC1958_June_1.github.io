@@ -440,14 +440,14 @@ const BulletinExport = {
       this._row([
         this._cell('聖歌隊', { width: 2000 }),
         this._cell(String(att.choir || 0), { width: 2000 }),
-        this._cell('查經班', { width: 2000 }),
-        this._cell(String(att.bibleStudy || 0), { width: 2000 })
+        this._cell('受洗人數', { width: 2000 }),
+        this._cell(String(att.baptism || 0), { width: 2000 })
       ]),
       this._row([
-        this._cell('週間聚會', { width: 2000 }),
-        this._cell(String(att.weeklyMeeting || 0), { width: 2000 }),
-        this._cell('早禱會', { width: 2000 }),
-        this._cell(String(att.morningPrayer || 0), { width: 2000 })
+        this._cell('週日禱告會', { width: 2000 }),
+        this._cell(String(att.sundayPrayer || 0), { width: 2000 }),
+        this._cell('週四禱告會', { width: 2000 }),
+        this._cell(String(att.thursdayPrayer || 0), { width: 2000 })
       ]),
       // 主日學標題
       this._row([
@@ -637,7 +637,7 @@ const BulletinExport = {
     const doc = new docx.Document({
       creator: CONFIG.CHURCH_NAME,
       title: `週報 ${data.date}`,
-      description: '樂迦拼基督長老教會週報',
+      description: `${CONFIG.CHURCH_NAME}週報`,
       styles: {
         default: {
           document: {

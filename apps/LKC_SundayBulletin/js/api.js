@@ -14,13 +14,13 @@ const ChurchAPI = {
     return this._postJSON(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, token: CONFIG.SHARED_TOKEN, data })
+      body: JSON.stringify({ action, data })
     });
   },
 
   // LKC1958：form-urlencoded，避開 GAS preflight；body 包在 payload 欄位
   callLKC1958(action, data = {}) {
-    const payload = { action, token: CONFIG.SHARED_TOKEN, data };
+    const payload = { action, data };
     return this._postJSON(CONFIG.LKC1958_GAS_URL, {
       method:   'POST',
       headers:  { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -53,9 +53,69 @@ const ChurchAPI = {
     const targetClean = targetDate.replace(/[^\d]/g, '');
     return cellClean === targetClean;
   },
+  _getSupabaseClient() {
+    if (typeof window !== 'undefined') {
+      if (window.SundayBulletinSupabaseService && typeof window.SundayBulletinSupabaseService.getClient === 'function') {
+        const sb = window.SundayBulletinSupabaseService.getClient();
+        if (sb) return sb;
+      }
+      if (window._supabase) return window._supabase;
+    }
+    return null;
+  },
+
+  _formatServiceScheduleResult(r) {
+    const newcomer = [r['新家人同工1'] || '', r['新家人同工2'] || ''].filter(Boolean).join('、');
+    return {
+      success: true, source: 'LKC1958_June_1',
+      data: {
+        mc:           r['台語司會'] || r['司會'] || r['司儀'] || '',
+        zhMc:         r['華語司會'] || '',
+        pianist:      r['司琴'] || '',
+        choir:        r['詩班'] || '',
+        usher:        r['招待/停車'] || r['招待'] || '',
+        chairman:     r['主席'] || r['主理'] || '',
+        songLeader:   r['領詩'] || '',
+        soundControl: r['音控同工'] || r['音控'] || '',
+        newcomerCare: newcomer,
+        raw: r
+      }
+    };
+  },
 
   async fetchServiceSchedule(sundayDate, requireMatch = false) {
     try {
+      const sb = this._getSupabaseClient();
+      if (sb && sundayDate) {
+        try {
+          const slashDate = sundayDate.replace(/-/g, '/');
+          const [{ data: pages }, { data: schedules, error: schedErr }] = await Promise.all([
+            sb.from('ministry_pages').select('page_name, template_type'),
+            sb.from('ministry_schedules').select('page_name, date, assignments').in('date', [sundayDate, slashDate])
+          ]);
+          if (!schedErr && Array.isArray(schedules) && schedules.length > 0) {
+            const meetingPages = new Set(
+              (pages || [])
+                .filter(p => p.template_type && p.template_type !== 'ministry' && p.template_type !== '事工型模板')
+                .map(p => p.page_name)
+            );
+            const matchingRows = schedules.filter(s => !meetingPages.has(s.page_name));
+            if (matchingRows.length > 0) {
+              const r = {};
+              for (const row of matchingRows) {
+                const a = row.assignments || {};
+                for (const [k, v] of Object.entries(a)) {
+                  const val = String(v || '').trim();
+                  if (val !== '' && !r[k]) r[k] = val;
+                }
+              }
+              return this._formatServiceScheduleResult(r);
+            }
+          }
+        } catch (sbErr) {
+          console.warn('[LKC1958] Supabase 讀取失敗，改用 GAS:', sbErr.message);
+        }
+      }
       const result = await this.callLKC1958('getAggregatedReport', { type: 'others' });
       const rawData = this._unwrap(result);
       if (!Array.isArray(rawData) || rawData.length === 0) throw new Error('資料格式不符');
@@ -190,7 +250,98 @@ const ChurchAPI = {
   },
 
   async fetchCalendar() {
+    const formatBibleReference = value => {
+      const reference = String(value || '');
+      return window.BibleFormatter ? window.BibleFormatter.format(reference) : reference;
+    };
+
     try {
+      const sb = this._getSupabaseClient();
+      if (sb) {
+        try {
+          const [typesRes, eventsRes, fieldsRes, valuesRes] = await Promise.all([
+            sb.from('calendar_types').select('*'),
+            sb.from('calendar_events').select('*').order('date', { ascending: true }),
+            sb.from('calendar_fields').select('*'),
+            sb.from('calendar_event_values').select('*')
+          ]);
+
+          if (!eventsRes.error && Array.isArray(eventsRes.data) && eventsRes.data.length > 0) {
+            const typeById = {};
+            (typesRes.data || []).forEach(t => { typeById[t.type_id] = t; });
+            const fieldById = {};
+            (fieldsRes.data || []).forEach(f => { fieldById[f.field_id] = f.name; });
+            const valuesByEvent = {};
+            (valuesRes.data || []).forEach(v => {
+              if (!valuesByEvent[v.event_id]) valuesByEvent[v.event_id] = {};
+              const fName = fieldById[v.field_id];
+              if (fName) valuesByEvent[v.event_id][fName] = v.value || '';
+            });
+
+            const mapped = eventsRes.data.map(e => {
+              const t = typeById[e.type_id] || {};
+              const parent = t.parent_type_id ? (typeById[t.parent_type_id] || {}) : null;
+              const typeName = t.name || '';
+              const parentName = parent ? (parent.name || '') : '';
+              const vals = { ...(valuesByEvent[e.event_id] || {}) };
+              if (e.field_values && typeof e.field_values === 'object') {
+                for (const [fId, fVal] of Object.entries(e.field_values)) {
+                  const fName = fieldById[fId] || fId;
+                  if (vals[fName] === undefined || vals[fName] === '') vals[fName] = fVal || '';
+                }
+              }
+
+              const isTw = typeName.includes('台語') || typeName === '台語/聯合' || typeName === '聯合-台語';
+              const isZh = typeName.includes('華語') || typeName === '聯合-華語';
+              const sTitle = vals['講題'] || vals['題目'] || vals['主題'] || e.title || '';
+              const sSpeaker = vals['講員'] || '';
+              const sScripture = formatBibleReference(vals['經文'] || '');
+              const sCall = formatBibleReference(vals['宣召'] || '');
+              const sGolden = formatBibleReference(vals['金句'] || '');
+              const sPsalm = vals['啟應'] || vals['啟應文'] || '';
+              const sHymn = vals['詩歌'] || vals['聖詩'] || '';
+              const sNotes = vals['備註'] || '';
+              const isSermon = Boolean(t.sync_to_worship || (parent && parent.sync_to_worship) || parentName.includes('講道') || typeName.includes('講道') || isTw || isZh);
+
+              return {
+                date:            String(e.date || '').slice(0, 10),
+                name:            e.title || typeName,
+                category:        typeName || parentName,
+                sermonTitle:     sTitle,
+                speaker:         sSpeaker,
+                scripture:       sScripture,
+                callToWorship:   sCall,
+                goldenVerse:     sGolden,
+                responsivePsalm: sPsalm,
+                hymn:            sHymn,
+                notes:           sNotes,
+                zhSermonTitle:   isZh ? sTitle : '',
+                zhSpeaker:       isZh ? sSpeaker : '',
+                zhScripture:     isZh ? sScripture : '',
+                hasTwSermon:     isTw,
+                hasZhSermon:     isZh,
+                raw: {
+                  ...e,
+                  sermons: isSermon ? [{
+                    type: typeName,
+                    title: sTitle,
+                    speaker: sSpeaker,
+                    scripture: sScripture,
+                    callToWorship: sCall,
+                    goldenVerse: sGolden,
+                    responsiveReading: sPsalm,
+                    hymns: sHymn
+                  }] : []
+                }
+              };
+            });
+            return { success: true, source: 'LKCschedule', data: mapped };
+          }
+        } catch (sbErr) {
+          console.warn('[LKCschedule] Supabase 讀取失敗，改用 GAS:', sbErr.message);
+        }
+      }
+
       const result = await this.callGAS(CONFIG.LKCSCHEDULE_GAS_URL, 'load', {});
       debug('[LKCschedule] raw (first 800):', JSON.stringify(result).substring(0, 800));
 
@@ -201,11 +352,6 @@ const ChurchAPI = {
         const raw = this._unwrap(result);
         events = Array.isArray(raw) ? raw : [];
       }
-
-      const formatBibleReference = value => {
-        const reference = String(value || '');
-        return window.BibleFormatter ? window.BibleFormatter.format(reference) : reference;
-      };
 
       return {
         success: true, source: 'LKCschedule',

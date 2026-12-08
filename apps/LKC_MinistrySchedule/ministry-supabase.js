@@ -293,8 +293,8 @@
       const groupName = String(payload.groupName || payload.pageName || '').trim();
       const matrix = Array.isArray(payload.matrix) ? payload.matrix : [];
 
-      if (matrix.length > 1) {
-        const headers = matrix[0];
+      if (groupName && Array.isArray(payload.matrix)) {
+        const headers = matrix[0] || [];
         const dateIdx = 0;
 
         const scheduleRows = [];
@@ -319,9 +319,33 @@
             updated_at: new Date().toISOString()
           });
         }
+        const rowByDate = new Map();
+        scheduleRows.forEach(r => rowByDate.set(r.date, r));
+        const dedupedRows = Array.from(rowByDate.values());
 
-        for (const row of scheduleRows) {
-          await sb.from('ministry_schedules').upsert(row, { onConflict: 'page_name,date' });
+        const { data: existingRows, error: fetchErr } = await sb
+          .from('ministry_schedules')
+          .select('date')
+          .eq('page_name', groupName);
+        if (!fetchErr && Array.isArray(existingRows)) {
+          const datesToDelete = existingRows
+            .map(r => r.date)
+            .filter(d => d && !rowByDate.has(d));
+          if (datesToDelete.length > 0) {
+            const { error: delErr } = await sb
+              .from('ministry_schedules')
+              .delete()
+              .eq('page_name', groupName)
+              .in('date', datesToDelete);
+            if (delErr) throw delErr;
+          }
+        }
+
+        if (dedupedRows.length > 0) {
+          const { error: upsertErr } = await sb
+            .from('ministry_schedules')
+            .upsert(dedupedRows, { onConflict: 'page_name,date' });
+          if (upsertErr) throw upsertErr;
         }
       }
 
@@ -439,7 +463,6 @@
       if (!sb) return null;
 
       const reportType = (payload && payload.type) || 'smallGroup';
-
       // 查詢分頁與欄位（支援 30 秒記憶體快取避免並發重複查詢）
       const now = Date.now();
       if (!_cachedPages || (now - _cachedPagesTime > 30000)) {
@@ -456,7 +479,7 @@
       const pageMap = {};
       (_cachedPages || []).forEach(p => { pageMap[p.page_name] = p; });
 
-      // 讀取所有排班紀錄並分頁，讓年度／季度篩選能取得完整資料。
+      // 讀取所有排班紀錄並分頁，讓前端年度／季度篩選能取得完整資料。
       const schedules = [];
       const pageSize = 1000;
       for (let from = 0; ; from += pageSize) {

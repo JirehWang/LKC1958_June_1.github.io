@@ -48,7 +48,7 @@ const BulletinModel = {
       attendance: {
         twService: 0, zhService: 0, choir: 0,
         sundaySchool: { '幼小班':0, '初小班':0, '中小班':0, '高小班':0, '青少年班':0, '成人A班':0, '成人B班':0 },
-        sundayPrayer: 0, thursdayPrayer: 0,
+        sundayPrayer: 0, thursdayPrayer: 0, baptism: 0,
         smallGroups: Object.fromEntries(CONFIG.TW_GROUPS.map(g => [g, 0])),
         twOffering: 0, zhOffering: 0, zhOffering2: 0, sundaySchoolOffering: 0
       },
@@ -129,7 +129,7 @@ const BulletinModel = {
           if (!separators.test(tw.hymn) && /\d+\s+\d+/.test(tw.hymn)) {
             separators = /\s+/;
           }
-          const hymns = tw.hymn.split(separators)
+          hymns = tw.hymn.split(separators)
             .map(h => h.trim())
             .filter(Boolean)
             .map(h => {

@@ -337,11 +337,11 @@ function savePageFieldConfigLocally(config) {
 
 // ============================================================
 //  🛡️ API 呼叫核心
-//  config.js 已載入並提供 window.GAS_URL / window.AUTH_TOKEN，
+//  config.js 已載入並提供指向中央 GAS gateway 的 window.GAS_URL，
 //  此處的 fetchAPI 與中央 churchAPI 並存，差異在於：
 //    - churchAPI 用 text/plain；fetchAPI 用 form-urlencoded（避開 preflight）
 //    - fetchAPI 帶有 timeout/retry 邏輯
-//  payload 結構：{ action, token, data: { ...params } }
+//  payload 結構：{ action, data: { ...params } }；gateway 會在後端注入 token
 // ============================================================
 
 const _API_TIMEOUT_MS = 120000;
@@ -440,7 +440,6 @@ async function fetchDirectGAS(action, data = {}) {
   const realAction = normalizeMinistryAction(action);
   const payload = {
     action: realAction,
-    token:  window.AUTH_TOKEN,
     data:   data
   };
 
@@ -2927,7 +2926,8 @@ async function downloadExcel() {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "佈告欄");
 
-  const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const _now = new Date();
+  const today = `${_now.getFullYear()}${String(_now.getMonth() + 1).padStart(2, "0")}${String(_now.getDate()).padStart(2, "0")}`;
   XLSX.writeFile(wb, `${activeGroupName}_排班表_${today}.xlsx`);
   getNotifier().success("✅ Excel 已下載");
 }
@@ -3376,7 +3376,8 @@ async function downloadAggregatedExcel(matrix, fileName) {
     XLSX.utils.book_append_sheet(wb, ws, "彙整總表");
   }
 
-  const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const _now = new Date();
+  const today = `${_now.getFullYear()}${String(_now.getMonth() + 1).padStart(2, "0")}${String(_now.getDate()).padStart(2, "0")}`;
   XLSX.writeFile(wb, `${fileName}_${today}.xlsx`);
   getNotifier().success("✅ Excel 已下載");
 }

@@ -183,24 +183,60 @@
         <a href="calendar.html" class="admin-link">⚙️ 返回行事曆管理介面</a>
     </div>
 
+    <script>window._GAS_KEY = 'LKC_MasterSchedule'; window._FORCE_PRODUCTION_GAS = true;</script>
+    <script src="../../config.js"></script>
+    <script src="gateway-route.js?v=20261128"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../supabase/supabase-config.js"></script>
+    <script src="calendar-supabase.js?v=20260910_2"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             renderBoard();
         });
 
-        function renderBoard() {
+        async function renderBoard() {
             const container = document.getElementById('boardGrid');
+            const now = new Date();
+            const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
             const saved = localStorage.getItem('churchEvents');
-            
-            if (!saved) {
+            let events = [];
+            if (saved) {
+                try { events = JSON.parse(saved) || []; } catch (e) { events = []; }
+            }
+            if ((!events || events.length === 0) && typeof window.churchAPI === 'function') {
+                try {
+                    const endDateObj = new Date(now.getFullYear(), now.getMonth() + 3, now.getDate());
+                    const endDate = `${endDateObj.getFullYear()}-${String(endDateObj.getMonth() + 1).padStart(2, '0')}-${String(endDateObj.getDate()).padStart(2, '0')}`;
+                    const res = await window.churchAPI('cal_getEvents', { startDate: today, endDate });
+                    if (res && res.success && Array.isArray(res.data)) {
+                        events = res.data.map(ev => {
+                            const vals = {};
+                            (ev.values || []).forEach(v => { vals[v.fieldName || v.name] = v.value || ''; });
+                            const hasSermon = ev.isSermon || vals['講題'] || vals['講員'] || vals['經文'];
+                            return {
+                                date: ev.date,
+                                name: ev.title || ev.typeName || '',
+                                sermons: Array.isArray(ev.sermons) && ev.sermons.length > 0
+                                    ? ev.sermons
+                                    : (hasSermon ? [{
+                                        type: ev.typeName || '主日',
+                                        title: vals['講題'] || vals['題目'] || ev.title || '',
+                                        speaker: vals['講員'] || '',
+                                        scripture: vals['經文'] || '',
+                                        callToWorship: vals['宣召'] || '',
+                                        goldenVerse: vals['金句'] || ''
+                                    }] : [])
+                            };
+                        });
+                    }
+                } catch (err) {
+                    console.warn('[Board] 雲端載入聚會失敗:', err);
+                }
+            }
+            if (!events || events.length === 0) {
                 container.innerHTML = '<div class="no-data">目前尚無聚會資訊</div>';
                 return;
             }
-
-            let events = JSON.parse(saved);
-
-            // 取得今天的日期 (YYYY-MM-DD格式)
-            const today = new Date().toISOString().split('T')[0];
 
             // 1. 過濾：只留下「今天(含)」以後的聚會
             // 2. 排序：依照日期由近到遠排列

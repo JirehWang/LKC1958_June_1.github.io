@@ -307,11 +307,11 @@ function _renderInheritedFieldRow(f) {
   const opts = Array.isArray(f['下拉選項']) ? f['下拉選項'].join('，') : '';
   const required = String(f['是否必填']).toUpperCase() === 'TRUE' || f.required;
   return `
-    <div class="field-row ${f.excluded ? 'opacity-50 bg-light' : ''}" style="border-left: 4px solid #0d6efd;">
+    <div class="field-row ${(f.excluded || f.isExcluded) ? 'opacity-50 bg-light' : ''}" style="border-left: 4px solid #0d6efd;">
       <div class="row g-2 align-items-center">
         <div class="col-md-1 text-center">
           <div class="form-check form-switch">
-            <input type="checkbox" class="form-check-input" ${f.excluded ? '' : 'checked'}
+            <input type="checkbox" class="form-check-input" ${(f.excluded || f.isExcluded) ? '' : 'checked'}
                    onchange="toggleInheritedField('${f.fieldId}', this.checked)" title="是否啟用此欄位">
           </div>
         </div>

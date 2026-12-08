@@ -213,7 +213,7 @@
       const { data: fieldsData, error } = await sb
         .from('calendar_fields')
         .select('*')
-        .eq('type_id', rootId)
+        .in('type_id', subTypeId ? [rootId, subTypeId] : [rootId])
         .order('sort_order', { ascending: true });
 
       if (error) throw error;
@@ -238,10 +238,15 @@
         subTypeId && Array.isArray(targetType.excluded_field_ids) ? targetType.excluded_field_ids : []
       );
 
-      const effectiveFields = rawFields.filter(f => !excludedIds.has(f.fieldId));
-      const inheritedFields = rawFields.map(f => ({
+      const rootFields = rawFields.filter(f => f.typeId === rootId);
+      const subOwnFields = subTypeId ? rawFields.filter(f => f.typeId === subTypeId) : [];
+      const effectiveFields = subTypeId
+        ? [...rootFields.filter(f => !excludedIds.has(f.fieldId)), ...subOwnFields]
+        : rootFields;
+      const inheritedFields = rootFields.map(f => ({
         ...f,
-        isExcluded: excludedIds.has(f.fieldId)
+        isExcluded: excludedIds.has(f.fieldId),
+        excluded: excludedIds.has(f.fieldId)
       }));
 
       return {
@@ -251,7 +256,7 @@
           subTypeId: subTypeId,
           fields: effectiveFields,
           inheritedFields: inheritedFields,
-          ownFields: rawFields,
+          ownFields: subTypeId ? subOwnFields : rootFields,
           excludedFieldIds: Array.from(excludedIds)
         }
       };
@@ -283,7 +288,7 @@
 
       const row = {
         field_id: fieldId,
-        type_id: rootId,
+        type_id: typeId,
         name: String(data.name || data.fieldName || data['顯示名稱'] || '').trim(),
         field_type: data.field_type || data.fieldType || data.type || data['欄位類型'] || 'text',
         is_required: isReq,
