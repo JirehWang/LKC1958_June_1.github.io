@@ -148,13 +148,161 @@ const SUPABASE_ANON_KEY = "sb_publishable_By6SrH7lHFwdOCgw8srvUg_swLAM3cz";
   };
 })(typeof window !== 'undefined' ? window : null);
 
+function wrapSupabaseWriteProxy(client, config) {
+  if (!client || typeof client.from !== 'function' || client.__lkcWriteProxyClient) {
+    return client;
+  }
+
+  const settings = config || {};
+  const proxyUrl = settings.writeProxyUrl || (SUPABASE_URL + '/functions/v1/lkc-write-proxy');
+  const anonKey = settings.anonKey || SUPABASE_ANON_KEY;
+  const fallbackOn404 = settings.fallbackOn404 !== false;
+  const fetchFn = settings.fetch || (typeof globalThis !== 'undefined' && typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null);
+
+  function executeOriginal(table, state) {
+    let q = client.from(table);
+    if (state.op === 'insert') q = q.insert(state.payload);
+    else if (state.op === 'update') q = q.update(state.payload);
+    else if (state.op === 'upsert') q = q.upsert(state.payload, state.upsertOptions);
+    else if (state.op === 'delete') q = q.delete();
+
+    for (const f of state.filters) {
+      if (f.type === 'eq') q = q.eq(f.column, f.value);
+      else if (f.type === 'neq') q = q.neq(f.column, f.value);
+      else if (f.type === 'gte') q = q.gte(f.column, f.value);
+      else if (f.type === 'lte') q = q.lte(f.column, f.value);
+      else if (f.type === 'is') q = q.is(f.column, f.value);
+      else if (f.type === 'in') q = q.in(f.column, f.values);
+      else if (f.type === 'or') q = q.or(f.expr);
+    }
+    if (state.selectAfter !== null) {
+      q = state.selectAfter === '' ? q.select() : q.select(state.selectAfter);
+    }
+    if (state.singleMode === 'single') q = q.single();
+    else if (state.singleMode === 'maybeSingle') q = q.maybeSingle();
+    return q;
+  }
+
+  function createWriteBuilder(table, op, payload, upsertOptions) {
+    const state = {
+      op,
+      payload,
+      upsertOptions: upsertOptions || null,
+      filters: [],
+      selectAfter: null,
+      singleMode: null
+    };
+
+    let execPromise = null;
+    function run() {
+      if (execPromise) return execPromise;
+      execPromise = (async () => {
+        if (!fetchFn) {
+          return await executeOriginal(table, state);
+        }
+        const res = await fetchFn(proxyUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': anonKey,
+            'Authorization': 'Bearer ' + anonKey
+          },
+          body: JSON.stringify({
+            table,
+            op: state.op,
+            payload: state.payload,
+            upsertOptions: state.upsertOptions,
+            filters: state.filters,
+            selectAfter: state.selectAfter,
+            singleMode: state.singleMode
+          })
+        });
+
+        if (res.status === 404 && fallbackOn404) {
+          return await executeOriginal(table, state);
+        }
+
+        let body = null;
+        try {
+          body = await res.json();
+        } catch (err) {
+          return { data: null, error: { message: 'Write proxy invalid JSON response (HTTP ' + res.status + ')' } };
+        }
+        if (!res.ok) {
+          return {
+            data: null,
+            error: (body && body.error) || { message: 'Write proxy failed (HTTP ' + res.status + ')' }
+          };
+        }
+        return {
+          data: body && body.data !== undefined ? body.data : null,
+          error: (body && body.error) || null,
+          count: body && body.count !== undefined ? body.count : null
+        };
+      })();
+      return execPromise;
+    }
+
+    const builder = {
+      eq(column, value) { state.filters.push({ type: 'eq', column, value }); return builder; },
+      neq(column, value) { state.filters.push({ type: 'neq', column, value }); return builder; },
+      gte(column, value) { state.filters.push({ type: 'gte', column, value }); return builder; },
+      lte(column, value) { state.filters.push({ type: 'lte', column, value }); return builder; },
+      is(column, value) { state.filters.push({ type: 'is', column, value }); return builder; },
+      in(column, values) { state.filters.push({ type: 'in', column, values }); return builder; },
+      or(expr) { state.filters.push({ type: 'or', expr }); return builder; },
+      select(cols) { state.selectAfter = cols === undefined ? '' : String(cols); return builder; },
+      single() { state.singleMode = 'single'; return builder; },
+      maybeSingle() { state.singleMode = 'maybeSingle'; return builder; },
+      then(onFulfilled, onRejected) { return run().then(onFulfilled, onRejected); },
+      catch(onRejected) { return run().catch(onRejected); },
+      finally(onFinally) { return run().finally(onFinally); }
+    };
+    return builder;
+  }
+
+  return new Proxy(client, {
+    get(target, prop, receiver) {
+      if (prop === '__lkcWriteProxyClient') return true;
+      if (prop === 'from') {
+        return function(table) {
+          const tableBuilder = target.from(table);
+          return new Proxy(tableBuilder, {
+            get(tbTarget, tbProp) {
+              if (tbProp === 'insert') return (payload) => createWriteBuilder(table, 'insert', payload);
+              if (tbProp === 'update') return (payload) => createWriteBuilder(table, 'update', payload);
+              if (tbProp === 'upsert') return (payload, opts) => createWriteBuilder(table, 'upsert', payload, opts);
+              if (tbProp === 'delete') return () => createWriteBuilder(table, 'delete', null);
+              const val = Reflect.get(tbTarget, tbProp, tbTarget);
+              return typeof val === 'function' ? val.bind(tbTarget) : val;
+            }
+          });
+        };
+      }
+      const value = Reflect.get(target, prop, receiver);
+      return typeof value === 'function' ? value.bind(target) : value;
+    }
+  });
+}
+
 if (typeof window !== 'undefined') {
   window._SUPABASE_CONFIG = {
     url: SUPABASE_URL,
-    anonKey: SUPABASE_ANON_KEY
+    anonKey: SUPABASE_ANON_KEY,
+    writeProxyUrl: SUPABASE_URL + '/functions/v1/lkc-write-proxy'
   };
   window.SUPABASE_CONFIG = window._SUPABASE_CONFIG;
+  window.wrapSupabaseWriteProxy = wrapSupabaseWriteProxy;
   if (window.supabase && typeof window.supabase.createClient === 'function') {
+    if (!window.supabase.createClient.__lkcWriteProxyWrapped) {
+      const originalCreateClient = window.supabase.createClient.bind(window.supabase);
+      const wrappedCreateClient = function(url, key, options) {
+        const rawClient = originalCreateClient(url, key, options);
+        return wrapSupabaseWriteProxy(rawClient, window._SUPABASE_CONFIG);
+      };
+      wrappedCreateClient.__lkcWriteProxyWrapped = true;
+      window.supabase.createClient = wrappedCreateClient;
+    }
     const options = typeof window.__LKC_OBSERVABILITY_SUPABASE_OPTIONS__ === 'function'
       ? window.__LKC_OBSERVABILITY_SUPABASE_OPTIONS__({})
       : undefined;
@@ -165,4 +313,5 @@ if (typeof window !== 'undefined') {
 if (typeof exports !== 'undefined') {
   exports.SUPABASE_URL = SUPABASE_URL;
   exports.SUPABASE_ANON_KEY = SUPABASE_ANON_KEY;
+  exports.wrapSupabaseWriteProxy = wrapSupabaseWriteProxy;
 }
