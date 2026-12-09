@@ -1972,7 +1972,7 @@
             id: 'newyear',
             name: '新年感恩季',
             icon: '🧧',
-            range: '01/01 – 01/15',
+            range: '01/01 – 農曆元宵節',
             greeting: '新年蒙福 · 恩上加恩力上加力',
             confetti: ['#e11d48', '#fbbf24', '#f59e0b', '#ffffff'],
             particlePrimary: 'rgba(251, 191, 36, 0.65)',
@@ -2045,6 +2045,37 @@
         return new Date(year, month - 1, day);
     }
 
+    function getLunarMonthDay(date) {
+        try {
+            const parts = new Intl.DateTimeFormat('en-u-ca-chinese', {
+                timeZone: 'Asia/Taipei',
+                month: 'numeric',
+                day: 'numeric'
+            }).formatToParts(date);
+            const month = Number(parts.find(p => p.type === 'month')?.value || 0);
+            const day = Number(parts.find(p => p.type === 'day')?.value || 0);
+            return { month, day };
+        } catch (err) {
+            return { month: 0, day: 0 };
+        }
+    }
+
+    function getLanternFestivalDate(year) {
+        // 農曆正月十五（元宵節）必定落在陽曆 1/21 至 3/10 之間
+        for (let m = 0; m < 3; m++) {
+            const daysInMonth = new Date(year, m + 1, 0).getDate();
+            for (let d = 1; d <= daysInMonth; d++) {
+                if (m === 0 && d < 20) continue;
+                const candidate = new Date(year, m, d, 12, 0, 0);
+                const lunar = getLunarMonthDay(candidate);
+                if (lunar.month === 1 && lunar.day === 15) {
+                    return new Date(year, m, d);
+                }
+            }
+        }
+        return new Date(year, 1, 15); // fallback
+    }
+
     function detectLiturgicalSeason(date = new Date()) {
         const year = date.getFullYear();
         const today = new Date(year, date.getMonth(), date.getDate());
@@ -2052,7 +2083,9 @@
 
         if (mmdd >= 1128 && mmdd <= 1231) return 'christmas';
         if (mmdd >= 1115 && mmdd <= 1127) return 'thanksgiving';
-        if (mmdd >= 101 && mmdd <= 115) return 'newyear';
+
+        const lanternDate = getLanternFestivalDate(year);
+        if (today >= new Date(year, 0, 1) && today <= lanternDate) return 'newyear';
 
         const easter = getEasterDate(year);
         const diffDays = Math.round((today - easter) / 86400000);
