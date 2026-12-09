@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-TW" data-theme="light">
 <head>
     <meta name="robots" content="noindex, nofollow">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>林口教會管理系統 · Linkou Church ERP Portal</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23047857'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 14v36M20 26h24' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23042f24'/%3E%3Cstop offset='100%25' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 14v36M20 26h24' stroke='%23fcd34d' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="modern-web-enhancements.css">
     <script type="speculationrules">
       {
@@ -23,23 +23,50 @@
 
     <style>
         :root {
-            --bg-canvas: #f3f7f5;
-            --bg-surface: #ffffff;
-            --bg-surface-muted: #f8fbf9;
-            --ink-primary: #0f241d;
-            --ink-secondary: #475e55;
-            --ink-muted: #6c8279;
+            --bg-canvas: #f5f4ef;
+            --bg-surface: rgba(255, 255, 255, 0.9);
+            --bg-surface-solid: #ffffff;
+            --bg-surface-muted: #f0efe9;
+            --bg-toolbar: rgba(255, 255, 255, 0.86);
+            --ink-primary: #10201a;
+            --ink-secondary: #41554c;
+            --ink-muted: #6e8077;
+            --brand-obsidian: #042f24;
             --brand-deep: #064e3b;
             --brand-primary: #059669;
             --brand-bright: #10b981;
-            --brand-mint: #34d399;
-            --border-subtle: rgba(15, 36, 29, 0.08);
-            --border-strong: rgba(5, 150, 105, 0.24);
-            --shadow-card: 0 2px 6px rgba(6, 78, 59, 0.04), 0 10px 24px -10px rgba(6, 78, 59, 0.08);
-            --shadow-card-hover: 0 14px 34px -8px rgba(6, 78, 59, 0.16), 0 4px 12px rgba(6, 78, 59, 0.06);
-            --radius-card: 18px;
+            --gold-accent: #c59b27;
+            --gold-soft: rgba(197, 155, 39, 0.14);
+            --border-subtle: rgba(16, 32, 26, 0.08);
+            --border-strong: rgba(5, 150, 105, 0.3);
+            --shadow-card: 0 2px 6px rgba(4, 47, 36, 0.04), 0 12px 28px -12px rgba(4, 47, 36, 0.09);
+            --shadow-card-hover: 0 20px 42px -12px rgba(4, 47, 36, 0.18), 0 4px 14px rgba(197, 155, 39, 0.1);
+            --radius-card: 20px;
             --radius-pill: 999px;
             --font-sans: "Plus Jakarta Sans", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+            --font-serif: "Noto Serif TC", Georgia, serif;
+        }
+
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --bg-canvas: #07120e;
+            --bg-surface: rgba(13, 30, 24, 0.86);
+            --bg-surface-solid: #0d1e18;
+            --bg-surface-muted: #132a21;
+            --bg-toolbar: rgba(12, 27, 21, 0.86);
+            --ink-primary: #eef6f2;
+            --ink-secondary: #b6cbc1;
+            --ink-muted: #7f9c8f;
+            --brand-obsidian: #021a13;
+            --brand-deep: #064e3b;
+            --brand-primary: #10b981;
+            --brand-bright: #34d399;
+            --gold-accent: #f2c94c;
+            --gold-soft: rgba(242, 201, 76, 0.14);
+            --border-subtle: rgba(238, 246, 242, 0.09);
+            --border-strong: rgba(52, 211, 153, 0.36);
+            --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            --shadow-card-hover: 0 22px 48px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(242, 201, 76, 0.25);
         }
 
         * {
@@ -53,11 +80,6 @@
         body {
             font-family: var(--font-sans);
             background-color: var(--bg-canvas);
-            background-image:
-                radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.08) 0%, transparent 42%),
-                radial-gradient(circle at 88% 12%, rgba(5, 150, 105, 0.06) 0%, transparent 38%),
-                radial-gradient(rgba(6, 78, 59, 0.06) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 24px 24px;
             color: var(--ink-primary);
             margin: 0;
             padding: 0;
@@ -65,9 +87,21 @@
             display: flex;
             flex-direction: column;
             -webkit-font-smoothing: antialiased;
+            transition: background-color 0.35s ease, color 0.35s ease;
+            position: relative;
         }
 
-        /* Skip link for keyboard accessibility */
+        /* Subtle organic film grain overlay */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.025;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
         .skip-link {
             position: absolute;
             left: -9999px;
@@ -81,66 +115,66 @@
             font-weight: 600;
             text-decoration: none;
         }
-        .skip-link:focus {
-            left: 16px;
+        .skip-link:focus { left: 16px; }
+
+        /* Confetti / Blessing Particle Canvas */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 3000;
         }
 
-        /* Hero Header */
+        /* Luxury Architectural Hero */
         header.portal-hero {
             position: relative;
             overflow: hidden;
             background:
-                radial-gradient(120% 140% at 10% 0%, #065f46 0%, transparent 55%),
-                radial-gradient(100% 120% at 92% 15%, #10b981 0%, transparent 52%),
-                linear-gradient(135deg, #064e3b 0%, #047857 52%, #059669 100%);
+                radial-gradient(90% 130% at 8% 0%, rgba(16, 185, 129, 0.28) 0%, transparent 55%),
+                radial-gradient(75% 110% at 92% 10%, rgba(212, 175, 55, 0.2) 0%, transparent 50%),
+                linear-gradient(145deg, #032219 0%, #053b2c 48%, #064e3b 100%);
             color: #ffffff;
-            padding: 36px 24px 52px;
-            box-shadow: 0 12px 36px -12px rgba(6, 78, 59, 0.35);
+            padding: 24px 24px 64px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 48px -18px rgba(3, 34, 25, 0.55);
         }
 
-        header.portal-hero::before {
-            content: "";
+        #hero-canvas {
             position: absolute;
             inset: 0;
-            background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
-            background-size: 22px 22px;
-            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent);
-            -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent);
+            width: 100%;
+            height: 100%;
             pointer-events: none;
+            opacity: 0.7;
         }
 
-        .hero-inner {
+        .hero-topbar {
             position: relative;
-            z-index: 1;
-            max-width: 1080px;
-            margin: 0 auto;
+            z-index: 2;
+            max-width: 1120px;
+            margin: 0 auto 26px;
             display: flex;
-            flex-wrap: wrap;
-            align-items: flex-end;
+            align-items: center;
             justify-content: space-between;
-            gap: 20px;
-        }
-
-        .hero-brand {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
         .hero-eyebrow {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            align-self: flex-start;
-            padding: 5px 12px;
+            gap: 9px;
+            padding: 6px 14px;
             border-radius: var(--radius-pill);
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            font-size: 12px;
-            font-weight: 600;
-            letter-spacing: 0.04em;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            font-size: 12.5px;
+            font-weight: 500;
+            letter-spacing: 0.03em;
             color: #ecfdf5;
             font-variant-numeric: tabular-nums;
         }
@@ -149,137 +183,295 @@
             width: 7px;
             height: 7px;
             border-radius: 50%;
-            background: #6ee7b7;
-            box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.28);
+            background: #fcd34d;
+            box-shadow: 0 0 0 3px rgba(252, 211, 77, 0.28);
             animation: softPulse 2.6s ease-in-out infinite;
         }
 
         @keyframes softPulse {
             0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.25); opacity: 0.72; }
+            50% { transform: scale(1.25); opacity: 0.7; }
+        }
+
+        .hero-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .glass-chip-btn {
+            appearance: none;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #ecfdf5;
+            padding: 6px 12px;
+            border-radius: var(--radius-pill);
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.16s ease;
+        }
+
+        .glass-chip-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+            border-color: rgba(252, 211, 77, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .glass-chip-btn:active {
+            transform: scale(0.96);
+        }
+
+        .glass-chip-btn[aria-pressed="true"] {
+            background: rgba(252, 211, 77, 0.18);
+            border-color: rgba(252, 211, 77, 0.55);
+            color: #fef3c7;
+        }
+
+        .hero-inner {
+            position: relative;
+            z-index: 2;
+            max-width: 1120px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            align-items: center;
+            gap: 28px;
+        }
+
+        .hero-brand {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .brand-emblem-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-emblem {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, rgba(252, 211, 77, 0.22), rgba(16, 185, 129, 0.22));
+            border: 1px solid rgba(252, 211, 77, 0.42);
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            flex-shrink: 0;
+        }
+
+        .brand-emblem:hover {
+            transform: rotate(8deg) scale(1.06);
         }
 
         header.portal-hero h1 {
             margin: 0;
-            font-size: clamp(26px, 3.6vw, 34px);
+            font-family: var(--font-serif);
+            font-size: clamp(28px, 3.8vw, 38px);
             font-weight: 700;
-            letter-spacing: 0.03em;
-            line-height: 1.2;
-            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.14);
+            letter-spacing: 0.06em;
+            line-height: 1.18;
+            background: linear-gradient(180deg, #ffffff 0%, #d1fae5 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
         }
 
         .hero-subtitle {
             margin: 0;
-            font-size: 14px;
-            color: rgba(236, 253, 245, 0.85);
-            letter-spacing: 0.06em;
-            font-weight: 500;
+            font-size: 13.5px;
+            color: rgba(209, 250, 229, 0.78);
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            font-weight: 600;
         }
 
-        /* Interactive Verse / Encouragement Pill */
-        .verse-pill {
+        .hero-interactive-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .amen-btn {
             appearance: none;
-            border: 1px solid rgba(255, 255, 255, 0.24);
-            background: rgba(6, 78, 59, 0.36);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            color: #ecfdf5;
-            border-radius: 14px;
-            padding: 12px 16px;
-            max-width: 380px;
+            border: 1px solid rgba(252, 211, 77, 0.55);
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(16, 185, 129, 0.22));
+            color: #fef3c7;
+            padding: 8px 16px;
+            border-radius: var(--radius-pill);
+            font: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .amen-btn:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 10px 24px rgba(245, 158, 11, 0.24);
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.36), rgba(16, 185, 129, 0.28));
+        }
+
+        .amen-btn:active {
+            transform: scale(0.95);
+        }
+
+        .amen-count {
+            background: rgba(0, 0, 0, 0.26);
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-variant-numeric: tabular-nums;
+            color: #fde68a;
+        }
+
+        .sunday-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            border-radius: var(--radius-pill);
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            font-size: 12.5px;
+            color: #d1fae5;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Flipping Blessing / Verse Card in Hero */
+        .verse-card-wrap {
+            perspective: 1000px;
+        }
+
+        .verse-pill {
+            width: 100%;
+            appearance: none;
+            border: 1px solid rgba(252, 211, 77, 0.34);
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(6, 78, 59, 0.42));
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            color: #f8fafc;
+            border-radius: 20px;
+            padding: 18px 20px;
             text-align: left;
             cursor: pointer;
             font: inherit;
             display: flex;
-            align-items: flex-start;
+            flex-direction: column;
             gap: 10px;
-            transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+            box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .verse-pill::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -60%;
+            width: 40%;
+            height: 200%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+            transform: rotate(25deg);
+            transition: left 0.65s ease;
+            pointer-events: none;
+        }
+
+        .verse-pill:hover::after {
+            left: 130%;
         }
 
         .verse-pill:hover {
-            background: rgba(6, 78, 59, 0.52);
-            border-color: rgba(255, 255, 255, 0.42);
-            transform: translateY(-2px);
+            border-color: rgba(252, 211, 77, 0.65);
+            transform: translateY(-3px);
         }
 
-        .verse-pill:active {
-            transform: scale(0.985);
+        .verse-pill.is-flipping {
+            transform: rotateX(12deg) scale(0.98);
         }
 
-        .verse-pill:focus-visible {
-            outline: 2px solid #a7f3d0;
-            outline-offset: 2px;
-        }
-
-        .verse-icon {
-            flex-shrink: 0;
-            width: 28px;
-            height: 28px;
-            border-radius: 8px;
-            background: rgba(255, 255, 255, 0.14);
-            display: grid;
-            place-items: center;
-            color: #a7f3d0;
-            margin-top: 1px;
-        }
-
-        .verse-content {
+        .verse-header {
             display: flex;
-            flex-direction: column;
-            gap: 3px;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            color: #fde68a;
+            text-transform: uppercase;
         }
 
         .verse-text {
-            font-size: 13px;
-            line-height: 1.5;
-            font-weight: 500;
+            font-family: var(--font-serif);
+            font-size: 15.5px;
+            line-height: 1.65;
+            font-weight: 600;
+            color: #ffffff;
         }
 
         .verse-meta {
-            font-size: 11px;
-            color: rgba(167, 243, 208, 0.88);
+            font-size: 12px;
+            color: rgba(209, 250, 229, 0.85);
             display: flex;
             align-items: center;
-            gap: 6px;
+            justify-content: space-between;
         }
 
         /* Main Shell */
         main.portal-main {
             flex: 1;
             width: 100%;
-            max-width: 1080px;
-            margin: -26px auto 0;
-            padding: 0 20px 56px;
+            max-width: 1120px;
+            margin: -34px auto 0;
+            padding: 0 22px 64px;
             position: relative;
-            z-index: 2;
+            z-index: 3;
         }
 
-        /* Command Toolbar (Search + Category Filter) */
+        /* Floating Glass Toolbar */
         .toolbar-panel {
-            background: rgba(255, 255, 255, 0.92);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
+            background: var(--bg-toolbar);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
             border: 1px solid var(--border-subtle);
-            border-radius: 16px;
-            padding: 14px 16px;
-            box-shadow: 0 8px 28px -8px rgba(6, 78, 59, 0.12);
+            border-radius: 18px;
+            padding: 12px 16px;
+            box-shadow: 0 14px 36px -10px rgba(4, 47, 36, 0.14);
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            margin-bottom: 24px;
+            margin-bottom: 22px;
         }
 
         .search-box {
             position: relative;
-            flex: 1 1 240px;
-            max-width: 340px;
+            flex: 1 1 250px;
+            max-width: 360px;
         }
 
         .search-icon {
             position: absolute;
-            left: 12px;
+            left: 13px;
             top: 50%;
             transform: translateY(-50%);
             color: var(--ink-muted);
@@ -289,10 +481,10 @@
 
         .search-input {
             width: 100%;
-            height: 38px;
-            padding: 0 44px 0 36px;
-            border-radius: 10px;
-            border: 1px solid rgba(15, 36, 29, 0.12);
+            height: 40px;
+            padding: 0 56px 0 38px;
+            border-radius: 12px;
+            border: 1px solid var(--border-subtle);
             background: var(--bg-surface-muted);
             color: var(--ink-primary);
             font: inherit;
@@ -300,13 +492,11 @@
             transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
         }
 
-        .search-input::placeholder {
-            color: var(--ink-muted);
-        }
+        .search-input::placeholder { color: var(--ink-muted); }
 
         .search-input:focus {
             outline: none;
-            background: #ffffff;
+            background: var(--bg-surface-solid);
             border-color: var(--brand-primary);
             box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
         }
@@ -319,10 +509,10 @@
             font-size: 11px;
             font-weight: 600;
             color: var(--ink-muted);
-            background: #ffffff;
-            border: 1px solid rgba(15, 36, 29, 0.12);
-            border-radius: 5px;
-            padding: 1px 6px;
+            background: var(--bg-surface-solid);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            padding: 2px 7px;
             pointer-events: none;
         }
 
@@ -338,41 +528,34 @@
             border: 1px solid transparent;
             background: transparent;
             color: var(--ink-secondary);
-            padding: 7px 13px;
+            padding: 7px 14px;
             border-radius: var(--radius-pill);
             font: inherit;
             font-size: 13px;
             font-weight: 600;
             cursor: pointer;
-            transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+            transition: background-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
         }
 
         .filter-pill:hover {
-            background: rgba(5, 150, 105, 0.08);
-            color: var(--brand-deep);
-        }
-
-        .filter-pill:active {
-            transform: scale(0.96);
+            background: rgba(5, 150, 105, 0.1);
+            color: var(--brand-primary);
         }
 
         .filter-pill.active {
             background: var(--brand-deep);
             color: #ffffff;
-            box-shadow: 0 2px 8px rgba(6, 78, 59, 0.22);
-        }
-
-        .filter-pill:focus-visible {
-            outline: 2px solid var(--brand-primary);
-            outline-offset: 2px;
+            border-color: rgba(252, 211, 77, 0.35);
+            box-shadow: 0 4px 12px rgba(6, 78, 59, 0.25);
         }
 
         .portal-status-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            margin: 0 4px 14px;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 0 4px 16px;
             font-size: 13px;
             color: var(--ink-muted);
         }
@@ -380,16 +563,43 @@
         .portal-status-count {
             font-weight: 600;
             font-variant-numeric: tabular-nums;
+            color: var(--ink-secondary);
         }
 
-        .portal-status-tip {
+        .portal-status-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
             font-size: 12px;
+        }
+
+        .lucky-btn {
+            appearance: none;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-surface-solid);
+            color: var(--ink-secondary);
+            padding: 5px 12px;
+            border-radius: var(--radius-pill);
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: border-color 0.18s ease, color 0.18s ease, transform 0.16s ease;
+        }
+
+        .lucky-btn:hover {
+            border-color: var(--gold-accent);
+            color: var(--ink-primary);
+            transform: translateY(-1px);
         }
 
         /* Card Grid */
         .container {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
             gap: 18px;
             width: 100%;
         }
@@ -404,58 +614,72 @@
             flex-direction: column;
             align-items: flex-start;
             background: var(--bg-surface);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             border: 1px solid var(--border-subtle);
             border-top: 3px solid var(--card-accent);
             border-radius: var(--radius-card);
-            padding: 20px 18px 18px;
+            padding: 20px 18px 16px;
             box-shadow: var(--shadow-card);
             text-decoration: none;
             color: var(--ink-primary);
             overflow: hidden;
             transform-style: preserve-3d;
             transition:
-                transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-                box-shadow 0.24s ease,
-                border-color 0.24s ease,
-                opacity 0.25s ease;
+                transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.25s ease,
+                border-color 0.25s ease;
             will-change: transform;
-            animation: cardEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-            animation-delay: calc(var(--stagger, 0) * 28ms);
+            animation: cardEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+            animation-delay: calc(var(--stagger, 0) * 26ms);
         }
 
         @keyframes cardEnter {
-            from {
-                opacity: 0;
-                transform: translateY(12px) scale(0.98);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
+            from { opacity: 0; transform: translateY(14px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
-        /* Cursor spotlight overlay */
+        /* Cursor spotlight + holographic edge sheen */
         .card::before {
             content: "";
             position: absolute;
             inset: 0;
             background: radial-gradient(
-                240px circle at var(--mouse-x) var(--mouse-y),
-                rgba(16, 185, 129, 0.11),
-                transparent 70%
+                260px circle at var(--mouse-x) var(--mouse-y),
+                rgba(16, 185, 129, 0.14),
+                rgba(212, 175, 55, 0.05) 45%,
+                transparent 72%
             );
             opacity: 0;
             transition: opacity 0.25s ease;
             pointer-events: none;
         }
 
-        .card:hover::before {
+        .card:hover::before,
+        .card.is-kb-focus::before {
             opacity: 1;
         }
 
-        .card:hover {
+        .card:hover,
+        .card.is-kb-focus {
             box-shadow: var(--shadow-card-hover);
             border-color: var(--border-strong);
+        }
+
+        .card.is-kb-focus {
+            outline: 2px solid var(--gold-accent);
+            outline-offset: 2px;
+        }
+
+        .card.is-spotlight {
+            animation: spotlightPulse 1.2s ease;
+            box-shadow: 0 0 0 2px var(--gold-accent), 0 20px 44px rgba(197, 155, 39, 0.28);
+        }
+
+        @keyframes spotlightPulse {
+            0% { transform: scale(1); }
+            35% { transform: scale(1.04) translateY(-6px); }
+            100% { transform: scale(1); }
         }
 
         .card:active {
@@ -467,14 +691,12 @@
             outline-offset: 3px;
         }
 
-        .card.is-hidden {
-            display: none;
-        }
+        .card.is-hidden { display: none; }
 
         .card.is-pinned {
             order: -1;
-            background: linear-gradient(180deg, #ffffff 0%, #f5fbf8 100%);
-            border-color: rgba(5, 150, 105, 0.28);
+            border-color: rgba(197, 155, 39, 0.42);
+            box-shadow: 0 8px 24px -8px rgba(197, 155, 39, 0.18), var(--shadow-card);
         }
 
         .card-top {
@@ -497,29 +719,45 @@
             justify-content: center;
             background: var(--card-accent-soft);
             color: var(--card-accent);
-            font-size: 22px;
+            font-family: var(--font-serif);
+            font-size: 21px;
             font-weight: 700;
-            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.22s ease;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
 
         .icon-wrap svg {
-            width: 24px;
-            height: 24px;
+            width: 23px;
+            height: 23px;
             stroke: currentColor;
             fill: none;
-            stroke-width: 1.9;
+            stroke-width: 1.85;
             stroke-linecap: round;
             stroke-linejoin: round;
         }
 
         .card:hover .icon-wrap {
-            transform: scale(1.08) rotate(-4deg);
+            transform: scale(1.1) rotate(-5deg);
         }
 
         .card-actions {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
+        }
+
+        .card-recent-badge {
+            display: none;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--brand-primary);
+            background: rgba(16, 185, 129, 0.12);
+            padding: 2px 7px;
+            border-radius: 6px;
+        }
+
+        .card.is-recent .card-recent-badge {
+            display: inline-block;
         }
 
         .card-tag {
@@ -529,8 +767,7 @@
             background: var(--bg-surface-muted);
             border: 1px solid var(--border-subtle);
             padding: 3px 8px;
-            border-radius: 6px;
-            letter-spacing: 0.02em;
+            border-radius: 7px;
         }
 
         .card-pin {
@@ -539,30 +776,24 @@
             border-radius: 8px;
             display: grid;
             place-items: center;
-            color: #94a3b8;
-            background: transparent;
+            color: var(--ink-muted);
             cursor: pointer;
             transition: color 0.18s ease, background-color 0.18s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
 
         .card-pin:hover {
-            color: #d97706;
-            background: rgba(245, 158, 11, 0.12);
-            transform: scale(1.1);
+            color: var(--gold-accent);
+            background: var(--gold-soft);
+            transform: scale(1.14);
         }
 
         .card.is-pinned .card-pin {
-            color: #d97706;
-            background: rgba(245, 158, 11, 0.14);
+            color: var(--gold-accent);
+            background: var(--gold-soft);
         }
 
         .card.is-pinned .card-pin svg {
             fill: currentColor;
-        }
-
-        .card-pin:focus-visible {
-            outline: 2px solid var(--brand-primary);
-            outline-offset: 2px;
         }
 
         .title {
@@ -570,10 +801,9 @@
             z-index: 1;
             font-size: 15.5px;
             font-weight: 700;
-            text-align: left;
             line-height: 1.4;
             color: var(--ink-primary);
-            margin-bottom: 4px;
+            margin-bottom: 5px;
         }
 
         .card-desc {
@@ -594,7 +824,7 @@
             align-items: center;
             justify-content: space-between;
             padding-top: 10px;
-            border-top: 1px dashed rgba(15, 36, 29, 0.08);
+            border-top: 1px dashed var(--border-subtle);
             font-size: 12px;
             font-weight: 600;
             color: var(--card-accent);
@@ -609,32 +839,19 @@
             transform: translate(3px, -2px);
         }
 
-        /* Empty search state */
+        /* Empty State */
         .empty-state {
             display: none;
             text-align: center;
             padding: 48px 20px;
             background: var(--bg-surface);
-            border: 1px dashed rgba(15, 36, 29, 0.18);
+            border: 1px dashed var(--border-strong);
             border-radius: var(--radius-card);
             color: var(--ink-secondary);
         }
-
-        .empty-state.show {
-            display: block;
-        }
-
-        .empty-state h2 {
-            margin: 0 0 8px;
-            font-size: 17px;
-            color: var(--ink-primary);
-        }
-
-        .empty-state p {
-            margin: 0 0 16px;
-            font-size: 14px;
-            color: var(--ink-muted);
-        }
+        .empty-state.show { display: block; }
+        .empty-state h2 { margin: 0 0 8px; font-size: 17px; color: var(--ink-primary); }
+        .empty-state p { margin: 0 0 16px; font-size: 14px; color: var(--ink-muted); }
 
         .empty-reset-btn {
             appearance: none;
@@ -655,11 +872,11 @@
             font-size: 12px;
             color: var(--ink-muted);
             border-top: 1px solid var(--border-subtle);
-            background: rgba(255, 255, 255, 0.72);
+            background: var(--bg-toolbar);
             backdrop-filter: blur(8px);
         }
 
-        /* 懸浮按鈕樣式 */
+        /* FAB & Cache Panel */
         .fab-refresh {
             position: fixed;
             bottom: 24px;
@@ -667,10 +884,10 @@
             width: 52px;
             height: 52px;
             border-radius: 16px;
-            background: linear-gradient(135deg, #064e3b 0%, #059669 100%);
-            border: 1px solid rgba(255, 255, 255, 0.24);
+            background: linear-gradient(135deg, #042f24 0%, #059669 100%);
+            border: 1px solid rgba(252, 211, 77, 0.35);
             cursor: pointer;
-            box-shadow: 0 10px 24px -6px rgba(6, 78, 59, 0.45);
+            box-shadow: 0 12px 26px -6px rgba(4, 47, 36, 0.48);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -680,49 +897,32 @@
         }
 
         .fab-refresh:hover {
-            transform: translateY(-3px) scale(1.05);
-            box-shadow: 0 14px 28px -6px rgba(6, 78, 59, 0.55);
+            transform: translateY(-3px) scale(1.06);
+            box-shadow: 0 16px 32px -6px rgba(4, 47, 36, 0.58);
         }
 
-        .fab-refresh:active {
-            transform: scale(0.95);
-        }
-
-        .fab-refresh:focus-visible {
-            outline: 2px solid #059669;
-            outline-offset: 3px;
-        }
-
-        .fab-refresh[disabled] {
-            cursor: not-allowed;
-            opacity: 0.8;
-        }
+        .fab-refresh:active { transform: scale(0.95); }
+        .fab-refresh[disabled] { cursor: not-allowed; opacity: 0.8; }
 
         .refresh-icon {
             fill: white;
             transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
-        .fab-refresh:hover .refresh-icon {
-            transform: rotate(180deg);
-        }
+        .fab-refresh:hover .refresh-icon { transform: rotate(180deg); }
 
         @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+        .refresh-icon.spinning { animation: spin 1s linear infinite; }
 
-        .refresh-icon.spinning {
-            animation: spin 1s linear infinite;
-        }
-
-        /* Tooltip 樣式 */
         .fab-refresh::after {
             content: attr(data-title);
             position: absolute;
             bottom: 62px;
             right: 0;
-            background: rgba(15, 36, 29, 0.94);
+            background: rgba(4, 47, 36, 0.95);
             color: white;
             padding: 6px 12px;
             border-radius: 8px;
@@ -733,9 +933,8 @@
             visibility: hidden;
             transform: translateY(4px);
             transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
             pointer-events: none;
-            font-family: inherit;
         }
 
         .fab-refresh:hover::after {
@@ -744,38 +943,32 @@
             transform: translateY(0);
         }
 
-        /* Glassmorphism Toast 提示框 */
         .cache-toast {
             position: fixed;
             bottom: 88px;
             right: 24px;
-            background: rgba(15, 36, 29, 0.92);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(4, 47, 36, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(252, 211, 77, 0.28);
             color: white;
             padding: 12px 18px;
             border-radius: 12px;
             font-size: 13.5px;
             font-weight: 500;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
             z-index: 1001;
             opacity: 0;
             transform: translateY(10px);
             transition: opacity 0.25s ease, transform 0.25s ease;
             pointer-events: none;
-            font-family: inherit;
             display: flex;
             align-items: center;
             gap: 8px;
         }
 
-        .cache-toast.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
+        .cache-toast.show { opacity: 1; transform: translateY(0); }
 
-        /* Cache Panel Drawer */
         .cache-panel {
             position: fixed;
             inset: 0;
@@ -784,34 +977,27 @@
             align-items: flex-end;
             justify-content: flex-end;
             padding: 24px;
-            background: rgba(15, 36, 29, 0.34);
-            backdrop-filter: blur(3px);
-            -webkit-backdrop-filter: blur(3px);
+            background: rgba(3, 22, 16, 0.45);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
         }
 
-        .cache-panel.show {
-            display: flex;
-        }
+        .cache-panel.show { display: flex; }
 
         .cache-panel-card {
             width: min(440px, calc(100vw - 32px));
-            background: #ffffff;
+            background: var(--bg-surface-solid);
+            color: var(--ink-primary);
             border: 1px solid var(--border-subtle);
-            border-radius: 18px;
-            box-shadow: 0 24px 56px rgba(6, 78, 59, 0.24);
+            border-radius: 20px;
+            box-shadow: 0 24px 56px rgba(0, 0, 0, 0.35);
             padding: 20px;
             animation: panelSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         @keyframes panelSlideUp {
-            from {
-                opacity: 0;
-                transform: translateY(14px) scale(0.98);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
+            from { opacity: 0; transform: translateY(14px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
         .cache-panel-head {
@@ -838,12 +1024,6 @@
             cursor: pointer;
             font-size: 20px;
             line-height: 1;
-            transition: background-color 0.15s ease, color 0.15s ease;
-        }
-
-        .cache-panel-close:hover {
-            background: #e2e8f0;
-            color: var(--ink-primary);
         }
 
         .cache-panel-grid {
@@ -867,29 +1047,19 @@
         }
 
         .cache-action:hover {
-            background: #ecfdf5;
+            background: rgba(16, 185, 129, 0.14);
             border-color: var(--brand-bright);
             transform: translateY(-1px);
         }
 
-        .cache-action:active {
-            transform: scale(0.98);
-        }
-
         .cache-action.danger {
-            background: #fff7ed;
-            border-color: #fed7aa;
-            color: #9a3412;
-        }
-
-        .cache-action.danger:hover {
-            background: #ffedd5;
-            border-color: #fb923c;
+            background: rgba(249, 115, 22, 0.12);
+            border-color: rgba(249, 115, 22, 0.35);
+            color: #ea580c;
         }
 
         .cache-action.utility {
             grid-column: 1 / -1;
-            background: #f8fafc;
             text-align: center;
         }
 
@@ -900,83 +1070,95 @@
             line-height: 1.6;
         }
 
+        @media (max-width: 820px) {
+            .hero-inner {
+                grid-template-columns: 1fr;
+                gap: 18px;
+            }
+        }
+
         @media (max-width: 640px) {
-            header.portal-hero {
-                padding: 28px 18px 44px;
-            }
-            .verse-pill {
-                max-width: 100%;
-                width: 100%;
-            }
-            main.portal-main {
-                padding: 0 14px 48px;
-            }
-            .search-box {
-                max-width: 100%;
-            }
-            .search-kbd {
-                display: none;
-            }
-            .portal-status-tip {
-                display: none;
-            }
+            header.portal-hero { padding: 20px 16px 50px; }
+            main.portal-main { padding: 0 14px 52px; }
+            .search-box { max-width: 100%; }
+            .search-kbd { display: none; }
             .container {
-                grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+                grid-template-columns: repeat(auto-fill, minmax(162px, 1fr));
                 gap: 12px;
             }
-            .card {
-                padding: 16px 14px 14px;
-            }
+            .card { padding: 16px 14px 14px; }
         }
 
         @media (max-width: 560px) {
-            .cache-panel {
-                justify-content: center;
-                padding: 16px;
-            }
-            .cache-panel-grid {
-                grid-template-columns: 1fr;
-            }
+            .cache-panel { justify-content: center; padding: 16px; }
+            .cache-panel-grid { grid-template-columns: 1fr; }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .card {
-                animation: none !important;
-                transform: none !important;
-            }
-            .pulse-dot {
-                animation: none !important;
-            }
+            .card, .pulse-dot { animation: none !important; transform: none !important; }
         }
     </style>
 </head>
 
 <body>
 <a class="skip-link" href="#portal-grid">跳至系統列表</a>
+<canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
 <header class="portal-hero">
-    <div class="hero-inner">
-        <div class="hero-brand">
-            <div class="hero-eyebrow">
-                <span class="pulse-dot" aria-hidden="true"></span>
-                <span id="hero-greeting">林口教會同工入口</span>
-            </div>
-            <h1>林口教會管理系統</h1>
-            <p class="hero-subtitle">Linkou Church ERP Portal · 17 項服事與行政系統</p>
+    <canvas id="hero-canvas" aria-hidden="true"></canvas>
+
+    <div class="hero-topbar">
+        <div class="hero-eyebrow">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span id="hero-greeting">林口教會同工入口</span>
         </div>
 
-        <button type="button" class="verse-pill" id="verse-pill" title="點擊切換同工打氣金句">
-            <span class="verse-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z"/></svg>
-            </span>
-            <span class="verse-content">
+        <div class="hero-controls">
+            <button type="button" id="sound-toggle" class="glass-chip-btn" aria-pressed="false" title="切換互動微音效">
+                <span id="sound-icon">🔇</span>
+                <span id="sound-label">靜音</span>
+            </button>
+            <button type="button" id="theme-toggle" class="glass-chip-btn" aria-pressed="false" title="切換晨曦白 / 深翠夜幕主題">
+                <span id="theme-icon">🌙</span>
+                <span id="theme-label">夜幕模式</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="hero-inner">
+        <div class="hero-brand">
+            <div class="brand-emblem-row">
+                <div class="brand-emblem" id="brand-emblem" title="林口教會">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M6 9h12"/></svg>
+                </div>
+                <div>
+                    <h1>林口教會管理系統</h1>
+                    <p class="hero-subtitle">Linkou Church ERP Portal</p>
+                </div>
+            </div>
+
+            <div class="hero-interactive-bar">
+                <button type="button" id="amen-btn" class="amen-btn">
+                    <span>🙌 同工打氣 · 阿們</span>
+                    <span id="amen-count" class="amen-count">0</span>
+                </button>
+                <span id="sunday-countdown" class="sunday-badge">⛪ 距離主日還有計算中…</span>
+            </div>
+        </div>
+
+        <div class="verse-card-wrap">
+            <button type="button" class="verse-pill" id="verse-pill" title="點擊抽取下一張同工祝福金句卡">
+                <span class="verse-header">
+                    <span>✦ 今日服事祝福卡</span>
+                    <span>點擊翻換 ↻</span>
+                </span>
                 <span class="verse-text" id="verse-text">「凡事都要規規矩矩地按著次序行。」</span>
                 <span class="verse-meta">
                     <span id="verse-ref">哥林多前書 14:40</span>
-                    <span>· 點擊換一句</span>
+                    <span>Linkou Church</span>
                 </span>
-            </span>
-        </button>
+            </button>
+        </div>
     </div>
 </header>
 
@@ -986,12 +1168,12 @@
             <span class="search-icon" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             </span>
-            <input id="portal-search" class="search-input" type="search" placeholder="搜尋系統名稱或關鍵字…" aria-label="搜尋系統">
-            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            <input id="portal-search" class="search-input" type="search" placeholder="搜尋系統名稱、關鍵字（支援 ↑↓ 鍵選取）" aria-label="搜尋系統">
+            <kbd class="search-kbd" aria-hidden="true">/ 搜尋</kbd>
         </div>
 
         <nav class="filter-pills" aria-label="系統分類">
-            <button type="button" class="filter-pill active" data-filter="all">全部</button>
+            <button type="button" class="filter-pill active" data-filter="all">全部 (17)</button>
             <button type="button" class="filter-pill" data-filter="worship">崇拜與PPT</button>
             <button type="button" class="filter-pill" data-filter="attendance">出席點名</button>
             <button type="button" class="filter-pill" data-filter="bulletin">週報與行事曆</button>
@@ -1000,8 +1182,11 @@
     </section>
 
     <div class="portal-status-row">
-        <span class="portal-status-count" id="portal-count">顯示 17 個系統</span>
-        <span class="portal-status-tip">小提示：點擊卡片右上角 ★ 可將常用系統釘選到最前面</span>
+        <span class="portal-status-count" id="portal-count">顯示全部 17 個系統</span>
+        <div class="portal-status-actions">
+            <span>點擊卡片 ★ 可釘選至最前</span>
+            <button type="button" id="lucky-btn" class="lucky-btn">🎲 隨機聚焦系統</button>
+        </div>
     </div>
 
     <div id="portal-grid" class="container">
@@ -1012,6 +1197,7 @@
                     <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">行政</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選教會事工總表系統" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1020,10 +1206,7 @@
             </div>
             <div class="title">教會事工總表系統</div>
             <div class="card-desc">全教會各季服事輪值與事工總覽</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_worship/admin.html" target="_blank">
@@ -1032,6 +1215,7 @@
                     <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">崇拜</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選敬拜團服事表" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1040,10 +1224,7 @@
             </div>
             <div class="title">敬拜團服事表</div>
             <div class="card-desc">主領、樂手與敬拜歌單排班管理</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_ppt_generator/" target="_blank">
@@ -1052,6 +1233,7 @@
                     <svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M12 7v6M9 10h6"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">PPT</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選聖經PPT產生器" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1060,16 +1242,14 @@
             </div>
             <div class="title">聖經PPT產生器</div>
             <div class="card-desc">快速匯出和合本經文投影簡報</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_WorshipPPT/" target="_blank">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">禮</div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">PPT</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選禮拜PPT產生器" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1078,16 +1258,14 @@
             </div>
             <div class="title">禮拜PPT產生器</div>
             <div class="card-desc">主日禮拜流程、詩歌與報告簡報</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_PrayerPPT/" target="_blank">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">禱</div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">PPT</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選禱告會PPT產生器" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1096,10 +1274,7 @@
             </div>
             <div class="title">禱告會PPT產生器</div>
             <div class="card-desc">週間禱告會詩歌與代禱事項簡報</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_TaiwaneseAudioBible/" target="_blank">
@@ -1108,6 +1283,7 @@
                     <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">崇拜</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選台語有聲聖經" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1116,10 +1292,7 @@
             </div>
             <div class="title">台語有聲聖經</div>
             <div class="card-desc">台語聖經朗讀與經文同步播放</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_WhosCar/" target="_blank">
@@ -1128,6 +1301,7 @@
                     <svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">行政</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選教會車牌管理系統" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1136,10 +1310,7 @@
             </div>
             <div class="title">教會車牌管理系統</div>
             <div class="card-desc">停車場車牌登記與車主快速查詢</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_Group/" target="_blank">
@@ -1148,6 +1319,7 @@
                     <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">點名</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選教會小組點名系統" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1156,10 +1328,7 @@
             </div>
             <div class="title">教會小組點名系統</div>
             <div class="card-desc">各牧區小組聚會人數回報與統計</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_SundayserviceAttendance/" target="_blank">
@@ -1168,6 +1337,7 @@
                     <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">點名</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選教會主日出席點名系統" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1176,10 +1346,7 @@
             </div>
             <div class="title">教會主日出席點名系統</div>
             <div class="card-desc">主日崇拜會友簽到與出席趨勢分析</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_ChildrenAttendance/" target="_blank">
@@ -1188,6 +1355,7 @@
                     <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M12 15v6"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">點名</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選兒童主日出席點名系統" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1196,10 +1364,7 @@
             </div>
             <div class="title">兒童主日出席點名系統</div>
             <div class="card-desc">兒童主日學報到與分班出席紀錄</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="https://lkcweekly.netlify.app/#section-9B23KUaK0Fu91NerT8/dev" target="_blank">
@@ -1208,6 +1373,7 @@
                     <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">週報</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選教會電子週報" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1216,10 +1382,7 @@
             </div>
             <div class="title">教會電子週報</div>
             <div class="card-desc">線上互動版主日週報預覽與發佈</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_MasterSchedule/" target="_blank">
@@ -1228,6 +1391,7 @@
                     <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">行事曆</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選教會行事曆管理系統" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1236,10 +1400,7 @@
             </div>
             <div class="title">教會行事曆管理系統</div>
             <div class="card-desc">年度節期、聚會與場地活動排程</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_SundayBulletin/" target="_blank">
@@ -1248,6 +1409,7 @@
                     <svg viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">週報</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選教會週報管理系統" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1256,10 +1418,7 @@
             </div>
             <div class="title">教會週報管理系統</div>
             <div class="card-desc">主日消息編排、校對與歸檔管理</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_SundayBulletin/steward.html" target="_blank">
@@ -1268,6 +1427,7 @@
                     <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z"/><path d="M5 19l1-3M19 19l-1-3"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">AI 助手</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選週報 AI 管家" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1276,10 +1436,7 @@
             </div>
             <div class="title">週報 AI 管家</div>
             <div class="card-desc">智慧彙整投稿內容與潤飾週報文稿</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_Offering/" target="_blank">
@@ -1288,6 +1445,7 @@
                     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.8 9a2 2 0 0 0-1.8-1h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 6v2M12 16v2"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">行政</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選奉獻管理系統" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1296,10 +1454,7 @@
             </div>
             <div class="title">奉獻管理系統</div>
             <div class="card-desc">奉獻明細登錄、分類與報表核對</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_NewFamily/" target="_blank">
@@ -1308,6 +1463,7 @@
                     <svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">牧養</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選新家人管理系統" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1316,10 +1472,7 @@
             </div>
             <div class="title">新家人管理系統</div>
             <div class="card-desc">留名卡建檔、關懷追蹤與轉入小組</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_MemberStatus/" target="_blank">
@@ -1328,6 +1481,7 @@
                     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
                 </div>
                 <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
                     <span class="card-tag">牧養</span>
                     <span role="button" tabindex="0" class="card-pin" aria-label="釘選同工服事狀態管理系統" title="釘選為常用">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1336,10 +1490,7 @@
             </div>
             <div class="title">同工服事狀態管理系統</div>
             <div class="card-desc">門徒裝備歷程與各事工服事分級</div>
-            <div class="card-foot">
-                <span>開啟系統</span>
-                <span class="card-arrow" aria-hidden="true">↗</span>
-            </div>
+            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
         </a>
 
     </div>
@@ -1388,10 +1539,193 @@
     ];
 
     const PIN_STORAGE_KEY = 'lkc_admin_pinned_cards_v1';
+    const RECENT_STORAGE_KEY = 'lkc_admin_recent_card_v1';
+    const THEME_STORAGE_KEY = 'lkc_admin_theme_v1';
+    const SOUND_STORAGE_KEY = 'lkc_admin_sound_v1';
+    const AMEN_STORAGE_KEY = 'lkc_admin_amen_count_v1';
 
-    function initGreeting() {
+    let soundEnabled = false;
+    let audioCtx = null;
+
+    function playChime(freq = 587.33, duration = 0.16, type = 'sine') {
+        if (!soundEnabled) return;
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch (err) {
+            // ignore WebAudio restrictions
+        }
+    }
+
+    function playAmenChord() {
+        if (!soundEnabled) return;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            setTimeout(() => playChime(freq, 0.35, 'triangle'), idx * 55);
+        });
+    }
+
+    /* Confetti burst for Amen & Easter Egg */
+    const confettiParticles = [];
+    let confettiAnimating = false;
+
+    function spawnConfetti(originX, originY, count = 42) {
+        const canvas = document.getElementById('confetti-canvas');
+        if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const colors = ['#10b981', '#34d399', '#fcd34d', '#f59e0b', '#ffffff', '#6ee7b7'];
+
+        for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * Math.random());
+            const speed = 3 + Math.random() * 7;
+            confettiParticles.push({
+                x: originX,
+                y: originY,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 3.5,
+                size: 4 + Math.random() * 5,
+                color: colors[i % colors.length],
+                alpha: 1,
+                rotation: Math.random() * Math.PI * 2,
+                vr: (Math.random() - 0.5) * 0.2
+            });
+        }
+        if (!confettiAnimating) {
+            confettiAnimating = true;
+            requestAnimationFrame(stepConfetti);
+        }
+    }
+
+    function stepConfetti() {
+        const canvas = document.getElementById('confetti-canvas');
+        if (!canvas) { confettiAnimating = false; return; }
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = confettiParticles.length - 1; i >= 0; i--) {
+            const p = confettiParticles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.18;
+            p.vx *= 0.985;
+            p.rotation += p.vr;
+            p.alpha -= 0.014;
+            if (p.alpha <= 0) {
+                confettiParticles.splice(i, 1);
+                continue;
+            }
+            ctx.save();
+            ctx.globalAlpha = p.alpha;
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rotation);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+            ctx.restore();
+        }
+
+        if (confettiParticles.length > 0) {
+            requestAnimationFrame(stepConfetti);
+        } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confettiAnimating = false;
+        }
+    }
+
+    /* Ambient Interactive Hero Constellation */
+    function initHeroCanvas() {
+        const canvas = document.getElementById('hero-canvas');
+        const hero = document.querySelector('header.portal-hero');
+        if (!canvas || !hero || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const ctx = canvas.getContext('2d');
+        let width = 0, height = 0;
+        const mouse = { x: -999, y: -999 };
+        const nodes = [];
+
+        function resize() {
+            width = canvas.width = hero.clientWidth;
+            height = canvas.height = hero.clientHeight;
+            if (nodes.length === 0) {
+                const total = Math.min(34, Math.max(16, Math.floor(width / 36)));
+                for (let i = 0; i < total; i++) {
+                    nodes.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        vx: (Math.random() - 0.5) * 0.35,
+                        vy: (Math.random() - 0.5) * 0.35,
+                        r: 1.2 + Math.random() * 1.8,
+                        gold: i % 5 === 0
+                    });
+                }
+            }
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        hero.addEventListener('pointermove', (e) => {
+            const rect = hero.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+        hero.addEventListener('pointerleave', () => {
+            mouse.x = -999;
+            mouse.y = -999;
+        });
+
+        function draw() {
+            ctx.clearRect(0, 0, width, height);
+            for (let i = 0; i < nodes.length; i++) {
+                const n = nodes[i];
+                n.x += n.vx;
+                n.y += n.vy;
+                if (n.x < 0 || n.x > width) n.vx *= -1;
+                if (n.y < 0 || n.y > height) n.vy *= -1;
+
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+                ctx.fillStyle = n.gold ? 'rgba(252, 211, 77, 0.55)' : 'rgba(167, 243, 208, 0.4)';
+                ctx.fill();
+
+                const dm = Math.hypot(n.x - mouse.x, n.y - mouse.y);
+                if (dm < 140) {
+                    ctx.beginPath();
+                    ctx.moveTo(n.x, n.y);
+                    ctx.lineTo(mouse.x, mouse.y);
+                    ctx.strokeStyle = `rgba(252, 211, 77, ${(1 - dm / 140) * 0.35})`;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+
+                for (let j = i + 1; j < nodes.length; j++) {
+                    const m = nodes[j];
+                    const d = Math.hypot(n.x - m.x, n.y - m.y);
+                    if (d < 110) {
+                        ctx.beginPath();
+                        ctx.moveTo(n.x, n.y);
+                        ctx.lineTo(m.x, m.y);
+                        ctx.strokeStyle = `rgba(167, 243, 208, ${(1 - d / 110) * 0.14})`;
+                        ctx.lineWidth = 0.8;
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(draw);
+        }
+        requestAnimationFrame(draw);
+    }
+
+    function initGreetingAndCountdown() {
         const el = document.getElementById('hero-greeting');
-        if (!el) return;
+        const countdownEl = document.getElementById('sunday-countdown');
         const now = new Date();
         const hour = now.getHours();
         const day = now.getDay();
@@ -1399,27 +1733,125 @@
         let greet = '早安，願主賜福今日的服事';
         if (hour >= 12 && hour < 18) greet = '午安，同工服事辛苦了';
         else if (hour >= 18 || hour < 5) greet = '晚安，願主賜下平靜安穩';
-        const dateLabel = `${now.getMonth() + 1}/${now.getDate()} ${weekdays[day]}`;
-        el.textContent = `${dateLabel} · ${greet}`;
+        if (el) el.textContent = `${now.getMonth() + 1}/${now.getDate()} ${weekdays[day]} · ${greet}`;
+
+        if (countdownEl) {
+            if (day === 0) {
+                countdownEl.textContent = '⛪ 今日是主日 · 願聖靈充滿聚會';
+            } else {
+                const daysLeft = 7 - day;
+                countdownEl.textContent = `⛪ 距離主日還有 ${daysLeft} 天`;
+            }
+        }
     }
 
-    function initVerseCycler() {
+    function initThemeAndSound() {
+        const themeBtn = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        const themeLabel = document.getElementById('theme-label');
+        const soundBtn = document.getElementById('sound-toggle');
+        const soundIcon = document.getElementById('sound-icon');
+        const soundLabel = document.getElementById('sound-label');
+
+        const applyTheme = (theme) => {
+            document.documentElement.setAttribute('data-theme', theme);
+            const isDark = theme === 'dark';
+            if (themeBtn) themeBtn.setAttribute('aria-pressed', String(isDark));
+            if (themeIcon) themeIcon.textContent = isDark ? '☀️' : '🌙';
+            if (themeLabel) themeLabel.textContent = isDark ? '晨曦模式' : '夜幕模式';
+            try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch (e) {}
+        };
+
+        let savedTheme = 'light';
+        try {
+            savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        } catch (e) {}
+        applyTheme(savedTheme);
+
+        if (themeBtn) {
+            themeBtn.addEventListener('click', () => {
+                const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                applyTheme(next);
+                playChime(next === 'dark' ? 440 : 660, 0.14);
+            });
+        }
+
+        const applySound = (enabled) => {
+            soundEnabled = enabled;
+            if (soundBtn) soundBtn.setAttribute('aria-pressed', String(enabled));
+            if (soundIcon) soundIcon.textContent = enabled ? '🔊' : '🔇';
+            if (soundLabel) soundLabel.textContent = enabled ? '音效開' : '靜音';
+            try { localStorage.setItem(SOUND_STORAGE_KEY, enabled ? '1' : '0'); } catch (e) {}
+        };
+
+        try {
+            applySound(localStorage.getItem(SOUND_STORAGE_KEY) === '1');
+        } catch (e) {}
+
+        if (soundBtn) {
+            soundBtn.addEventListener('click', () => {
+                applySound(!soundEnabled);
+                if (soundEnabled) playChime(784, 0.18, 'triangle');
+            });
+        }
+    }
+
+    function initAmenAndVerse() {
+        const amenBtn = document.getElementById('amen-btn');
+        const amenCountEl = document.getElementById('amen-count');
+        const emblem = document.getElementById('brand-emblem');
+        let amenCount = 0;
+        try { amenCount = Number(localStorage.getItem(AMEN_STORAGE_KEY)) || 12; } catch (e) { amenCount = 12; }
+        if (amenCountEl) amenCountEl.textContent = amenCount;
+
+        if (amenBtn) {
+            amenBtn.addEventListener('click', () => {
+                amenCount++;
+                if (amenCountEl) amenCountEl.textContent = amenCount;
+                try { localStorage.setItem(AMEN_STORAGE_KEY, String(amenCount)); } catch (e) {}
+                const rect = amenBtn.getBoundingClientRect();
+                spawnConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 46);
+                playAmenChord();
+                showResultToast('🙌 阿們！願神記念你今日擺上的每一份服事');
+            });
+        }
+
+        if (emblem) {
+            let taps = 0;
+            emblem.addEventListener('click', () => {
+                taps++;
+                playChime(523.25 + taps * 80, 0.15);
+                if (taps >= 3) {
+                    taps = 0;
+                    const rect = emblem.getBoundingClientRect();
+                    spawnConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 70);
+                    playAmenChord();
+                    showResultToast('✨ 發現小彩蛋：願主的平安與喜樂常與林口教會同在！');
+                }
+            });
+        }
+
         const pill = document.getElementById('verse-pill');
         const textEl = document.getElementById('verse-text');
         const refEl = document.getElementById('verse-ref');
-        if (!pill || !textEl || !refEl) return;
-
-        let idx = new Date().getDate() % VERSES.length;
-        const render = () => {
-            textEl.textContent = VERSES[idx].text;
-            refEl.textContent = VERSES[idx].ref;
-        };
-        render();
-
-        pill.addEventListener('click', () => {
-            idx = (idx + 1) % VERSES.length;
+        if (pill && textEl && refEl) {
+            let idx = new Date().getDate() % VERSES.length;
+            const render = () => {
+                textEl.textContent = VERSES[idx].text;
+                refEl.textContent = VERSES[idx].ref;
+            };
             render();
-        });
+
+            pill.addEventListener('click', () => {
+                pill.classList.add('is-flipping');
+                playChime(659.25, 0.14, 'triangle');
+                setTimeout(() => {
+                    idx = (idx + 1) % VERSES.length;
+                    render();
+                    pill.classList.remove('is-flipping');
+                }, 140);
+            });
+        }
     }
 
     function loadPinnedSet() {
@@ -1432,11 +1864,7 @@
     }
 
     function savePinnedSet(set) {
-        try {
-            localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(Array.from(set)));
-        } catch (err) {
-            // ignore storage quota errors
-        }
+        try { localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(Array.from(set))); } catch (err) {}
     }
 
     function initInteractivePortal() {
@@ -1446,10 +1874,14 @@
         const countEl = document.getElementById('portal-count');
         const emptyEl = document.getElementById('portal-empty');
         const resetBtn = document.getElementById('portal-reset-btn');
+        const luckyBtn = document.getElementById('lucky-btn');
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const pinnedSet = loadPinnedSet();
+        let lastRecent = '';
+        try { lastRecent = localStorage.getItem(RECENT_STORAGE_KEY) || ''; } catch (e) {}
 
         let activeFilter = 'all';
+        let kbIndex = -1;
 
         cards.forEach((card, index) => {
             card.style.setProperty('--stagger', index);
@@ -1458,9 +1890,15 @@
             card.dataset.category = meta.category;
             card.dataset.keywords = meta.keywords;
 
-            if (pinnedSet.has(href)) {
-                card.classList.add('is-pinned');
-            }
+            if (pinnedSet.has(href)) card.classList.add('is-pinned');
+            if (lastRecent && href === lastRecent) card.classList.add('is-recent');
+
+            card.addEventListener('click', () => {
+                cards.forEach(c => c.classList.remove('is-recent'));
+                card.classList.add('is-recent');
+                try { localStorage.setItem(RECENT_STORAGE_KEY, href); } catch (e) {}
+                playChime(783.99, 0.12);
+            });
 
             const pinBtn = card.querySelector('.card-pin');
             if (pinBtn) {
@@ -1470,9 +1908,11 @@
                     const isPinned = card.classList.toggle('is-pinned');
                     if (isPinned) {
                         pinnedSet.add(href);
+                        playChime(880, 0.16, 'triangle');
                         showResultToast('★ 已釘選「' + (card.querySelector('.title')?.textContent || '系統') + '」至最前面');
                     } else {
                         pinnedSet.delete(href);
+                        playChime(523.25, 0.12);
                     }
                     savePinnedSet(pinnedSet);
                     requestAnimationFrame(calculateDiagonalGradients);
@@ -1480,9 +1920,7 @@
 
                 pinBtn.addEventListener('click', togglePin);
                 pinBtn.addEventListener('keydown', (event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                        togglePin(event);
-                    }
+                    if (event.key === 'Enter' || event.key === ' ') togglePin(event);
                 });
             }
 
@@ -1493,9 +1931,9 @@
                     const y = event.clientY - rect.top;
                     card.style.setProperty('--mouse-x', `${x}px`);
                     card.style.setProperty('--mouse-y', `${y}px`);
-                    const rotateY = ((x / rect.width) - 0.5) * 6;
-                    const rotateX = (0.5 - (y / rect.height)) * 6;
-                    card.style.transform = `perspective(800px) translateY(-4px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+                    const rotateY = ((x / rect.width) - 0.5) * 7;
+                    const rotateX = (0.5 - (y / rect.height)) * 7;
+                    card.style.transform = `perspective(840px) translateY(-5px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
                 });
 
                 card.addEventListener('pointerleave', () => {
@@ -1503,6 +1941,23 @@
                 });
             }
         });
+
+        function getVisibleCards() {
+            return cards.filter(c => !c.classList.contains('is-hidden'));
+        }
+
+        function updateKbFocus(newIndex) {
+            cards.forEach(c => c.classList.remove('is-kb-focus'));
+            const visible = getVisibleCards();
+            if (visible.length === 0 || newIndex < 0) {
+                kbIndex = -1;
+                return;
+            }
+            kbIndex = (newIndex + visible.length) % visible.length;
+            const target = visible[kbIndex];
+            target.classList.add('is-kb-focus');
+            target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
 
         function applyFilters() {
             const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
@@ -1522,14 +1977,13 @@
                 if (visible) visibleCount++;
             });
 
+            updateKbFocus(-1);
             if (countEl) {
                 countEl.textContent = visibleCount === cards.length
                     ? `顯示全部 ${cards.length} 個系統`
                     : `篩選結果：${visibleCount} / ${cards.length} 個系統`;
             }
-            if (emptyEl) {
-                emptyEl.classList.toggle('show', visibleCount === 0);
-            }
+            if (emptyEl) emptyEl.classList.toggle('show', visibleCount === 0);
             requestAnimationFrame(calculateDiagonalGradients);
         }
 
@@ -1538,6 +1992,7 @@
                 filterPills.forEach((p) => p.classList.remove('active'));
                 pill.classList.add('active');
                 activeFilter = pill.dataset.filter || 'all';
+                playChime(587.33, 0.1);
                 applyFilters();
             });
         });
@@ -1555,7 +2010,22 @@
             });
         }
 
+        if (luckyBtn) {
+            luckyBtn.addEventListener('click', () => {
+                const visible = getVisibleCards();
+                if (visible.length === 0) return;
+                cards.forEach(c => c.classList.remove('is-spotlight'));
+                const pick = visible[Math.floor(Math.random() * visible.length)];
+                pick.classList.add('is-spotlight');
+                pick.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                playChime(987.77, 0.2, 'triangle');
+                showResultToast('🎲 為你聚焦：「' + (pick.querySelector('.title')?.textContent || '') + '」');
+                setTimeout(() => pick.classList.remove('is-spotlight'), 1300);
+            });
+        }
+
         document.addEventListener('keydown', (event) => {
+            const panel = document.getElementById('cache-panel');
             if (event.key === '/' && document.activeElement !== searchInput && !event.metaKey && !event.ctrlKey) {
                 const tag = document.activeElement ? document.activeElement.tagName : '';
                 if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
@@ -1563,22 +2033,36 @@
                     searchInput?.focus();
                 }
             } else if (event.key === 'Escape') {
-                const panel = document.getElementById('cache-panel');
                 if (panel && panel.classList.contains('show')) {
                     panel.classList.remove('show');
                     panel.setAttribute('aria-hidden', 'true');
                 } else if (document.activeElement === searchInput && searchInput.value) {
                     searchInput.value = '';
                     applyFilters();
+                } else {
+                    updateKbFocus(-1);
+                }
+            } else if (document.activeElement === searchInput) {
+                if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    updateKbFocus(kbIndex + 1);
+                } else if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    updateKbFocus(kbIndex - 1);
+                } else if (event.key === 'Enter' && kbIndex >= 0) {
+                    event.preventDefault();
+                    const visible = getVisibleCards();
+                    if (visible[kbIndex]) visible[kbIndex].click();
                 }
             }
         });
     }
 
-    // 當頁面載入或視窗大小改變時，重新計算對角線漸層
     document.addEventListener('DOMContentLoaded', () => {
-        initGreeting();
-        initVerseCycler();
+        initThemeAndSound();
+        initGreetingAndCountdown();
+        initHeroCanvas();
+        initAmenAndVerse();
         initInteractivePortal();
         calculateDiagonalGradients();
     });
@@ -1588,7 +2072,6 @@
         const cards = Array.from(document.querySelectorAll('.card:not(.is-hidden)'));
         if (cards.length === 0) return;
 
-        // 定義 RGB 起點與終點 (深翠綠 #059669 至 薄荷綠 #14b8a6)
         const startColor = { r: 5, g: 150, b: 105 };
         const endColor = { r: 13, g: 148, b: 136 };
 
@@ -1611,7 +2094,7 @@
             const b = Math.round(startColor.b + ratio * (endColor.b - startColor.b));
 
             item.card.style.setProperty('--card-accent', `rgb(${r}, ${g}, ${b})`);
-            item.card.style.setProperty('--card-accent-soft', `rgba(${r}, ${g}, ${b}, 0.11)`);
+            item.card.style.setProperty('--card-accent-soft', `rgba(${r}, ${g}, ${b}, 0.12)`);
         });
     }
 
@@ -1679,7 +2162,7 @@
         cacheToast.textContent = message;
         cacheToast.classList.add('show');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => cacheToast.classList.remove('show'), 2600);
+        toastTimer = setTimeout(() => cacheToast.classList.remove('show'), 2800);
     }
 
     async function deleteFirebaseTopics(topics) {
