@@ -69,6 +69,85 @@
             --shadow-card-hover: 0 24px 50px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(242, 201, 76, 0.25);
         }
 
+        /* Liturgical & Festival Season Themes */
+        html[data-season="christmas"] {
+            --brand-deep: #7f1d1d;
+            --brand-primary: #b91c1c;
+            --brand-bright: #dc2626;
+            --gold-accent: #d97706;
+            --hero-bg: radial-gradient(90% 130% at 10% 0%, rgba(185, 28, 28, 0.38) 0%, transparent 55%),
+                       radial-gradient(80% 120% at 92% 10%, rgba(217, 119, 6, 0.26) 0%, transparent 52%),
+                       linear-gradient(145deg, #27070c 0%, #450a14 48%, #0a3326 100%);
+        }
+        html[data-season="christmas"][data-theme="light"] {
+            --bg-canvas: #faf6f2;
+        }
+
+        html[data-season="newyear"] {
+            --brand-deep: #881337;
+            --brand-primary: #be123c;
+            --brand-bright: #e11d48;
+            --gold-accent: #d97706;
+            --hero-bg: radial-gradient(90% 130% at 10% 0%, rgba(225, 29, 72, 0.36) 0%, transparent 55%),
+                       radial-gradient(80% 120% at 92% 10%, rgba(251, 191, 36, 0.28) 0%, transparent 52%),
+                       linear-gradient(145deg, #3b0714 0%, #6b1026 50%, #7c2d12 100%);
+        }
+        html[data-season="newyear"][data-theme="light"] {
+            --bg-canvas: #fbf6f4;
+        }
+
+        html[data-season="lent"] {
+            --brand-deep: #4c1d95;
+            --brand-primary: #6d28d9;
+            --brand-bright: #8b5cf6;
+            --gold-accent: #a78bfa;
+            --hero-bg: radial-gradient(90% 130% at 10% 0%, rgba(124, 58, 237, 0.34) 0%, transparent 55%),
+                       radial-gradient(80% 120% at 92% 10%, rgba(196, 181, 253, 0.2) 0%, transparent 52%),
+                       linear-gradient(145deg, #160c29 0%, #2b144d 52%, #3b1966 100%);
+        }
+        html[data-season="lent"][data-theme="light"] {
+            --bg-canvas: #f5f3fa;
+        }
+
+        html[data-season="easter"] {
+            --brand-deep: #047857;
+            --brand-primary: #059669;
+            --brand-bright: #10b981;
+            --gold-accent: #eab308;
+            --hero-bg: radial-gradient(95% 130% at 12% 0%, rgba(250, 204, 21, 0.32) 0%, transparent 55%),
+                       radial-gradient(80% 120% at 90% 12%, rgba(52, 211, 153, 0.3) 0%, transparent 52%),
+                       linear-gradient(145deg, #063d2d 0%, #0f5c43 50%, #71560e 100%);
+        }
+        html[data-season="easter"][data-theme="light"] {
+            --bg-canvas: #f8f7ee;
+        }
+
+        html[data-season="pentecost"] {
+            --brand-deep: #9a3412;
+            --brand-primary: #c2410c;
+            --brand-bright: #ea580c;
+            --gold-accent: #f59e0b;
+            --hero-bg: radial-gradient(90% 130% at 10% 0%, rgba(234, 88, 12, 0.42) 0%, transparent 55%),
+                       radial-gradient(80% 120% at 92% 10%, rgba(251, 191, 36, 0.3) 0%, transparent 52%),
+                       linear-gradient(145deg, #330b04 0%, #6b1908 50%, #92400e 100%);
+        }
+        html[data-season="pentecost"][data-theme="light"] {
+            --bg-canvas: #fbf5f0;
+        }
+
+        html[data-season="thanksgiving"] {
+            --brand-deep: #78350f;
+            --brand-primary: #b45309;
+            --brand-bright: #d97706;
+            --gold-accent: #ca8a04;
+            --hero-bg: radial-gradient(90% 130% at 10% 0%, rgba(217, 119, 6, 0.36) 0%, transparent 55%),
+                       radial-gradient(80% 120% at 92% 10%, rgba(16, 185, 129, 0.2) 0%, transparent 52%),
+                       linear-gradient(145deg, #2b1806 0%, #59320a 52%, #1d4029 100%);
+        }
+        html[data-season="thanksgiving"][data-theme="light"] {
+            --bg-canvas: #f9f5ee;
+        }
+
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; }
 
@@ -123,15 +202,82 @@
         /* Luxury Architectural Hero */
         header.portal-hero {
             position: relative;
-            overflow: hidden;
-            background:
+            overflow: visible;
+            background: var(--hero-bg,
                 radial-gradient(90% 130% at 8% 0%, rgba(16, 185, 129, 0.28) 0%, transparent 55%),
                 radial-gradient(75% 110% at 92% 10%, rgba(212, 175, 55, 0.2) 0%, transparent 50%),
-                linear-gradient(145deg, #032219 0%, #053b2c 48%, #064e3b 100%);
+                linear-gradient(145deg, #032219 0%, #053b2c 48%, #064e3b 100%));
             color: #ffffff;
             padding: 24px 24px 64px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
             box-shadow: 0 20px 48px -18px rgba(3, 34, 25, 0.55);
+            transition: background 0.5s ease;
+        }
+
+        .season-picker-wrap {
+            position: relative;
+        }
+
+        .season-popover {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            width: 280px;
+            background: var(--bg-surface-solid);
+            color: var(--ink-primary);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 8px;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
+            z-index: 1200;
+            display: none;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .season-popover.show {
+            display: flex;
+            animation: panelSlideUp 0.18s ease;
+        }
+
+        .season-option {
+            appearance: none;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--ink-primary);
+            padding: 8px 10px;
+            border-radius: 10px;
+            text-align: left;
+            cursor: pointer;
+            font: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .season-option:hover {
+            background: var(--bg-surface-muted);
+        }
+
+        .season-option.active {
+            background: rgba(16, 185, 129, 0.12);
+            border-color: var(--brand-primary);
+        }
+
+        .season-option-main {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .season-option-date {
+            font-size: 11px;
+            color: var(--ink-muted);
+            font-variant-numeric: tabular-nums;
         }
 
         #hero-canvas {
@@ -1306,6 +1452,14 @@
         </div>
 
         <div class="hero-controls">
+            <div class="season-picker-wrap">
+                <button type="button" id="season-toggle" class="glass-chip-btn" aria-expanded="false" title="依教會節期自動切換，或手動預覽不同節日主題">
+                    <span id="season-icon">🎄</span>
+                    <span id="season-label">節期：自動</span>
+                    <span aria-hidden="true">▾</span>
+                </button>
+                <div id="season-popover" class="season-popover" role="menu" aria-label="教會節期主題選擇"></div>
+            </div>
             <button type="button" id="sound-toggle" class="glass-chip-btn" aria-pressed="false" title="切換互動微音效">
                 <span id="sound-icon">🔇</span>
                 <span id="sound-label">靜音</span>
@@ -1787,8 +1941,127 @@
     const ORDER_STORAGE_KEY = 'lkc_admin_card_order_v1';
     const RECENT_STORAGE_KEY = 'lkc_admin_recent_card_v1';
     const THEME_STORAGE_KEY = 'lkc_admin_theme_v1';
+    const SEASON_STORAGE_KEY = 'lkc_admin_season_v1';
     const SOUND_STORAGE_KEY = 'lkc_admin_sound_v1';
     const AMEN_STORAGE_KEY = 'lkc_admin_amen_count_v1';
+
+    const LITURGICAL_SEASONS = {
+        ordinary: {
+            id: 'ordinary',
+            name: '常年期 · 翡翠聖殿',
+            icon: '🌿',
+            range: '平常時期',
+            greeting: '願主賜福今日的服事',
+            confetti: ['#10b981', '#34d399', '#fcd34d', '#ffffff'],
+            particlePrimary: 'rgba(167, 243, 208, 0.45)',
+            particleGold: 'rgba(252, 211, 77, 0.55)',
+            motionMode: 'constellation'
+        },
+        christmas: {
+            id: 'christmas',
+            name: '將臨期 & 聖誕季',
+            icon: '🎄',
+            range: '11/28 – 12/31',
+            greeting: '以馬內利 · 聖誕平安喜樂',
+            confetti: ['#dc2626', '#16a34a', '#fcd34d', '#ffffff'],
+            particlePrimary: 'rgba(255, 255, 255, 0.65)',
+            particleGold: 'rgba(252, 211, 77, 0.7)',
+            motionMode: 'snow'
+        },
+        newyear: {
+            id: 'newyear',
+            name: '新年感恩季',
+            icon: '🧧',
+            range: '01/01 – 01/15',
+            greeting: '新年蒙福 · 恩上加恩力上加力',
+            confetti: ['#e11d48', '#fbbf24', '#f59e0b', '#ffffff'],
+            particlePrimary: 'rgba(251, 191, 36, 0.65)',
+            particleGold: 'rgba(253, 164, 175, 0.65)',
+            motionMode: 'rise'
+        },
+        lent: {
+            id: 'lent',
+            name: '預苦期 / 受難週',
+            icon: '✝️',
+            range: '復活節前 46 天',
+            greeting: '默想主恩 · 思想基督十架的愛',
+            confetti: ['#a78bfa', '#c4b5fd', '#e2e8f0', '#fcd34d'],
+            particlePrimary: 'rgba(196, 181, 253, 0.45)',
+            particleGold: 'rgba(226, 232, 240, 0.4)',
+            motionMode: 'constellation'
+        },
+        easter: {
+            id: 'easter',
+            name: '復活節慶典',
+            icon: '🌅',
+            range: '復活節 – 後 14 天',
+            greeting: '基督已經復活 · 哈利路亞！',
+            confetti: ['#fde047', '#34d399', '#ffffff', '#f59e0b'],
+            particlePrimary: 'rgba(253, 224, 71, 0.55)',
+            particleGold: 'rgba(167, 243, 208, 0.65)',
+            motionMode: 'rise'
+        },
+        pentecost: {
+            id: 'pentecost',
+            name: '聖靈降臨節',
+            icon: '🔥',
+            range: '復活節後 46–52 天',
+            greeting: '領受聖靈能力與火熱更新',
+            confetti: ['#ea580c', '#f59e0b', '#dc2626', '#fde047'],
+            particlePrimary: 'rgba(251, 146, 60, 0.65)',
+            particleGold: 'rgba(253, 224, 71, 0.65)',
+            motionMode: 'rise'
+        },
+        thanksgiving: {
+            id: 'thanksgiving',
+            name: '感恩節期',
+            icon: '🌾',
+            range: '11/15 – 11/27',
+            greeting: '凡事謝恩 · 數算主豐盛恩典',
+            confetti: ['#d97706', '#eab308', '#10b981', '#fef3c7'],
+            particlePrimary: 'rgba(252, 211, 77, 0.55)',
+            particleGold: 'rgba(167, 243, 208, 0.45)',
+            motionMode: 'snow'
+        }
+    };
+
+    let activeSeasonId = 'ordinary';
+
+    function getEasterDate(year) {
+        const a = year % 19;
+        const b = Math.floor(year / 100);
+        const c = year % 100;
+        const d = Math.floor(b / 4);
+        const e = b % 4;
+        const f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3);
+        const h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4);
+        const k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const month = Math.floor((h + l - 7 * m + 114) / 31);
+        const day = ((h + l - 7 * m + 114) % 31) + 1;
+        return new Date(year, month - 1, day);
+    }
+
+    function detectLiturgicalSeason(date = new Date()) {
+        const year = date.getFullYear();
+        const today = new Date(year, date.getMonth(), date.getDate());
+        const mmdd = (date.getMonth() + 1) * 100 + date.getDate();
+
+        if (mmdd >= 1128 && mmdd <= 1231) return 'christmas';
+        if (mmdd >= 1115 && mmdd <= 1127) return 'thanksgiving';
+        if (mmdd >= 101 && mmdd <= 115) return 'newyear';
+
+        const easter = getEasterDate(year);
+        const diffDays = Math.round((today - easter) / 86400000);
+        if (diffDays >= -46 && diffDays <= -1) return 'lent';
+        if (diffDays >= 0 && diffDays <= 14) return 'easter';
+        if (diffDays >= 46 && diffDays <= 52) return 'pentecost';
+
+        return 'ordinary';
+    }
 
     let soundEnabled = false;
     let audioCtx = null;
@@ -1826,7 +2099,8 @@
         if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
-        const colors = ['#10b981', '#34d399', '#fcd34d', '#f59e0b', '#ffffff', '#818cf8'];
+        const season = LITURGICAL_SEASONS[activeSeasonId] || LITURGICAL_SEASONS.ordinary;
+        const colors = season.confetti;
 
         for (let i = 0; i < count; i++) {
             const angle = Math.PI * 2 * Math.random();
@@ -1921,15 +2195,28 @@
 
         function draw() {
             ctx.clearRect(0, 0, width, height);
+            const season = LITURGICAL_SEASONS[activeSeasonId] || LITURGICAL_SEASONS.ordinary;
             for (let i = 0; i < nodes.length; i++) {
                 const n = nodes[i];
-                n.x += n.vx; n.y += n.vy;
-                if (n.x < 0 || n.x > width) n.vx *= -1;
-                if (n.y < 0 || n.y > height) n.vy *= -1;
+                if (season.motionMode === 'snow') {
+                    n.x += n.vx * 0.6;
+                    n.y += Math.abs(n.vy) * 0.9 + 0.25;
+                    if (n.y > height) { n.y = -4; n.x = Math.random() * width; }
+                    if (n.x < 0 || n.x > width) n.vx *= -1;
+                } else if (season.motionMode === 'rise') {
+                    n.x += n.vx * 0.6;
+                    n.y -= Math.abs(n.vy) * 1.1 + 0.25;
+                    if (n.y < -4) { n.y = height + 4; n.x = Math.random() * width; }
+                    if (n.x < 0 || n.x > width) n.vx *= -1;
+                } else {
+                    n.x += n.vx; n.y += n.vy;
+                    if (n.x < 0 || n.x > width) n.vx *= -1;
+                    if (n.y < 0 || n.y > height) n.vy *= -1;
+                }
 
                 ctx.beginPath();
                 ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-                ctx.fillStyle = n.gold ? 'rgba(252, 211, 77, 0.55)' : 'rgba(167, 243, 208, 0.4)';
+                ctx.fillStyle = n.gold ? season.particleGold : season.particlePrimary;
                 ctx.fill();
 
                 const dm = Math.hypot(n.x - mouse.x, n.y - mouse.y);
@@ -1942,16 +2229,18 @@
                     ctx.stroke();
                 }
 
-                for (let j = i + 1; j < nodes.length; j++) {
-                    const m = nodes[j];
-                    const d = Math.hypot(n.x - m.x, n.y - m.y);
-                    if (d < 110) {
-                        ctx.beginPath();
-                        ctx.moveTo(n.x, n.y);
-                        ctx.lineTo(m.x, m.y);
-                        ctx.strokeStyle = `rgba(167, 243, 208, ${(1 - d / 110) * 0.14})`;
-                        ctx.lineWidth = 0.8;
-                        ctx.stroke();
+                if (season.motionMode === 'constellation') {
+                    for (let j = i + 1; j < nodes.length; j++) {
+                        const m = nodes[j];
+                        const d = Math.hypot(n.x - m.x, n.y - m.y);
+                        if (d < 110) {
+                            ctx.beginPath();
+                            ctx.moveTo(n.x, n.y);
+                            ctx.lineTo(m.x, m.y);
+                            ctx.strokeStyle = `rgba(167, 243, 208, ${(1 - d / 110) * 0.14})`;
+                            ctx.lineWidth = 0.8;
+                            ctx.stroke();
+                        }
                     }
                 }
             }
@@ -1964,18 +2253,86 @@
         const el = document.getElementById('hero-greeting');
         const countdownEl = document.getElementById('sunday-countdown');
         const now = new Date();
-        const hour = now.getHours();
         const day = now.getDay();
         const weekdays = ['主日', '週一', '週二', '週三', '週四', '週五', '週六'];
-        let greet = '早安，願主賜福今日的服事';
-        if (hour >= 12 && hour < 18) greet = '午安，同工服事辛苦了';
-        else if (hour >= 18 || hour < 5) greet = '晚安，願主賜下平靜安穩';
-        if (el) el.textContent = `${now.getMonth() + 1}/${now.getDate()} ${weekdays[day]} · ${greet}`;
+        const season = LITURGICAL_SEASONS[activeSeasonId] || LITURGICAL_SEASONS.ordinary;
+        if (el) el.textContent = `${now.getMonth() + 1}/${now.getDate()} ${weekdays[day]} · ${season.icon} ${season.greeting}`;
 
         if (countdownEl) {
             countdownEl.textContent = day === 0
                 ? '⛪ 今日是主日 · 願聖靈充滿聚會'
                 : `⛪ 距離主日還有 ${7 - day} 天`;
+        }
+    }
+
+    function initSeasonPicker() {
+        const toggleBtn = document.getElementById('season-toggle');
+        const seasonIcon = document.getElementById('season-icon');
+        const seasonLabel = document.getElementById('season-label');
+        const popover = document.getElementById('season-popover');
+        const autoSeasonId = detectLiturgicalSeason();
+
+        const applySeason = (mode) => {
+            const resolved = mode === 'auto' ? autoSeasonId : (LITURGICAL_SEASONS[mode] ? mode : autoSeasonId);
+            activeSeasonId = resolved;
+            document.documentElement.setAttribute('data-season', resolved);
+            const info = LITURGICAL_SEASONS[resolved];
+            if (seasonIcon) seasonIcon.textContent = info.icon;
+            if (seasonLabel) {
+                seasonLabel.textContent = mode === 'auto' ? `自動 (${info.name.split(' ')[0]})` : info.name;
+            }
+            try { localStorage.setItem(SEASON_STORAGE_KEY, mode); } catch (e) {}
+            initGreetingAndCountdown();
+            if (popover) {
+                popover.querySelectorAll('.season-option').forEach(opt => {
+                    opt.classList.toggle('active', opt.dataset.seasonMode === mode);
+                });
+            }
+        };
+
+        let savedMode = 'auto';
+        try { savedMode = localStorage.getItem(SEASON_STORAGE_KEY) || 'auto'; } catch (e) {}
+
+        if (popover) {
+            const autoInfo = LITURGICAL_SEASONS[autoSeasonId];
+            const items = [
+                { mode: 'auto', icon: '🗓️', name: `自動依日期（目前：${autoInfo.name}）`, range: autoInfo.range },
+                ...Object.values(LITURGICAL_SEASONS).map(s => ({ mode: s.id, icon: s.icon, name: s.name, range: s.range }))
+            ];
+            popover.innerHTML = items.map(item => `
+                <button type="button" class="season-option" data-season-mode="${item.mode}">
+                    <span class="season-option-main"><span>${item.icon}</span><span>${item.name}</span></span>
+                    <span class="season-option-date">${item.range}</span>
+                </button>
+            `).join('');
+
+            popover.querySelectorAll('.season-option').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const mode = btn.dataset.seasonMode;
+                    applySeason(mode);
+                    popover.classList.remove('show');
+                    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+                    playChime(784, 0.16, 'triangle');
+                    const info = LITURGICAL_SEASONS[activeSeasonId];
+                    showResultToast(`${info.icon} 已切換為「${info.name}」主題`);
+                });
+            });
+        }
+
+        applySeason(savedMode);
+
+        if (toggleBtn && popover) {
+            toggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const open = popover.classList.toggle('show');
+                toggleBtn.setAttribute('aria-expanded', String(open));
+            });
+            document.addEventListener('click', (e) => {
+                if (!popover.contains(e.target) && e.target !== toggleBtn) {
+                    popover.classList.remove('show');
+                    toggleBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
         }
     }
 
@@ -2389,6 +2746,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+        initSeasonPicker();
         initThemeAndSound();
         initGreetingAndCountdown();
         initHeroCanvas();
