@@ -1,0 +1,30 @@
+1. Google Apps Script (GAS) 後端風險（高風險）
+中央 Gateway 缺乏呼叫端驗證與防濫用機制
+config.js（第 45–48、438–455 行）將請求送到中央 Gateway（_GAS_GATEWAY_URL?target=<key>），送出的 payload 只有 { action, data }。
+因為 GAS Web App 網址是公開的，任何外部程式都可以直接對 Gateway 發送 POST 請求，執行各子系統的讀取或寫入 action，且沒有速率限制（Rate Limiting），容易造成資料被未授權讀寫或耗盡 GAS 每日執行配額。
+上游 GAS 端點可被繞過 Gateway 直接呼叫
+多個檔案（如 admin.html、apps/LKC_NewFamily/api-config.js、apps/LKC_SundayBulletin/js/config.js）仍暴露上游 GAS 的 /exec 部署網址與共用 token（Chu***-2026）。
+在上游 GAS 程式（例如 apps/LKC_Group/Core.gs 第 85 行）只檢查 isValidSharedGasToken_(token) 的情況下，攻擊者只要拿到網址和這組共用 token，就能完全繞過中央 Gateway 直接打上游 GAS。
+2. Supabase 後端風險（高風險）
+公開 anon key 搭配過寬的 RLS Policy，導致匿名可任意讀寫／刪除
+前端 supabase/supabase-config.js 放的是 SUPABASE_ANON_KEY（sb_publishable_...），這本身符合 Supabase 設計，但前提是資料庫的 RLS（Row Level Security） 要有嚴格限制。
+然而檢視 migration 腳本（如 scripts/migrate_sunday_bulletin_supabase.js 第 118–147 行、scripts/migrate_sunday_bulletin_praise_titles.js 第 60–70 行），許多資料表的權限設為：
+FOR ALL TO anon, authenticated USING (true) WITH CHECK (true)
+GRANT ALL ON ... TO anon, authenticated, service_role
+這代表任何人只要拿著公開的 SUPABASE_ANON_KEY 直接呼叫 Supabase REST API，就能繞過前端頁面，對這些資料表進行任意查詢、竄改甚至整批刪除（如果其他資料表如名冊、出席紀錄也是相同寬鬆設定，風險同樣存在）。
+3. Firebase Realtime Database (RTDB) 風險（中高風險）
+
+從 firebase/database.rules.full.json 可以看到不同節點的權限控管落差很大：
+
+cache 節點完全開放讀寫（快取投毒風險）
+第 58 行："cache": { ".read": true, ".write": true }。
+任何人都能直接讀取快取內容，或從外部直接寫入／覆蓋 cache 裡的資料，導致前端讀到被竄改的假資料（或被清空快取）。
+logs 節點完全開放讀寫（資訊洩漏與空間濫用）
+第 59–60 行："logs": { "$system": { "$date": { ".read": true, "$logId": { ".write": true } } } }。
+外部人員可直接讀取系統錯誤／操作紀錄，也能大量寫入垃圾資料耗盡 Firebase 儲存與流量額度。
+attendanceTemp 僅依賴 Anonymous Auth
+第 5–7 行僅檢查 auth != null 加上格式驗證。只要專案啟用了匿名登入，任何外部腳本都能自行申請一個匿名 auth.uid 來讀寫即時點名暫存資料（相較之下，worshipPpt/layoutConfig 限定特定帳號寫入、worshipPpt/content 設為 .write: false 就安全得多）。
+重點補強順序建議
+Supabase：立即盤點所有資料表的 RLS Policy，把 anon 的 FOR ALL / INSERT / UPDATE / DELETE 拿掉；寫入操作應透過有驗證的後端（或 Supabase Edge Function / Auth JWT），anon 最多只保留必要的公開唯讀欄位。
+Firebase RTDB：將 cache 改為前端唯讀（.write: false，統一由 GAS Admin SDK 寫入，與 firebase/README.md 建議一致），logs 關閉公開讀取（.read: false）。
+GAS：將上游 GAS 的共用 token 全面輪換並從前端移除，所有請求收斂到單一 Gateway，並在 Gateway 層加上對應的身份／操作驗證與防刷機制。
