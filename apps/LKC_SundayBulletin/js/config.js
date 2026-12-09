@@ -18,16 +18,18 @@ window.formatYMD = function(date) {
   return `${y}-${m}-${day}`;
 };
 
+const GAS_GATEWAY_BASE_URL = window.GAS_GATEWAY_BASE_URL || 'https://script.google.com/macros/s/AKfycbySKQ7JF7b1S_H7L2oPZJKOttGnEO_ZeAc8uTSd7xCCyRPa5SbL1e791BM0T0lJg33q/exec';
+const gasProxyUrl = (target) => `${GAS_GATEWAY_BASE_URL}?target=${encodeURIComponent(target)}`;
+
 const CONFIG = {
 
-  GAS_SYNC_URL: 'https://script.google.com/macros/s/AKfycbyLLQZsz_XZqhWVwaT_8hcvfQc8fSWztAncEmBUk7lnzGr-TcP33uzS-weUG_cavgEn/exec',
-  SHARED_TOKEN: 'ChurchApp-2026',
+  GAS_SYNC_URL: gasProxyUrl('LKC_SundayBulletin'),
 
-  LKC1958_GAS_URL:       'https://script.google.com/macros/s/AKfycbx4268IkgwQm2Es0gjDHLU_U9nKJrRMR1-xzbbtuaq08lePLgAQ2wnDRrCeHdy9jNhh/exec',
-  LKWORSHIP_GAS_URL:     'https://script.google.com/macros/s/AKfycbyk_6tUucVg-U4rRQjYHvk632teZyxufDkNX_X1WRUXPMGgsTaemVXD_mv9kBDjuSwOnA/exec',
-  LKCSCHEDULE_GAS_URL:   'https://script.google.com/macros/s/AKfycbwiYYWgKxmLRAEaE_pbp_kWyAzlRPcwYVQfvmJVamRJvosvt5wTTkvwebbFBkP8rMqX/exec',
-  LKGROUP_GAS_URL:       'https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec',
-  LKC_ATTENDANCE_GAS_URL:'https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec',
+  LKC1958_GAS_URL:       gasProxyUrl('LKC_SundayBulletin_Ministry'),
+  LKWORSHIP_GAS_URL:     gasProxyUrl('LKC_worship'),
+  LKCSCHEDULE_GAS_URL:   gasProxyUrl('LKC_MasterSchedule'),
+  LKGROUP_GAS_URL:       gasProxyUrl('LKC_Group'),
+  LKC_ATTENDANCE_GAS_URL:gasProxyUrl('LKC_SundayserviceAttendance'),
 
   CHURCH_NAME: '台灣基督長老教會林口教會',
   CHURCH_NAME_EN: 'Linkou Presbyterian Church',

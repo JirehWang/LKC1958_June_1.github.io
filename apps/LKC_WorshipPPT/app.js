@@ -391,6 +391,14 @@ $('#export-ppt').onclick = async () => {
     status('正在匯出 PPTX 簡報檔…');
     await window.worshipTemplateAssetsReady;
     await (window.worshipExternalPresentationsReady || Promise.resolve([]));
+    const exportProfile = window.activeWorshipTemplateProfile || {};
+    if (Array.isArray(exportProfile.librarySections) && exportProfile.librarySections.length) {
+      if (typeof window.ensureNativeLibrarySources !== 'function') {
+        throw new Error('聖詩／啟應文素材確認介面尚未載入，請重新整理後再匯出');
+      }
+      status('正在確認聖詩／啟應文素材…');
+      await window.ensureNativeLibrarySources();
+    }
     const exportOptions = { model, backgroundColor, backgroundImage };
     if (typeof window.getWorshipLayoutStateForExport === 'function') {
       exportOptions.layoutState = window.getWorshipLayoutStateForExport();
@@ -406,7 +414,6 @@ $('#export-ppt').onclick = async () => {
       'pre-hymn-1', 'pre-hymn-2', 'hymn-1', 'hymn-2', 'doxology',
       'response', 'prayer-song', 'offering', 'amen'
     ];
-    const exportProfile = window.activeWorshipTemplateProfile || {};
     const librarySectionIds = Array.isArray(exportProfile.librarySections)
       ? exportProfile.librarySections.map(([sectionId]) => sectionId)
       : defaultLibrarySections;

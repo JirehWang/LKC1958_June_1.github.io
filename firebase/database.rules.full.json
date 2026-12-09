@@ -55,9 +55,17 @@
       },
       "content": { ".read": true, ".write": false }
     },
-    "cache": { ".read": true, ".write": true },
+    "cache": { ".read": true, ".write": false },
     "logs": {
-      "$system": { "$date": { ".read": true, "$logId": { ".write": true } } }
+      "$system": {
+        "$date": {
+          ".read": true,
+          "$logId": {
+            ".write": "!data.exists()",
+            ".validate": "newData.hasChildren(['schemaVersion', 'time', 'system', 'level'])"
+          }
+        }
+      }
     }
   }
 }

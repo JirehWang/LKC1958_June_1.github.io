@@ -174,6 +174,7 @@
     'getStats':                     _SIX_HOURS,
     'getAllGroupsStats':            _SIX_HOURS,
     'getAttendanceStats':           _SIX_HOURS,
+    'getAttendanceSummary':         _SIX_HOURS,
     'getAttendanceTrend':           _SIX_HOURS,
     'getCategoryChartData':         _SIX_HOURS,  // 趨勢圖表（依分類）
 
@@ -230,9 +231,9 @@
   // 使用 cacheDeleteAll 清整個 topic（包含所有 subkey），所以不分 data 變體
   const _INVALIDATE_ON_WRITE = {
     // ── 會友名單異動 ──
-    'addMember':              ['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'ministry_getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'getAdminGroupsList', 'ministry_getPageConfig', 'getSmartAttendanceList', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
-    'updateMember':           ['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'ministry_getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'getAdminGroupsList', 'ministry_getPageConfig', 'getSmartAttendanceList', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
-    'deleteMember':           ['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'ministry_getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'getAdminGroupsList', 'ministry_getPageConfig', 'getSmartAttendanceList', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
+    'addMember':              ['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'ministry_getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'getAdminGroupsList', 'ministry_getPageConfig', 'getSmartAttendanceList', 'getAttendanceSummary', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
+    'updateMember':           ['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'ministry_getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'getAdminGroupsList', 'ministry_getPageConfig', 'getSmartAttendanceList', 'getAttendanceSummary', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
+    'deleteMember':           ['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'ministry_getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'getAdminGroupsList', 'ministry_getPageConfig', 'getSmartAttendanceList', 'getAttendanceSummary', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
 
     // ── 小組異動 ──
     'createGroup':            ['getGroups', 'getAdminGroupsList'],
@@ -243,8 +244,8 @@
 
     // ── 主日點名異動 ──
     'createAttendanceGroup':  ['getGroupConfig'],
-    'saveAttendance':         ['getWeeklyReport', 'getAttendanceStats', 'getAttendanceTrend', 'getStats', 'getAllGroupsStats', 'getAttendanceSortIndex', 'getCategoryChartData', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
-    'revokeAttendance':       ['getWeeklyReport', 'getAttendanceStats', 'getAttendanceTrend', 'getStats', 'getAllGroupsStats', 'getAttendanceSortIndex', 'getCategoryChartData', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
+    'saveAttendance':         ['getWeeklyReport', 'getAttendanceStats', 'getAttendanceSummary', 'getAttendanceTrend', 'getStats', 'getAllGroupsStats', 'getAttendanceSortIndex', 'getCategoryChartData', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
+    'revokeAttendance':       ['getWeeklyReport', 'getAttendanceStats', 'getAttendanceSummary', 'getAttendanceTrend', 'getStats', 'getAllGroupsStats', 'getAttendanceSortIndex', 'getCategoryChartData', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
 
     // ── 小組點名異動 ──
     'submitAttendance':       ['getWeeklyReport', 'getStats', 'getAllGroupsStats', 'checkGroupStatus', 'getCategoryChartData', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
@@ -1147,4 +1148,3 @@
     document.dispatchEvent(new Event('churchAPIReady'));
   }
 })();
-

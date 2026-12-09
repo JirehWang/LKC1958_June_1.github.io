@@ -419,6 +419,11 @@
         <div class="title">教會週報管理系統</div>
     </a>
 
+    <a class="card" href="apps/LKC_SundayBulletin/steward.html" target="_blank">
+        <div class="icon-wrap">✨</div>
+        <div class="title">週報 AI 管家</div>
+    </a>
+
     <a class="card" href="apps/LKC_Offering/" target="_blank">
         <div class="icon-wrap">🪙</div>
         <div class="title">奉獻管理系統</div>
@@ -559,16 +564,16 @@
 
     async function refreshBackendCache(action) {
         if (!action) return null;
-        let url = 'https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec';
+        const gatewayBaseUrl = 'https://script.google.com/macros/s/AKfycbySKQ7JF7b1S_H7L2oPZJKOttGnEO_ZeAc8uTSd7xCCyRPa5SbL1e791BM0T0lJg33q/exec';
+        let url = gatewayBaseUrl + '?target=LKC_SundayserviceAttendance';
         if (action === 'newfamily_refreshCaches') {
-            url = 'https://script.google.com/macros/s/AKfycbzU4f0XKtniINXQMbIK5QDPuT3ub2HeyiEYI60oUM3YHipdf-02uvuP3lp963dogxml/exec';
+            url = gatewayBaseUrl + '?target=LKC_NewFamily';
         }
         const response = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
                 action: action,
-                token: 'ChurchApp-2026',
                 data: {}
             })
         });

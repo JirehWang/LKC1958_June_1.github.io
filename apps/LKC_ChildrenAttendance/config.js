@@ -8,7 +8,9 @@
  * window.GAS_URL 此時已就緒；無需輪詢。
  */
 (function() {
-  const fallbackUrl = 'https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec';
+  const fallbackUrl = window.getGASProxyUrl
+    ? window.getGASProxyUrl('LKC_ChildrenAttendance')
+    : 'https://script.google.com/macros/s/AKfycbySKQ7JF7b1S_H7L2oPZJKOttGnEO_ZeAc8uTSd7xCCyRPa5SbL1e791BM0T0lJg33q/exec?target=LKC_ChildrenAttendance';
   if (window.GAS_URL) {
     window.GAS_CONFIG = { apiUrl: window.GAS_URL };
     console.log("✅ GAS_CONFIG 已橋接至中央路由：", window.GAS_URL);

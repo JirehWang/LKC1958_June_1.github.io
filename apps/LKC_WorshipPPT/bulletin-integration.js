@@ -1,12 +1,20 @@
 (function(root) {
   const api = root.TaiwaneseWorshipBulletinContent;
-  const endpoint = 'https://script.google.com/macros/s/AKfycbyLLQZsz_XZqhWVwaT_8hcvfQc8fSWztAncEmBUk7lnzGr-TcP33uzS-weUG_cavgEn/exec';
+  const getBulletinGatewayUrl = () => {
+    if (typeof root.getGASProxyUrl === 'function') {
+      return root.getGASProxyUrl('LKC_SundayBulletin');
+    }
+    if (root.GAS_GATEWAY_BASE_URL) {
+      return `${root.GAS_GATEWAY_BASE_URL}?target=LKC_SundayBulletin`;
+    }
+    throw new Error('中央 GAS Gateway 尚未就緒');
+  };
 
   root.loadBulletinPptContent = async function(date) {
     const profile = root.activeWorshipTemplateProfile || {};
     const requirements = profile.sourceRequirements || {};
     const loadRecord = async kind => {
-      return api.loadCloudRecord(endpoint, kind, date, root.fetch.bind(root));
+      return api.loadCloudRecord(getBulletinGatewayUrl(), kind, date, root.fetch.bind(root));
     };
     const reportsPromise = requirements.reports === false
       ? Promise.resolve({ state: 'skipped' })

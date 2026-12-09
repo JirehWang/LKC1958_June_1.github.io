@@ -8,6 +8,4 @@
     return gatewayBaseUrl + '?target=' + encodeURIComponent(routeKey);
   };
   root.GAS_URL = root.getGASProxyUrl('LKC_worship');
-  root.AUTH_TOKEN = '';
 })(window);
-

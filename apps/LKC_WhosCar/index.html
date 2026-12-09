@@ -71,7 +71,6 @@
     canvas { display: none; }
   </style>
   <link rel="stylesheet" href="../../modern-web-enhancements.css">
-  <script src="../../modern-dialog.js" defer></script>
 </head>
 <body>
 
@@ -138,6 +137,7 @@
 
   <script>window._GAS_KEY = 'LKC_WhosCar';</script>
   <script src="../../config.js"></script>
+  <script src="../../modern-dialog.js"></script>
   <script>
     const GAS_API_URL = window.GAS_URL;
     const HF_OCR_API = "https://jirehwang-ocr.hf.space/ocr";
@@ -198,7 +198,7 @@
         video.srcObject = currentStream;
         setupZoomControl();
       } catch (e) {
-        (globalThis.ModernDialog ? globalThis.ModernDialog.alert("⚠ 相機啟動失敗，請確認權限！") : globalThis.alert?.("⚠ 相機啟動失敗，請確認權限！"));
+        window.ModernDialog.alert("⚠ 相機啟動失敗，請確認權限！");
         closeCameraModal();
       }
     }
@@ -344,7 +344,7 @@
           const clean = result.replace(/[^A-Z0-9-]/g, "");
           document.getElementById('adminPlate').value = clean; 
           tip.innerText = "✅ 車牌已帶入表單"; 
-      } else (globalThis.ModernDialog ? globalThis.ModernDialog.alert("❌ 無法辨識車牌，請重試") : globalThis.alert?.("❌ 無法辨識車牌，請重試"));
+      } else window.ModernDialog.alert("❌ 無法辨識車牌，請重試");
     }
 
     // =====================================
@@ -469,14 +469,14 @@
       const p = document.getElementById('adminPlate').value.trim();
       const n = document.getElementById('adminName').value.trim();
       const t = document.getElementById('adminTel').value.trim();
-      if (!p || !n) { (globalThis.ModernDialog ? globalThis.ModernDialog.alert("車號與姓名為必填！") : globalThis.alert?.("車號與姓名為必填！")); return; }
+      if (!p || !n) { window.ModernDialog.alert("車號與姓名為必填！"); return; }
       
       const btn = document.getElementById('saveBtn');
       btn.innerText = "⏳ 儲存中..."; btn.disabled = true;
       fetch(`${GAS_API_URL}?action=savePlate&plate=${encodeURIComponent(p)}&name=${encodeURIComponent(n)}&tel=${encodeURIComponent(t)}`)
         .then(res => res.json())
         .then(res => {
-          return (globalThis.ModernDialog ? globalThis.ModernDialog.alert(res.message) : Promise.resolve(alert(res.message))).then(() => {
+          return window.ModernDialog.alert(res.message).then(() => {
             if (res.status === "success") {
               closeDBModal();
               fetchAllData();

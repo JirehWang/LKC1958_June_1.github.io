@@ -9,5 +9,4 @@
     return gatewayBaseUrl + '?target=' + encodeURIComponent(key);
   };
   root.GAS_URL = root.getGASProxyUrl(routeKey);
-  root.AUTH_TOKEN = '';
 })(window);
