@@ -324,6 +324,8 @@ function normalizeNewFamily(record, statusOverride) {
 }
 
 function normalizeBulletin(record) {
+  const rawData = (record.data && typeof record.data === 'object') ? record.data : {};
+  const { createdAt: _c, updatedAt: _u, ...cleanData } = rawData;
   return {
     date: dateOnly(record.date),
     service_type: text(record.service_type),
@@ -336,7 +338,7 @@ function normalizeBulletin(record) {
     church_news: Array.isArray(record.church_news) ? record.church_news : [],
     prayer: record.prayer || {},
     offering_report: record.offering_report || {},
-    data: record.data || {}
+    data: cleanData
   };
 }
 
@@ -507,7 +509,7 @@ function createDomainAdapters({ config, gas, supabase, fetchImpl } = {}) {
       const supabaseRecords = (await fetchSupabaseRows(supabase, 'attendance_records', {
         gte: ['date', window.start],
         lte: ['date', window.end]
-      })).map(normalizeAttendance);
+      })).map(normalizeAttendance).filter(r => ['台語', '華語', '聯合'].includes(r.service_type));
       return { gasRecords, supabaseRecords, keyOf: keyAttendance, normalizeGas: canonicalOptions(true), normalizeSupabase: canonicalOptions(true) };
     }
   };
