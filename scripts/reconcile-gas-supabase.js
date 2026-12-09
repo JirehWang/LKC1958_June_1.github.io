@@ -376,6 +376,36 @@ function normalizeGroupMember(record) {
   };
 }
 
+function expandGasGroupMembers(record) {
+  const row = record || {};
+  const rawGroups = text(row.group_name || row.group);
+  const groups = rawGroups ? rawGroups.split(/[,，、]\s*/).map(text).filter(Boolean) : [];
+  if (groups.length <= 1) {
+    return [normalizeGroupMember(row)];
+  }
+  const rawRoles = text(row.role);
+  const roleByGroup = new Map();
+  let fallbackRole = '';
+  if (rawRoles) {
+    for (const part of rawRoles.split(/[,，、]\s*/)) {
+      const token = text(part);
+      if (!token) continue;
+      const m = token.match(/^(.+?)\(([^)]+)\)$/);
+      if (m) {
+        roleByGroup.set(text(m[2]), text(m[1]));
+      } else if (!fallbackRole) {
+        fallbackRole = token;
+      }
+    }
+  }
+  return groups.map(g => normalizeGroupMember({
+    group_name: g,
+    uid: row.uid,
+    name: row.name,
+    role: roleByGroup.get(g) || fallbackRole || '小羊'
+  }));
+}
+
 function normalizeGroupAttendance(record) {
   const row = record || {};
   return {
@@ -520,7 +550,7 @@ function createDomainAdapters({ config, gas, supabase, fetchImpl } = {}) {
       }
       const payload = await gas.main('getAllGroupMembers', { authCode: config.groupAdminCode });
       const data = unwrapData(payload);
-      const gasRecords = ensureArray(data && data.data !== undefined ? data.data : data, 'GAS 小組成員').map(normalizeGroupMember);
+      const gasRecords = ensureArray(data && data.data !== undefined ? data.data : data, 'GAS 小組成員').flatMap(expandGasGroupMembers);
       const supabaseRecords = (await fetchSupabaseRows(supabase, 'group_members')).map(normalizeGroupMember);
       return { gasRecords, supabaseRecords, keyOf: keyGroupMember, normalizeGas: canonicalOptions(), normalizeSupabase: canonicalOptions() };
     }
