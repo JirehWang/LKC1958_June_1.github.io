@@ -11,7 +11,7 @@
 
 ### 2. 依存金鑰與路由設定
 本系統不加載全域的根目錄 `config.js`，而是使用專屬的 `js/config.js` 設定檔以對接多個獨立的 GAS 後端：
-* **SHARED_TOKEN**：統一使用 `ChurchApp-2026` 進行 GAS 安全驗證。
+* **GAS token**：由中央 GAS gateway 從 Script Properties 注入，瀏覽器不保存 token。
 * **依存 GAS 網址一覽**：
   * `LKCSCHEDULE_GAS_URL`：對接行事曆系統，讀取講題、講員、經文與活動。(`AKfycbwiYYWgKxmLRAEaE_pbp_kWyAzlRPcwYVQfvmJVamRJvosvt5wTTkvwebbFBkP8rMqX/exec`)
   * `LKC1958_GAS_URL`：對接事工管理系統，讀取台語/華語主日服事同工排班。(`AKfycbx4268IkgwQm2Es0gjDHLU_U9nKJrRMR1-xzbbtuaq08lePLgAQ2wnDRrCeHdy9jNhh/exec`)
@@ -133,3 +133,9 @@ sequenceDiagram
     Note over App, Local: 啟動 60秒 定期偵測
     App->>Local: 模型有異動，自動寫入 bulletin_draft_autosave
 ```
+
+## 週報 AI 管家
+
+`steward.html` 是從全系統 `admin.html` 開啟的獨立入口，第一階段支援「讚美上傳」與「報告上傳」。同工先用逐題下拉選單確認週報區塊和資料範圍；鎖定任務後才會出現來源輸入。可貼上文字，或在瀏覽器加入 TXT、Markdown、CSV、DOCX 文件；文件文字在瀏覽器讀取後，透過根目錄 `config.js` 的 `LKC_MinistrySchedule` 路由呼叫 `ministry_parseBulletinUpload`。後端從中央 `AI_Config` 讀取 OpenRouter 金鑰與模型，這項整理工作指定只使用 OpenRouter，不切換到其他供應商。
+
+AI 回傳草稿後，同工按下確認按鈕會另開原有的 `praise.html` 或 `reports.html`，直接檢查與修改實際表單，再自行儲存。資料透過限時的 `sessionStorage` 交接；管家不直接寫入週報資料庫。原始文件不會上傳或保存，來源文字會送到 AI 整理 API；交接資料最多保存 30 分鐘。讚美上傳頁帶入後會使用該頁原有的本機草稿功能，以日期保存欄位資料。

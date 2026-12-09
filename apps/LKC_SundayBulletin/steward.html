@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#173f5a">
+  <title>週報 AI 管家｜林口教會</title>
+  <link rel="stylesheet" href="css/steward.css">
+  <script type="module" src="../../firebase/observability-browser.js"></script>
+  <link rel="stylesheet" href="../../modern-web-enhancements.css">
+  <script src="../../modern-dialog.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">📰</div>
+        <div class="brand-copy">
+          <h1>週報 AI 管家</h1>
+          <p>整理讚美歌曲與週報消息</p>
+        </div>
+      </div>
+      <nav class="header-links" aria-label="系統導覽">
+        <a href="../../admin.html">全系統首頁</a>
+        <a href="index.html">週報編輯主頁</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro" aria-labelledby="pageIntroTitle">
+      <p class="eyebrow">Sunday Bulletin · Assistant</p>
+      <h2 id="pageIntroTitle">逐題確認任務，再開啟已填好的週報表單</h2>
+      <p>先用下拉選單鎖定處理範圍，再提供訊息或文件。AI 完成後會另開原有表單，讓你直接檢查實際填入的內容。</p>
+    </section>
+
+    <section class="panel wizard-panel" aria-labelledby="taskHeading" id="taskWizard">
+      <div class="panel-heading">
+        <div>
+          <h3 id="taskHeading">先確認要處理的週報任務</h3>
+          <p>回答目前出現的問題，管家會依答案逐步縮小處理範圍。</p>
+        </div>
+        <span class="step-mark">第 1 步</span>
+      </div>
+      <div class="question-block">
+        <label class="field-label" for="taskDomain">問題 1｜這份資料要整理到哪個週報區塊？</label>
+        <select class="control" id="taskDomain">
+          <option value="">請選擇一項</option>
+          <option value="praise">讚美歌曲</option>
+          <option value="reports">報告與代禱</option>
+        </select>
+      </div>
+      <div class="question-block" id="taskDetailWrap" hidden>
+        <label class="field-label" for="taskDetail" id="taskDetailLabel">問題 2</label>
+        <select class="control" id="taskDetail">
+          <option value="">請選擇一項</option>
+        </select>
+        <p class="field-help" id="taskDetailHelp"></p>
+      </div>
+      <div class="wizard-actions">
+        <button class="primary-button" id="btnLockTask" type="button" disabled>確認任務並提供資料</button>
+      </div>
+    </section>
+
+    <section class="panel" id="sourcePanel" aria-labelledby="sourceHeading" hidden>
+      <div class="panel-heading">
+        <div>
+          <h3 id="sourceHeading">提供來源資料</h3>
+          <p id="taskHint"></p>
+        </div>
+        <span class="step-mark">第 2 步</span>
+      </div>
+
+      <div class="locked-task" id="lockedTaskSummary"></div>
+      <button class="text-button" id="btnChangeTask" type="button">重新選擇任務</button>
+
+      <div class="date-control">
+        <label class="field-label" for="bulletinDate">主日日期 <span class="required">*</span></label>
+        <input class="control" id="bulletinDate" type="date" required>
+      </div>
+
+      <div class="source-grid">
+        <div>
+          <label class="field-label" for="sourceText">貼上訊息或文件文字</label>
+          <textarea class="control" id="sourceText" maxlength="30000" placeholder="可以貼上訊息、Email 內容或文件中的文字。整理時會保留人名、日期、時間與原意。"></textarea>
+        </div>
+        <div class="source-drop">
+          <strong>也可以加入一份文件</strong>
+          <p>支援 TXT、Markdown、CSV 和 Word 文件（DOCX），單檔最多 8 MB。文件文字會在瀏覽器讀取。</p>
+          <label class="file-button">
+            <span>選擇文件</span>
+            <input id="sourceFile" type="file" accept=".txt,.md,.csv,.docx,text/plain,text/markdown,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+          </label>
+          <span class="file-status" id="fileStatus" aria-live="polite">尚未選擇文件</span>
+        </div>
+      </div>
+
+      <p class="privacy-note">按下整理後，來源文字會透過中央設定的 OpenRouter 模型處理。原始文件不會上傳或保存；交接資料暫存在目前瀏覽器工作階段最多 30 分鐘。讚美頁帶入後會沿用既有的本機草稿功能。</p>
+      <div class="action-row">
+        <span class="status" id="sourceStatus" role="status" aria-live="polite"></span>
+        <button class="primary-button" id="btnAnalyze" type="button">✦ 整理成草稿</button>
+      </div>
+    </section>
+
+    <section class="panel" id="reviewPanel" aria-labelledby="reviewHeading" hidden>
+      <div class="panel-heading">
+        <div>
+          <h3 id="reviewHeading">整理完成，開啟原功能頁確認</h3>
+          <p>下一步會開啟真正的讚美或報告表單，AI 整理的資料已先填入該頁。請在該頁檢查、修改，再自行儲存。</p>
+        </div>
+        <span class="step-mark">第 3 步</span>
+      </div>
+      <p class="result-summary" id="reviewSummary"></p>
+      <div class="notes-box" id="notesBox" hidden></div>
+      <div class="review-actions">
+        <button class="secondary-button" id="btnStartOver" type="button">重新整理來源</button>
+        <button class="primary-button" id="btnTransfer" type="button">另開已填好的原功能頁</button>
+        <a class="secondary-button fallback-link" id="fallbackTargetLink" href="#" hidden>改在目前視窗開啟確認頁</a>
+      </div>
+    </section>
+
+    <p class="footnote">AI 只負責整理和預填。歌曲仍需在原頁儲存，並按「指定為本日歌曲」完成日期綁定；報告仍需在原頁確認後按「上傳至雲端」。</p>
+  </main>
+
+  <script>window._GAS_KEY = 'LKC_MinistrySchedule';</script>
+  <script src="../../config.js"></script>
+  <script src="js/config.js"></script>
+  <script src="../LKC_WorshipPPT/vendor-jszip.min.js?v=3.10.1"></script>
+  <script src="js/steward-handoff.js"></script>
+  <script src="js/steward.js"></script>
+</body>
+</html>

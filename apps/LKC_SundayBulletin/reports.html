@@ -410,6 +410,7 @@
 <script src="js/bulletin-supabase.js"></script>
 <script src="js/announcement-reorder.js"></script>
 <script src="js/reports-ai.js"></script>
+<script src="js/steward-handoff.js"></script>
 <script>
   const state = {
     date: '',
@@ -510,7 +511,33 @@
     });
 
     clearFormWithoutConfirm();
+    const stewardDraft = window.SundayBulletinStewardHandoff?.take('reports');
+    if (stewardDraft) applyStewardReportDraft(stewardDraft);
   });
+
+  function applyStewardReportDraft(handoff) {
+    const draft = handoff && handoff.data && typeof handoff.data === 'object' ? handoff.data : {};
+    const normalizeList = (items) => {
+      const values = Array.isArray(items)
+        ? items.filter((item) => typeof item === 'string').map((item) => item.trim()).filter(Boolean).slice(0, 10)
+        : [];
+      return values.concat(Array(Math.max(0, 10 - values.length)).fill(''));
+    };
+    const prayer = draft.prayer && typeof draft.prayer === 'object' ? draft.prayer : {};
+
+    state.date = handoff.date;
+    document.getElementById('bulletinDate').value = handoff.date;
+    state.announcements = normalizeList(draft.announcements);
+    state.churchNews = normalizeList(draft.churchNews);
+    state.prayer = {
+      homeRest: typeof prayer.homeRest === 'string' ? prayer.homeRest : '',
+      hospital: typeof prayer.hospital === 'string' ? prayer.hospital : '',
+      other: typeof prayer.other === 'string' ? prayer.other : ''
+    };
+    renderState();
+    document.getElementById('syncStatus').textContent = '狀態：已帶入週報 AI 管家草稿，請檢查後上傳';
+    showToast('已帶入週報 AI 管家草稿；檢查內容後請按「上傳至雲端」。', 'success');
+  }
 
   async function runAiProofread() {
     const suggestions = await SundayBulletinAI.checkAll({
@@ -589,7 +616,6 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
         action: 'ministry_proofreadFields',
-        token: CONFIG.SHARED_TOKEN,
         data: payload
       })
     });
