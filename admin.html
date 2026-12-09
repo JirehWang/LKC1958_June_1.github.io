@@ -23,14 +23,14 @@
 
     <style>
         :root {
-            --bg-canvas: #f5f4ef;
-            --bg-surface: rgba(255, 255, 255, 0.9);
+            --bg-canvas: #f4f3ee;
+            --bg-surface: rgba(255, 255, 255, 0.92);
             --bg-surface-solid: #ffffff;
-            --bg-surface-muted: #f0efe9;
-            --bg-toolbar: rgba(255, 255, 255, 0.86);
+            --bg-surface-muted: #efeee8;
+            --bg-toolbar: rgba(255, 255, 255, 0.88);
             --ink-primary: #10201a;
             --ink-secondary: #41554c;
-            --ink-muted: #6e8077;
+            --ink-muted: #687a71;
             --brand-obsidian: #042f24;
             --brand-deep: #064e3b;
             --brand-primary: #059669;
@@ -39,9 +39,9 @@
             --gold-soft: rgba(197, 155, 39, 0.14);
             --border-subtle: rgba(16, 32, 26, 0.08);
             --border-strong: rgba(5, 150, 105, 0.3);
-            --shadow-card: 0 2px 6px rgba(4, 47, 36, 0.04), 0 12px 28px -12px rgba(4, 47, 36, 0.09);
-            --shadow-card-hover: 0 20px 42px -12px rgba(4, 47, 36, 0.18), 0 4px 14px rgba(197, 155, 39, 0.1);
-            --radius-card: 20px;
+            --shadow-card: 0 2px 6px rgba(4, 47, 36, 0.04), 0 12px 26px -12px rgba(4, 47, 36, 0.08);
+            --shadow-card-hover: 0 22px 46px -12px rgba(4, 47, 36, 0.18), 0 4px 14px rgba(197, 155, 39, 0.12);
+            --radius-card: 22px;
             --radius-pill: 999px;
             --font-sans: "Plus Jakarta Sans", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
             --font-serif: "Noto Serif TC", Georgia, serif;
@@ -50,10 +50,10 @@
         html[data-theme="dark"] {
             color-scheme: dark;
             --bg-canvas: #07120e;
-            --bg-surface: rgba(13, 30, 24, 0.86);
+            --bg-surface: rgba(13, 30, 24, 0.88);
             --bg-surface-solid: #0d1e18;
             --bg-surface-muted: #132a21;
-            --bg-toolbar: rgba(12, 27, 21, 0.86);
+            --bg-toolbar: rgba(12, 27, 21, 0.88);
             --ink-primary: #eef6f2;
             --ink-secondary: #b6cbc1;
             --ink-muted: #7f9c8f;
@@ -65,17 +65,12 @@
             --gold-soft: rgba(242, 201, 76, 0.14);
             --border-subtle: rgba(238, 246, 242, 0.09);
             --border-strong: rgba(52, 211, 153, 0.36);
-            --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-            --shadow-card-hover: 0 22px 48px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(242, 201, 76, 0.25);
+            --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            --shadow-card-hover: 0 24px 50px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(242, 201, 76, 0.25);
         }
 
-        * {
-            box-sizing: border-box;
-        }
-
-        html {
-            scroll-behavior: smooth;
-        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
 
         body {
             font-family: var(--font-sans);
@@ -91,7 +86,6 @@
             position: relative;
         }
 
-        /* Subtle organic film grain overlay */
         body::after {
             content: "";
             position: fixed;
@@ -117,7 +111,6 @@
         }
         .skip-link:focus { left: 16px; }
 
-        /* Confetti / Blessing Particle Canvas */
         #confetti-canvas {
             position: fixed;
             inset: 0;
@@ -147,14 +140,14 @@
             width: 100%;
             height: 100%;
             pointer-events: none;
-            opacity: 0.7;
+            opacity: 0.72;
         }
 
         .hero-topbar {
             position: relative;
             z-index: 2;
-            max-width: 1120px;
-            margin: 0 auto 26px;
+            max-width: 1160px;
+            margin: 0 auto 24px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -224,10 +217,6 @@
             transform: translateY(-1px);
         }
 
-        .glass-chip-btn:active {
-            transform: scale(0.96);
-        }
-
         .glass-chip-btn[aria-pressed="true"] {
             background: rgba(252, 211, 77, 0.18);
             border-color: rgba(252, 211, 77, 0.55);
@@ -237,7 +226,7 @@
         .hero-inner {
             position: relative;
             z-index: 2;
-            max-width: 1120px;
+            max-width: 1160px;
             margin: 0 auto;
             display: grid;
             grid-template-columns: 1.25fr 1fr;
@@ -271,9 +260,7 @@
             flex-shrink: 0;
         }
 
-        .brand-emblem:hover {
-            transform: rotate(8deg) scale(1.06);
-        }
+        .brand-emblem:hover { transform: rotate(8deg) scale(1.06); }
 
         header.portal-hero h1 {
             margin: 0;
@@ -290,7 +277,7 @@
 
         .hero-subtitle {
             margin: 0;
-            font-size: 13.5px;
+            font-size: 13px;
             color: rgba(209, 250, 229, 0.78);
             letter-spacing: 0.14em;
             text-transform: uppercase;
@@ -329,9 +316,7 @@
             background: linear-gradient(135deg, rgba(245, 158, 11, 0.36), rgba(16, 185, 129, 0.28));
         }
 
-        .amen-btn:active {
-            transform: scale(0.95);
-        }
+        .amen-btn:active { transform: scale(0.95); }
 
         .amen-count {
             background: rgba(0, 0, 0, 0.26);
@@ -355,10 +340,7 @@
             font-variant-numeric: tabular-nums;
         }
 
-        /* Flipping Blessing / Verse Card in Hero */
-        .verse-card-wrap {
-            perspective: 1000px;
-        }
+        .verse-card-wrap { perspective: 1000px; }
 
         .verse-pill {
             width: 100%;
@@ -395,18 +377,9 @@
             pointer-events: none;
         }
 
-        .verse-pill:hover::after {
-            left: 130%;
-        }
-
-        .verse-pill:hover {
-            border-color: rgba(252, 211, 77, 0.65);
-            transform: translateY(-3px);
-        }
-
-        .verse-pill.is-flipping {
-            transform: rotateX(12deg) scale(0.98);
-        }
+        .verse-pill:hover::after { left: 130%; }
+        .verse-pill:hover { border-color: rgba(252, 211, 77, 0.65); transform: translateY(-3px); }
+        .verse-pill.is-flipping { transform: rotateX(12deg) scale(0.98); }
 
         .verse-header {
             display: flex;
@@ -439,14 +412,13 @@
         main.portal-main {
             flex: 1;
             width: 100%;
-            max-width: 1120px;
+            max-width: 1160px;
             margin: -34px auto 0;
             padding: 0 22px 64px;
             position: relative;
             z-index: 3;
         }
 
-        /* Floating Glass Toolbar */
         .toolbar-panel {
             background: var(--bg-toolbar);
             backdrop-filter: blur(18px);
@@ -460,7 +432,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            margin-bottom: 22px;
+            margin-bottom: 18px;
         }
 
         .search-box {
@@ -569,7 +541,8 @@
         .portal-status-actions {
             display: flex;
             align-items: center;
-            gap: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
             font-size: 12px;
         }
 
@@ -596,17 +569,20 @@
             transform: translateY(-1px);
         }
 
-        /* Card Grid */
+        /* BENTO GRID */
         .container {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-auto-flow: dense;
             gap: 18px;
             width: 100%;
         }
 
+        /* Category Jewel-Tone Palettes */
         .card {
             --card-accent: #059669;
-            --card-accent-soft: rgba(5, 150, 105, 0.1);
+            --card-accent-soft: rgba(5, 150, 105, 0.12);
+            --card-glow: rgba(5, 150, 105, 0.16);
             --mouse-x: 50%;
             --mouse-y: 50%;
             position: relative;
@@ -614,10 +590,9 @@
             flex-direction: column;
             align-items: flex-start;
             background: var(--bg-surface);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
             border: 1px solid var(--border-subtle);
-            border-top: 3px solid var(--card-accent);
             border-radius: var(--radius-card);
             padding: 20px 18px 16px;
             box-shadow: var(--shadow-card);
@@ -626,12 +601,195 @@
             overflow: hidden;
             transform-style: preserve-3d;
             transition:
-                transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-                box-shadow 0.25s ease,
-                border-color 0.25s ease;
+                transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.26s ease,
+                border-color 0.26s ease,
+                opacity 0.2s ease;
             will-change: transform;
             animation: cardEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-            animation-delay: calc(var(--stagger, 0) * 26ms);
+            animation-delay: calc(var(--stagger, 0) * 24ms);
+            min-height: 174px;
+        }
+
+        .card.cat-worship {
+            --card-accent: #6366f1;
+            --card-accent-soft: rgba(99, 102, 241, 0.12);
+            --card-glow: rgba(99, 102, 241, 0.18);
+        }
+
+        .card.cat-attendance {
+            --card-accent: #059669;
+            --card-accent-soft: rgba(5, 150, 105, 0.12);
+            --card-glow: rgba(16, 185, 129, 0.18);
+        }
+
+        .card.cat-bulletin {
+            --card-accent: #d97706;
+            --card-accent-soft: rgba(217, 119, 6, 0.12);
+            --card-glow: rgba(245, 158, 11, 0.18);
+        }
+
+        .card.cat-admin {
+            --card-accent: #0284c7;
+            --card-accent-soft: rgba(2, 132, 199, 0.12);
+            --card-glow: rgba(14, 165, 233, 0.18);
+        }
+
+        .card.cat-care {
+            --card-accent: #e11d48;
+            --card-accent-soft: rgba(225, 29, 72, 0.12);
+            --card-glow: rgba(244, 63, 94, 0.18);
+        }
+
+        /* Wide Bento Cards */
+        .card.card--wide {
+            grid-column: span 2;
+            padding: 22px 22px 18px;
+        }
+
+        .card-body-split {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex: 1;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card-main-col {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* Bento Interactive Micro-Widgets */
+        .bento-widget {
+            flex-shrink: 0;
+            width: 124px;
+            height: 82px;
+            border-radius: 14px;
+            background: var(--bg-surface-muted);
+            border: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            overflow: hidden;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease;
+        }
+
+        .card:hover .bento-widget {
+            transform: scale(1.05) translateY(-2px);
+            border-color: var(--card-accent);
+        }
+
+        /* Equalizer Widget (Worship) */
+        .eq-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 5px;
+            height: 44px;
+        }
+
+        .eq-bar {
+            width: 8px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #818cf8, #6366f1);
+            animation: eqIdle 1.6s ease-in-out infinite alternate;
+        }
+
+        .eq-bar:nth-child(1) { height: 18px; animation-delay: 0s; }
+        .eq-bar:nth-child(2) { height: 34px; animation-delay: 0.2s; }
+        .eq-bar:nth-child(3) { height: 24px; animation-delay: 0.4s; }
+        .eq-bar:nth-child(4) { height: 40px; animation-delay: 0.15s; }
+        .eq-bar:nth-child(5) { height: 22px; animation-delay: 0.35s; }
+
+        .card:hover .eq-bar {
+            animation-duration: 0.55s;
+        }
+
+        @keyframes eqIdle {
+            0% { transform: scaleY(0.55); opacity: 0.75; }
+            100% { transform: scaleY(1.05); opacity: 1; }
+        }
+
+        /* Schedule Matrix Widget (Ministry) */
+        .matrix-bars {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .matrix-row {
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(2, 132, 199, 0.15);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .matrix-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #0284c7, #38bdf8);
+            transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .card:hover .matrix-fill {
+            filter: brightness(1.12);
+        }
+
+        /* Sparkline Widget (Sunday Attendance) */
+        .sparkline-svg {
+            width: 100%;
+            height: 48px;
+            overflow: visible;
+        }
+
+        .sparkline-path {
+            fill: none;
+            stroke: #059669;
+            stroke-width: 2.6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 160;
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 0.7s ease;
+        }
+
+        .card:hover .sparkline-path {
+            stroke-dashoffset: -160;
+            animation: drawSpark 0.8s ease forwards;
+        }
+
+        @keyframes drawSpark {
+            from { stroke-dashoffset: 160; }
+            to { stroke-dashoffset: 0; }
+        }
+
+        /* AI Orb Widget (Steward) */
+        .ai-orb {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 32% 32%, #fde68a, #d97706 60%, #92400e 100%);
+            box-shadow: 0 0 22px rgba(217, 119, 6, 0.45);
+            position: relative;
+            animation: orbFloat 3.2s ease-in-out infinite;
+        }
+
+        .card:hover .ai-orb {
+            transform: scale(1.12);
+            box-shadow: 0 0 32px rgba(245, 158, 11, 0.75);
+        }
+
+        @keyframes orbFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
         }
 
         @keyframes cardEnter {
@@ -639,16 +797,28 @@
             to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
-        /* Cursor spotlight + holographic edge sheen */
+        /* Top accent bar */
+        .card::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3.5px;
+            background: linear-gradient(90deg, var(--card-accent), transparent 95%);
+            opacity: 0.85;
+            transition: opacity 0.25s ease;
+        }
+
+        /* Cursor spotlight overlay */
         .card::before {
             content: "";
             position: absolute;
             inset: 0;
             background: radial-gradient(
-                260px circle at var(--mouse-x) var(--mouse-y),
-                rgba(16, 185, 129, 0.14),
-                rgba(212, 175, 55, 0.05) 45%,
-                transparent 72%
+                280px circle at var(--mouse-x) var(--mouse-y),
+                var(--card-glow),
+                transparent 70%
             );
             opacity: 0;
             transition: opacity 0.25s ease;
@@ -656,14 +826,46 @@
         }
 
         .card:hover::before,
-        .card.is-kb-focus::before {
-            opacity: 1;
-        }
+        .card.is-kb-focus::before { opacity: 1; }
 
         .card:hover,
         .card.is-kb-focus {
             box-shadow: var(--shadow-card-hover);
-            border-color: var(--border-strong);
+            border-color: var(--card-accent);
+        }
+
+        /* Watermark background icon on every card */
+        .card-watermark {
+            position: absolute;
+            right: -10px;
+            bottom: -14px;
+            width: 84px;
+            height: 84px;
+            color: var(--card-accent);
+            opacity: 0.055;
+            pointer-events: none;
+            transform: rotate(-12deg);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+        }
+
+        .card:hover .card-watermark {
+            opacity: 0.13;
+            transform: rotate(0deg) scale(1.12) translate(-4px, -4px);
+        }
+
+        /* Click Ripple */
+        .card-ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: var(--card-accent-soft);
+            transform: scale(0);
+            animation: rippleExpand 0.55s ease-out forwards;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes rippleExpand {
+            to { transform: scale(4); opacity: 0; }
         }
 
         .card.is-kb-focus {
@@ -682,21 +884,24 @@
             100% { transform: scale(1); }
         }
 
-        .card:active {
-            transform: scale(0.985) !important;
+        .card.is-dragging {
+            opacity: 0.45;
+            transform: scale(0.96);
         }
 
-        .card:focus-visible {
-            outline: 2px solid var(--brand-primary);
-            outline-offset: 3px;
+        .card.is-drag-over {
+            border-style: dashed;
+            border-color: var(--gold-accent);
         }
 
+        .card:active { transform: scale(0.985) !important; }
+        .card:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 3px; }
         .card.is-hidden { display: none; }
 
         .card.is-pinned {
             order: -1;
-            border-color: rgba(197, 155, 39, 0.42);
-            box-shadow: 0 8px 24px -8px rgba(197, 155, 39, 0.18), var(--shadow-card);
+            border-color: rgba(197, 155, 39, 0.48);
+            box-shadow: 0 8px 24px -8px rgba(197, 155, 39, 0.2), var(--shadow-card);
         }
 
         .card-top {
@@ -711,8 +916,8 @@
         }
 
         .icon-wrap {
-            width: 48px;
-            height: 48px;
+            width: 46px;
+            height: 46px;
             border-radius: 14px;
             display: flex;
             align-items: center;
@@ -720,24 +925,26 @@
             background: var(--card-accent-soft);
             color: var(--card-accent);
             font-family: var(--font-serif);
-            font-size: 21px;
+            font-size: 20px;
             font-weight: 700;
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease, color 0.25s ease;
         }
 
         .icon-wrap svg {
-            width: 23px;
-            height: 23px;
+            width: 22px;
+            height: 22px;
             stroke: currentColor;
             fill: none;
-            stroke-width: 1.85;
+            stroke-width: 1.9;
             stroke-linecap: round;
             stroke-linejoin: round;
         }
 
         .card:hover .icon-wrap {
-            transform: scale(1.1) rotate(-5deg);
+            transform: scale(1.12) rotate(-6deg);
+            background: var(--card-accent);
+            color: #ffffff;
         }
 
         .card-actions {
@@ -750,15 +957,13 @@
             display: none;
             font-size: 10.5px;
             font-weight: 600;
-            color: var(--brand-primary);
-            background: rgba(16, 185, 129, 0.12);
+            color: var(--card-accent);
+            background: var(--card-accent-soft);
             padding: 2px 7px;
             border-radius: 6px;
         }
 
-        .card.is-recent .card-recent-badge {
-            display: inline-block;
-        }
+        .card.is-recent .card-recent-badge { display: inline-block; }
 
         .card-tag {
             font-size: 11px;
@@ -792,9 +997,7 @@
             background: var(--gold-soft);
         }
 
-        .card.is-pinned .card-pin svg {
-            fill: currentColor;
-        }
+        .card.is-pinned .card-pin svg { fill: currentColor; }
 
         .title {
             position: relative;
@@ -830,13 +1033,34 @@
             color: var(--card-accent);
         }
 
-        .card-arrow {
+        .card-cta-pill {
             display: inline-flex;
-            transition: transform 0.22s ease;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: var(--radius-pill);
+            background: var(--card-accent-soft);
+            color: var(--card-accent);
+            transition: background-color 0.22s ease, color 0.22s ease, transform 0.22s ease;
         }
 
-        .card:hover .card-arrow {
-            transform: translate(3px, -2px);
+        .card:hover .card-cta-pill {
+            background: var(--card-accent);
+            color: #ffffff;
+            transform: translateX(2px);
+        }
+
+        .card-fun-hint {
+            font-size: 11px;
+            color: var(--ink-muted);
+            opacity: 0;
+            transform: translateX(-6px);
+            transition: opacity 0.22s ease, transform 0.22s ease;
+        }
+
+        .card:hover .card-fun-hint {
+            opacity: 1;
+            transform: translateX(0);
         }
 
         /* Empty State */
@@ -908,13 +1132,9 @@
             fill: white;
             transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
         }
-
         .fab-refresh:hover .refresh-icon { transform: rotate(180deg); }
 
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         .refresh-icon.spinning { animation: spin 1s linear infinite; }
 
         .fab-refresh::after {
@@ -936,12 +1156,7 @@
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
             pointer-events: none;
         }
-
-        .fab-refresh:hover::after {
-            opacity: 1;
-            visibility: visible;
-            transform: translateY(0);
-        }
+        .fab-refresh:hover::after { opacity: 1; visibility: visible; transform: translateY(0); }
 
         .cache-toast {
             position: fixed;
@@ -966,7 +1181,6 @@
             align-items: center;
             gap: 8px;
         }
-
         .cache-toast.show { opacity: 1; transform: translateY(0); }
 
         .cache-panel {
@@ -981,7 +1195,6 @@
             backdrop-filter: blur(4px);
             -webkit-backdrop-filter: blur(4px);
         }
-
         .cache-panel.show { display: flex; }
 
         .cache-panel-card {
@@ -994,7 +1207,6 @@
             padding: 20px;
             animation: panelSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
         }
-
         @keyframes panelSlideUp {
             from { opacity: 0; transform: translateY(14px) scale(0.98); }
             to { opacity: 1; transform: translateY(0) scale(1); }
@@ -1007,13 +1219,7 @@
             gap: 12px;
             margin-bottom: 14px;
         }
-
-        .cache-panel-title {
-            font-size: 16px;
-            font-weight: 700;
-            color: var(--ink-primary);
-        }
-
+        .cache-panel-title { font-size: 16px; font-weight: 700; color: var(--ink-primary); }
         .cache-panel-close {
             border: 0;
             background: var(--bg-surface-muted);
@@ -1025,13 +1231,11 @@
             font-size: 20px;
             line-height: 1;
         }
-
         .cache-panel-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
         }
-
         .cache-action {
             border: 1px solid var(--border-subtle);
             background: var(--bg-surface-muted);
@@ -1045,36 +1249,25 @@
             font-weight: 600;
             transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
         }
-
         .cache-action:hover {
             background: rgba(16, 185, 129, 0.14);
             border-color: var(--brand-bright);
             transform: translateY(-1px);
         }
-
         .cache-action.danger {
             background: rgba(249, 115, 22, 0.12);
             border-color: rgba(249, 115, 22, 0.35);
             color: #ea580c;
         }
+        .cache-action.utility { grid-column: 1 / -1; text-align: center; }
+        .cache-panel-note { margin: 14px 0 0; color: var(--ink-muted); font-size: 12px; line-height: 1.6; }
 
-        .cache-action.utility {
-            grid-column: 1 / -1;
-            text-align: center;
-        }
-
-        .cache-panel-note {
-            margin: 14px 0 0;
-            color: var(--ink-muted);
-            font-size: 12px;
-            line-height: 1.6;
+        @media (max-width: 1020px) {
+            .container { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
 
         @media (max-width: 820px) {
-            .hero-inner {
-                grid-template-columns: 1fr;
-                gap: 18px;
-            }
+            .hero-inner { grid-template-columns: 1fr; gap: 18px; }
         }
 
         @media (max-width: 640px) {
@@ -1082,11 +1275,10 @@
             main.portal-main { padding: 0 14px 52px; }
             .search-box { max-width: 100%; }
             .search-kbd { display: none; }
-            .container {
-                grid-template-columns: repeat(auto-fill, minmax(162px, 1fr));
-                gap: 12px;
-            }
-            .card { padding: 16px 14px 14px; }
+            .container { grid-template-columns: 1fr; gap: 12px; }
+            .card.card--wide { grid-column: span 1; }
+            .bento-widget { display: none; }
+            .card { padding: 16px 14px 14px; min-height: auto; }
         }
 
         @media (max-width: 560px) {
@@ -1095,7 +1287,7 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .card, .pulse-dot { animation: none !important; transform: none !important; }
+            .card, .pulse-dot, .eq-bar, .ai-orb { animation: none !important; transform: none !important; }
         }
     </style>
 </head>
@@ -1128,7 +1320,7 @@
     <div class="hero-inner">
         <div class="hero-brand">
             <div class="brand-emblem-row">
-                <div class="brand-emblem" id="brand-emblem" title="林口教會">
+                <div class="brand-emblem" id="brand-emblem" title="林口教會（連點 3 下有小驚喜）">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M6 9h12"/></svg>
                 </div>
                 <div>
@@ -1184,7 +1376,8 @@
     <div class="portal-status-row">
         <span class="portal-status-count" id="portal-count">顯示全部 17 個系統</span>
         <div class="portal-status-actions">
-            <span>點擊卡片 ★ 可釘選至最前</span>
+            <span>支援拖曳卡片自訂順序 · 點 ★ 釘選</span>
+            <button type="button" id="reset-order-btn" class="lucky-btn" style="display:none;">↺ 重設排序</button>
             <button type="button" id="lucky-btn" class="lucky-btn">🎲 隨機聚焦系統</button>
         </div>
     </div>
@@ -1204,9 +1397,23 @@
                     </span>
                 </div>
             </div>
-            <div class="title">教會事工總表系統</div>
-            <div class="card-desc">全教會各季服事輪值與事工總覽</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-body-split">
+                <div class="card-main-col">
+                    <div class="title">教會事工總表系統</div>
+                    <div class="card-desc">全教會各季服事輪值與事工總覽，一眼掌握同工排班進度</div>
+                </div>
+                <div class="bento-widget" aria-hidden="true">
+                    <div class="matrix-bars">
+                        <div class="matrix-row"><div class="matrix-fill" style="width: 84%;"></div></div>
+                        <div class="matrix-row"><div class="matrix-fill" style="width: 62%;"></div></div>
+                        <div class="matrix-row"><div class="matrix-fill" style="width: 92%;"></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-foot">
+                <span class="card-fun-hint">📊 季表總覽中</span>
+                <span class="card-cta-pill">開啟系統 ↗</span>
+            </div>
         </a>
 
         <a class="card" href="apps/LKC_worship/admin.html" target="_blank">
@@ -1222,9 +1429,25 @@
                     </span>
                 </div>
             </div>
-            <div class="title">敬拜團服事表</div>
-            <div class="card-desc">主領、樂手與敬拜歌單排班管理</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-body-split">
+                <div class="card-main-col">
+                    <div class="title">敬拜團服事表</div>
+                    <div class="card-desc">主領、樂手與敬拜歌單排班管理，預備主日獻祭</div>
+                </div>
+                <div class="bento-widget" aria-hidden="true">
+                    <div class="eq-bars">
+                        <div class="eq-bar"></div>
+                        <div class="eq-bar"></div>
+                        <div class="eq-bar"></div>
+                        <div class="eq-bar"></div>
+                        <div class="eq-bar"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-foot">
+                <span class="card-fun-hint">🎵 敬拜讚美預備</span>
+                <span class="card-cta-pill">開啟系統 ↗</span>
+            </div>
         </a>
 
         <a class="card" href="apps/LKC_ppt_generator/" target="_blank">
@@ -1242,7 +1465,7 @@
             </div>
             <div class="title">聖經PPT產生器</div>
             <div class="card-desc">快速匯出和合本經文投影簡報</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-foot"><span class="card-fun-hint">📖 秒出經文</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_WorshipPPT/" target="_blank">
@@ -1258,7 +1481,7 @@
             </div>
             <div class="title">禮拜PPT產生器</div>
             <div class="card-desc">主日禮拜流程、詩歌與報告簡報</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-foot"><span class="card-fun-hint">🕊️ 主日投影</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_PrayerPPT/" target="_blank">
@@ -1274,7 +1497,7 @@
             </div>
             <div class="title">禱告會PPT產生器</div>
             <div class="card-desc">週間禱告會詩歌與代禱事項簡報</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-foot"><span class="card-fun-hint">🙏 同心守望</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_TaiwaneseAudioBible/" target="_blank">
@@ -1292,7 +1515,7 @@
             </div>
             <div class="title">台語有聲聖經</div>
             <div class="card-desc">台語聖經朗讀與經文同步播放</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-foot"><span class="card-fun-hint">🔊 台語朗讀</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_WhosCar/" target="_blank">
@@ -1310,7 +1533,7 @@
             </div>
             <div class="title">教會車牌管理系統</div>
             <div class="card-desc">停車場車牌登記與車主快速查詢</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-foot"><span class="card-fun-hint">🚗 找車主超快</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_Group/" target="_blank">
@@ -1328,7 +1551,7 @@
             </div>
             <div class="title">教會小組點名系統</div>
             <div class="card-desc">各牧區小組聚會人數回報與統計</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-foot"><span class="card-fun-hint">👥 牧區連結</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_SundayserviceAttendance/" target="_blank">
@@ -1344,9 +1567,21 @@
                     </span>
                 </div>
             </div>
-            <div class="title">教會主日出席點名系統</div>
-            <div class="card-desc">主日崇拜會友簽到與出席趨勢分析</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-body-split">
+                <div class="card-main-col">
+                    <div class="title">教會主日出席點名系統</div>
+                    <div class="card-desc">主日崇拜會友簽到與出席趨勢分析，即時統計各堂人數</div>
+                </div>
+                <div class="bento-widget" aria-hidden="true">
+                    <svg class="sparkline-svg" viewBox="0 0 100 44">
+                        <polyline class="sparkline-path" points="4,36 22,28 38,32 56,16 74,20 96,6"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="card-foot">
+                <span class="card-fun-hint">📈 出席趨勢分析</span>
+                <span class="card-cta-pill">開啟系統 ↗</span>
+            </div>
         </a>
 
         <a class="card" href="apps/LKC_ChildrenAttendance/" target="_blank">
@@ -1364,7 +1599,7 @@
             </div>
             <div class="title">兒童主日出席點名系統</div>
             <div class="card-desc">兒童主日學報到與分班出席紀錄</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-foot"><span class="card-fun-hint">🧒 兒主報到</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
         <a class="card" href="https://lkcweekly.netlify.app/#section-9B23KUaK0Fu91NerT8/dev" target="_blank">
@@ -1382,7 +1617,7 @@
             </div>
             <div class="title">教會電子週報</div>
             <div class="card-desc">線上互動版主日週報預覽與發佈</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-foot"><span class="card-fun-hint">📱 線上閱讀版</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_MasterSchedule/" target="_blank">
@@ -1400,7 +1635,7 @@
             </div>
             <div class="title">教會行事曆管理系統</div>
             <div class="card-desc">年度節期、聚會與場地活動排程</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-foot"><span class="card-fun-hint">📅 節期排程</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_SundayBulletin/" target="_blank">
@@ -1418,7 +1653,7 @@
             </div>
             <div class="title">教會週報管理系統</div>
             <div class="card-desc">主日消息編排、校對與歸檔管理</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-foot"><span class="card-fun-hint">📰 編輯發佈</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_SundayBulletin/steward.html" target="_blank">
@@ -1434,9 +1669,19 @@
                     </span>
                 </div>
             </div>
-            <div class="title">週報 AI 管家</div>
-            <div class="card-desc">智慧彙整投稿內容與潤飾週報文稿</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-body-split">
+                <div class="card-main-col">
+                    <div class="title">週報 AI 管家</div>
+                    <div class="card-desc">智慧彙整投稿內容、潤飾文稿與一鍵送出週報排程</div>
+                </div>
+                <div class="bento-widget" aria-hidden="true">
+                    <div class="ai-orb"></div>
+                </div>
+            </div>
+            <div class="card-foot">
+                <span class="card-fun-hint">✨ AI 協作中</span>
+                <span class="card-cta-pill">開啟系統 ↗</span>
+            </div>
         </a>
 
         <a class="card" href="apps/LKC_Offering/" target="_blank">
@@ -1454,7 +1699,7 @@
             </div>
             <div class="title">奉獻管理系統</div>
             <div class="card-desc">奉獻明細登錄、分類與報表核對</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-foot"><span class="card-fun-hint">🪙 忠心好管家</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_NewFamily/" target="_blank">
@@ -1472,7 +1717,7 @@
             </div>
             <div class="title">新家人管理系統</div>
             <div class="card-desc">留名卡建檔、關懷追蹤與轉入小組</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-foot"><span class="card-fun-hint">❤️ 歡迎回家</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_MemberStatus/" target="_blank">
@@ -1490,7 +1735,7 @@
             </div>
             <div class="title">同工服事狀態管理系統</div>
             <div class="card-desc">門徒裝備歷程與各事工服事分級</div>
-            <div class="card-foot"><span>開啟系統</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+            <div class="card-foot"><span class="card-fun-hint">🧭 成全聖徒</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
     </div>
@@ -1510,23 +1755,23 @@
 <script src="admin-cache-coordinator.js"></script>
 <script>
     const CARD_METADATA = {
-        'apps/LKC_MinistrySchedule/': { category: 'admin', keywords: '事工 總表 輪值 排班' },
-        'apps/LKC_worship/admin.html': { category: 'worship', keywords: '敬拜 詩歌 樂手 主領' },
-        'apps/LKC_ppt_generator/': { category: 'worship', keywords: '聖經 經文 ppt 簡報' },
-        'apps/LKC_WorshipPPT/': { category: 'worship', keywords: '禮拜 主日 ppt 簡報' },
-        'apps/LKC_PrayerPPT/': { category: 'worship', keywords: '禱告會 ppt 簡報' },
-        'apps/LKC_TaiwaneseAudioBible/': { category: 'worship', keywords: '台語 有聲 聖經 音訊' },
-        'apps/LKC_WhosCar/': { category: 'admin', keywords: '車牌 停車 車輛' },
-        'apps/LKC_Group/': { category: 'attendance', keywords: '小組 點名 牧區 出席' },
-        'apps/LKC_SundayserviceAttendance/': { category: 'attendance', keywords: '主日 出席 點名 簽到' },
-        'apps/LKC_ChildrenAttendance/': { category: 'attendance', keywords: '兒童 主日 點名 出席' },
-        'https://lkcweekly.netlify.app/#section-9B23KUaK0Fu91NerT8/dev': { category: 'bulletin', keywords: '電子 週報 netlify' },
-        'apps/LKC_MasterSchedule/': { category: 'bulletin', keywords: '行事曆 活動 節期' },
-        'apps/LKC_SundayBulletin/': { category: 'bulletin', keywords: '週報 管理 編排' },
-        'apps/LKC_SundayBulletin/steward.html': { category: 'bulletin', keywords: '週報 ai 管家 潤飾' },
-        'apps/LKC_Offering/': { category: 'admin', keywords: '奉獻 財務 報表' },
-        'apps/LKC_NewFamily/': { category: 'admin', keywords: '新家人 關懷 留名卡' },
-        'apps/LKC_MemberStatus/': { category: 'admin', keywords: '同工 服事 狀態 門徒' }
+        'apps/LKC_MinistrySchedule/': { category: 'admin', colorClass: 'cat-admin', wide: true, keywords: '事工 總表 輪值 排班' },
+        'apps/LKC_worship/admin.html': { category: 'worship', colorClass: 'cat-worship', wide: true, keywords: '敬拜 詩歌 樂手 主領' },
+        'apps/LKC_ppt_generator/': { category: 'worship', colorClass: 'cat-worship', keywords: '聖經 經文 ppt 簡報' },
+        'apps/LKC_WorshipPPT/': { category: 'worship', colorClass: 'cat-worship', keywords: '禮拜 主日 ppt 簡報' },
+        'apps/LKC_PrayerPPT/': { category: 'worship', colorClass: 'cat-worship', keywords: '禱告會 ppt 簡報' },
+        'apps/LKC_TaiwaneseAudioBible/': { category: 'worship', colorClass: 'cat-worship', keywords: '台語 有聲 聖經 音訊' },
+        'apps/LKC_WhosCar/': { category: 'admin', colorClass: 'cat-admin', keywords: '車牌 停車 車輛' },
+        'apps/LKC_Group/': { category: 'attendance', colorClass: 'cat-attendance', keywords: '小組 點名 牧區 出席' },
+        'apps/LKC_SundayserviceAttendance/': { category: 'attendance', colorClass: 'cat-attendance', wide: true, keywords: '主日 出席 點名 簽到' },
+        'apps/LKC_ChildrenAttendance/': { category: 'attendance', colorClass: 'cat-attendance', keywords: '兒童 主日 點名 出席' },
+        'https://lkcweekly.netlify.app/#section-9B23KUaK0Fu91NerT8/dev': { category: 'bulletin', colorClass: 'cat-bulletin', keywords: '電子 週報 netlify' },
+        'apps/LKC_MasterSchedule/': { category: 'bulletin', colorClass: 'cat-bulletin', keywords: '行事曆 活動 節期' },
+        'apps/LKC_SundayBulletin/': { category: 'bulletin', colorClass: 'cat-bulletin', keywords: '週報 管理 編排' },
+        'apps/LKC_SundayBulletin/steward.html': { category: 'bulletin', colorClass: 'cat-bulletin', wide: true, keywords: '週報 ai 管家 潤飾' },
+        'apps/LKC_Offering/': { category: 'admin', colorClass: 'cat-admin', keywords: '奉獻 財務 報表' },
+        'apps/LKC_NewFamily/': { category: 'admin', colorClass: 'cat-care', keywords: '新家人 關懷 留名卡' },
+        'apps/LKC_MemberStatus/': { category: 'admin', colorClass: 'cat-care', keywords: '同工 服事 狀態 門徒' }
     };
 
     const VERSES = [
@@ -1539,6 +1784,7 @@
     ];
 
     const PIN_STORAGE_KEY = 'lkc_admin_pinned_cards_v1';
+    const ORDER_STORAGE_KEY = 'lkc_admin_card_order_v1';
     const RECENT_STORAGE_KEY = 'lkc_admin_recent_card_v1';
     const THEME_STORAGE_KEY = 'lkc_admin_theme_v1';
     const SOUND_STORAGE_KEY = 'lkc_admin_sound_v1';
@@ -1562,9 +1808,7 @@
             gain.connect(audioCtx.destination);
             osc.start();
             osc.stop(audioCtx.currentTime + duration);
-        } catch (err) {
-            // ignore WebAudio restrictions
-        }
+        } catch (err) {}
     }
 
     function playAmenChord() {
@@ -1574,7 +1818,6 @@
         });
     }
 
-    /* Confetti burst for Amen & Easter Egg */
     const confettiParticles = [];
     let confettiAnimating = false;
 
@@ -1583,14 +1826,13 @@
         if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
-        const colors = ['#10b981', '#34d399', '#fcd34d', '#f59e0b', '#ffffff', '#6ee7b7'];
+        const colors = ['#10b981', '#34d399', '#fcd34d', '#f59e0b', '#ffffff', '#818cf8'];
 
         for (let i = 0; i < count; i++) {
-            const angle = (Math.PI * 2 * Math.random());
+            const angle = Math.PI * 2 * Math.random();
             const speed = 3 + Math.random() * 7;
             confettiParticles.push({
-                x: originX,
-                y: originY,
+                x: originX, y: originY,
                 vx: Math.cos(angle) * speed,
                 vy: Math.sin(angle) * speed - 3.5,
                 size: 4 + Math.random() * 5,
@@ -1641,7 +1883,6 @@
         }
     }
 
-    /* Ambient Interactive Hero Constellation */
     function initHeroCanvas() {
         const canvas = document.getElementById('hero-canvas');
         const hero = document.querySelector('header.portal-hero');
@@ -1676,17 +1917,13 @@
             mouse.x = e.clientX - rect.left;
             mouse.y = e.clientY - rect.top;
         });
-        hero.addEventListener('pointerleave', () => {
-            mouse.x = -999;
-            mouse.y = -999;
-        });
+        hero.addEventListener('pointerleave', () => { mouse.x = -999; mouse.y = -999; });
 
         function draw() {
             ctx.clearRect(0, 0, width, height);
             for (let i = 0; i < nodes.length; i++) {
                 const n = nodes[i];
-                n.x += n.vx;
-                n.y += n.vy;
+                n.x += n.vx; n.y += n.vy;
                 if (n.x < 0 || n.x > width) n.vx *= -1;
                 if (n.y < 0 || n.y > height) n.vy *= -1;
 
@@ -1736,12 +1973,9 @@
         if (el) el.textContent = `${now.getMonth() + 1}/${now.getDate()} ${weekdays[day]} · ${greet}`;
 
         if (countdownEl) {
-            if (day === 0) {
-                countdownEl.textContent = '⛪ 今日是主日 · 願聖靈充滿聚會';
-            } else {
-                const daysLeft = 7 - day;
-                countdownEl.textContent = `⛪ 距離主日還有 ${daysLeft} 天`;
-            }
+            countdownEl.textContent = day === 0
+                ? '⛪ 今日是主日 · 願聖靈充滿聚會'
+                : `⛪ 距離主日還有 ${7 - day} 天`;
         }
     }
 
@@ -1784,9 +2018,7 @@
             try { localStorage.setItem(SOUND_STORAGE_KEY, enabled ? '1' : '0'); } catch (e) {}
         };
 
-        try {
-            applySound(localStorage.getItem(SOUND_STORAGE_KEY) === '1');
-        } catch (e) {}
+        try { applySound(localStorage.getItem(SOUND_STORAGE_KEY) === '1'); } catch (e) {}
 
         if (soundBtn) {
             soundBtn.addEventListener('click', () => {
@@ -1868,36 +2100,121 @@
     }
 
     function initInteractivePortal() {
-        const cards = Array.from(document.querySelectorAll('.card'));
+        const grid = document.getElementById('portal-grid');
+        let cards = Array.from(document.querySelectorAll('.card'));
+        const defaultOrder = cards.map(c => c.getAttribute('href') || '');
         const searchInput = document.getElementById('portal-search');
         const filterPills = Array.from(document.querySelectorAll('.filter-pill'));
         const countEl = document.getElementById('portal-count');
         const emptyEl = document.getElementById('portal-empty');
         const resetBtn = document.getElementById('portal-reset-btn');
+        const resetOrderBtn = document.getElementById('reset-order-btn');
         const luckyBtn = document.getElementById('lucky-btn');
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const pinnedSet = loadPinnedSet();
         let lastRecent = '';
         try { lastRecent = localStorage.getItem(RECENT_STORAGE_KEY) || ''; } catch (e) {}
 
+        // Restore custom drag order if saved
+        try {
+            const savedOrderRaw = localStorage.getItem(ORDER_STORAGE_KEY);
+            if (savedOrderRaw && grid) {
+                const savedOrder = JSON.parse(savedOrderRaw);
+                const map = new Map(cards.map(c => [c.getAttribute('href') || '', c]));
+                savedOrder.forEach(href => {
+                    if (map.has(href)) grid.appendChild(map.get(href));
+                });
+                cards = Array.from(document.querySelectorAll('.card'));
+                if (resetOrderBtn) resetOrderBtn.style.display = 'inline-flex';
+            }
+        } catch (e) {}
+
         let activeFilter = 'all';
         let kbIndex = -1;
+        let draggedCard = null;
 
         cards.forEach((card, index) => {
             card.style.setProperty('--stagger', index);
+            card.setAttribute('draggable', 'true');
             const href = card.getAttribute('href') || '';
-            const meta = CARD_METADATA[href] || { category: 'admin', keywords: '' };
+            const meta = CARD_METADATA[href] || { category: 'admin', colorClass: 'cat-admin', keywords: '' };
             card.dataset.category = meta.category;
             card.dataset.keywords = meta.keywords;
+            card.classList.add(meta.colorClass);
+            if (meta.wide) card.classList.add('card--wide');
+
+            // Clone icon SVG as subtle decorative watermark in bottom-right
+            const svg = card.querySelector('.icon-wrap svg');
+            if (svg && !card.querySelector('.card-watermark')) {
+                const wm = svg.cloneNode(true);
+                wm.classList.add('card-watermark');
+                wm.setAttribute('aria-hidden', 'true');
+                card.appendChild(wm);
+            }
 
             if (pinnedSet.has(href)) card.classList.add('is-pinned');
             if (lastRecent && href === lastRecent) card.classList.add('is-recent');
 
-            card.addEventListener('click', () => {
+            // Click ripple + recent tracking
+            card.addEventListener('click', (event) => {
+                const rect = card.getBoundingClientRect();
+                const ripple = document.createElement('span');
+                ripple.className = 'card-ripple';
+                const size = Math.max(rect.width, rect.height) * 0.45;
+                ripple.style.width = ripple.style.height = `${size}px`;
+                ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
+                ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
+                card.appendChild(ripple);
+                setTimeout(() => ripple.remove(), 600);
+
                 cards.forEach(c => c.classList.remove('is-recent'));
                 card.classList.add('is-recent');
                 try { localStorage.setItem(RECENT_STORAGE_KEY, href); } catch (e) {}
                 playChime(783.99, 0.12);
+            });
+
+            // Drag & Drop Reordering
+            card.addEventListener('dragstart', (e) => {
+                draggedCard = card;
+                card.classList.add('is-dragging');
+                e.dataTransfer.effectAllowed = 'move';
+            });
+
+            card.addEventListener('dragend', () => {
+                card.classList.remove('is-dragging');
+                cards.forEach(c => c.classList.remove('is-drag-over'));
+                draggedCard = null;
+            });
+
+            card.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (draggedCard && draggedCard !== card) {
+                    card.classList.add('is-drag-over');
+                }
+            });
+
+            card.addEventListener('dragleave', () => {
+                card.classList.remove('is-drag-over');
+            });
+
+            card.addEventListener('drop', (e) => {
+                e.preventDefault();
+                card.classList.remove('is-drag-over');
+                if (!draggedCard || draggedCard === card || !grid) return;
+                const all = Array.from(grid.querySelectorAll('.card'));
+                const fromIdx = all.indexOf(draggedCard);
+                const toIdx = all.indexOf(card);
+                if (fromIdx < toIdx) {
+                    grid.insertBefore(draggedCard, card.nextSibling);
+                } else {
+                    grid.insertBefore(draggedCard, card);
+                }
+                cards = Array.from(grid.querySelectorAll('.card'));
+                const newOrder = cards.map(c => c.getAttribute('href') || '');
+                try { localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(newOrder)); } catch (err) {}
+                if (resetOrderBtn) resetOrderBtn.style.display = 'inline-flex';
+                playChime(659.25, 0.14, 'triangle');
+                showResultToast('✨ 已更新系統卡片排列順序');
             });
 
             const pinBtn = card.querySelector('.card-pin');
@@ -1915,7 +2232,6 @@
                         playChime(523.25, 0.12);
                     }
                     savePinnedSet(pinnedSet);
-                    requestAnimationFrame(calculateDiagonalGradients);
                 };
 
                 pinBtn.addEventListener('click', togglePin);
@@ -1931,8 +2247,8 @@
                     const y = event.clientY - rect.top;
                     card.style.setProperty('--mouse-x', `${x}px`);
                     card.style.setProperty('--mouse-y', `${y}px`);
-                    const rotateY = ((x / rect.width) - 0.5) * 7;
-                    const rotateX = (0.5 - (y / rect.height)) * 7;
+                    const rotateY = ((x / rect.width) - 0.5) * 6.5;
+                    const rotateX = (0.5 - (y / rect.height)) * 6.5;
                     card.style.transform = `perspective(840px) translateY(-5px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
                 });
 
@@ -1941,6 +2257,21 @@
                 });
             }
         });
+
+        if (resetOrderBtn) {
+            resetOrderBtn.addEventListener('click', () => {
+                if (!grid) return;
+                const map = new Map(cards.map(c => [c.getAttribute('href') || '', c]));
+                defaultOrder.forEach(href => {
+                    if (map.has(href)) grid.appendChild(map.get(href));
+                });
+                cards = Array.from(grid.querySelectorAll('.card'));
+                try { localStorage.removeItem(ORDER_STORAGE_KEY); } catch (e) {}
+                resetOrderBtn.style.display = 'none';
+                playChime(523.25, 0.14);
+                showResultToast('↺ 已恢復預設系統排列');
+            });
+        }
 
         function getVisibleCards() {
             return cards.filter(c => !c.classList.contains('is-hidden'));
@@ -1984,7 +2315,6 @@
                     : `篩選結果：${visibleCount} / ${cards.length} 個系統`;
             }
             if (emptyEl) emptyEl.classList.toggle('show', visibleCount === 0);
-            requestAnimationFrame(calculateDiagonalGradients);
         }
 
         filterPills.forEach((pill) => {
@@ -1997,9 +2327,7 @@
             });
         });
 
-        if (searchInput) {
-            searchInput.addEventListener('input', applyFilters);
-        }
+        if (searchInput) searchInput.addEventListener('input', applyFilters);
 
         if (resetBtn) {
             resetBtn.addEventListener('click', () => {
@@ -2018,6 +2346,8 @@
                 const pick = visible[Math.floor(Math.random() * visible.length)];
                 pick.classList.add('is-spotlight');
                 pick.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const rect = pick.getBoundingClientRect();
+                spawnConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 24);
                 playChime(987.77, 0.2, 'triangle');
                 showResultToast('🎲 為你聚焦：「' + (pick.querySelector('.title')?.textContent || '') + '」');
                 setTimeout(() => pick.classList.remove('is-spotlight'), 1300);
@@ -2064,39 +2394,7 @@
         initHeroCanvas();
         initAmenAndVerse();
         initInteractivePortal();
-        calculateDiagonalGradients();
     });
-    window.addEventListener('resize', calculateDiagonalGradients);
-
-    function calculateDiagonalGradients() {
-        const cards = Array.from(document.querySelectorAll('.card:not(.is-hidden)'));
-        if (cards.length === 0) return;
-
-        const startColor = { r: 5, g: 150, b: 105 };
-        const endColor = { r: 13, g: 148, b: 136 };
-
-        let minScore = Infinity;
-        let maxScore = -Infinity;
-
-        const cardData = cards.map(card => {
-            const x = card.offsetLeft;
-            const y = card.offsetTop;
-            const score = x - y;
-            if (score < minScore) minScore = score;
-            if (score > maxScore) maxScore = score;
-            return { card, score };
-        });
-
-        cardData.forEach(item => {
-            const ratio = maxScore !== minScore ? (item.score - minScore) / (maxScore - minScore) : 0.5;
-            const r = Math.round(startColor.r + ratio * (endColor.r - startColor.r));
-            const g = Math.round(startColor.g + ratio * (endColor.g - startColor.g));
-            const b = Math.round(startColor.b + ratio * (endColor.b - startColor.b));
-
-            item.card.style.setProperty('--card-accent', `rgb(${r}, ${g}, ${b})`);
-            item.card.style.setProperty('--card-accent-soft', `rgba(${r}, ${g}, ${b}, 0.12)`);
-        });
-    }
 
     const CACHE_GROUPS = {
         group: {
