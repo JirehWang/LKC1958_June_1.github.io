@@ -148,6 +148,19 @@
             --bg-canvas: #f9f5ee;
         }
 
+        html[data-season="sukkot"] {
+            --brand-deep: #1e3a2f;
+            --brand-primary: #15803d;
+            --brand-bright: #22c55e;
+            --gold-accent: #eab308;
+            --hero-bg: radial-gradient(90% 130% at 12% 0%, rgba(234, 179, 8, 0.3) 0%, transparent 55%),
+                       radial-gradient(80% 120% at 90% 12%, rgba(34, 197, 94, 0.25) 0%, transparent 52%),
+                       linear-gradient(145deg, #0d2118 0%, #1a3a2b 52%, #5c3d10 100%);
+        }
+        html[data-season="sukkot"][data-theme="light"] {
+            --bg-canvas: #f5f7f0;
+        }
+
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; }
 
@@ -2012,6 +2025,17 @@
             particleGold: 'rgba(253, 224, 71, 0.65)',
             motionMode: 'rise'
         },
+        sukkot: {
+            id: 'sukkot',
+            name: '住棚節慶典',
+            icon: '⛺',
+            range: '猶太曆 提斯利月 15–22 日',
+            greeting: '住棚歡慶 · 願主的帳幕遮蔽並充滿教會',
+            confetti: ['#eab308', '#22c55e', '#fde047', '#ffffff'],
+            particlePrimary: 'rgba(134, 239, 172, 0.5)',
+            particleGold: 'rgba(253, 224, 71, 0.72)',
+            motionMode: 'constellation'
+        },
         thanksgiving: {
             id: 'thanksgiving',
             name: '感恩節期',
@@ -2076,6 +2100,21 @@
         return new Date(year, 1, 15); // fallback
     }
 
+    function getHebrewMonthDay(date) {
+        try {
+            const parts = new Intl.DateTimeFormat('en-u-ca-hebrew', {
+                timeZone: 'Asia/Taipei',
+                month: 'long',
+                day: 'numeric'
+            }).formatToParts(date);
+            const month = (parts.find(p => p.type === 'month')?.value || '').toLowerCase();
+            const day = Number(parts.find(p => p.type === 'day')?.value || 0);
+            return { month, day };
+        } catch (err) {
+            return { month: '', day: 0 };
+        }
+    }
+
     function detectLiturgicalSeason(date = new Date()) {
         const year = date.getFullYear();
         const today = new Date(year, date.getMonth(), date.getDate());
@@ -2083,6 +2122,11 @@
 
         if (mmdd >= 1128 && mmdd <= 1231) return 'christmas';
         if (mmdd >= 1115 && mmdd <= 1127) return 'thanksgiving';
+
+        const hebrew = getHebrewMonthDay(new Date(year, date.getMonth(), date.getDate(), 12, 0, 0));
+        if (hebrew.month.startsWith('tishr') && hebrew.day >= 15 && hebrew.day <= 22) {
+            return 'sukkot';
+        }
 
         const lanternDate = getLanternFestivalDate(year);
         if (today >= new Date(year, 0, 1) && today <= lanternDate) return 'newyear';
