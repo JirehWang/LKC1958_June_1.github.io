@@ -25,7 +25,7 @@ const expectedCards = [
 
 test('admin portal preserves all existing cards, destinations, and new-tab behavior', () => {
   for (const [href, label] of expectedCards) {
-    assert.match(html, new RegExp(`<a class="card" href="${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" target="_blank">`));
+    assert.match(html, new RegExp(`<a class="card" href="${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" target="_blank" rel="noopener noreferrer">`));
     assert.ok(html.includes(`<div class="title">${label}</div>`), label);
   }
 });

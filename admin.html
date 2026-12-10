@@ -4,6 +4,12 @@
     <meta name="robots" content="noindex, nofollow">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+      if (window.self !== window.top) {
+        document.documentElement.style.display = 'none';
+        try { window.top.location = window.self.location.href; } catch (e) {}
+      }
+    </script>
     <title>林口教會管理系統 · Linkou Church ERP Portal</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23042f24'/%3E%3Cstop offset='100%25' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 14v36M20 26h24' stroke='%23fcd34d' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1606,7 +1612,7 @@
 
     <div id="portal-grid" class="container">
 
-        <a class="card" href="apps/LKC_MinistrySchedule/" target="_blank">
+        <a class="card" href="apps/LKC_MinistrySchedule/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>
@@ -1638,7 +1644,7 @@
             </div>
         </a>
 
-        <a class="card" href="apps/LKC_worship/admin.html" target="_blank">
+        <a class="card" href="apps/LKC_worship/admin.html" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -1672,7 +1678,7 @@
             </div>
         </a>
 
-        <a class="card" href="apps/LKC_ppt_generator/" target="_blank">
+        <a class="card" href="apps/LKC_ppt_generator/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M12 7v6M9 10h6"/></svg>
@@ -1690,7 +1696,7 @@
             <div class="card-foot"><span class="card-fun-hint">📖 秒出經文</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
-        <a class="card" href="apps/LKC_WorshipPPT/" target="_blank">
+        <a class="card" href="apps/LKC_WorshipPPT/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">禮</div>
                 <div class="card-actions">
@@ -1706,7 +1712,7 @@
             <div class="card-foot"><span class="card-fun-hint">🕊️ 主日投影</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
-        <a class="card" href="apps/LKC_PrayerPPT/" target="_blank">
+        <a class="card" href="apps/LKC_PrayerPPT/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">禱</div>
                 <div class="card-actions">
@@ -1722,7 +1728,7 @@
             <div class="card-foot"><span class="card-fun-hint">🙏 同心守望</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
-        <a class="card" href="apps/LKC_TaiwaneseAudioBible/" target="_blank">
+        <a class="card" href="apps/LKC_TaiwaneseAudioBible/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
@@ -1740,7 +1746,7 @@
             <div class="card-foot"><span class="card-fun-hint">🔊 台語朗讀</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
-        <a class="card" href="apps/LKC_WhosCar/" target="_blank">
+        <a class="card" href="apps/LKC_WhosCar/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
@@ -1758,7 +1764,7 @@
             <div class="card-foot"><span class="card-fun-hint">🚗 找車主超快</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
-        <a class="card" href="apps/LKC_Group/" target="_blank">
+        <a class="card" href="apps/LKC_Group/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -1776,7 +1782,7 @@
             <div class="card-foot"><span class="card-fun-hint">👥 牧區連結</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
-        <a class="card" href="apps/LKC_SundayserviceAttendance/" target="_blank">
+        <a class="card" href="apps/LKC_SundayserviceAttendance/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -1806,7 +1812,7 @@
             </div>
         </a>
 
-        <a class="card" href="apps/LKC_ChildrenAttendance/" target="_blank">
+        <a class="card" href="apps/LKC_ChildrenAttendance/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M12 15v6"/></svg>
@@ -1824,7 +1830,7 @@
             <div class="card-foot"><span class="card-fun-hint">🧒 兒主報到</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
-        <a class="card" href="https://lkcweekly.netlify.app/#section-9B23KUaK0Fu91NerT8/dev" target="_blank">
+        <a class="card" href="https://lkcweekly.netlify.app/#section-9B23KUaK0Fu91NerT8/dev" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
@@ -1842,7 +1848,7 @@
             <div class="card-foot"><span class="card-fun-hint">📱 線上閱讀版</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
-        <a class="card" href="apps/LKC_MasterSchedule/" target="_blank">
+        <a class="card" href="apps/LKC_MasterSchedule/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
@@ -1860,7 +1866,7 @@
             <div class="card-foot"><span class="card-fun-hint">📅 節期排程</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
-        <a class="card" href="apps/LKC_SundayBulletin/" target="_blank">
+        <a class="card" href="apps/LKC_SundayBulletin/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z"/></svg>
@@ -1878,7 +1884,7 @@
             <div class="card-foot"><span class="card-fun-hint">📰 編輯發佈</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
-        <a class="card" href="apps/LKC_SundayBulletin/steward.html" target="_blank">
+        <a class="card" href="apps/LKC_SundayBulletin/steward.html" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z"/><path d="M5 19l1-3M19 19l-1-3"/></svg>
@@ -1906,7 +1912,7 @@
             </div>
         </a>
 
-        <a class="card" href="apps/LKC_Offering/" target="_blank">
+        <a class="card" href="apps/LKC_Offering/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.8 9a2 2 0 0 0-1.8-1h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 6v2M12 16v2"/></svg>
@@ -1924,7 +1930,7 @@
             <div class="card-foot"><span class="card-fun-hint">🪙 忠心好管家</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
-        <a class="card" href="apps/LKC_NewFamily/" target="_blank">
+        <a class="card" href="apps/LKC_NewFamily/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
@@ -1942,7 +1948,7 @@
             <div class="card-foot"><span class="card-fun-hint">❤️ 歡迎回家</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
-        <a class="card" href="apps/LKC_MemberStatus/" target="_blank">
+        <a class="card" href="apps/LKC_MemberStatus/" target="_blank" rel="noopener noreferrer">
             <div class="card-top">
                 <div class="icon-wrap" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>

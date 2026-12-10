@@ -15,6 +15,19 @@
 //   window.sessionManager                  — sessionStorage 管理
 //   window.APIError                        — 自訂錯誤類別
 (function() {
+  // 🛡️ Anti-clickjacking / UI redressing guard: hide & break out if embedded in an iframe.
+  if (typeof window !== 'undefined' && window.self && window.top && window.self !== window.top) {
+    try {
+      if (typeof document !== 'undefined' && document.documentElement) {
+        document.documentElement.style.display = 'none';
+      }
+      window.top.location = window.self.location.href;
+    } catch (e) {
+      // Cross-origin or sandboxed iframe blocks top navigation; keep page hidden.
+    }
+    return;
+  }
+
   // 📝 前端可用的 GAS route key；實際部署網址只保存在中央 gateway 後端。
   const _URL_ROUTER = {
     "LKC_worship": true,
