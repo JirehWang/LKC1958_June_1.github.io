@@ -74,65 +74,73 @@
             --brand-deep: #7f1d1d;
             --brand-primary: #b91c1c;
             --brand-bright: #dc2626;
-            --gold-accent: #d97706;
-            --hero-bg: radial-gradient(90% 130% at 10% 0%, rgba(185, 28, 28, 0.38) 0%, transparent 55%),
-                       radial-gradient(80% 120% at 92% 10%, rgba(217, 119, 6, 0.26) 0%, transparent 52%),
-                       linear-gradient(145deg, #27070c 0%, #450a14 48%, #0a3326 100%);
+            --gold-accent: #eab308;
+            --hero-bg: radial-gradient(85% 120% at 15% 10%, rgba(220, 38, 38, 0.45) 0%, transparent 55%),
+                       radial-gradient(80% 120% at 88% 15%, rgba(234, 179, 8, 0.34) 0%, transparent 52%),
+                       linear-gradient(145deg, #2b070e 0%, #5e0d1b 46%, #0b3d2c 100%);
         }
         html[data-season="christmas"][data-theme="light"] {
-            --bg-canvas: #faf6f2;
+            --bg-canvas: #faf4ef;
+            background-image: radial-gradient(rgba(185, 28, 28, 0.05) 1px, transparent 1px), radial-gradient(rgba(5, 150, 105, 0.05) 1px, transparent 1px);
+            background-size: 28px 28px;
+            background-position: 0 0, 14px 14px;
         }
 
         html[data-season="newyear"] {
-            --brand-deep: #881337;
-            --brand-primary: #be123c;
-            --brand-bright: #e11d48;
-            --gold-accent: #d97706;
-            --hero-bg: radial-gradient(90% 130% at 10% 0%, rgba(225, 29, 72, 0.36) 0%, transparent 55%),
-                       radial-gradient(80% 120% at 92% 10%, rgba(251, 191, 36, 0.28) 0%, transparent 52%),
-                       linear-gradient(145deg, #3b0714 0%, #6b1026 50%, #7c2d12 100%);
+            --brand-deep: #9f1239;
+            --brand-primary: #e11d48;
+            --brand-bright: #f43f5e;
+            --gold-accent: #f59e0b;
+            --hero-bg: radial-gradient(90% 130% at 12% 0%, rgba(244, 63, 94, 0.48) 0%, transparent 56%),
+                       radial-gradient(80% 120% at 90% 10%, rgba(251, 191, 36, 0.42) 0%, transparent 52%),
+                       linear-gradient(145deg, #450614 0%, #881337 48%, #9a3412 100%);
         }
         html[data-season="newyear"][data-theme="light"] {
-            --bg-canvas: #fbf6f4;
+            --bg-canvas: #fdf4f0;
+            background-image: repeating-linear-gradient(45deg, rgba(225, 29, 72, 0.025) 0 1px, transparent 1px 18px),
+                              repeating-linear-gradient(-45deg, rgba(245, 158, 11, 0.025) 0 1px, transparent 1px 18px);
         }
 
         html[data-season="lent"] {
             --brand-deep: #4c1d95;
             --brand-primary: #6d28d9;
             --brand-bright: #8b5cf6;
-            --gold-accent: #a78bfa;
-            --hero-bg: radial-gradient(90% 130% at 10% 0%, rgba(124, 58, 237, 0.34) 0%, transparent 55%),
-                       radial-gradient(80% 120% at 92% 10%, rgba(196, 181, 253, 0.2) 0%, transparent 52%),
-                       linear-gradient(145deg, #160c29 0%, #2b144d 52%, #3b1966 100%);
+            --gold-accent: #c4b5fd;
+            --hero-bg: radial-gradient(90% 130% at 15% 0%, rgba(139, 92, 246, 0.42) 0%, transparent 56%),
+                       radial-gradient(80% 120% at 88% 12%, rgba(196, 181, 253, 0.22) 0%, transparent 52%),
+                       linear-gradient(145deg, #120824 0%, #2e1065 52%, #1e1b4b 100%);
         }
         html[data-season="lent"][data-theme="light"] {
-            --bg-canvas: #f5f3fa;
+            --bg-canvas: #f2eef9;
+            background-image: repeating-linear-gradient(90deg, rgba(109, 40, 217, 0.03) 0 1px, transparent 1px 32px);
         }
 
         html[data-season="easter"] {
             --brand-deep: #047857;
-            --brand-primary: #059669;
-            --brand-bright: #10b981;
+            --brand-primary: #10b981;
+            --brand-bright: #34d399;
             --gold-accent: #eab308;
-            --hero-bg: radial-gradient(95% 130% at 12% 0%, rgba(250, 204, 21, 0.32) 0%, transparent 55%),
-                       radial-gradient(80% 120% at 90% 12%, rgba(52, 211, 153, 0.3) 0%, transparent 52%),
-                       linear-gradient(145deg, #063d2d 0%, #0f5c43 50%, #71560e 100%);
+            --hero-bg: radial-gradient(95% 130% at 20% 0%, rgba(253, 224, 71, 0.48) 0%, transparent 55%),
+                       radial-gradient(80% 120% at 88% 14%, rgba(52, 211, 153, 0.36) 0%, transparent 52%),
+                       linear-gradient(145deg, #064e3b 0%, #0d9488 46%, #a16207 100%);
         }
         html[data-season="easter"][data-theme="light"] {
-            --bg-canvas: #f8f7ee;
+            --bg-canvas: #faf8ec;
+            background-image: radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.14), transparent 55%);
         }
 
         html[data-season="pentecost"] {
             --brand-deep: #9a3412;
-            --brand-primary: #c2410c;
-            --brand-bright: #ea580c;
-            --gold-accent: #f59e0b;
-            --hero-bg: radial-gradient(90% 130% at 10% 0%, rgba(234, 88, 12, 0.42) 0%, transparent 55%),
-                       radial-gradient(80% 120% at 92% 10%, rgba(251, 191, 36, 0.3) 0%, transparent 52%),
-                       linear-gradient(145deg, #330b04 0%, #6b1908 50%, #92400e 100%);
+            --brand-primary: #ea580c;
+            --brand-bright: #f97316;
+            --gold-accent: #fbbf24;
+            --hero-bg: radial-gradient(90% 130% at 10% 0%, rgba(249, 115, 22, 0.52) 0%, transparent 55%),
+                       radial-gradient(80% 120% at 92% 10%, rgba(251, 191, 36, 0.38) 0%, transparent 52%),
+                       linear-gradient(145deg, #3b0803 0%, #7c2d12 50%, #b45309 100%);
         }
         html[data-season="pentecost"][data-theme="light"] {
-            --bg-canvas: #fbf5f0;
+            --bg-canvas: #fcf3eb;
+            background-image: repeating-linear-gradient(135deg, rgba(234, 88, 12, 0.03) 0 2px, transparent 2px 24px);
         }
 
         html[data-season="thanksgiving"] {
@@ -140,12 +148,14 @@
             --brand-primary: #b45309;
             --brand-bright: #d97706;
             --gold-accent: #ca8a04;
-            --hero-bg: radial-gradient(90% 130% at 10% 0%, rgba(217, 119, 6, 0.36) 0%, transparent 55%),
-                       radial-gradient(80% 120% at 92% 10%, rgba(16, 185, 129, 0.2) 0%, transparent 52%),
-                       linear-gradient(145deg, #2b1806 0%, #59320a 52%, #1d4029 100%);
+            --hero-bg: radial-gradient(90% 130% at 10% 0%, rgba(217, 119, 6, 0.45) 0%, transparent 55%),
+                       radial-gradient(80% 120% at 92% 10%, rgba(22, 163, 74, 0.24) 0%, transparent 52%),
+                       linear-gradient(145deg, #2e1805 0%, #6b3b0b 52%, #24472c 100%);
         }
         html[data-season="thanksgiving"][data-theme="light"] {
-            --bg-canvas: #f9f5ee;
+            --bg-canvas: #f9f3e8;
+            background-image: radial-gradient(rgba(180, 83, 9, 0.05) 1.2px, transparent 1.2px);
+            background-size: 22px 22px;
         }
 
         html[data-season="sukkot"] {
@@ -153,11 +163,15 @@
             --brand-primary: #15803d;
             --brand-bright: #22c55e;
             --gold-accent: #eab308;
-            --hero-bg: radial-gradient(90% 130% at 12% 0%, rgba(234, 179, 8, 0.3) 0%, transparent 55%),
-                       radial-gradient(80% 120% at 90% 12%, rgba(34, 197, 94, 0.25) 0%, transparent 52%),
-                       linear-gradient(145deg, #0d2118 0%, #1a3a2b 52%, #5c3d10 100%);
+            --hero-bg: radial-gradient(90% 130% at 12% 0%, rgba(234, 179, 8, 0.38) 0%, transparent 55%),
+                       radial-gradient(80% 120% at 90% 12%, rgba(34, 197, 94, 0.3) 0%, transparent 52%),
+                       linear-gradient(145deg, #0b2419 0%, #1c4430 50%, #6b4810 100%);
         }
         html[data-season="sukkot"][data-theme="light"] {
+            --bg-canvas: #f3f6ec;
+            background-image: repeating-linear-gradient(60deg, rgba(21, 128, 61, 0.03) 0 1px, transparent 1px 22px),
+                              repeating-linear-gradient(-60deg, rgba(202, 138, 4, 0.03) 0 1px, transparent 1px 22px);
+        }
             --bg-canvas: #f5f7f0;
         }
 
@@ -306,6 +320,34 @@
             height: 100%;
             pointer-events: none;
             opacity: 0.72;
+        }
+
+        .hero-totem {
+            position: absolute;
+            right: 4%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: clamp(200px, 28vw, 340px);
+            height: clamp(200px, 28vw, 340px);
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.16;
+            color: #fde68a;
+            transition: opacity 0.4s ease, transform 0.6s ease;
+        }
+
+        .hero-totem svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        @media (max-width: 640px) {
+            .hero-totem {
+                right: -30px;
+                width: 180px;
+                height: 180px;
+                opacity: 0.12;
+            }
         }
 
         .hero-topbar {
@@ -1470,6 +1512,7 @@
 
 <header class="portal-hero">
     <canvas id="hero-canvas" aria-hidden="true"></canvas>
+    <div id="hero-totem" class="hero-totem" aria-hidden="true"></div>
 
     <div class="hero-topbar">
         <div class="hero-eyebrow">
@@ -2354,6 +2397,49 @@
         }
     }
 
+    const SEASON_TOTEMS = {
+        ordinary: {
+            emblem: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M6 9h12"/></svg>',
+            bg: '<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2"><path d="M40 180V90a60 60 0 0 1 120 0v90"/><path d="M100 45v110M65 85h70"/><circle cx="100" cy="85" r="24" stroke-dasharray="4 6"/></svg>'
+        },
+        christmas: {
+            emblem: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg>',
+            bg: '<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2"><path d="M100 12l14 58 58 14-58 14-14 58-14-58-58-14 58-14z"/><path d="M100 42l8 30 30 8-30 8-8 30-8-30-30-8 30-8z" opacity="0.6"/><circle cx="42" cy="40" r="4"/><circle cx="160" cy="48" r="3"/><circle cx="152" cy="158" r="5"/><path d="M55 168l45-52 45 52z" opacity="0.55"/></svg>'
+        },
+        newyear: {
+            emblem: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="5"/><path d="M12 2v4M12 18v4M9 12h6"/></svg>',
+            bg: '<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="45" y="45" width="110" height="110" rx="48"/><path d="M100 20v25M100 155v25M72 47c-10 35-10 71 0 106M128 47c10 35 10 71 0 106"/><path d="M78 85h44M100 70v60M82 115h36"/><circle cx="100" cy="186" r="5"/></svg>'
+        },
+        lent: {
+            emblem: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e9d5ff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/><path d="M12 4v16M7 9h10"/></svg>',
+            bg: '<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2"><circle cx="100" cy="96" r="58" stroke-dasharray="8 6"/><circle cx="100" cy="96" r="48" opacity="0.5"/><path d="M100 22v156M54 72h92" stroke-width="3.5"/></svg>'
+        },
+        easter: {
+            emblem: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="5"/><path d="M12 2v3M4.9 6.9l2.1 2.1M19.1 6.9l-2.1 2.1M2 14h3M19 14h3M4 20h16"/></svg>',
+            bg: '<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2"><circle cx="100" cy="115" r="38"/><path d="M20 155h160M100 24v34M42 52l22 22M158 52l-22 22M20 112h30M150 112h30"/><path d="M100 88v54M80 110h40" stroke-width="2.5"/></svg>'
+        },
+        pentecost: {
+            emblem: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round"><path d="M12 2c2 4 6 6 6 11a6 6 0 1 1-12 0c0-3 2-6 4-8 0 3 2 4 2 4s2-3 0-7z"/></svg>',
+            bg: '<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M100 22c18 28 48 44 48 86a48 48 0 1 1-96 0c0-26 16-48 32-64 0 22 14 32 14 32s18-22 2-54z"/><path d="M100 68c10 16 24 26 24 48a24 24 0 1 1-48 0c0-14 8-26 16-34" opacity="0.6"/></svg>'
+        },
+        sukkot: {
+            emblem: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round"><path d="M3 20h18M5 20V10l7-6 7 6v10M12 4v16"/></svg>',
+            bg: '<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2"><path d="M24 166h152M38 166V92l62-48 62 48v74"/><path d="M100 44v122M66 166l34-48 34 48" opacity="0.65"/><circle cx="48" cy="40" r="3"/><circle cx="154" cy="36" r="4"/><circle cx="100" cy="20" r="3.5"/></svg>'
+        },
+        thanksgiving: {
+            emblem: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round"><path d="M12 21V5M12 9l-4-4M12 9l4-4M12 14l-5-4M12 14l5-4"/></svg>',
+            bg: '<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M100 178V32"/><path d="M100 58c-22-14-34-8-34-8s6 18 34 18M100 58c22-14 34-8 34-8s-6 18-34 18"/><path d="M100 94c-26-16-40-8-40-8s8 22 40 22M100 94c26-16 40-8 40-8s-8 22-40 22"/><path d="M100 130c-26-16-40-8-40-8s8 22 40 22M100 130c26-16 40-8 40-8s-8 22-40 22"/></svg>'
+        }
+    };
+
+    function applySeasonVisuals(resolvedId) {
+        const totem = SEASON_TOTEMS[resolvedId] || SEASON_TOTEMS.ordinary;
+        const heroTotemEl = document.getElementById('hero-totem');
+        const emblemEl = document.getElementById('brand-emblem');
+        if (heroTotemEl) heroTotemEl.innerHTML = totem.bg;
+        if (emblemEl) emblemEl.innerHTML = totem.emblem;
+    }
+
     function initSeasonPicker() {
         const toggleBtn = document.getElementById('season-toggle');
         const seasonIcon = document.getElementById('season-icon');
@@ -2370,6 +2456,7 @@
             if (seasonLabel) {
                 seasonLabel.textContent = mode === 'auto' ? `自動 (${info.name.split(' ')[0]})` : info.name;
             }
+            applySeasonVisuals(resolved);
             try { localStorage.setItem(SEASON_STORAGE_KEY, mode); } catch (e) {}
             initGreetingAndCountdown();
             if (popover) {
