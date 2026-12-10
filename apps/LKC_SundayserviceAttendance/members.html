@@ -518,6 +518,15 @@
       .getMemberManagementData();
   }
 
+  window.addEventListener('lkc:member-usage-ready', function(event) {
+    const incoming = event && event.detail && event.detail.usageByUid;
+    if (!incoming || typeof incoming !== 'object') return;
+    memberUsageByUid = { ...(memberUsageByUid || {}), ...incoming };
+    if (Array.isArray(allMembersRawData) && allMembersRawData.length > 0 && !isMembersLoading) {
+      filterMembers();
+    }
+  });
+
   function updateMemberSummary(visibleCount) {
     const summary = document.getElementById('memberListSummary');
     if (!summary) return;

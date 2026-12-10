@@ -789,59 +789,59 @@
 
     async getMemberManagementData() {
       const sb = getSupabase();
+      const usageByUid = {};
 
-      // 依架構規範：判斷會友「狀態」（有效/防刪除保護）必須從線上資料庫 (GAS) 完整歷史紀錄讀取判斷
-      // ⚡ 同步並行發送 GAS 與 Supabase 請求，節省等待時間
-      let usageByUid = {};
-      let gasMembers = null;
+      if (sb) {
+        const sbRes = await sb.from('church_members').select('*').order('uid', { ascending: true });
+        if (!sbRes.error && sbRes.data && sbRes.data.length > 0) {
+          const rows = sbRes.data.map(m => {
+            const uid = String(m.uid || '').trim().toUpperCase();
+            const isEffective = Boolean(m.group_name) || Boolean(m.is_official_member);
+            usageByUid[uid] = { effective: isEffective };
 
-      const gasPromise = callGas('getMemberManagementData').catch(err => {
-        console.warn('[MemberManagement] 從線上資料庫讀取使用狀態失敗:', err.message);
-        return null;
-      });
+            return [
+              m.name,
+              m.gender || '',
+              m.created_at ? new Date(m.created_at).toISOString().slice(0, 10).replace(/-/g, '/') : '',
+              (m.metadata && m.metadata.note) || '',
+              Boolean(m.is_excluded),
+              m.updated_at ? new Date(m.updated_at).toISOString().slice(0, 10).replace(/-/g, '/') : '',
+              '',
+              m.uid,
+              m.group_name || '',
+              m.role || '小羊'
+            ];
+          });
 
-      const sbPromise = sb
-        ? sb.from('church_members').select('*').order('uid', { ascending: true })
-        : Promise.resolve({ data: null, error: new Error('Supabase 未就緒') });
+          // 背景向 GAS 補齊歷史使用狀態（防刪除保護），不阻塞名單首次顯示
+          callGas('getMemberManagementData').then(gasData => {
+            const gasUsage = gasData && gasData.usageByUid;
+            if (!gasUsage || typeof root.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') return;
+            const merged = { ...usageByUid };
+            Object.keys(gasUsage).forEach(k => {
+              const uid = String(k || '').trim().toUpperCase();
+              if (gasUsage[k] && gasUsage[k].effective) {
+                merged[uid] = { effective: true };
+              }
+            });
+            root.dispatchEvent(new CustomEvent('lkc:member-usage-ready', { detail: { usageByUid: merged } }));
+          }).catch(err => {
+            console.warn('[MemberManagement] 背景讀取 GAS 使用狀態失敗:', err.message);
+          });
 
-      const [gasData, sbRes] = await Promise.all([gasPromise, sbPromise]);
-
-      if (gasData) {
-        usageByUid = gasData.usageByUid || {};
-        gasMembers = gasData.members || null;
+          return {
+            members: rows,
+            usageByUid: usageByUid
+          };
+        }
       }
 
-      // 名冊部分：若 Supabase 可用則優先使用 Supabase 名單，並套用線上資料庫的使用狀態
-      if (sbRes && !sbRes.error && sbRes.data && sbRes.data.length > 0) {
-        const rows = sbRes.data.map(m => {
-          const uid = String(m.uid || '').trim().toUpperCase();
-          const isEffective = Boolean(usageByUid[uid] && usageByUid[uid].effective) || Boolean(m.group_name) || Boolean(m.is_official_member);
-          usageByUid[uid] = { effective: isEffective };
-
-          return [
-            m.name,
-            m.gender || '',
-            m.created_at ? new Date(m.created_at).toISOString().slice(0, 10).replace(/-/g, '/') : '',
-            (m.metadata && m.metadata.note) || '',
-            Boolean(m.is_excluded),
-            m.updated_at ? new Date(m.updated_at).toISOString().slice(0, 10).replace(/-/g, '/') : '',
-            '',
-            m.uid,
-            m.group_name || '',
-            m.role || '小羊'
-          ];
-        });
-
+      // Supabase 不可用或無資料時，退回 GAS 完整讀取
+      const gasData = await callGas('getMemberManagementData');
+      if (gasData && gasData.members) {
         return {
-          members: rows,
-          usageByUid: usageByUid
-        };
-      }
-
-      if (gasMembers) {
-        return {
-          members: gasMembers,
-          usageByUid: usageByUid
+          members: gasData.members,
+          usageByUid: gasData.usageByUid || {}
         };
       }
 
