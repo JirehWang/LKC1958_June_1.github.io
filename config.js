@@ -227,6 +227,13 @@
       realAction !== 'children_getAttendanceSortIndex';
   }
 
+  // Only privacy-scoped actions actually populated by GAS FirebaseSync.js
+  // exist in RTDB; other actions skip RTDB to avoid a guaranteed-miss read.
+  const _FIREBASE_SERVER_POPULATED_ACTIONS = new Set([
+    'getAttendanceSortIndex',
+    'children_getAttendanceSortIndex'
+  ]);
+
   // 寫入時要連帶清除的 read-cache（key = 寫入 action，value = 要清掉的 read action 陣列）
   // 使用 cacheDeleteAll 清整個 topic（包含所有 subkey），所以不分 data 變體
   const _INVALIDATE_ON_WRITE = {
@@ -524,7 +531,7 @@
 
     try {
       // 🔥 可快取 → 走 Firebase（cache 路徑：cache/{action}/{dataHash}）
-      if (ttl && !_requiresExternalCacheV2(realAction)) {
+      if (ttl && !_requiresExternalCacheV2(realAction) && _FIREBASE_SERVER_POPULATED_ACTIONS.has(realAction)) {
         const fb = await _getFirebaseCache();
         if (fb && fb.cacheGetOrFetch) {
           const subkey = _makeSubkey(data);

@@ -115,7 +115,7 @@ test('churchAPI calls GAS once when a Firebase cache read fails and its loader r
     };
   });
 
-  await assert.rejects(churchAPI('getGroups'), /GAS JSON failure/);
+  await assert.rejects(churchAPI('getAttendanceSortIndex'), /GAS JSON failure/);
   assert.equal(firebaseReads, 1);
   assert.equal(gasCalls, 1);
 });
