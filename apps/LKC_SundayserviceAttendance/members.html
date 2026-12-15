@@ -169,6 +169,235 @@
     background-color: rgba(245, 158, 11, 0.16) !important;
     color: #9a6700 !important;
   }
+
+  /* Column header Excel-style filter & sort UI */
+  .member-table-container thead th.col-filter-th {
+    padding: 6px 8px;
+    vertical-align: middle;
+    user-select: none;
+  }
+  .col-filter-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .col-filter-trigger:hover,
+  .col-filter-trigger:focus-visible {
+    background-color: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.25);
+    outline: none;
+  }
+  .col-filter-trigger.is-active {
+    background-color: rgba(6, 182, 212, 0.28);
+    border-color: rgba(103, 232, 249, 0.65);
+    color: #ecfeff;
+  }
+  .col-filter-indicators {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    opacity: 0.85;
+  }
+  .col-filter-trigger.is-active .col-filter-indicators {
+    opacity: 1;
+    color: #67e8f9;
+  }
+  .col-filter-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: #22d3ee;
+  }
+  .active-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.76);
+    border: 1px solid rgba(6, 182, 212, 0.28);
+    font-size: 0.82rem;
+  }
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(6, 182, 212, 0.12);
+    color: #0e7490;
+    font-weight: 600;
+  }
+  .filter-chip-remove {
+    border: 0;
+    background: transparent;
+    color: #0e7490;
+    padding: 0 2px;
+    line-height: 1;
+    cursor: pointer;
+    font-size: 0.85rem;
+    opacity: 0.75;
+  }
+  .filter-chip-remove:hover {
+    opacity: 1;
+    color: #be123c;
+  }
+  .col-filter-popover {
+    position: fixed;
+    z-index: 2050;
+    width: 276px;
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+    background: #ffffff;
+    border: 1px solid rgba(15, 42, 53, 0.14);
+    border-radius: 14px;
+    box-shadow: 0 18px 42px rgba(15, 42, 53, 0.2);
+    padding: 12px;
+    color: var(--text-primary);
+    font-size: 0.86rem;
+  }
+  .col-filter-popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .col-filter-sort-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .col-filter-sort-btn {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .col-filter-sort-btn:hover {
+    border-color: var(--color-teal);
+    color: var(--color-teal-hover);
+    background: rgba(6, 182, 212, 0.08);
+  }
+  .col-filter-sort-btn.active {
+    background: var(--color-teal);
+    border-color: var(--color-teal);
+    color: #ffffff;
+  }
+  .col-filter-search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    margin-bottom: 8px;
+  }
+  .col-filter-search:focus {
+    outline: none;
+    border-color: var(--color-teal);
+    box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.16);
+  }
+  .col-filter-bulk-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 0.78rem;
+  }
+  .col-filter-bulk-btn {
+    border: 0;
+    background: transparent;
+    color: var(--color-teal-hover);
+    font-weight: 600;
+    padding: 2px 4px;
+    cursor: pointer;
+  }
+  .col-filter-bulk-btn:hover {
+    text-decoration: underline;
+  }
+  .col-filter-options {
+    max-height: 210px;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 4px;
+    margin-bottom: 10px;
+    background: #f8fafc;
+  }
+  .col-filter-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin: 0;
+  }
+  .col-filter-option:hover {
+    background: rgba(6, 182, 212, 0.08);
+  }
+  .col-filter-option-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex: 1;
+  }
+  .col-filter-option-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .col-filter-option-count {
+    font-size: 0.74rem;
+    color: #64748b;
+    flex-shrink: 0;
+  }
+  .col-filter-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  @media (max-width: 640px) {
+    .members-toolbar {
+      flex-direction: column;
+      align-items: stretch !important;
+    }
+    .members-toolbar .input-group {
+      width: 100% !important;
+    }
+    .members-toolbar-actions {
+      justify-content: space-between;
+      width: 100%;
+    }
+  }
 </style>
 
 <div class="members-main-wrapper p-2">
@@ -190,29 +419,31 @@
   <!-- 常態會友 / 不統計名單 View -->
   <div id="viewGeneralMembers">
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 members-toolbar">
       <div class="input-group shadow-sm border-0" style="width: 320px; border-radius: 20px; overflow: hidden;">
         <span class="input-group-text bg-white border-0 text-muted px-3" style="font-size: 0.9rem;">🔍</span>
         <input type="text" id="memberSearchInput" class="form-control border-0 py-2" placeholder="輸入姓名/小組/代碼查找..." oninput="filterMembers()" style="font-size: 0.9rem;">
         <button id="memberClearBtn" class="btn bg-white border-0 text-muted pe-3" type="button" onclick="clearMemberSearch()" style="display: none; font-size: 0.9rem;">✕</button>
       </div>
-      <div class="d-flex align-items-center gap-3">
+      <div class="d-flex align-items-center gap-3 members-toolbar-actions">
         <span id="memberListSummary" class="small text-secondary">載入中...</span>
         <button id="btnAddMember" class="btn btn-primary border-0 shadow-sm px-4 py-2 fw-bold" onclick="openMemberModal()" style="border-radius: 20px; font-size: 0.9rem; background-color: var(--color-teal);">＋ 新增會友</button>
       </div>
     </div>
 
+    <div id="generalActiveFiltersBar" class="active-filter-bar mb-2" style="display: none;"></div>
+
     <div class="member-table-container shadow-sm">
       <table class="table table-hover align-middle mb-0" style="min-width: 960px;"> 
         <thead class="table-dark">
           <tr>
-            <th style="width: 105px;">姓名</th>
-            <th style="width: 95px;">會友代碼</th>
-            <th style="width: 65px;">性別</th>
-            <th style="width: 190px;">所屬小組</th>
-            <th style="width: 105px;">建立日期</th>
-            <th>備註</th>
-            <th style="width: 100px;">狀態</th>
+            <th class="col-filter-th" style="width: 118px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="name" onclick="openColumnFilterPopover('general', 'name', this, event)"><span>姓名</span><span class="col-filter-indicators" data-indicator="general:name">▾</span></button></th>
+            <th class="col-filter-th" style="width: 112px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="uid" onclick="openColumnFilterPopover('general', 'uid', this, event)"><span>會友代碼</span><span class="col-filter-indicators" data-indicator="general:uid">▾</span></button></th>
+            <th class="col-filter-th" style="width: 82px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="gender" onclick="openColumnFilterPopover('general', 'gender', this, event)"><span>性別</span><span class="col-filter-indicators" data-indicator="general:gender">▾</span></button></th>
+            <th class="col-filter-th" style="width: 190px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="group" onclick="openColumnFilterPopover('general', 'group', this, event)"><span>所屬小組</span><span class="col-filter-indicators" data-indicator="general:group">▾</span></button></th>
+            <th class="col-filter-th" style="width: 118px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="createdAt" onclick="openColumnFilterPopover('general', 'createdAt', this, event)"><span>建立日期</span><span class="col-filter-indicators" data-indicator="general:createdAt">▾</span></button></th>
+            <th class="col-filter-th"><button type="button" class="col-filter-trigger" data-table="general" data-col="note" onclick="openColumnFilterPopover('general', 'note', this, event)"><span>備註</span><span class="col-filter-indicators" data-indicator="general:note">▾</span></button></th>
+            <th class="col-filter-th" style="width: 108px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="status" onclick="openColumnFilterPopover('general', 'status', this, event)"><span>狀態</span><span class="col-filter-indicators" data-indicator="general:status">▾</span></button></th>
             <th style="width: 110px;">操作</th>
           </tr>
         </thead>
@@ -250,17 +481,19 @@
       </div>
     </div>
 
+    <div id="officialActiveFiltersBar" class="active-filter-bar mb-2" style="display: none;"></div>
+
     <!-- 獨立會員表格 -->
     <div class="member-table-container shadow-sm">
       <table class="table table-hover align-middle mb-0" style="min-width: 880px;">
         <thead class="table-dark">
           <tr>
-            <th style="width: 130px;">會員姓名</th>
-            <th style="width: 160px;">會員類別</th>
-            <th style="width: 140px;">對應會友編號 (UID)</th>
-            <th style="width: 160px;">防覆寫與鎖定狀態</th>
-            <th style="width: 100px;">和會表決權</th>
-            <th style="width: 100px;">居住本地</th>
+            <th class="col-filter-th" style="width: 138px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="name" onclick="openColumnFilterPopover('official', 'name', this, event)"><span>會員姓名</span><span class="col-filter-indicators" data-indicator="official:name">▾</span></button></th>
+            <th class="col-filter-th" style="width: 165px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="category" onclick="openColumnFilterPopover('official', 'category', this, event)"><span>會員類別</span><span class="col-filter-indicators" data-indicator="official:category">▾</span></button></th>
+            <th class="col-filter-th" style="width: 155px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="uid" onclick="openColumnFilterPopover('official', 'uid', this, event)"><span>對應會友編號 (UID)</span><span class="col-filter-indicators" data-indicator="official:uid">▾</span></button></th>
+            <th class="col-filter-th" style="width: 175px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="lockStatus" onclick="openColumnFilterPopover('official', 'lockStatus', this, event)"><span>防覆寫與鎖定狀態</span><span class="col-filter-indicators" data-indicator="official:lockStatus">▾</span></button></th>
+            <th class="col-filter-th" style="width: 112px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="votingRights" onclick="openColumnFilterPopover('official', 'votingRights', this, event)"><span>和會表決權</span><span class="col-filter-indicators" data-indicator="official:votingRights">▾</span></button></th>
+            <th class="col-filter-th" style="width: 108px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="isResident" onclick="openColumnFilterPopover('official', 'isResident', this, event)"><span>居住本地</span><span class="col-filter-indicators" data-indicator="official:isResident">▾</span></button></th>
             <th style="width: 90px;">操作</th>
           </tr>
         </thead>
@@ -422,6 +655,32 @@
   </div>
 </div>
 
+<!-- 標題欄位篩選與排序 Popover -->
+<div id="colFilterPopover" class="col-filter-popover" style="display: none;" role="dialog" aria-label="欄位篩選與排序">
+  <div class="col-filter-popover-header">
+    <strong id="colFilterPopoverTitle" class="text-dark">欄位篩選</strong>
+    <button type="button" class="btn-close" style="font-size: 0.72rem;" aria-label="關閉" onclick="closeColumnFilterPopover()"></button>
+  </div>
+  <div class="col-filter-sort-row">
+    <button type="button" id="colFilterSortAsc" class="col-filter-sort-btn" onclick="applyPopoverSort('asc')">↑ 升冪排列</button>
+    <button type="button" id="colFilterSortDesc" class="col-filter-sort-btn" onclick="applyPopoverSort('desc')">↓ 降冪排列</button>
+  </div>
+  <input type="text" id="colFilterSearchInput" class="col-filter-search" placeholder="搜尋選項或關鍵字..." oninput="renderPopoverOptions()" onkeydown="if(event.key==='Enter'){event.preventDefault();applyColumnFilterPopover();}">
+  <div class="col-filter-bulk-row">
+    <div>
+      <button type="button" class="col-filter-bulk-btn" onclick="toggleVisiblePopoverOptions(true)">全選</button>
+      <span class="text-muted">·</span>
+      <button type="button" class="col-filter-bulk-btn" onclick="toggleVisiblePopoverOptions(false)">全不選</button>
+    </div>
+    <span id="colFilterOptionStats" class="text-muted"></span>
+  </div>
+  <div id="colFilterOptionsList" class="col-filter-options"></div>
+  <div class="col-filter-footer">
+    <button type="button" class="btn btn-sm btn-outline-secondary" style="border-radius: 8px;" onclick="clearPopoverColumnFilter()">清除此欄</button>
+    <button type="button" class="btn btn-sm btn-primary fw-bold px-3" style="border-radius: 8px; background-color: var(--color-teal); border-color: var(--color-teal);" onclick="applyColumnFilterPopover()">套用篩選</button>
+  </div>
+</div>
+
 <script>
   var allMembersRawData = [];
   var memberUsageByUid = {};
@@ -431,6 +690,374 @@
   var currentShareQrUrl = "";
   var previewRequestId = 0;
   var currentPreviewMode = "";
+  var generalTableFilterState = (typeof window !== 'undefined' && window.MemberTableFilter)
+    ? window.MemberTableFilter.createState()
+    : { filters: {}, sort: { col: null, dir: null } };
+  var officialTableFilterState = (typeof window !== 'undefined' && window.MemberTableFilter)
+    ? window.MemberTableFilter.createState()
+    : { filters: {}, sort: { col: null, dir: null } };
+  var activeColFilterPopover = null;
+
+  function escapeColHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getTableFilterState(tableType) {
+    return tableType === 'official' ? officialTableFilterState : generalTableFilterState;
+  }
+
+  function getGeneralBasePool() {
+    const isExcludedTab = (currentMemberView === 'EXCLUDED');
+    return allMembersRawData.filter(row => {
+      if (!row || !row[0]) return false;
+      const isEx = (row[4] === true || row[4] === "TRUE");
+      return isExcludedTab ? isEx : !isEx;
+    });
+  }
+
+  function getOfficialBasePool() {
+    let list = Array.isArray(allOfficialMembersData) ? allOfficialMembersData.slice() : [];
+    if (activeOfficialCat !== 'ALL') {
+      list = list.filter(m => (m.categoryCode || m.category_code) === activeOfficialCat);
+    }
+    const keyword = (document.getElementById('officialSearchInput') ? document.getElementById('officialSearchInput').value : '').trim().toLowerCase();
+    if (keyword) {
+      list = list.filter(m => {
+        const name = (m.name || '').toLowerCase();
+        const uid = (m.uid || '').toLowerCase();
+        const cat = (m.categoryName || m.category_name || '').toLowerCase();
+        return name.includes(keyword) || uid.includes(keyword) || cat.includes(keyword);
+      });
+    }
+    return list;
+  }
+
+  function getGeneralKeywordFilteredPool() {
+    const baseList = getGeneralBasePool();
+    const searchInput = document.getElementById('memberSearchInput');
+    const keyword = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    if (!keyword) return baseList;
+    return baseList.filter(row => {
+      const name = (row[0] || "").toString().toLowerCase();
+      const code = (row[7] || "").toString().toLowerCase();
+      const group = (row[8] || "").toString().toLowerCase();
+      return name.includes(keyword) || code.includes(keyword) || group.includes(keyword);
+    });
+  }
+
+  function updateColumnFilterIndicators(tableType) {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    const state = getTableFilterState(tableType);
+    const engine = typeof window !== 'undefined' ? window.MemberTableFilter : null;
+    const triggers = document.querySelectorAll(`.col-filter-trigger[data-table="${tableType}"]`);
+    triggers.forEach(btn => {
+      const colKey = btn.getAttribute('data-col');
+      const isFiltered = engine
+        ? engine.isColumnFilterActive(state.filters && state.filters[colKey])
+        : false;
+      const isSorted = state.sort && state.sort.col === colKey && (state.sort.dir === 'asc' || state.sort.dir === 'desc');
+      btn.classList.toggle('is-active', !!(isFiltered || isSorted));
+      const indicator = btn.querySelector('.col-filter-indicators');
+      if (indicator) {
+        const parts = [];
+        if (isFiltered) parts.push('<span class="col-filter-dot" title="已套用欄位篩選"></span>');
+        if (isSorted) parts.push(state.sort.dir === 'asc' ? '▲' : '▼');
+        else parts.push('▾');
+        indicator.innerHTML = parts.join('');
+      }
+    });
+  }
+
+  function renderActiveFilterBar(tableType) {
+    const barId = tableType === 'official' ? 'officialActiveFiltersBar' : 'generalActiveFiltersBar';
+    const bar = document.getElementById(barId);
+    if (!bar) return;
+    const engine = typeof window !== 'undefined' ? window.MemberTableFilter : null;
+    const state = getTableFilterState(tableType);
+    if (!engine || !engine.hasActiveFiltersOrSort(state)) {
+      bar.style.display = 'none';
+      bar.innerHTML = '';
+      return;
+    }
+    const chips = engine.getActiveChips(state, tableType);
+    let html = '<span class="text-secondary fw-bold me-1">目前條件：</span>';
+    chips.forEach(chip => {
+      const removeAction = chip.type === 'sort'
+        ? `clearColumnSort('${tableType}')`
+        : `clearSingleColumnFilter('${tableType}', '${chip.colKey}')`;
+      html += `<span class="filter-chip">${escapeColHtml(chip.label)}：${escapeColHtml(chip.summary)}<button type="button" class="filter-chip-remove" aria-label="移除條件" onclick="${removeAction}">✕</button></span>`;
+    });
+    html += `<button type="button" class="btn btn-sm btn-link text-danger text-decoration-none fw-bold py-0 px-1 ms-auto" onclick="clearAllTableFilters('${tableType}')">清除全部</button>`;
+    bar.innerHTML = html;
+    bar.style.display = 'flex';
+  }
+
+  function closeColumnFilterPopover() {
+    const popover = document.getElementById('colFilterPopover');
+    if (popover) popover.style.display = 'none';
+    activeColFilterPopover = null;
+  }
+
+  function openColumnFilterPopover(tableType, colKey, triggerEl, event) {
+    if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+    const engine = typeof window !== 'undefined' ? window.MemberTableFilter : null;
+    if (!engine) return;
+
+    const popover = document.getElementById('colFilterPopover');
+    if (!popover) return;
+
+    if (activeColFilterPopover && activeColFilterPopover.tableType === tableType && activeColFilterPopover.colKey === colKey && popover.style.display !== 'none') {
+      closeColumnFilterPopover();
+      return;
+    }
+
+    const state = getTableFilterState(tableType);
+    const colDef = engine.getColumnDef(tableType, colKey);
+    if (!colDef) return;
+
+    const rows = tableType === 'official' ? getOfficialBasePool() : getGeneralKeywordFilteredPool();
+    const ctx = tableType === 'official' ? {} : { usageByUid: memberUsageByUid };
+    const options = engine.getColumnOptions(rows, state, tableType, colKey, ctx);
+    const existing = (state.filters && state.filters[colKey]) || null;
+
+    const draftSelected = new Set(
+      existing && Array.isArray(existing.selected)
+        ? existing.selected
+        : options.map(opt => opt.value)
+    );
+
+    activeColFilterPopover = {
+      tableType: tableType,
+      colKey: colKey,
+      options: options,
+      draftSelected: draftSelected
+    };
+
+    const titleEl = document.getElementById('colFilterPopoverTitle');
+    if (titleEl) titleEl.textContent = `${colDef.label} — 排序與篩選`;
+
+    const searchInput = document.getElementById('colFilterSearchInput');
+    if (searchInput) searchInput.value = existing && existing.keyword ? existing.keyword : '';
+
+    syncPopoverSortButtons();
+    renderPopoverOptions();
+
+    if (typeof document !== 'undefined' && document.body && popover.parentElement !== document.body) {
+      document.body.appendChild(popover);
+    }
+
+    popover.style.display = 'block';
+
+    if (triggerEl && typeof triggerEl.getBoundingClientRect === 'function') {
+      const rect = triggerEl.getBoundingClientRect();
+      const vw = (document.documentElement && document.documentElement.clientWidth) || window.innerWidth || 1024;
+      const vh = (document.documentElement && document.documentElement.clientHeight) || window.innerHeight || 768;
+      const popWidth = Math.min(popover.offsetWidth || 276, vw - 16);
+      const popHeight = popover.offsetHeight || 360;
+
+      let left;
+      if (vw <= 540) {
+        left = Math.round((vw - popWidth) / 2);
+      } else {
+        left = rect.left;
+        if (left + popWidth > vw - 8) left = rect.right - popWidth;
+        if (left + popWidth > vw - 8) left = vw - popWidth - 8;
+      }
+      left = Math.max(8, Math.min(left, vw - popWidth - 8));
+
+      let top = rect.bottom + 6;
+      if (top + popHeight > vh - 8 && rect.top - popHeight - 6 >= 8) {
+        top = rect.top - popHeight - 6;
+      } else if (top + popHeight > vh - 8) {
+        top = Math.max(8, vh - popHeight - 8);
+      }
+
+      popover.style.left = `${Math.round(left)}px`;
+      popover.style.top = `${Math.round(top)}px`;
+    }
+
+    if (searchInput && typeof searchInput.focus === 'function') {
+      setTimeout(() => searchInput.focus(), 0);
+    }
+  }
+
+  function syncPopoverSortButtons() {
+    if (!activeColFilterPopover) return;
+    const state = getTableFilterState(activeColFilterPopover.tableType);
+    const isSameCol = state.sort && state.sort.col === activeColFilterPopover.colKey;
+    const ascBtn = document.getElementById('colFilterSortAsc');
+    const descBtn = document.getElementById('colFilterSortDesc');
+    if (ascBtn) ascBtn.classList.toggle('active', !!(isSameCol && state.sort.dir === 'asc'));
+    if (descBtn) descBtn.classList.toggle('active', !!(isSameCol && state.sort.dir === 'desc'));
+  }
+
+  function getVisiblePopoverOptions() {
+    if (!activeColFilterPopover) return [];
+    const searchInput = document.getElementById('colFilterSearchInput');
+    const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    if (!q) return activeColFilterPopover.options;
+    return activeColFilterPopover.options.filter(opt => opt.label.toLowerCase().includes(q));
+  }
+
+  function renderPopoverOptions() {
+    if (!activeColFilterPopover) return;
+    const listEl = document.getElementById('colFilterOptionsList');
+    const statsEl = document.getElementById('colFilterOptionStats');
+    if (!listEl) return;
+
+    const visible = getVisiblePopoverOptions();
+    const selectedSet = activeColFilterPopover.draftSelected;
+
+    let checkedVisibleCount = 0;
+    visible.forEach(opt => { if (selectedSet.has(opt.value)) checkedVisibleCount++; });
+    if (statsEl) statsEl.textContent = `已選 ${checkedVisibleCount} / ${visible.length}`;
+
+    if (visible.length === 0) {
+      listEl.innerHTML = '<div class="text-center text-muted py-3 small">無符合項目</div>';
+      return;
+    }
+
+    const maxRender = 250;
+    const renderItems = visible.slice(0, maxRender);
+    let html = '';
+    renderItems.forEach(opt => {
+      const checked = selectedSet.has(opt.value) ? 'checked' : '';
+      const encodedVal = encodeURIComponent(opt.value);
+      html += `<label class="col-filter-option">
+        <span class="col-filter-option-left">
+          <input type="checkbox" class="form-check-input m-0" data-opt-val="${encodedVal}" ${checked} onchange="onPopoverOptionToggle(this)">
+          <span class="col-filter-option-label" title="${escapeColHtml(opt.label)}">${escapeColHtml(opt.label)}</span>
+        </span>
+        <span class="col-filter-option-count">(${opt.count})</span>
+      </label>`;
+    });
+    if (visible.length > maxRender) {
+      html += `<div class="text-center text-muted py-1" style="font-size: 0.74rem;">僅顯示前 ${maxRender} 項，請輸入關鍵字縮小範圍</div>`;
+    }
+    listEl.innerHTML = html;
+  }
+
+  function onPopoverOptionToggle(checkboxEl) {
+    if (!activeColFilterPopover || !checkboxEl) return;
+    const val = decodeURIComponent(checkboxEl.getAttribute('data-opt-val') || '');
+    if (checkboxEl.checked) activeColFilterPopover.draftSelected.add(val);
+    else activeColFilterPopover.draftSelected.delete(val);
+
+    const statsEl = document.getElementById('colFilterOptionStats');
+    if (statsEl) {
+      const visible = getVisiblePopoverOptions();
+      let checkedVisibleCount = 0;
+      visible.forEach(opt => { if (activeColFilterPopover.draftSelected.has(opt.value)) checkedVisibleCount++; });
+      statsEl.textContent = `已選 ${checkedVisibleCount} / ${visible.length}`;
+    }
+  }
+
+  function toggleVisiblePopoverOptions(checked) {
+    if (!activeColFilterPopover) return;
+    const visible = getVisiblePopoverOptions();
+    visible.forEach(opt => {
+      if (checked) activeColFilterPopover.draftSelected.add(opt.value);
+      else activeColFilterPopover.draftSelected.delete(opt.value);
+    });
+    renderPopoverOptions();
+  }
+
+  function applyPopoverSort(dir) {
+    if (!activeColFilterPopover) return;
+    const tableType = activeColFilterPopover.tableType;
+    const colKey = activeColFilterPopover.colKey;
+    const state = getTableFilterState(tableType);
+    if (state.sort && state.sort.col === colKey && state.sort.dir === dir) {
+      state.sort = { col: null, dir: null };
+    } else {
+      state.sort = { col: colKey, dir: dir };
+    }
+    syncPopoverSortButtons();
+    if (tableType === 'official') filterOfficialMembers();
+    else filterMembers();
+  }
+
+  function applyColumnFilterPopover() {
+    if (!activeColFilterPopover) return;
+    const tableType = activeColFilterPopover.tableType;
+    const colKey = activeColFilterPopover.colKey;
+    const state = getTableFilterState(tableType);
+    const searchInput = document.getElementById('colFilterSearchInput');
+    const keyword = (searchInput ? searchInput.value : '').trim();
+    const allOptions = activeColFilterPopover.options;
+    const visibleOptions = getVisiblePopoverOptions();
+    const selectedSet = activeColFilterPopover.draftSelected;
+
+    if (!keyword) {
+      const selectedValues = allOptions.filter(opt => selectedSet.has(opt.value)).map(opt => opt.value);
+      if (selectedValues.length === allOptions.length) {
+        delete state.filters[colKey];
+      } else {
+        state.filters[colKey] = { selected: selectedValues, keyword: '' };
+      }
+    } else {
+      const checkedVisible = visibleOptions.filter(opt => selectedSet.has(opt.value)).map(opt => opt.value);
+      if (visibleOptions.length > 0 && checkedVisible.length === visibleOptions.length) {
+        state.filters[colKey] = { selected: null, keyword: keyword };
+      } else {
+        state.filters[colKey] = { selected: checkedVisible, keyword: keyword };
+      }
+    }
+
+    closeColumnFilterPopover();
+    if (tableType === 'official') filterOfficialMembers();
+    else filterMembers();
+  }
+
+  function clearPopoverColumnFilter() {
+    if (!activeColFilterPopover) return;
+    const tableType = activeColFilterPopover.tableType;
+    const colKey = activeColFilterPopover.colKey;
+    closeColumnFilterPopover();
+    clearSingleColumnFilter(tableType, colKey);
+  }
+
+  function clearSingleColumnFilter(tableType, colKey) {
+    const state = getTableFilterState(tableType);
+    if (state.filters) delete state.filters[colKey];
+    if (tableType === 'official') filterOfficialMembers();
+    else filterMembers();
+  }
+
+  function clearColumnSort(tableType) {
+    const state = getTableFilterState(tableType);
+    state.sort = { col: null, dir: null };
+    if (tableType === 'official') filterOfficialMembers();
+    else filterMembers();
+  }
+
+  function clearAllTableFilters(tableType) {
+    const state = getTableFilterState(tableType);
+    state.filters = {};
+    state.sort = { col: null, dir: null };
+    closeColumnFilterPopover();
+    if (tableType === 'official') filterOfficialMembers();
+    else filterMembers();
+  }
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && typeof window !== 'undefined' && !window._lkcColFilterListenersBound) {
+    window._lkcColFilterListenersBound = true;
+    document.addEventListener('click', function(e) {
+      const popover = document.getElementById('colFilterPopover');
+      if (!popover || popover.style.display === 'none') return;
+      if (popover.contains(e.target)) return;
+      if (e.target && e.target.closest && e.target.closest('.col-filter-trigger')) return;
+      closeColumnFilterPopover();
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeColumnFilterPopover();
+    });
+  }
 
   function getMemberScrollKey(rowOrUid) {
     const rawValue = Array.isArray(rowOrUid) ? (rowOrUid[7] || rowOrUid[0]) : rowOrUid;
@@ -518,14 +1145,16 @@
       .getMemberManagementData();
   }
 
-  window.addEventListener('lkc:member-usage-ready', function(event) {
-    const incoming = event && event.detail && event.detail.usageByUid;
-    if (!incoming || typeof incoming !== 'object') return;
-    memberUsageByUid = { ...(memberUsageByUid || {}), ...incoming };
-    if (Array.isArray(allMembersRawData) && allMembersRawData.length > 0 && !isMembersLoading) {
-      filterMembers();
-    }
-  });
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('lkc:member-usage-ready', function(event) {
+      const incoming = event && event.detail && event.detail.usageByUid;
+      if (!incoming || typeof incoming !== 'object') return;
+      memberUsageByUid = { ...(memberUsageByUid || {}), ...incoming };
+      if (Array.isArray(allMembersRawData) && allMembersRawData.length > 0 && !isMembersLoading) {
+        filterMembers();
+      }
+    });
+  }
 
   function updateMemberSummary(visibleCount) {
     const summary = document.getElementById('memberListSummary');
@@ -538,7 +1167,8 @@
     });
     const total = targetPool.length;
     const keyword = (document.getElementById('memberSearchInput').value || '').trim();
-    summary.textContent = keyword ? `顯示 ${visibleCount} / ${total} 位會友` : `共 ${total} 位會友`;
+    const hasColFilter = typeof window !== 'undefined' && window.MemberTableFilter && window.MemberTableFilter.hasActiveFilters(generalTableFilterState);
+    summary.textContent = (keyword || hasColFilter) ? `顯示 ${visibleCount} / ${total} 位會友` : `共 ${total} 位會友`;
   }
 
   function clearMemberSearch() {
@@ -626,24 +1256,17 @@
       return;
     }
 
-    const isExcludedTab = (currentMemberView === 'EXCLUDED');
-    const baseList = allMembersRawData.filter(row => {
-      if (!row || !row[0]) return false;
-      const isEx = (row[4] === true || row[4] === "TRUE");
-      return isExcludedTab ? isEx : !isEx;
-    });
-
-    if (!keyword) {
-      updateMemberSummary(baseList.length);
-      renderTable(baseList);
-      return;
+    let filtered = getGeneralKeywordFilteredPool();
+    if (typeof window !== 'undefined' && window.MemberTableFilter) {
+      filtered = window.MemberTableFilter.applyFiltersAndSort(
+        filtered,
+        generalTableFilterState,
+        'general',
+        { usageByUid: memberUsageByUid }
+      );
     }
-    const filtered = baseList.filter(row => {
-      const name = (row[0] || "").toString().toLowerCase();
-      const code = (row[7] || "").toString().toLowerCase();
-      const group = (row[8] || "").toString().toLowerCase();
-      return name.includes(keyword) || code.includes(keyword) || group.includes(keyword);
-    });
+    updateColumnFilterIndicators('general');
+    renderActiveFilterBar('general');
     updateMemberSummary(filtered.length);
     renderTable(filtered);
   }
@@ -885,7 +1508,13 @@
   var activeOfficialCat = 'ALL';
 
   function switchMemberView(viewMode) {
+    const prevView = currentMemberView;
     currentMemberView = viewMode;
+    closeColumnFilterPopover();
+    if (prevView !== viewMode && (viewMode === 'GENERAL' || viewMode === 'EXCLUDED')) {
+      generalTableFilterState.filters = {};
+      generalTableFilterState.sort = { col: null, dir: null };
+    }
     const btnGeneral = document.getElementById('btnViewGeneral');
     const btnExcluded = document.getElementById('btnViewExcluded');
     const btnOfficial = document.getElementById('btnViewOfficial');
@@ -1051,22 +1680,17 @@
 
   function filterOfficialMembers() {
     updateOfficialCategoryCounts();
-    const keyword = (document.getElementById('officialSearchInput').value || '').trim().toLowerCase();
-    let filtered = allOfficialMembersData;
-
-    if (activeOfficialCat !== 'ALL') {
-      filtered = filtered.filter(m => (m.categoryCode || m.category_code) === activeOfficialCat);
+    let filtered = getOfficialBasePool();
+    if (typeof window !== 'undefined' && window.MemberTableFilter) {
+      filtered = window.MemberTableFilter.applyFiltersAndSort(
+        filtered,
+        officialTableFilterState,
+        'official',
+        {}
+      );
     }
-
-    if (keyword) {
-      filtered = filtered.filter(m => {
-        const name = (m.name || '').toLowerCase();
-        const uid = (m.uid || '').toLowerCase();
-        const cat = (m.categoryName || m.category_name || '').toLowerCase();
-        return name.includes(keyword) || uid.includes(keyword) || cat.includes(keyword);
-      });
-    }
-
+    updateColumnFilterIndicators('official');
+    renderActiveFilterBar('official');
     renderOfficialTable(filtered);
   }
 

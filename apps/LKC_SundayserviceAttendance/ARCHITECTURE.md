@@ -21,8 +21,8 @@
 
 ### 2. 依存金鑰與路由設定
 * **_GAS_KEY**：預設在 `index.html` 宣告為 `LKC_SundayserviceAttendance_TEST`。
-* **中央安全路由**：引用根目錄 `../../config.js`，自動將該 key 映射到點名系統 GAS 後端 URL（部署網址：`https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec`）。
-* **Token 驗證**：請求標頭自動注入 `ChurchApp-2026` 作為授權憑證。
+* **中央安全路由**：瀏覽器只呼叫中央 Gateway；GAS 部署網址由 Gateway 後端白名單管理。
+* **Token 驗證**：共用 GAS token 由中央 Gateway 從 Script Properties 讀取並注入上游；瀏覽器不會收到或送出共用 token。
 * **本地橋接**：
   * 本地 `config.js` 將中央路由就緒後的 `window.GAS_URL` 映射到 `window.GAS_CONFIG.apiUrl`。
   * 本地 `api.js` 使用 ES6 Proxies 模擬 GAS 原生 `google.script.run` 調用鏈，使前端程式碼無需更改即可在獨立瀏覽器環境執行。
@@ -52,6 +52,7 @@
 
 ### 3. 會友名單維護
 * `members.html`：會友資料庫的 CRUD 介面。提供表單新增、修改與刪除會友。編輯成功重新抓取名單時，以該會友的 UID 作為穩定捲動錨點，表格重建後仍回到原列位置。
+  * **標題欄位篩選與排序**：搭配 `member-table-filter.js`，常態會友／不統計名單（姓名、會友代碼、性別、所屬小組、建立日期、備註、狀態）與和會獨立會員名單（會員姓名、會員類別、對應會友編號、防覆寫與鎖定狀態、和會表決權、居住本地）皆支援點擊表頭開啟 Excel 式浮動選單，提供升冪／降冪排列、關鍵字搜尋與多選勾選篩選，並於表格上方顯示可單獨移除或一鍵清除的篩選條件列。
   * **個人卡片分享**：卡片視窗保留「預覽實體卡片」與「分享卡片 QR」兩個獨立模式。分享 QR 只編碼 `card.html?share=...`，不改變卡片內既有以 UID 點名的 QR；兩個模式各自管理容器與非同步載入狀態，分享頁再透過 GAS 取得目前卡片並提供 JPG 下載。
 * 管理頁透過 `getMemberManagementData` 同時取得會友名單與 UID 使用狀態。UID 曾出現在主日點名紀錄（不含小組點名紀錄）、仍存在於小組成員名單，或主檔仍有小組欄位時，狀態顯示「有效」並停用刪除；後端 `deleteMember` 也會即時重查並拒絕硬刪除。這類資料只能保留歷史關聯，必要時改成「不統計」。
 * 管理頁另有「和會獨立會員名單」視圖，透過 `getOfficialMembers` 讀取 `會員名單`；前端以姓名去重合併伺服器資料與 `official_members_data.js` 的基準名單，避免部分回應造成畫面少列，分類按鈕數字也依實際資料動態計算。
