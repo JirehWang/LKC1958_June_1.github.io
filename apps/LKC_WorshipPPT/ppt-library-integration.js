@@ -262,7 +262,7 @@
 
   window.syncHymnLibraryIndex = number => window.syncPptLibraryIndex('hymn', number);
 
-  window.loadPptLibraryContent = async function(sectionIds) {
+  function configuredLibraryTargets() {
     const profile = window.activeWorshipTemplateProfile || {};
     const defaultTargets = [
       ['pre-hymn-1', 'hymn'],
@@ -275,7 +275,11 @@
       ['offering', 'hymn'],
       ['amen', 'hymn']
     ];
-    const targets = (Array.isArray(profile.librarySections) ? profile.librarySections : defaultTargets)
+    return Array.isArray(profile.librarySections) ? profile.librarySections : defaultTargets;
+  }
+
+  window.loadPptLibraryContent = async function(sectionIds) {
+    const targets = configuredLibraryTargets()
       .filter(([sectionId]) => !sectionIds || sectionIds.includes(sectionId));
     if (!targets.length) return [];
     const entries = await getIndex();
@@ -316,10 +320,19 @@
 
   window.worshipExternalPresentationsReady = Promise.resolve([]);
 
-  window.ensureNativeLibrarySources = async function() {
-    const results = await window.loadPptLibraryContent();
+  window.ensureNativeLibrarySources = async function(options = {}) {
+    let results;
+    try {
+      results = await window.loadPptLibraryContent();
+    } catch (error) {
+      if (options.strict === true) throw error;
+      console.warn('聖詩／啟應文素材補載失敗，匯出將略過未載入素材：', error);
+      return [];
+    }
     const failed = results.filter(result => ['error', 'missing'].includes(result.state));
-    if (failed.length) throw new Error(failed.map(result => result.message).join('；'));
+    if (failed.length && options.strict === true) {
+      throw new Error(failed.map(result => result.message).join('；'));
+    }
     return results;
   };
 
@@ -327,6 +340,18 @@
     const result = await window.loadPptLibraryContent([sectionId]);
     render();
     return result[0];
+  };
+
+  window.reloadPptLibraryKind = async function(kind, primarySectionId = active) {
+    const sectionIds = configuredLibraryTargets()
+      .filter(([, targetKind]) => !kind || targetKind === kind)
+      .map(([id]) => id);
+    if (primarySectionId && !sectionIds.includes(primarySectionId)) {
+      sectionIds.unshift(primarySectionId);
+    }
+    const results = await window.loadPptLibraryContent(sectionIds);
+    render();
+    return results.find(result => result && result.sectionId === primarySectionId) || results[0];
   };
 
   window.addEventListener('load', () => {

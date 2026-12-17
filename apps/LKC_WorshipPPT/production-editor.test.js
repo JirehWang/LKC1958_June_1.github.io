@@ -64,3 +64,49 @@ test('an index read failure keeps the completed sync summary and re-enables the 
   assert.match(fixture.statuses.at(-1), /索引新增 1.*索引讀取失敗/);
   assert.equal(fixture.button.disabled, false);
 });
+
+test('syncing from pre-hymn-1 also syncs unloaded sibling hymns and reloads the entire hymn kind', async () => {
+  const syncedNumbers = [];
+  const reloadedKinds = [];
+  const button = { disabled: false };
+  const statuses = [];
+  const form = { innerHTML: '', insertAdjacentHTML() {}, querySelector() { return { addEventListener() {} }; } };
+  const context = {
+    active: 'pre-hymn-1',
+    model: {
+      'pre-hymn-1': { sourceValue: '101', pptPages: [] },
+      'pre-hymn-2': { sourceValue: '102', pptPages: [{ id: 'pre-hymn-2:1' }] },
+      'hymn-1': { sourceValue: '201', pptPages: [] },
+      'hymn-2': { sourceValue: '201' },
+      response: { sourceValue: '11', pptPages: [] }
+    },
+    document: { getElementById(id) { return id === 'editor-form' ? form : id === 'load-library-section' ? button : null; } },
+    field() { return ''; }, status(message) { statuses.push(message); }, editor() {},
+    render() { context.editor(); },
+    window: {
+      activeWorshipTemplateProfile: {
+        bibleSections: [],
+        librarySections: [
+          ['pre-hymn-1', 'hymn'],
+          ['pre-hymn-2', 'hymn'],
+          ['hymn-1', 'hymn'],
+          ['hymn-2', 'hymn'],
+          ['response', 'response']
+        ]
+      },
+      syncPptLibraryIndex: async (kind, number) => {
+        syncedNumbers.push([kind, number]);
+        return { inserted: 1, updated: 0, unchanged: 0 };
+      },
+      reloadPptLibraryKind: async (kind, primarySectionId) => {
+        reloadedKinds.push([kind, primarySectionId]);
+        return { sectionId: primarySectionId, state: 'loaded', pageCount: 2 };
+      }
+    }
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'production-editor.js'), 'utf8'), context);
+  await button.onclick();
+  assert.deepEqual(syncedNumbers, [['hymn', '101'], ['hymn', '201']]);
+  assert.deepEqual(reloadedKinds, [['hymn', 'pre-hymn-1']]);
+  assert.match(statuses.at(-1), /索引新增 2.*已載入 2 頁/);
+});

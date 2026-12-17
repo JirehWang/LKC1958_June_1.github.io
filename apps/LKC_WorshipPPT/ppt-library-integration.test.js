@@ -225,7 +225,7 @@ test('index.html includes vendor-jszip before pptx-library.js', () => {
   assert.ok(jszipIndex !== -1, 'vendor-jszip.min.js must be present in index.html');
   assert.ok(pptxLibraryIndex !== -1, 'pptx-library.js must be present in index.html');
   assert.ok(jszipIndex < pptxLibraryIndex, 'vendor-jszip.min.js must be loaded before pptx-library.js');
-  assert.match(indexHtml, /ppt-library-integration\.js\?v=20261009a/);
+  assert.match(indexHtml, /ppt-library-integration\.js\?v=20261214a/);
 });
 
 test('manual hymn index sync requests a full GAS hymn scan before loading a section', async () => {
@@ -373,5 +373,50 @@ test('a preview rasterization failure preserves the original hymn for native exp
   assert.equal((await window.loadPptLibraryContent())[0].state, 'loaded');
   assert.equal(model['prayer-song'].pptPages[0].nativeExport, true);
   assert.match(model['prayer-song'].pptPages[0].previewError, /preview image failed/);
+});
+
+test('ensureNativeLibrarySources skips missing hymns instead of blocking export', async () => {
+  const { window, model } = loadIntegration({
+    librarySections: [['prayer-song', 'hymn'], ['amen', 'hymn']]
+  }, {}, {
+    worshipReadAPI: async () => ({ data: [{ kind: 'hymn', number: '522', fileId: 'file-522' }] }),
+    downloadAndParse: async () => [{ objects: [], nativeSource: { packageId: 'file-522' } }]
+  });
+  model['prayer-song'].sourceValue = '86';
+  model.amen.sourceValue = '522';
+
+  const results = await window.ensureNativeLibrarySources();
+
+  assert.deepEqual(Array.from(results, r => r.state), ['missing', 'loaded']);
+  assert.equal(model['prayer-song'].pptPages, undefined);
+  assert.equal(model['prayer-song'].includeSectionTitle, false);
+  assert.match(model['prayer-song'].libraryError, /資料庫找不到 聖詩 86/);
+  assert.equal(model.amen.libraryFileId, 'file-522');
+});
+
+test('reloadPptLibraryKind reloads all hymn sections together without touching response', async () => {
+  const { window, model } = loadIntegration({
+    librarySections: [['pre-hymn-1', 'hymn'], ['hymn-1', 'hymn'], ['response', 'response']]
+  }, {}, {
+    worshipReadAPI: async () => ({
+      data: [
+        { kind: 'hymn', number: '101', fileId: 'file-101' },
+        { kind: 'hymn', number: '201', fileId: 'file-201' },
+        { kind: 'response', number: '11', fileId: 'file-r11' }
+      ]
+    }),
+    downloadAndParse: async entry => [{ objects: [], nativeSource: { packageId: entry.fileId } }]
+  });
+  model['pre-hymn-1'] = { sourceValue: '101' };
+  model['hymn-1'] = { sourceValue: '201' };
+  model.response = { sourceValue: '11' };
+
+  const primary = await window.reloadPptLibraryKind('hymn', 'pre-hymn-1');
+
+  assert.equal(primary.sectionId, 'pre-hymn-1');
+  assert.equal(primary.state, 'loaded');
+  assert.equal(model['pre-hymn-1'].libraryFileId, 'file-101');
+  assert.equal(model['hymn-1'].libraryFileId, 'file-201');
+  assert.equal(model.response.libraryFileId, undefined);
 });
 

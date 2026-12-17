@@ -107,6 +107,30 @@
                 : null;
             if (!syncIndex) throw new Error(`${libraryKindLabel}索引同步介面尚未載入`);
             syncResult = await syncIndex(item.sourceValue);
+            if (typeof window.reloadPptLibraryKind === 'function') {
+              const primaryNumber = String(item.sourceValue || '').trim();
+              const extraNumbers = Array.from(new Set(
+                Array.from(librarySectionKinds.entries())
+                  .filter(([id, kind]) => id !== sectionId && kind === activeLibraryKind)
+                  .map(([id]) => model[id])
+                  .filter(other => other && String(other.sourceValue || '').trim()
+                    && String(other.sourceValue || '').trim() !== primaryNumber
+                    && (!Array.isArray(other.pptPages) || !other.pptPages.length))
+                  .map(other => String(other.sourceValue || '').trim())
+              ));
+              for (const extraNumber of extraNumbers) {
+                const extraResult = await syncIndex(extraNumber);
+                if (extraResult && syncResult) {
+                  syncResult = {
+                    ...syncResult,
+                    inserted: (syncResult.inserted || 0) + (extraResult.inserted || 0),
+                    updated: (syncResult.updated || 0) + (extraResult.updated || 0),
+                    unchanged: (syncResult.unchanged || 0) + (extraResult.unchanged || 0),
+                    cooldown: Boolean(syncResult.cooldown && (extraResult.cooldown || extraResult.status === 'COOLDOWN'))
+                  };
+                }
+              }
+            }
           } catch (error) {
             // Still read the index: the sync may have committed before timing out.
             syncSummary = `索引同步未能確認：${error.message}；`;
@@ -117,7 +141,9 @@
           }
         }
         status(`${syncSummary}正在下載並解析雲端 PPTX…`);
-        const result = await window.reloadCurrentPptLibrarySection(sectionId);
+        const result = typeof window.reloadPptLibraryKind === 'function'
+          ? await window.reloadPptLibraryKind(activeLibraryKind, sectionId)
+          : await window.reloadCurrentPptLibrarySection(sectionId);
         if (result && ['missing', 'error'].includes(result.state)) {
           status(`${syncSummary}${result.message}`);
           return;
