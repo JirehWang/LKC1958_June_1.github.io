@@ -947,12 +947,15 @@ const ChurchModel = (() => {
     } = o;
     const a = angle * Math.PI / 180;
     const e = (plan ? 90 : elevation) * Math.PI / 180;
+    const isSingleEdu = ['edu-1', 'edu-2', 'edu-3'].includes(o.floor);
+    // Proportionally widen Education Building 1F/2F/3F interior views by +3/4 of 208 room width (4.53 / 15.1 = 1.30x) while keeping campus exterior untouched
+    const mapY = y => isSingleEdu ? (7.55 + (y - 7.55) * 1.30) : y;
     const rotate = (x, y) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
     const project = (x, y, z = 0) => {
-      const [u, v] = rotate(x - 56.25, y - 25.5);
+      const [u, v] = rotate(x - 56.25, mapY(y) - 25.5);
       return [u, v * Math.sin(e) - z * Math.cos(e)];
     };
-    const depth = (x, y) => rotate(x - 56.25, y - 25.5)[1];
+    const depth = (x, y) => rotate(x - 56.25, mapY(y) - 25.5)[1];
     const exploded = o.floor === 'all';
     const isCampus = o.floor === 'campus';
     const singleUnits = ['edu-1', 'edu-2', 'edu-3', 'main-1', 'esther-1', 'esther-2'];
