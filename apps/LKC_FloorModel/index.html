@@ -1646,55 +1646,54 @@ const ChurchModel = (() => {
             s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#454e56" stroke-opacity=".45" stroke-width=".75"/>`;
           }
         } else if (building === 'main') {
-          // Asymmetric Sanctuary Roof:
-          // - Main Nave (y=4.5..13.6, centered at y=9.05): steep iron-gray gable peaking near 2F height!
-          // - Side Nursery / North Wing (y=0..4.5): lower iron-gray lean-to corrugated metal roof
-          // - Double-height Stage Tower (x=36..45, y=0..13.6): ALSO pitched iron-gray double-slope gable roof!
+          // Depth-sort the 3 sub-structures of Main Sanctuary (frontPortal, mainNave roof, stageTower)
+          // so from EVERY 360° angle the front gable portal & stage tower never clip through the sanctuary roof!
           const stageEaveH = isCampus ? (lift + shellH * 0.58) : (shellH * 1.48);
           const stagePeakZ = stageEaveH + 1.85;
           const zR = isCampus ? (lift + shellH * 0.85) : (shellH + 2.55);
           roofLabelZ = zR + 0.15;
           const yNaveT = 4.5, yNaveB = 13.6, yNaveM = 9.05;
 
-          // Lower lean-to iron-gray corrugated roof over North/Nursery side wing (y=0..4.5, meeting main nave cleanly at y=4.5, z=shellH!)
+          // Sub-structure A: Main Nave roof + Nursery lean-to roof (x=9..36)
+          let naveSvg = '';
           const nEaveZ = shellH - 0.28;
-          s += poly([[9, 0, nEaveZ], [36, 0, nEaveZ], [36, yNaveT, shellH + 0.04], [9, yNaveT, shellH + 0.04]], 'fill="#5e6871" stroke="#3c454d" stroke-width=".95"');
-          for (let k = 1; k < 12; k++) {
-            const rx = 9 + (27 * k) / 12;
-            const [p1x, p1y] = point(rx, 0, nEaveZ), [p2x, p2y] = point(rx, yNaveT, shellH + 0.04);
-            s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#3f4850" stroke-opacity=".42" stroke-width=".7"/>`;
-          }
-
-          // Main Nave Gable end triangles (y=4.5..13.6, sorted by depth)
+          const nurseryLeanTo = poly([[9, 0, nEaveZ], [36, 0, nEaveZ], [36, yNaveT, shellH + 0.04], [9, yNaveT, shellH + 0.04]], 'fill="#5e6871" stroke="#3c454d" stroke-width=".95"')
+            + Array.from({ length: 11 }, (_, idx) => {
+                const rx = 9 + (27 * (idx + 1)) / 12;
+                const [p1x, p1y] = point(rx, 0, nEaveZ), [p2x, p2y] = point(rx, yNaveT, shellH + 0.04);
+                return `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#3f4850" stroke-opacity=".42" stroke-width=".7"/>`;
+              }).join('');
           const mainGables = [
             { pts: [[9, yNaveT, shellH], [9, yNaveB, shellH], [9, yNaveM, zR]], fill: '#d6ccb9', stroke: '#9e927d', d: depth(9, yNaveM) },
             { pts: [[36, yNaveT, shellH], [36, yNaveB, shellH], [36, yNaveM, zR]], fill: '#555f68', stroke: '#3e474f', d: depth(36, yNaveM) }
           ].sort((ga, gb) => ga.d - gb.d);
-          // Steeper iron-gray corrugated metal slopes over Main Nave (reaching ~2F height!)
           const mainSlopes = [
             { pts: [[9, yNaveT, shellH], [36, yNaveT, shellH], [36, yNaveM, zR], [9, yNaveM, zR]], fill: '#69737c', yEdge: yNaveT, d: depth(22.5, 6.7) },
             { pts: [[9, yNaveB, shellH], [36, yNaveB, shellH], [36, yNaveM, zR], [9, yNaveM, zR]], fill: '#545e67', yEdge: yNaveB, d: depth(22.5, 11.3) }
           ].sort((sa, sb) => sa.d - sb.d);
 
-          for (const g of mainGables) s += poly(g.pts, `fill="${g.fill}" stroke="${g.stroke}" stroke-width=".85"`);
+          // Draw nursery lean-to BEFORE nave slopes when north is farther, or AFTER when north is closer
+          const nurseryFront = depth(22.5, 2.25) > depth(22.5, 9.05);
+          if (!nurseryFront) naveSvg += nurseryLeanTo;
+          for (const g of mainGables) naveSvg += poly(g.pts, `fill="${g.fill}" stroke="${g.stroke}" stroke-width=".85"`);
           for (const sl of mainSlopes) {
-            s += poly(sl.pts, `fill="${sl.fill}" stroke="#3c454d" stroke-width="1"`);
+            naveSvg += poly(sl.pts, `fill="${sl.fill}" stroke="#3c454d" stroke-width="1"`);
             for (let k = 1; k < 12; k++) {
               const rx = 9 + (27 * k) / 12;
               const [p1x, p1y] = point(rx, sl.yEdge, shellH);
               const [p2x, p2y] = point(rx, yNaveM, zR);
-              s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#3f4850" stroke-opacity=".45" stroke-width=".75"/>`;
+              naveSvg += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#3f4850" stroke-opacity=".45" stroke-width=".75"/>`;
             }
           }
-          // Metallic ridge cap along steep sanctuary peak (centered over nave y=9.05)
           const [mr1x, mr1y] = point(9, yNaveM, zR), [mr2x, mr2y] = point(36, yNaveM, zR);
-          s += `<line x1="${mr1x.toFixed(1)}" y1="${mr1y.toFixed(1)}" x2="${mr2x.toFixed(1)}" y2="${mr2y.toFixed(1)}" stroke="#8f9aa3" stroke-width="2.2"/>`;
+          naveSvg += `<line x1="${mr1x.toFixed(1)}" y1="${mr1y.toFixed(1)}" x2="${mr2x.toFixed(1)}" y2="${mr2y.toFixed(1)}" stroke="#8f9aa3" stroke-width="2.2"/>`;
+          if (nurseryFront) naveSvg += nurseryLeanTo;
 
-          // Double-height Stage Tower (x=36..45, y=0..13.6) with pitched iron-gray double-slope gable roof (雙斜尖頂!)
+          // Sub-structure B: Double-height Stage Tower (x=36..45, y=0..13.6) with pitched iron-gray gable roof
+          let stageSvg = '';
           const stYM = 6.8;
-          // West-facing upper stage wall above the sanctuary roof (x=36)
           if (depth(35.8, 6.8) > depth(36.2, 6.8)) {
-            s += poly([[36, 0, shellH], [36, 13.6, shellH], [36, 13.6, stageEaveH], [36, 0, stageEaveH]], 'fill="#bcc4ca" stroke="#85929c" stroke-width=".75"');
+            stageSvg += poly([[36, 0, shellH], [36, 13.6, shellH], [36, 13.6, stageEaveH], [36, 0, stageEaveH]], 'fill="#bcc4ca" stroke="#85929c" stroke-width=".75"');
           }
           const stageGables = [
             { pts: [[36, 0, stageEaveH], [36, 13.6, stageEaveH], [36, stYM, stagePeakZ]], fill: '#aeb7be', stroke: '#7b8790', d: depth(36, stYM) },
@@ -1704,35 +1703,41 @@ const ChurchModel = (() => {
             { pts: [[36, 0, stageEaveH], [45, 0, stageEaveH], [45, stYM, stagePeakZ], [36, stYM, stagePeakZ]], fill: '#6a747d', yEdge: 0, d: depth(40.5, 3.4) },
             { pts: [[36, 13.6, stageEaveH], [45, 13.6, stageEaveH], [45, stYM, stagePeakZ], [36, stYM, stagePeakZ]], fill: '#545e67', yEdge: 13.6, d: depth(40.5, 10.2) }
           ].sort((sa, sb) => sa.d - sb.d);
-
-          for (const g of stageGables) s += poly(g.pts, `fill="${g.fill}" stroke="${g.stroke}" stroke-width=".85"`);
+          for (const g of stageGables) stageSvg += poly(g.pts, `fill="${g.fill}" stroke="${g.stroke}" stroke-width=".85"`);
           for (const sl of stageSlopes) {
-            s += poly(sl.pts, `fill="${sl.fill}" stroke="#3c454d" stroke-width="1"`);
+            stageSvg += poly(sl.pts, `fill="${sl.fill}" stroke="#3c454d" stroke-width="1"`);
             for (let k = 1; k < 5; k++) {
               const rx = 36 + (9 * k) / 5;
               const [p1x, p1y] = point(rx, sl.yEdge, stageEaveH), [p2x, p2y] = point(rx, stYM, stagePeakZ);
-              s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#3f4850" stroke-opacity=".45" stroke-width=".75"/>`;
+              stageSvg += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#3f4850" stroke-opacity=".45" stroke-width=".75"/>`;
             }
           }
           const [sr1x, sr1y] = point(36, stYM, stagePeakZ), [sr2x, sr2y] = point(45, stYM, stagePeakZ);
-          s += `<line x1="${sr1x.toFixed(1)}" y1="${sr1y.toFixed(1)}" x2="${sr2x.toFixed(1)}" y2="${sr2y.toFixed(1)}" stroke="#8f9aa3" stroke-width="2.2"/>`;
+          stageSvg += `<line x1="${sr1x.toFixed(1)}" y1="${sr1y.toFixed(1)}" x2="${sr2x.toFixed(1)}" y2="${sr2y.toFixed(1)}" stroke="#8f9aa3" stroke-width="2.2"/>`;
 
-          // Iconic Front Entrance Stone Gable Portal + Pointed-Arch Glass Door + Red Cross centered on Main Nave (peaking near 2F height!)
+          // Sub-structure C: Front Entrance Stone Gable Portal + Pointed-Arch Glass Door + Red Cross (x=8.75, y=9.05)
+          let portalSvg = '';
           const px = 8.75, pY1 = 7.0, pY2 = 11.1, pYM = 9.05, pShoulder = shellH + 1.45, pPeak = zR + 0.35;
-          // Stone pebble-wash projecting gable portal frame
-          s += poly([[px, pY1, 0], [px, pY2, 0], [px, pY2, pShoulder], [px, pYM, pPeak], [px, pY1, pShoulder]], 'fill="#c7b9a1" stroke="#8f7f67" stroke-width="1.05"');
-          // Inner recessed cream stone face
-          s += poly([[px - 0.05, pY1 + 0.45, 0], [px - 0.05, pY2 - 0.45, 0], [px - 0.05, pY2 - 0.45, pShoulder - 0.15], [px - 0.05, pYM, pPeak - 0.35], [px - 0.05, pY1 + 0.45, pShoulder - 0.15]], 'fill="#dfd4c0" stroke="#9e8e76" stroke-width=".6"');
-          // Tall dark double entrance doors + pointed-arch glass transom above
-          s += poly([[px - 0.1, 7.85, 0], [px - 0.1, 10.25, 0], [px - 0.1, 10.25, shellH * 0.56], [px - 0.1, 7.85, shellH * 0.56]], 'fill="#263038" stroke="#182026" stroke-width=".65"');
-          s += poly([[px - 0.1, 7.85, shellH * 0.56], [px - 0.1, 10.25, shellH * 0.56], [px - 0.1, 10.25, shellH * 0.96], [px - 0.1, pYM, shellH + 0.72], [px - 0.1, 7.85, shellH * 0.96]], 'fill="#7292a6" stroke="#263038" stroke-width=".75"');
-          // Iconic Red Cross standing at the peak of the nave gable!
+          const portalFacesCamera = depth(px - 0.2, pYM) > depth(px + 0.2, pYM);
+          if (portalFacesCamera) {
+            portalSvg += poly([[px, pY1, 0], [px, pY2, 0], [px, pY2, pShoulder], [px, pYM, pPeak], [px, pY1, pShoulder]], 'fill="#c7b9a1" stroke="#8f7f67" stroke-width="1.05"');
+            portalSvg += poly([[px - 0.05, pY1 + 0.45, 0], [px - 0.05, pY2 - 0.45, 0], [px - 0.05, pY2 - 0.45, pShoulder - 0.15], [px - 0.05, pYM, pPeak - 0.35], [px - 0.05, pY1 + 0.45, pShoulder - 0.15]], 'fill="#dfd4c0" stroke="#9e8e76" stroke-width=".6"');
+            portalSvg += poly([[px - 0.1, 7.85, 0], [px - 0.1, 10.25, 0], [px - 0.1, 10.25, shellH * 0.56], [px - 0.1, 7.85, shellH * 0.56]], 'fill="#263038" stroke="#182026" stroke-width=".65"');
+            portalSvg += poly([[px - 0.1, 7.85, shellH * 0.56], [px - 0.1, 10.25, shellH * 0.56], [px - 0.1, 10.25, shellH * 0.96], [px - 0.1, pYM, shellH + 0.72], [px - 0.1, 7.85, shellH * 0.96]], 'fill="#7292a6" stroke="#263038" stroke-width=".75"');
+          }
           const [rc1x, rc1y] = point(px, pYM, pPeak - 0.1);
           const [rc2x, rc2y] = point(px, pYM, pPeak + 1.9);
           const [rh1x, rh1y] = point(px, pYM - 0.72, pPeak + 1.25);
           const [rh2x, rh2y] = point(px, pYM + 0.72, pPeak + 1.25);
-          s += `<line x1="${rc1x.toFixed(1)}" y1="${rc1y.toFixed(1)}" x2="${rc2x.toFixed(1)}" y2="${rc2y.toFixed(1)}" stroke="#d93238" stroke-width="3.2" stroke-linecap="round"/>`;
-          s += `<line x1="${rh1x.toFixed(1)}" y1="${rh1y.toFixed(1)}" x2="${rh2x.toFixed(1)}" y2="${rh2y.toFixed(1)}" stroke="#d93238" stroke-width="2.8" stroke-linecap="round"/>`;
+          portalSvg += `<line x1="${rc1x.toFixed(1)}" y1="${rc1y.toFixed(1)}" x2="${rc2x.toFixed(1)}" y2="${rc2y.toFixed(1)}" stroke="#d93238" stroke-width="3.2" stroke-linecap="round"/>`;
+          portalSvg += `<line x1="${rh1x.toFixed(1)}" y1="${rh1y.toFixed(1)}" x2="${rh2x.toFixed(1)}" y2="${rh2y.toFixed(1)}" stroke="#d93238" stroke-width="2.8" stroke-linecap="round"/>`;
+
+          // Emit all 3 sub-structures sorted back-to-front by camera depth!
+          [
+            { d: depth(px, pYM), svg: portalSvg },
+            { d: depth(22.5, yNaveM), svg: naveSvg },
+            { d: depth(40.5, stYM), svg: stageSvg }
+          ].sort((ma, mb) => ma.d - mb.d).forEach(part => { s += part.svg; });
         } else {
           const roofFill = isEduLayer
             ? (level === 2 ? '#f4e8e3' : '#e6f3f0')
