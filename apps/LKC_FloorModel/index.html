@@ -1474,24 +1474,24 @@ const ChurchModel = (() => {
             + poly([[99.15, 11.60, 0.10], [101.45, 11.60, 0.10], [101.45, 11.60, owH * 0.78], [99.15, 11.60, owH * 0.78]], 'fill="#8ab4c9" fill-opacity=".82" stroke="#1b2329" stroke-width=".55" pointer-events="none"');
           drawQueue.push({ bucket: 1, d: depth(99.0, 11.6), svg: doorSvg });
 
-          // L-shaped staircase ascending from the glass door (flight 1: north y=10.4->7.0, corner landing y=5.0..7.0, flight 2: west x=99.0->94.6)
+          // L-shaped staircase ascending from the glass door (flight 1 on left/west: north y=10.4->7.0, corner landing y=4.8..7.0, flight 2 turning right/east: x=98.9->103.1)
           const stairSteps = [];
           for (let i = 0; i < 6; i++) {
             const sy1 = 10.4 - i * 0.56, sy0 = sy1 - 0.58;
             const sz = 0.22 + i * 0.20;
             stairSteps.push({
-              d: depth(100.75, (sy0 + sy1) / 2),
-              svg: makePrism([[99.1, sy0], [102.4, sy0], [102.4, sy1], [99.1, sy1]], 0, sz, '#d9d2c5', '#bfb6a6', '#a89f8f', '#787063')
+              d: depth(97.25, (sy0 + sy1) / 2),
+              svg: makePrism([[95.6, sy0], [98.9, sy0], [98.9, sy1], [95.6, sy1]], 0, sz, '#d9d2c5', '#bfb6a6', '#a89f8f', '#787063')
             });
           }
-          // Mid landing (x=99.1..102.4, y=4.8..7.0, z=1.42)
+          // Mid landing (x=95.6..98.9, y=4.8..7.0, z=1.42)
           stairSteps.push({
-            d: depth(100.75, 5.9),
-            svg: makePrism([[99.1, 4.8], [102.4, 4.8], [102.4, 7.0], [99.1, 7.0]], 0, 1.42, '#dfd8cc', '#c4bbb0', '#ada496', '#787063')
+            d: depth(97.25, 5.9),
+            svg: makePrism([[95.6, 4.8], [98.9, 4.8], [98.9, 7.0], [95.6, 7.0]], 0, 1.42, '#dfd8cc', '#c4bbb0', '#ada496', '#787063')
           });
-          // Flight 2 turning west toward 2F (x=99.1 -> 94.9, y=4.8..7.0)
+          // Flight 2 turning east/right toward 2F (x=98.9 -> 103.1, y=4.8..7.0)
           for (let i = 0; i < 5; i++) {
-            const sx1 = 99.1 - i * 0.82, sx0 = sx1 - 0.84;
+            const sx0 = 98.9 + i * 0.82, sx1 = sx0 + 0.84;
             const sz = 1.62 + i * 0.20;
             stairSteps.push({
               d: depth((sx0 + sx1) / 2, 5.9),
