@@ -1390,6 +1390,19 @@ const ChurchModel = (() => {
                 wSvg += poly([[acx, sy, owH * 0.78], [acx + 3.2, sy, owH * 0.78], [acx + 3.2, sy, owH * 0.91], [acx, sy, owH * 0.91]], 'fill="#f1f5f7" stroke="#9aaab3" stroke-width=".55" pointer-events="none"');
               }
             }
+            // Rear partition wall at x=49.5 (facing east toward stage): 3F 育嬰室 light-wood door + bright glass window, and South room light-wood door!
+            if (!outer && Math.abs(p[0] - 49.5) < 0.15 && Math.abs(q[0] - 49.5) < 0.15) {
+              const fx = depth(49.66, 7.5) > depth(49.34, 7.5) ? 49.66 : 49.34;
+              const yMaxW = Math.max(p[1], q[1]);
+              if (yMaxW < 8.5) {
+                // 3F 育嬰室 wall (y=3.02..7.65): right light-wood door (y=3.25..4.45) + large bright glass viewing window (y=4.75..7.35)
+                wSvg += poly([[fx, 3.25, 0], [fx, 4.45, 0], [fx, 4.45, pwH * 0.88], [fx, 3.25, pwH * 0.88]], 'fill="#b2987b" stroke="#7d674f" stroke-width=".65" pointer-events="none"');
+                wSvg += poly([[fx, 4.75, 0.18], [fx, 7.35, 0.18], [fx, 7.35, pwH * 0.88], [fx, 4.75, pwH * 0.88]], 'fill="#dff2fa" fill-opacity=".86" stroke="#6c7d87" stroke-width=".75" pointer-events="none"');
+              } else {
+                // South back room wall (y=9.06..15.1): light-wood door near center (y=9.65..10.95)
+                wSvg += poly([[fx, 9.65, 0], [fx, 10.95, 0], [fx, 10.95, pwH * 0.88], [fx, 9.65, pwH * 0.88]], 'fill="#b2987b" stroke="#7d674f" stroke-width=".65" pointer-events="none"');
+              }
+            }
           }
           let bucket = 1;
           if (outer && (building === 'main' || (building === 'edu' && level === 3))) {
@@ -1447,13 +1460,22 @@ const ChurchModel = (() => {
           drawQueue.push({ bucket: 1, d: depth(41.0, 3.0), svg: pianoSvg });
         }
 
-        // 3. Add Education Building 3F Worship Hall 3D furniture to bucket 1 (olive-green stacking chairs, columns, upright piano, drums, pulpit & keyboard!)
+        // 3. Add Education Building 3F Worship Hall 3D furniture to bucket 1 (sage-gray stacking chairs, rear glass doors & confidence TV, columns, upright piano, drums, pulpit & keyboard!)
         if (building === 'edu' && level === 3 && !isCampus) {
-          const st3H = 0.38;
-          // Olive-green stacking chairs: 6 rows x 2 symmetric banks (4 chairs per bank) flanking central aisle y=6.2..8.7
+          const st3H = 0.38, pwH = height * 0.82;
+          // Rear central black-framed glass double entrance doors (x=49.5, y=7.65..9.06) + overhead stage-facing confidence TV monitor!
+          let rearEntrySvg = poly([[49.5, 7.65, 0], [49.5, 9.06, 0], [49.5, 9.06, pwH * 0.92], [49.5, 7.65, pwH * 0.92]], 'fill="#263138" fill-opacity=".88" stroke="#141a1e" stroke-width=".8" pointer-events="none"');
+          rearEntrySvg += poly([[49.54, 7.78, 0.14], [49.54, 8.30, 0.14], [49.54, 8.30, pwH * 0.68], [49.54, 7.78, pwH * 0.68]], 'fill="#556b73" fill-opacity=".75" stroke="#1a2227" stroke-width=".55" pointer-events="none"');
+          rearEntrySvg += poly([[49.54, 8.40, 0.14], [49.54, 8.93, 0.14], [49.54, 8.93, pwH * 0.68], [49.54, 8.40, pwH * 0.68]], 'fill="#556b73" fill-opacity=".75" stroke="#1a2227" stroke-width=".55" pointer-events="none"');
+          rearEntrySvg += poly([[49.54, 7.78, pwH * 0.72], [49.54, 8.93, pwH * 0.72], [49.54, 8.93, pwH * 0.88], [49.54, 7.78, pwH * 0.88]], 'fill="#7b96a3" fill-opacity=".75" stroke="#1a2227" stroke-width=".5" pointer-events="none"');
+          // Overhead confidence monitor TV facing the stage (showing lyrics/sermon slides)
+          rearEntrySvg += poly([[49.68, 7.05, pwH * 0.88], [49.68, 9.55, pwH * 0.88], [49.68, 9.55, pwH * 1.24], [49.68, 7.05, pwH * 1.24]], 'fill="#dbeaf5" stroke="#1d252c" stroke-width=".9" pointer-events="none"');
+          drawQueue.push({ bucket: 1, d: depth(49.55, 8.35), svg: rearEntrySvg });
+
+          // Sage-gray stacking chairs: 6 rows x 2 symmetric banks (4 chairs per bank) flanking central aisle y=6.2..8.7
           const addChair = (cx, cy) => {
-            const seat = makePrism([[cx, cy], [cx + 0.72, cy], [cx + 0.72, cy + 0.82], [cx, cy + 0.82]], 0.16, 0.38, '#5f725b', '#4b5b48', '#3c4a39', '#2b3629');
-            const back = makePrism([[cx, cy + 0.04], [cx + 0.18, cy + 0.04], [cx + 0.18, cy + 0.78], [cx, cy + 0.78]], 0.38, 0.76, '#697e64', '#4f604b', '#3e4d3b', '#2b3629');
+            const seat = makePrism([[cx, cy], [cx + 0.72, cy], [cx + 0.72, cy + 0.82], [cx, cy + 0.82]], 0.16, 0.38, '#8fa096', '#76877d', '#63736a', '#434f48');
+            const back = makePrism([[cx, cy + 0.04], [cx + 0.18, cy + 0.04], [cx + 0.18, cy + 0.78], [cx, cy + 0.78]], 0.38, 0.76, '#9bad9f', '#7c8e84', '#697a70', '#434f48');
             drawQueue.push({ bucket: 1, d: depth(cx + 0.36, cy + 0.41), svg: seat + back });
           };
           for (const rx of [53.5, 57.1, 60.7, 64.3, 67.9, 71.5]) {
