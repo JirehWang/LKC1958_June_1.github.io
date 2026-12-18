@@ -1291,8 +1291,11 @@ const ChurchModel = (() => {
                 }
               }
             }
+          } else if (building === 'esther' && level === 2) {
+            // 2F Loft sits directly INSIDE the pitched iron-gray metal roof (no separate full-height vertical 2F wall box)
+            continue;
           } else {
-            // Main Sanctuary & Esther Wing clean warm architectural shell
+            // Main Sanctuary & Esther Wing 1F clean warm architectural shell
             const wallFill = building === 'main'
               ? (lit ? '#e7dfd0' : '#d6ccb9')
               : (level === 2 ? (lit ? '#ecc495' : '#dba971') : (lit ? '#dde6ec' : '#c9d6df'));
@@ -1306,19 +1309,94 @@ const ChurchModel = (() => {
           }
         }
 
-        // Solid Roof Deck on top of exterior shell
-        const roofFill = isEduLayer
-          ? (level === 3 ? '#e4ebee' : level === 2 ? '#f4e8e3' : '#e6f3f0')
-          : (building === 'main' ? '#ede8de' : (level === 2 ? '#f2d3ad' : '#e6eef2'));
-        const roofStroke = isEduLayer
-          ? (level === 3 ? '#c69d2c' : level === 2 ? '#b84b2e' : '#3c8e82')
-          : '#93a5b0';
-        s += poly(footprint.map(([x, y]) => [x, y, shellH]), `fill="${roofFill}" stroke="${roofStroke}" stroke-width="1.15"`);
+        // Solid Roof Deck on top of exterior shell (Iron-gray corrugated metal roof on Education Building 3F & Esther Wing!)
+        const isIronRoof = (isEduLayer && level === 3) || building === 'esther';
+        let roofLabelZ = shellH + 0.1;
+
+        if (isEduLayer && level === 3) {
+          // Iron-gray pitched corrugated metal roof on Education Building 3F
+          const xL = east[0][0], xR = east[1][0], yT = east[0][1], yB = east[2][1], yM = (yT + yB) / 2;
+          const zR = shellH + 0.95;
+          roofLabelZ = zR + 0.15;
+          // Gable end triangles (sorted by depth)
+          const gables = [
+            { pts: [[xL, yT, shellH], [xL, yB, shellH], [xL, yM, zR]], d: depth(xL, yM) },
+            { pts: [[xR, yT, shellH], [xR, yB, shellH], [xR, yM, zR]], d: depth(xR, yM) }
+          ].sort((ga, gb) => ga.d - gb.d);
+          // Roof slopes (sorted by depth)
+          const slopes = [
+            { pts: [[xL, yT, shellH], [xR, yT, shellH], [xR, yM, zR], [xL, yM, zR]], fill: '#6b757e', yEdge: yT, d: depth((xL + xR) / 2, (yT + yM) / 2) },
+            { pts: [[xL, yB, shellH], [xR, yB, shellH], [xR, yM, zR], [xL, yM, zR]], fill: '#57616a', yEdge: yB, d: depth((xL + xR) / 2, (yB + yM) / 2) }
+          ].sort((sa, sb) => sa.d - sb.d);
+
+          for (const g of gables) s += poly(g.pts, 'fill="#4e5860" stroke="#3c444b" stroke-width=".8"');
+          for (const sl of slopes) {
+            s += poly(sl.pts, `fill="${sl.fill}" stroke="#3e474f" stroke-width="1"`);
+            for (let k = 1; k < 20; k++) {
+              const rx = xL + ((xR - xL) * k) / 20;
+              const [p1x, p1y] = point(rx, sl.yEdge, shellH);
+              const [p2x, p2y] = point(rx, yM, zR);
+              s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#424b53" stroke-opacity=".42" stroke-width=".75"/>`;
+            }
+          }
+          // Metallic ridge cap + 4 rooftop exhaust vents (Photo 1)
+          const [r1x, r1y] = point(xL, yM, zR), [r2x, r2y] = point(xR, yM, zR);
+          s += `<line x1="${r1x.toFixed(1)}" y1="${r1y.toFixed(1)}" x2="${r2x.toFixed(1)}" y2="${r2y.toFixed(1)}" stroke="#8c97a0" stroke-width="2.2"/>`;
+          for (const vt of [0.18, 0.39, 0.61, 0.82]) {
+            const vx = xL + (xR - xL) * vt;
+            const [vpx, vpy] = point(vx, yM, zR + 0.22);
+            s += `<circle cx="${vpx.toFixed(1)}" cy="${vpy.toFixed(1)}" r="2.6" fill="#9ea8b0" stroke="#454e56" stroke-width=".8"/>`;
+          }
+        } else if (building === 'esther' && level === 2) {
+          // 2F Loft IS the space inside the pitched iron-gray corrugated metal roof (starts directly from 1F eaves z=0!)
+          const xL = x0, xR = x1, yT = y0, yB = y1, xM = (xL + xR) / 2;
+          const zEave = 0.25;
+          const zR = shellH * 1.05;
+          roofLabelZ = zR + 0.15;
+          const gables = [
+            { pts: [[xL, yT, 0], [xR, yT, 0], [xR, yT, zEave], [xM, yT, zR], [xL, yT, zEave]], d: depth(xM, yT) },
+            { pts: [[xL, yB, 0], [xR, yB, 0], [xR, yB, zEave], [xM, yB, zR], [xL, yB, zEave]], d: depth(xM, yB) }
+          ].sort((ga, gb) => ga.d - gb.d);
+          const slopes = [
+            { pts: [[xL, yT, zEave], [xL, yB, zEave], [xM, yB, zR], [xM, yT, zR]], fill: '#69737c', xEdge: xL, d: depth((xL + xM) / 2, (yT + yB) / 2) },
+            { pts: [[xR, yT, zEave], [xR, yB, zEave], [xM, yB, zR], [xM, yT, zR]], fill: '#555f68', xEdge: xR, d: depth((xR + xM) / 2, (yT + yB) / 2) }
+          ].sort((sa, sb) => sa.d - sb.d);
+
+          for (const g of gables) s += poly(g.pts, 'fill="#4d575f" stroke="#3b434a" stroke-width=".9"');
+          for (const sl of slopes) {
+            s += poly(sl.pts, `fill="${sl.fill}" stroke="#3e474f" stroke-width="1"`);
+            for (let k = 1; k < 12; k++) {
+              const ry = yT + ((yB - yT) * k) / 12;
+              const [p1x, p1y] = point(sl.xEdge, ry, zEave);
+              const [p2x, p2y] = point(xM, ry, zR);
+              s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#424b53" stroke-opacity=".42" stroke-width=".75"/>`;
+            }
+          }
+          const [r1x, r1y] = point(xM, yT, zR), [r2x, r2y] = point(xM, yB, zR);
+          s += `<line x1="${r1x.toFixed(1)}" y1="${r1y.toFixed(1)}" x2="${r2x.toFixed(1)}" y2="${r2y.toFixed(1)}" stroke="#8c97a0" stroke-width="2.2"/>`;
+        } else if (building === 'esther' && level === 1) {
+          // Iron-gray corrugated metal roof on Esther Wing 1F extension
+          s += poly(footprint.map(([x, y]) => [x, y, shellH]), 'fill="#606a73" stroke="#424b53" stroke-width="1.05"');
+          for (let k = 1; k < 8; k++) {
+            const ry = 22.5 + (19.5 * k) / 8;
+            const [p1x, p1y] = point(63, ry, shellH);
+            const [p2x, p2y] = point(72, ry, shellH);
+            s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#454e56" stroke-opacity=".45" stroke-width=".75"/>`;
+          }
+        } else {
+          const roofFill = isEduLayer
+            ? (level === 2 ? '#f4e8e3' : '#e6f3f0')
+            : '#ede8de';
+          const roofStroke = isEduLayer
+            ? (level === 2 ? '#b84b2e' : '#3c8e82')
+            : '#93a5b0';
+          s += poly(footprint.map(([x, y]) => [x, y, shellH]), `fill="${roofFill}" stroke="${roofStroke}" stroke-width="1.15"`);
+        }
 
         // Roof Nameplate (in stacked campus Stage 1, show only on top-most roofs to prevent stacked badge overlap)
         const showRoofNameplate = !isCampus || (isEduLayer ? level === 3 : (building === 'main' || level === 2));
         if (showRoofNameplate) {
-          const [rx, ry] = point(...center, shellH + 0.1);
+          const [rx, ry] = point(...center, roofLabelZ);
           const roofTitle = isCampus
             ? (isEduLayer ? '🏫 教育館（點樓層進入）' : building === 'main' ? '⛪ 主堂 1F（點擊進入）' : '🏠 以斯帖區 / 閣樓')
             : (isEduLayer
