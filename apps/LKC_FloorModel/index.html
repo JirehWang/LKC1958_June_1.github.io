@@ -850,7 +850,7 @@ const ChurchModel = (() => {
     [[45,0],[103.5,0],[103.5,15.1],[45,15.1]],
     [[45,22.5],[72,22.5],[72,42],[63,42],[63,51],[45,51]]
   ];
-  const eduCourtyard = [[45,15.1],[103.5,15.1],[103.5,20.8],[45,20.8]];
+  const eduCourtyard = [[45,15.1],[103.5,15.1],[103.5,22.5],[45,22.5]];
 
   const segments = [];
   outlines.forEach((p, idx) => {
@@ -1063,11 +1063,11 @@ const ChurchModel = (() => {
           });
           s += `</g>`;
 
-          // Covered courtyard apron in front of Education Building 1F (matching Photo 2)
+          // Covered courtyard apron & 1F rain canopy floor connecting 教育館 (y=15.1) and 以斯帖區 (y=22.5)
           if (facade && isEduLayer) {
-            s += poly(eduCourtyard.map(([x, y]) => [x, y, -0.05]), 'fill="#dfe5e7" fill-opacity=".75" stroke="#c3cfd4" stroke-width=".9" stroke-dasharray="4 3" pointer-events="none"');
-            const tilesBand = [[56, 16.5], [90, 16.5], [90, 19.3], [56, 19.3]];
-            s += poly(tilesBand.map(([x, y]) => [x, y, -0.02]), 'fill="#e9dcc2" fill-opacity=".7" stroke="none" pointer-events="none"');
+            s += poly(eduCourtyard.map(([x, y]) => [x, y, -0.05]), 'fill="#dfe5e7" fill-opacity=".82" stroke="#c3cfd4" stroke-width=".9" pointer-events="none"');
+            const tilesBand = [[52, 17.2], [92, 17.2], [92, 20.4], [52, 20.4]];
+            s += poly(tilesBand.map(([x, y]) => [x, y, -0.02]), 'fill="#e9dcc2" fill-opacity=".72" stroke="none" pointer-events="none"');
           }
         }
       }
@@ -1210,10 +1210,44 @@ const ChurchModel = (() => {
                   const wq = [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1];
                   s += poly([[...wp, z1 + 0.15], [...wq, z1 + 0.15], [...wq, z2 - 0.12], [...wp, z2 - 0.12]], 'fill="#a7c8dc" stroke="#62849b" stroke-width=".55"');
                 }
-                // Projecting mint-teal canopy awning over 1F front corridor (Photo 1 & 2)
+                // Projecting mint-teal canopy awning along eastern courtyard + full rain canopy bridging 教育館 1F & 以斯帖區 1F (Photo 2)
                 if (isSouthFront) {
-                  const awning = [[east[3][0], east[3][1], z2], [east[2][0], east[2][1], z2], [east[2][0], east[2][1] + 2.3, z2 - 0.35], [east[3][0], east[3][1] + 2.3, z2 - 0.35]];
-                  s += poly(awning, 'fill="#4ba396" fill-opacity=".92" stroke="#31786d" stroke-width=".8"');
+                  const zCanopy = shellH * 0.80;
+                  // Narrow mint-teal awning along right wing (x=72..103.5)
+                  const rightAwning = [[72, 15.1, zCanopy], [103.5, 15.1, zCanopy], [103.5, 17.5, zCanopy - 0.3], [72, 17.5, zCanopy - 0.3]];
+                  s += poly(rightAwning, 'fill="#4ba396" fill-opacity=".92" stroke="#31786d" stroke-width=".8" pointer-events="none"');
+
+                  // Full corrugated metal rain canopy bridging 教育館 1F (y=15.1) -> 以斯帖區 1F (y=22.5) for x=45..72
+                  const canopyDeck = [
+                    [45, 15.1, zCanopy],
+                    [72, 15.1, zCanopy],
+                    [72, 22.5, zCanopy - 0.45],
+                    [45, 22.5, zCanopy - 0.45]
+                  ];
+                  // Support columns & terracotta-red steel rafters (matching Photo 2!)
+                  for (const cx of [45.4, 58.5, 71.6]) {
+                    const [px1, py1] = point(cx, 22.3, 0);
+                    const [px2, py2] = point(cx, 22.3, zCanopy - 0.45);
+                    s += `<line x1="${px1.toFixed(1)}" y1="${py1.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}" stroke="#8c3b34" stroke-width="1.8" pointer-events="none"/>`;
+                  }
+                  s += poly(canopyDeck, 'fill="#d3dde2" fill-opacity=".86" stroke="#7d909b" stroke-width=".9" pointer-events="none"');
+                  // Corrugated roof ribs
+                  for (let k = 1; k <= 7; k++) {
+                    const rx = 45 + (27 * k) / 8;
+                    const [x1, y1] = point(rx, 15.1, zCanopy);
+                    const [x2, y2] = point(rx, 22.5, zCanopy - 0.45);
+                    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#90a2ac" stroke-opacity=".55" stroke-width=".85" pointer-events="none"/>`;
+                  }
+                  // Front terracotta steel beam edge
+                  const [bx1, by1] = point(72, 15.1, zCanopy);
+                  const [bx2, by2] = point(72, 22.5, zCanopy - 0.45);
+                  s += `<line x1="${bx1.toFixed(1)}" y1="${by1.toFixed(1)}" x2="${bx2.toFixed(1)}" y2="${by2.toFixed(1)}" stroke="#99423a" stroke-width="2" pointer-events="none"/>`;
+                  // Subtle "1F 雨棚" label on the canopy
+                  const [lx, ly] = point(58.5, 18.8, zCanopy - 0.2);
+                  s += `<g transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)})" pointer-events="none">
+                    <rect x="-26" y="-9" width="52" height="18" rx="9" fill="#3b5a68" fill-opacity=".82"/>
+                    <text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="700" fill="#ffffff">1F 雨棚</text>
+                  </g>`;
                 }
               }
             } else if (level === 2) {
