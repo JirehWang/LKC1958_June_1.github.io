@@ -850,7 +850,7 @@ const ChurchModel = (() => {
     [[45,0],[103.5,0],[103.5,15.1],[45,15.1]],
     [[45,22.5],[72,22.5],[72,42],[63,42],[63,51],[45,51]]
   ];
-  const eduCourtyard = [[45,15.1],[103.5,15.1],[103.5,22.5],[45,22.5]];
+  const eduCourtyard = [[36,13.6],[45,13.6],[45,15.1],[103.5,15.1],[103.5,22.5],[36,22.5]];
 
   const segments = [];
   outlines.forEach((p, idx) => {
@@ -1217,35 +1217,40 @@ const ChurchModel = (() => {
                   const rightAwning = [[72, 15.1, zCanopy], [103.5, 15.1, zCanopy], [103.5, 17.5, zCanopy - 0.3], [72, 17.5, zCanopy - 0.3]];
                   s += poly(rightAwning, 'fill="#4ba396" fill-opacity=".92" stroke="#31786d" stroke-width=".8" pointer-events="none"');
 
-                  // Full corrugated metal rain canopy bridging 教育館 1F (y=15.1) -> 以斯帖區 1F (y=22.5) for x=45..72
+                  // Full corrugated metal rain canopy bridging 主堂舞台 (x=36..45), 教育館 1F (x=45..72, y=15.1) -> 以斯帖區 1F (y=22.5)
                   const canopyDeck = [
+                    [36, 13.6, zCanopy],
+                    [45, 13.6, zCanopy],
                     [45, 15.1, zCanopy],
                     [72, 15.1, zCanopy],
                     [72, 22.5, zCanopy - 0.45],
-                    [45, 22.5, zCanopy - 0.45]
+                    [36, 22.5, zCanopy - 0.45]
                   ];
-                  // Support columns & terracotta-red steel rafters (matching Photo 2!)
-                  for (const cx of [45.4, 58.5, 71.6]) {
+                  // Support columns & terracotta-red steel rafters (matching Photo 2 & junction photo!)
+                  for (const cx of [36.4, 45.4, 58.5, 71.6]) {
                     const [px1, py1] = point(cx, 22.3, 0);
                     const [px2, py2] = point(cx, 22.3, zCanopy - 0.45);
                     s += `<line x1="${px1.toFixed(1)}" y1="${py1.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}" stroke="#8c3b34" stroke-width="1.8" pointer-events="none"/>`;
                   }
-                  s += poly(canopyDeck, 'fill="#d3dde2" fill-opacity=".86" stroke="#7d909b" stroke-width=".9" pointer-events="none"');
-                  // Corrugated roof ribs
-                  for (let k = 1; k <= 7; k++) {
-                    const rx = 45 + (27 * k) / 8;
-                    const [x1, y1] = point(rx, 15.1, zCanopy);
+                  s += poly(canopyDeck, 'fill="#6d7882" fill-opacity=".86" stroke="#454e56" stroke-width=".95" pointer-events="none"');
+                  // Corrugated metal roof ribs across the full rain canopy (x=36..72)
+                  for (let k = 1; k <= 10; k++) {
+                    const rx = 36 + (36 * k) / 11;
+                    const yStart = rx < 45 ? 13.6 : 15.1;
+                    const [x1, y1] = point(rx, yStart, zCanopy);
                     const [x2, y2] = point(rx, 22.5, zCanopy - 0.45);
-                    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#90a2ac" stroke-opacity=".55" stroke-width=".85" pointer-events="none"/>`;
+                    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#4a545d" stroke-opacity=".55" stroke-width=".85" pointer-events="none"/>`;
                   }
-                  // Front terracotta steel beam edge
-                  const [bx1, by1] = point(72, 15.1, zCanopy);
-                  const [bx2, by2] = point(72, 22.5, zCanopy - 0.45);
-                  s += `<line x1="${bx1.toFixed(1)}" y1="${by1.toFixed(1)}" x2="${bx2.toFixed(1)}" y2="${by2.toFixed(1)}" stroke="#99423a" stroke-width="2" pointer-events="none"/>`;
+                  // Dark-red steel beam edges along east & west openings of the canopy
+                  for (const [ex, ey0] of [[72, 15.1], [36, 13.6]]) {
+                    const [bx1, by1] = point(ex, ey0, zCanopy);
+                    const [bx2, by2] = point(ex, 22.5, zCanopy - 0.45);
+                    s += `<line x1="${bx1.toFixed(1)}" y1="${by1.toFixed(1)}" x2="${bx2.toFixed(1)}" y2="${by2.toFixed(1)}" stroke="#99423a" stroke-width="2" pointer-events="none"/>`;
+                  }
                   // Subtle "1F 雨棚" label on the canopy
-                  const [lx, ly] = point(58.5, 18.8, zCanopy - 0.2);
+                  const [lx, ly] = point(54, 18.8, zCanopy - 0.2);
                   s += `<g transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)})" pointer-events="none">
-                    <rect x="-26" y="-9" width="52" height="18" rx="9" fill="#3b5a68" fill-opacity=".82"/>
+                    <rect x="-26" y="-9" width="52" height="18" rx="9" fill="#324652" fill-opacity=".86"/>
                     <text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="700" fill="#ffffff">1F 雨棚</text>
                   </g>`;
                 }
@@ -1294,13 +1299,32 @@ const ChurchModel = (() => {
           } else if (building === 'esther' && level === 2) {
             // 2F Loft sits directly INSIDE the pitched iron-gray metal roof (no separate full-height vertical 2F wall box)
             continue;
+          } else if (building === 'main') {
+            // Main Sanctuary (x=9..36 warm cream stucco + pointed-arch windows) & Stage junction (x=36..45 concrete-gray wall with door!)
+            if (isFrontOrBack && len > 20) {
+              const xMin = Math.min(p[0], q[0]), xMax = Math.max(p[0], q[0]), yWall = p[1];
+              // Historic cream-beige sanctuary facade (x=9..36)
+              s += poly([[xMin, yWall, 0], [36, yWall, 0], [36, yWall, shellH], [xMin, yWall, shellH]], `fill="${lit ? '#ebe2d0' : '#dad0bc'}" stroke="#a69a86" stroke-width=".65"`);
+              // Pointed gothic-arch dark-framed windows on the sanctuary (matching photo!)
+              for (const wx of [14.5, 22.5, 30.5]) {
+                const wHalf = 1.9, zBot = shellH * 0.22, zMid = shellH * 0.62, zTop = shellH * 0.80;
+                s += poly([[wx - wHalf, yWall, zBot], [wx + wHalf, yWall, zBot], [wx + wHalf, yWall, zMid], [wx, yWall, zTop], [wx - wHalf, yWall, zMid]], 'fill="#5a6e7c" stroke="#2d3b44" stroke-width=".75"');
+              }
+              // Concrete-gray Stage exterior wall (x=36..45, "灰色部分裡面就是舞台部分") + side door
+              s += poly([[36, yWall, 0], [xMax, yWall, 0], [xMax, yWall, shellH], [36, yWall, shellH]], `fill="${lit ? '#c6ced3' : '#b2bcc3'}" stroke="#87949e" stroke-width=".65"`);
+              if (yWall > 6) {
+                s += poly([[37.2, yWall, 0], [39.4, yWall, 0], [39.4, yWall, shellH * 0.68], [37.2, yWall, shellH * 0.68]], 'fill="#36424a" stroke="#1f282e" stroke-width=".6"');
+              }
+            } else {
+              const isStageEnd = p[0] >= 36 && q[0] >= 36;
+              const wf = isStageEnd ? '#b8c1c7' : '#d6ccb9';
+              const ws = isStageEnd ? '#84919a' : '#a69a86';
+              s += poly([[...p, 0], [...q, 0], [...q, shellH], [...p, shellH]], `fill="${wf}" stroke="${ws}" stroke-width=".65"`);
+            }
           } else {
-            // Main Sanctuary & Esther Wing 1F clean warm architectural shell
-            const wallFill = building === 'main'
-              ? (lit ? '#e7dfd0' : '#d6ccb9')
-              : (level === 2 ? (lit ? '#ecc495' : '#dba971') : (lit ? '#dde6ec' : '#c9d6df'));
-            const wallStroke = building === 'main' ? '#a69a86' : (level === 2 ? '#b07e48' : '#8ea2b0');
-            s += poly([[...p, 0], [...q, 0], [...q, shellH], [...p, shellH]], `fill="${wallFill}" stroke="${wallStroke}" stroke-width=".65"`);
+            // Esther Wing 1F clean architectural shell
+            const wallFill = lit ? '#dde6ec' : '#c9d6df';
+            s += poly([[...p, 0], [...q, 0], [...q, shellH], [...p, shellH]], `fill="${wallFill}" stroke="#8ea2b0" stroke-width=".65"`);
             if (isFrontOrBack && len > 12) {
               const wp = [p[0] + (q[0] - p[0]) * 0.25, p[1] + (q[1] - p[1]) * 0.25];
               const wq = [p[0] + (q[0] - p[0]) * 0.75, p[1] + (q[1] - p[1]) * 0.75];
@@ -1383,6 +1407,17 @@ const ChurchModel = (() => {
             const [p2x, p2y] = point(72, ry, shellH);
             s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#454e56" stroke-opacity=".45" stroke-width=".75"/>`;
           }
+        } else if (building === 'main') {
+          // Sanctuary cream-beige pitched roof (x=9..36) + Concrete-gray Stage roof section (x=36..45)
+          const zR = shellH + 0.75;
+          roofLabelZ = zR + 0.12;
+          const yT = 0, yB = 13.6, yM = 6.8;
+          // Sanctuary roof (x=9..36)
+          s += poly([[9, yT, shellH], [36, yT, shellH], [36, yM, zR], [9, yM, zR]], 'fill="#e7dfd0" stroke="#a69a86" stroke-width=".9"');
+          s += poly([[9, yB, shellH], [36, yB, shellH], [36, yM, zR], [9, yM, zR]], 'fill="#d9cfbc" stroke="#a69a86" stroke-width=".9"');
+          s += poly([[9, yT, shellH], [9, yB, shellH], [9, yM, zR]], 'fill="#cfc4af" stroke="#9e927d" stroke-width=".8"');
+          // Gray stage roof (x=36..45) connecting into Education Building
+          s += poly([[36, yT, shellH], [45, yT, shellH], [45, yB, shellH], [36, yB, shellH]], 'fill="#bcc5cc" stroke="#85929c" stroke-width="1"');
         } else {
           const roofFill = isEduLayer
             ? (level === 2 ? '#f4e8e3' : '#e6f3f0')
