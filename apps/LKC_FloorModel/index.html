@@ -1479,9 +1479,9 @@ const ChurchModel = (() => {
                 }
               }
               }
-              // Concrete-gray Stage exterior wall (x=36..45, double-height up to 2F!) + side door
-              const stageTopH = isCampus ? (lift + shellH) : (shellH * 1.85);
-              s += poly([[36, yWall, 0], [xMax, yWall, 0], [xMax, yWall, stageTopH], [36, yWall, stageTopH]], `fill="${lit ? '#c6ced3' : '#b2bcc3'}" stroke="#87949e" stroke-width=".65"`);
+              // Concrete-gray Stage exterior wall (x=36..45, double-height up to 2F eave!) + side door
+              const stageEaveH = isCampus ? (lift + shellH * 0.58) : (shellH * 1.48);
+              s += poly([[36, yWall, 0], [xMax, yWall, 0], [xMax, yWall, stageEaveH], [36, yWall, stageEaveH]], `fill="${lit ? '#c6ced3' : '#b2bcc3'}" stroke="#87949e" stroke-width=".65"`);
               if (yWall > 6) {
                 s += poly([[37.2, yWall, 0], [39.4, yWall, 0], [39.4, yWall, shellH * 0.68], [37.2, yWall, shellH * 0.68]], 'fill="#36424a" stroke="#1f282e" stroke-width=".6"');
               }
@@ -1490,7 +1490,7 @@ const ChurchModel = (() => {
               const isWestEntrance = p[0] <= 10 && q[0] <= 10;
               const wf = isStageEnd ? '#b8c1c7' : '#d6ccb9';
               const ws = isStageEnd ? '#84919a' : '#a69a86';
-              const endH = isStageEnd ? (isCampus ? (lift + shellH) : (shellH * 1.85)) : shellH;
+              const endH = isStageEnd ? (isCampus ? (lift + shellH * 0.58) : (shellH * 1.48)) : shellH;
               s += poly([[...p, 0], [...q, 0], [...q, endH], [...p, endH]], `fill="${wf}" stroke="${ws}" stroke-width=".65"`);
               // West entrance facade (x=9): Asymmetric!
               // Left wing (y=0..4.5 = 1F 育嬰室 front): pointed-arch window (left, y=1.35) + black door (right, y=2.7..4.0)
@@ -1595,18 +1595,20 @@ const ChurchModel = (() => {
           }
         } else if (building === 'main') {
           // Asymmetric Sanctuary Roof:
-          // - Main Nave (y=4.5..13.6, centered at y=9.05): steeper iron-gray pitched corrugated gable roof
+          // - Main Nave (y=4.5..13.6, centered at y=9.05): steep iron-gray gable peaking near 2F height!
           // - Side Nursery / North Wing (y=0..4.5): lower iron-gray lean-to corrugated metal roof
-          // - Stage section (x=36..45): concrete-gray flat roof connecting into Education Building
-          const zR = shellH + 2.05;
+          // - Double-height Stage Tower (x=36..45, y=0..13.6): ALSO pitched iron-gray double-slope gable roof!
+          const stageEaveH = isCampus ? (lift + shellH * 0.58) : (shellH * 1.48);
+          const stagePeakZ = stageEaveH + 1.85;
+          const zR = isCampus ? (lift + shellH * 0.85) : (shellH + 2.55);
           roofLabelZ = zR + 0.15;
           const yNaveT = 4.5, yNaveB = 13.6, yNaveM = 9.05;
 
           // Lower lean-to iron-gray corrugated roof over North/Nursery side wing (y=0..4.5, x=9..36)
-          s += poly([[9, 0, shellH], [36, 0, shellH], [36, yNaveT, shellH + 0.55], [9, yNaveT, shellH + 0.55]], 'fill="#5e6871" stroke="#3c454d" stroke-width=".95"');
+          s += poly([[9, 0, shellH], [36, 0, shellH], [36, yNaveT, shellH + 0.65], [9, yNaveT, shellH + 0.65]], 'fill="#5e6871" stroke="#3c454d" stroke-width=".95"');
           for (let k = 1; k < 12; k++) {
             const rx = 9 + (27 * k) / 12;
-            const [p1x, p1y] = point(rx, 0, shellH), [p2x, p2y] = point(rx, yNaveT, shellH + 0.55);
+            const [p1x, p1y] = point(rx, 0, shellH), [p2x, p2y] = point(rx, yNaveT, shellH + 0.65);
             s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#3f4850" stroke-opacity=".42" stroke-width=".7"/>`;
           }
 
@@ -1615,7 +1617,7 @@ const ChurchModel = (() => {
             { pts: [[9, yNaveT, shellH], [9, yNaveB, shellH], [9, yNaveM, zR]], fill: '#d6ccb9', stroke: '#9e927d', d: depth(9, yNaveM) },
             { pts: [[36, yNaveT, shellH], [36, yNaveB, shellH], [36, yNaveM, zR]], fill: '#555f68', stroke: '#3e474f', d: depth(36, yNaveM) }
           ].sort((ga, gb) => ga.d - gb.d);
-          // Steeper iron-gray corrugated metal slopes over Main Nave (sorted by depth)
+          // Steeper iron-gray corrugated metal slopes over Main Nave (reaching ~2F height!)
           const mainSlopes = [
             { pts: [[9, yNaveT, shellH], [36, yNaveT, shellH], [36, yNaveM, zR], [9, yNaveM, zR]], fill: '#69737c', yEdge: yNaveT, d: depth(22.5, 6.7) },
             { pts: [[9, yNaveB, shellH], [36, yNaveB, shellH], [36, yNaveM, zR], [9, yNaveM, zR]], fill: '#545e67', yEdge: yNaveB, d: depth(22.5, 11.3) }
@@ -1635,23 +1637,35 @@ const ChurchModel = (() => {
           const [mr1x, mr1y] = point(9, yNaveM, zR), [mr2x, mr2y] = point(36, yNaveM, zR);
           s += `<line x1="${mr1x.toFixed(1)}" y1="${mr1y.toFixed(1)}" x2="${mr2x.toFixed(1)}" y2="${mr2y.toFixed(1)}" stroke="#8f9aa3" stroke-width="2.2"/>`;
 
-          // Double-height Stage Tower west upper wall (x=36, rising above sanctuary roof to 2F height!) + iron-gray corrugated metal roof (x=36..45)
-          const stageTopH = isCampus ? (lift + shellH) : (shellH * 1.85);
-          const stageRoofZ = stageTopH + 0.55;
+          // Double-height Stage Tower (x=36..45, y=0..13.6) with pitched iron-gray double-slope gable roof (雙斜尖頂!)
+          const stYM = 6.8;
           // West-facing upper stage wall above the sanctuary roof (x=36)
           if (depth(35.8, 6.8) > depth(36.2, 6.8)) {
-            s += poly([[36, 0, shellH], [36, 13.6, shellH], [36, 13.6, stageTopH], [36, 0, stageTopH]], 'fill="#bcc4ca" stroke="#85929c" stroke-width=".75"');
+            s += poly([[36, 0, shellH], [36, 13.6, shellH], [36, 13.6, stageEaveH], [36, 0, stageEaveH]], 'fill="#bcc4ca" stroke="#85929c" stroke-width=".75"');
           }
-          // Iron-gray corrugated metal roof on top of double-height Stage Tower (x=36..45, gentle slope toward south/west)
-          s += poly([[36, 0, stageRoofZ], [45, 0, stageRoofZ], [45, 13.6, stageTopH], [36, 13.6, stageTopH]], 'fill="#5c666f" stroke="#3c454d" stroke-width="1"');
-          for (let k = 1; k < 6; k++) {
-            const rx = 36 + (9 * k) / 6;
-            const [p1x, p1y] = point(rx, 0, stageRoofZ), [p2x, p2y] = point(rx, 13.6, stageTopH);
-            s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#3f4850" stroke-opacity=".45" stroke-width=".75"/>`;
-          }
+          const stageGables = [
+            { pts: [[36, 0, stageEaveH], [36, 13.6, stageEaveH], [36, stYM, stagePeakZ]], fill: '#aeb7be', stroke: '#7b8790', d: depth(36, stYM) },
+            { pts: [[45, 0, stageEaveH], [45, 13.6, stageEaveH], [45, stYM, stagePeakZ]], fill: '#4e5860', stroke: '#3c454d', d: depth(45, stYM) }
+          ].sort((ga, gb) => ga.d - gb.d);
+          const stageSlopes = [
+            { pts: [[36, 0, stageEaveH], [45, 0, stageEaveH], [45, stYM, stagePeakZ], [36, stYM, stagePeakZ]], fill: '#6a747d', yEdge: 0, d: depth(40.5, 3.4) },
+            { pts: [[36, 13.6, stageEaveH], [45, 13.6, stageEaveH], [45, stYM, stagePeakZ], [36, stYM, stagePeakZ]], fill: '#545e67', yEdge: 13.6, d: depth(40.5, 10.2) }
+          ].sort((sa, sb) => sa.d - sb.d);
 
-          // Iconic Front Entrance Stone Gable Portal + Pointed-Arch Glass Door + Red Cross centered on Main Nave (y=9.05, NOT including nursery!)
-          const px = 8.75, pY1 = 7.0, pY2 = 11.1, pYM = 9.05, pShoulder = shellH + 1.15, pPeak = zR + 0.35;
+          for (const g of stageGables) s += poly(g.pts, `fill="${g.fill}" stroke="${g.stroke}" stroke-width=".85"`);
+          for (const sl of stageSlopes) {
+            s += poly(sl.pts, `fill="${sl.fill}" stroke="#3c454d" stroke-width="1"`);
+            for (let k = 1; k < 5; k++) {
+              const rx = 36 + (9 * k) / 5;
+              const [p1x, p1y] = point(rx, sl.yEdge, stageEaveH), [p2x, p2y] = point(rx, stYM, stagePeakZ);
+              s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#3f4850" stroke-opacity=".45" stroke-width=".75"/>`;
+            }
+          }
+          const [sr1x, sr1y] = point(36, stYM, stagePeakZ), [sr2x, sr2y] = point(45, stYM, stagePeakZ);
+          s += `<line x1="${sr1x.toFixed(1)}" y1="${sr1y.toFixed(1)}" x2="${sr2x.toFixed(1)}" y2="${sr2y.toFixed(1)}" stroke="#8f9aa3" stroke-width="2.2"/>`;
+
+          // Iconic Front Entrance Stone Gable Portal + Pointed-Arch Glass Door + Red Cross centered on Main Nave (peaking near 2F height!)
+          const px = 8.75, pY1 = 7.0, pY2 = 11.1, pYM = 9.05, pShoulder = shellH + 1.45, pPeak = zR + 0.35;
           // Stone pebble-wash projecting gable portal frame
           s += poly([[px, pY1, 0], [px, pY2, 0], [px, pY2, pShoulder], [px, pYM, pPeak], [px, pY1, pShoulder]], 'fill="#c7b9a1" stroke="#8f7f67" stroke-width="1.05"');
           // Inner recessed cream stone face
