@@ -1329,7 +1329,7 @@ $('plan').onclick = () => {
 
 function scale(f, x, y) {
   const before = zoom;
-  zoom = Math.max(0.4, Math.min(10, zoom * f));
+  zoom = Math.max(0.5, Math.min(6, zoom * f));
   if (x != null) {
     const box = scene.getBoundingClientRect();
     const k = (1 / before - 1 / zoom) / Math.min(box.width / 1200, box.height / 620);
@@ -1383,8 +1383,8 @@ window.addEventListener('blur', () => {
 });
 $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.querySelector('.canvas').requestFullscreen();
 document.onfullscreenchange = () => { $('full').textContent = document.fullscreenElement ? '退出全螢幕' : '全螢幕'; };
-$('plus').onclick = () => scale(1.25);
-$('minus').onclick = () => scale(0.8);
+$('plus').onclick = () => scale(1.12);
+$('minus').onclick = () => scale(1 / 1.12);
 $('reset').onclick = () => {
   setMode('orbit');
   state = { floor: 'all', gap: 22, angle: 19, elevation: 44, height: 2.4, labels: true, grid: true, facade: true, selected: '', plan: false };
@@ -1404,7 +1404,10 @@ if (viewportEl) {
 scene.oncontextmenu = e => e.preventDefault();
 scene.addEventListener('wheel', e => {
   e.preventDefault();
-  scale(Math.exp(-Math.sign(e.deltaY) * 0.12), e.clientX, e.clientY);
+  const unit = e.deltaMode === 1 ? 24 : (e.deltaMode === 2 ? 200 : 1);
+  const rawDelta = e.deltaY * unit;
+  const clamped = Math.max(-60, Math.min(60, rawDelta));
+  scale(Math.exp(-clamped * 0.0011), e.clientX, e.clientY);
 }, { passive: false });
 
 const pointers = new Map();
@@ -1439,7 +1442,7 @@ function handlePointerMove(e) {
     const box = scene.getBoundingClientRect();
     const s = zoom * Math.min(box.width / 1200, box.height / 620) || 1;
     pan = [drag.pan[0] - dx / s, drag.pan[1] - dy / s];
-    if (g.d) { scale(g.d / drag.d, g.x, g.y); Object.assign(drag, g, { pan: [...pan] }); }
+    if (g.d) { scale(Math.pow(g.d / drag.d, 0.72), g.x, g.y); Object.assign(drag, g, { pan: [...pan] }); }
     viewport();
   } else {
     state.angle = ((Math.round(drag.angle + dx * 0.42) + 180) % 360 + 360) % 360 - 180;
