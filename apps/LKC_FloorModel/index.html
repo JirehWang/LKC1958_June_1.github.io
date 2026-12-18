@@ -266,26 +266,110 @@
     stroke-width: 1.6;
   }
   .viewport .building-shell {
-    opacity: 0.94;
-    transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity: 0.96;
+    transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
     pointer-events: none;
   }
-  .viewport .building-unit:hover .building-shell,
+  .viewport.stage-campus .building-shell {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .viewport.stage-campus .building-unit:hover .building-shell {
+    opacity: 1;
+    filter: brightness(1.09) drop-shadow(0 0 8px rgba(29, 120, 140, 0.45));
+  }
+  .viewport:not(.stage-campus) .building-unit:hover .building-shell,
   .viewport .building-unit.is-open .building-shell,
   .viewport.xray-all .building-shell {
     opacity: 0.08;
+    pointer-events: none;
   }
   .viewport .room-labels-layer {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.22s ease;
   }
-  .viewport .building-unit:hover .room-labels-layer,
+  .viewport:not(.stage-campus) .building-unit:hover .room-labels-layer,
   .viewport .building-unit.is-open .room-labels-layer,
   .viewport.xray-all .room-labels-layer,
   .viewport.is-plan .room-labels-layer {
     opacity: 1;
     pointer-events: auto;
+  }
+
+  /* Stage 2 Floating Focus Bar inside Viewport */
+  .focus-bar {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .focus-bar-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(29, 120, 140, 0.28);
+    border-radius: 999px;
+    padding: 5px 8px;
+    box-shadow: 0 8px 24px rgba(20, 48, 60, 0.12);
+    pointer-events: auto;
+  }
+  .btn-back-campus {
+    border: 0;
+    background: var(--ink-strong);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .btn-back-campus:hover {
+    background: var(--teal-dark);
+  }
+  .focus-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-strong);
+    padding: 0 6px;
+  }
+  .focus-mini-btn {
+    border: 1px solid #cbd9df;
+    background: #ffffff;
+    color: var(--ink-body);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .focus-mini-btn.active {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: #ffffff;
+  }
+  .stage-hint-pill {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    background: rgba(22, 46, 57, 0.88);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(20, 48, 60, 0.16);
+    pointer-events: none;
+    z-index: 10;
   }
 
   /* Floating Legend inside Viewport */
@@ -628,14 +712,14 @@
 <main>
   <section class="canvas">
     <div class="toolbar toolbar-floors" role="tablist" aria-label="樓層切換">
-      <button class="btn" data-floor="all">全區分層</button>
-      <button class="btn" data-floor="both">上下疊合</button>
-      <button class="btn btn-edu-pill" data-floor="stack">🏫 教育館 (1F–3F)</button>
-      <button class="btn" data-floor="lower">一樓</button>
-      <button class="btn" data-floor="upper">二樓</button>
-      <button class="btn" data-floor="third">三樓</button>
-      <button class="btn" data-floor="split">以斯帖區</button>
-      <button class="btn" data-floor="loft">閣樓</button>
+      <button class="btn active" data-floor="campus">🏛️ 全棟 3D 外觀</button>
+      <button class="btn btn-edu-pill" data-floor="edu-1">🏫 教育館 1F</button>
+      <button class="btn btn-edu-pill" data-floor="edu-2">🏫 教育館 2F</button>
+      <button class="btn btn-edu-pill" data-floor="edu-3">🏫 教育館 3F</button>
+      <button class="btn" data-floor="main-1">⛪ 主堂 1F</button>
+      <button class="btn" data-floor="esther-1">🏠 以斯帖區</button>
+      <button class="btn" data-floor="esther-2">🏠 2F 閣樓</button>
+      <button class="btn" data-floor="all">全區分層對照</button>
     </div>
 
     <div class="toolbar">
@@ -654,13 +738,25 @@
       <button class="btn" id="save">匯出 SVG</button>
     </div>
 
-    <div class="gap-bar">
+    <div class="gap-bar" id="gapBar" style="display:none">
       <label for="gap">樓層拉開間距</label>
       <input id="gap" type="range" min="0" max="60" value="22">
       <output id="gapVal">22</output>
     </div>
 
-    <div class="viewport">
+    <div class="viewport stage-campus">
+      <div id="stageHintPill" class="stage-hint-pill">步驟 1：點擊任一建築或樓層，進入單層無遮擋選教室</div>
+      <div id="focusBar" class="focus-bar" style="display:none">
+        <div class="focus-bar-group">
+          <button type="button" class="btn-back-campus" id="btnBackCampus">← 回全棟 3D</button>
+          <span id="focusTitle" class="focus-title">🏫 教育館 2F</span>
+        </div>
+        <div id="eduQuickFloors" class="focus-bar-group" style="display:none">
+          <button type="button" class="focus-mini-btn" data-quick-floor="edu-1">1F</button>
+          <button type="button" class="focus-mini-btn" data-quick-floor="edu-2">2F</button>
+          <button type="button" class="focus-mini-btn" data-quick-floor="edu-3">3F</button>
+        </div>
+      </div>
       <svg id="scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" aria-label="林口教會一至三樓與教育館立體平面模型"></svg>
       <div class="viewport-legend" aria-hidden="true">
         <span class="legend-item"><i class="legend-chip" style="background:#e2b437"></i>教育館 3F 鵝黃外觀</span>
@@ -670,7 +766,7 @@
     </div>
 
     <div class="foot">
-      <strong>游標移至任一建築外牆即自動透視變透明</strong>，直接點選內部教室即可選取／預約（或點「👁️ 全部透視」一次展開）。左鍵拖曳旋轉，點「✋ 拖曳平移」或以右鍵／中鍵／空白鍵＋拖曳即可平移畫面，滾輪縮放。<br>
+      <strong>兩段式無遮擋選教室</strong>：① 在 3D 全棟外觀點擊任一建築或樓層 → ② 自動進入該層特寫（無上下樓遮擋），直接點選教室預約。左鍵拖曳旋轉、右鍵／中鍵／空白鍵拖曳平移、滾輪縮放。<br>
       註：教育館一至三樓與主堂、以斯帖區依相對比例繪製，外牆外觀參考教育館（林口幼兒園）實景配色。
     </div>
   </section>
@@ -835,35 +931,46 @@ const ChurchModel = (() => {
     };
     const depth = (x, y) => rotate(x - 51.75, y - 25.5)[1];
     const exploded = o.floor === 'all';
-    const floor = exploded ? 'both' : (o.floor || 'both');
+    const isCampus = o.floor === 'campus';
+    const singleUnits = ['edu-1', 'edu-2', 'edu-3', 'main-1', 'esther-1', 'esther-2'];
+    const isSingleFocus = singleUnits.includes(o.floor);
+    const floor = (exploded || isCampus) ? 'both' : (o.floor || 'both');
     const split = floor === 'split';
     const stack = floor === 'stack';
-    const lift = plan ? 0 : Math.max(height + 1.8, 4.2) + (exploded || split || stack ? (o.gap ?? (split ? 22 : 18)) : 0);
     const shellH = Math.max(height + 1.15, 3.3);
+    const lift = plan ? 0 : (isCampus ? (shellH + 0.35) : (Math.max(height + 1.8, 4.2) + (exploded || split || stack ? (o.gap ?? (split ? 22 : 18)) : 0)));
 
     const layers = [];
-    function add(level, shapes, areas, lines, building) {
+    function add(level, shapes, areas, lines, building, customZ) {
       const center = shapes[0].reduce((acc, p) => [acc[0] + p[0], acc[1] + p[1]], [0, 0]).map(v => v / shapes[0].length);
-      layers.push({ level, shapes, areas, lines, building, center, z: (level - 1) * lift });
+      layers.push({ level, shapes, areas, lines, building, center, z: customZ !== undefined ? customZ : (level - 1) * lift });
     }
-    if (stack) {
-      add(1, [east], [rooms[3]], edge(east, 'edu'), 'edu');
-    } else if (split) {
-      add(1, [outlines[2]], rooms.slice(4), segments.filter(s => s[3] === 'esther'), 'esther');
-    } else if (['both', 'lower'].includes(floor)) {
-      add(1, [outlines[0]], rooms.slice(0, 3), segments.filter(s => s[3] === 'main'), 'main');
-      add(1, [outlines[1]], [rooms[3]], segments.filter(s => s[3] === 'edu'), 'edu');
-      add(1, [outlines[2]], rooms.slice(4), segments.filter(s => s[3] === 'esther'), 'esther');
+    if (isSingleFocus) {
+      if (o.floor === 'main-1') add(1, [outlines[0]], rooms.slice(0, 3), segments.filter(s => s[3] === 'main'), 'main', 0);
+      else if (o.floor === 'edu-1') add(1, [outlines[1]], [rooms[3]], segments.filter(s => s[3] === 'edu'), 'edu', 0);
+      else if (o.floor === 'esther-1') add(1, [outlines[2]], rooms.slice(4), segments.filter(s => s[3] === 'esther'), 'esther', 0);
+      else if (o.floor === 'edu-2') add(2, [east], second, walls2, 'edu', 0);
+      else if (o.floor === 'esther-2') add(2, [loft.poly], [loft], upperWalls, 'esther', 0);
+      else if (o.floor === 'edu-3') add(3, [east], third, walls3, 'edu', 0);
+    } else {
+      if (stack) {
+        add(1, [east], [rooms[3]], edge(east, 'edu'), 'edu');
+      } else if (split) {
+        add(1, [outlines[2]], rooms.slice(4), segments.filter(s => s[3] === 'esther'), 'esther');
+      } else if (['both', 'lower'].includes(floor)) {
+        add(1, [outlines[0]], rooms.slice(0, 3), segments.filter(s => s[3] === 'main'), 'main');
+        add(1, [outlines[1]], [rooms[3]], segments.filter(s => s[3] === 'edu'), 'edu');
+        add(1, [outlines[2]], rooms.slice(4), segments.filter(s => s[3] === 'esther'), 'esther');
+      }
+      if (['both', 'upper', 'stack'].includes(floor)) add(2, [east], second, walls2, 'edu');
+      if (['both', 'upper', 'split', 'loft'].includes(floor)) add(2, [loft.poly], [loft], upperWalls, 'esther');
+      if (['both', 'third', 'stack'].includes(floor)) add(3, [east], third, walls3, 'edu');
     }
-
-    if (['both', 'upper', 'stack'].includes(floor)) add(2, [east], second, walls2, 'edu');
-    if (['both', 'upper', 'split', 'loft'].includes(floor)) add(2, [loft.poly], [loft], upperWalls, 'esther');
-    if (['both', 'third', 'stack'].includes(floor)) add(3, [east], third, walls3, 'edu');
 
     // Painter's order: lower floors first, and within the same floor back-to-front by rotated depth
     layers.sort((la, lb) => (la.level - lb.level) || (depth(...la.center) - depth(...lb.center)));
 
-    const maxVisualH = facade && !plan ? shellH : height;
+    const maxVisualH = (facade && !plan && !isSingleFocus) ? shellH : height;
     const all = layers.flatMap(({ shapes, z }) =>
       shapes.flat().flatMap(p => [project(...p, z - 0.65), project(...p, z + maxVisualH)])
     );
@@ -895,7 +1002,7 @@ const ChurchModel = (() => {
       const isEduLayer = building === 'edu';
       const unitId = `${building}-${level}`;
       const hasSelectedRoom = !!(selected && areas.some(r => r.id === selected));
-      const unitOpenClass = hasSelectedRoom || !facade ? ' is-open' : '';
+      const unitOpenClass = (isSingleFocus || hasSelectedRoom || !facade) ? ' is-open' : '';
       base = z;
 
       // Vertical alignment guide lines in exploded / stack / split views
@@ -990,14 +1097,15 @@ const ChurchModel = (() => {
         }
       }
 
-      // Floor Tag badge on Education Building in exploded/stack view
-      if (labels && !plan && isEduLayer && (exploded || stack)) {
+      // Floor Tag badge on Education Building in exploded/stack/campus view (clickable in campus Stage 1!)
+      if (labels && !plan && isEduLayer && (exploded || stack || isCampus)) {
         const badgePt = point(east[1][0] + 6.5, east[1][1] + 7.5, shellH * 0.55);
-        const fText = `教育館 ${level}F`;
+        const fText = isCampus ? `教育館 ${level}F ▸` : `教育館 ${level}F`;
         const fBg = level === 3 ? '#e2b437' : level === 2 ? '#cb5334' : '#4ba396';
         const fFg = level === 3 ? '#3b2900' : '#ffffff';
-        s += `<g transform="translate(${badgePt[0].toFixed(1)} ${badgePt[1].toFixed(1)})" pointer-events="none" filter="url(#labelShadow)">
-          <rect x="-42" y="-12" width="84" height="24" rx="12" fill="${fBg}" stroke="#ffffff" stroke-width="1.2"/>
+        const bw = isCampus ? 98 : 84;
+        s += `<g data-unit="${unitId}" style="cursor:pointer" transform="translate(${badgePt[0].toFixed(1)} ${badgePt[1].toFixed(1)})" filter="url(#labelShadow)">
+          <rect x="${-bw / 2}" y="-12" width="${bw}" height="24" rx="12" fill="${fBg}" stroke="#ffffff" stroke-width="1.2"/>
           <text text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="${fFg}">${fText}</text>
         </g>`;
       }
@@ -1039,8 +1147,8 @@ const ChurchModel = (() => {
         s += '</g>';
       }
 
-      // Hover-Transparent Exterior Building Shell (Outer Facade Walls + Roof)
-      if (facade && !plan) {
+      // Hover-Transparent Exterior Building Shell (Outer Facade Walls + Roof; omitted in Stage 2 single-floor focus so rooms are 100% clear!)
+      if (facade && !plan && !isSingleFocus) {
         const footprint = shapes[0];
         const perimeter = edge(footprint, building).map(([p, q]) => {
           const dx = q[0] - p[0], dy = q[1] - p[1];
@@ -1140,24 +1248,29 @@ const ChurchModel = (() => {
           : '#93a5b0';
         s += poly(footprint.map(([x, y]) => [x, y, shellH]), `fill="${roofFill}" stroke="${roofStroke}" stroke-width="1.15"`);
 
-        // Roof Nameplate (shows building identity cleanly while closed; dissolves on hover!)
-        const [rx, ry] = point(...center, shellH + 0.1);
-        const roofTitle = isEduLayer
-          ? `🏫 教育館 ${level}F（移入透視）`
-          : building === 'main'
-            ? '⛪ 主堂 1F（移入透視）'
-            : level === 2
-              ? '🏠 2F 閣樓（移入透視）'
-              : '🏠 以斯帖區（移入透視）';
-        const rw = roofTitle.length * 11.5 + 24;
-        const rBadgeBg = isEduLayer
-          ? (level === 3 ? '#e2b437' : level === 2 ? '#cb5334' : '#4ba396')
-          : '#214756';
-        const rBadgeFg = (isEduLayer && level === 3) ? '#3b2900' : '#ffffff';
-        s += `<g transform="translate(${rx.toFixed(1)} ${ry.toFixed(1)})" filter="url(#labelShadow)">
-          <rect x="${-rw / 2}" y="-13" width="${rw}" height="26" rx="13" fill="${rBadgeBg}" fill-opacity=".95" stroke="#ffffff" stroke-width="1.2"/>
-          <text text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="${rBadgeFg}">${esc(roofTitle)}</text>
-        </g>`;
+        // Roof Nameplate (in stacked campus Stage 1, show only on top-most roofs to prevent stacked badge overlap)
+        const showRoofNameplate = !isCampus || (isEduLayer ? level === 3 : (building === 'main' || level === 2));
+        if (showRoofNameplate) {
+          const [rx, ry] = point(...center, shellH + 0.1);
+          const roofTitle = isCampus
+            ? (isEduLayer ? '🏫 教育館（點樓層進入）' : building === 'main' ? '⛪ 主堂 1F（點擊進入）' : '🏠 以斯帖區 / 閣樓')
+            : (isEduLayer
+                ? `🏫 教育館 ${level}F（移入透視）`
+                : building === 'main'
+                  ? '⛪ 主堂 1F（移入透視）'
+                  : level === 2
+                    ? '🏠 2F 閣樓（移入透視）'
+                    : '🏠 以斯帖區（移入透視）');
+          const rw = roofTitle.length * 11.5 + 24;
+          const rBadgeBg = isEduLayer
+            ? (level === 3 ? '#e2b437' : level === 2 ? '#cb5334' : '#4ba396')
+            : '#214756';
+          const rBadgeFg = (isEduLayer && level === 3) ? '#3b2900' : '#ffffff';
+          s += `<g transform="translate(${rx.toFixed(1)} ${ry.toFixed(1)})" filter="url(#labelShadow)">
+            <rect x="${-rw / 2}" y="-13" width="${rw}" height="26" rx="13" fill="${rBadgeBg}" fill-opacity=".95" stroke="#ffffff" stroke-width="1.2"/>
+            <text text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="${rBadgeFg}">${esc(roofTitle)}</text>
+          </g>`;
+        }
         s += '</g>';
       }
 
@@ -1173,7 +1286,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = ChurchMode
 
 <script>
 const $ = id => document.getElementById(id), scene = $('scene');
-let state = { floor: 'all', gap: 22, angle: 19, elevation: 44, height: 2.4, labels: true, grid: true, facade: true, selected: '', plan: false };
+const SINGLE_FLOOR_LABELS = {
+  'edu-1': '🏫 教育館 1F — 請點選空間',
+  'edu-2': '🏫 教育館 2F — 請點選教室',
+  'edu-3': '🏫 教育館 3F — 請點選空間',
+  'main-1': '⛪ 主堂區 1F — 請點選空間',
+  'esther-1': '🏠 以斯帖區 1F — 請點選空間',
+  'esther-2': '🏠 2F 閣樓 — 請點選空間'
+};
+let state = { floor: 'campus', gap: 22, angle: 22, elevation: 36, height: 2.4, labels: true, grid: true, facade: true, selected: '', plan: false };
 let zoom = 1, pan = [0, 0], drag = null, activeRoomGroup = 'ALL';
 
 function viewport() {
@@ -1262,6 +1383,57 @@ function updateDetailCard() {
   actionsEl.style.display = 'flex';
 }
 
+function syncStageChrome() {
+  const isCampus = state.floor === 'campus';
+  const isSingleFocus = Boolean(SINGLE_FLOOR_LABELS[state.floor]);
+  const isExploded = state.floor === 'all';
+  if (viewportEl) {
+    viewportEl.classList.toggle('stage-campus', isCampus);
+    viewportEl.classList.toggle('is-plan', state.plan);
+  }
+  const hintPill = $('stageHintPill');
+  if (hintPill) hintPill.style.display = isCampus ? 'block' : 'none';
+  const focusBar = $('focusBar');
+  if (focusBar) focusBar.style.display = isSingleFocus ? 'flex' : 'none';
+  const focusTitle = $('focusTitle');
+  if (focusTitle && isSingleFocus) focusTitle.textContent = SINGLE_FLOOR_LABELS[state.floor];
+  const eduQuick = $('eduQuickFloors');
+  if (eduQuick) {
+    const isEduFocus = state.floor.startsWith('edu-');
+    eduQuick.style.display = isEduFocus ? 'inline-flex' : 'none';
+    if (isEduFocus) {
+      document.querySelectorAll('[data-quick-floor]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.quickFloor === state.floor);
+      });
+    }
+  }
+  const gapBar = $('gapBar');
+  if (gapBar) gapBar.style.display = isExploded ? 'flex' : 'none';
+}
+
+function enterFloorFocus(unitId, roomId = '') {
+  if (!SINGLE_FLOOR_LABELS[unitId]) return;
+  state.floor = unitId;
+  state.selected = roomId;
+  state.angle = 8;
+  state.elevation = 48;
+  zoom = 1;
+  pan = [0, 0];
+  draw();
+}
+
+function backToCampus() {
+  state.floor = 'campus';
+  state.selected = '';
+  state.plan = false;
+  state.angle = 22;
+  state.elevation = 36;
+  zoom = 1;
+  pan = [0, 0];
+  setMode('orbit');
+  draw();
+}
+
 function draw() {
   for (const k of ['angle', 'elevation', 'gap']) $(k).value = state[k];
   $('gapVal').value = state.gap;
@@ -1275,35 +1447,53 @@ function draw() {
   }
   $('iso').classList.toggle('active', !state.plan);
   $('plan').classList.toggle('active', state.plan);
-  if (viewportEl) viewportEl.classList.toggle('is-plan', state.plan);
+  syncStageChrome();
   document.querySelectorAll('#rooms button').forEach(b => b.classList.toggle('active', b.dataset.id === state.selected));
   updateDetailCard();
 }
 
 function select(id) {
-  if (!id || scene.querySelector('.room[data-room="' + id + '"]')) {
-    state.selected = id;
+  if (!id) {
+    state.selected = '';
     draw();
     return;
   }
   const target = ChurchModel.rooms.find(r => r.id === id);
-  const next = id === 'loft' ? 'loft' : ['lower', 'upper', 'third'][(target && target.level || 1) - 1];
-  if (next !== state.floor) { zoom = 1; pan = [0, 0]; state.floor = next; }
+  if (!target) return;
+  const targetUnit = `${target.building}-${target.level}`;
+  if (state.floor === 'campus' || (SINGLE_FLOOR_LABELS[state.floor] && state.floor !== targetUnit)) {
+    enterFloorFocus(targetUnit, id);
+    return;
+  }
   state.selected = id;
   draw();
 }
 
 for (const b of document.querySelectorAll('[data-floor]')) {
   b.onclick = () => {
-    state.floor = b.dataset.floor;
+    const targetFloor = b.dataset.floor;
+    if (targetFloor === 'campus') {
+      backToCampus();
+      return;
+    }
+    if (SINGLE_FLOOR_LABELS[targetFloor]) {
+      enterFloorFocus(targetFloor, '');
+      return;
+    }
+    state.floor = targetFloor;
     state.selected = '';
     zoom = 1;
     pan = [0, 0];
-    state.angle = $('angle').value = state.floor === 'all' ? 19 : state.floor === 'stack' ? 14 : state.floor === 'split' ? 25 : 10;
+    state.angle = $('angle').value = targetFloor === 'all' ? 19 : 10;
     state.angle = Number(state.angle);
-    if (['all', 'split', 'stack'].includes(state.floor)) state.plan = false;
+    if (targetFloor === 'all') state.plan = false;
     draw();
   };
+}
+
+if ($('btnBackCampus')) $('btnBackCampus').onclick = backToCampus;
+for (const b of document.querySelectorAll('[data-quick-floor]')) {
+  b.onclick = () => enterFloorFocus(b.dataset.quickFloor, '');
 }
 
 for (const b of document.querySelectorAll('#roomFilterPills button')) {
@@ -1323,7 +1513,9 @@ for (const k of ['labels', 'grid', 'facade']) {
 
 $('iso').onclick = () => { state.plan = false; setMode('orbit'); draw(); };
 $('plan').onclick = () => {
-  if (['all', 'split', 'stack'].includes(state.floor)) state.floor = 'both';
+  if (state.floor === 'campus' || state.floor === 'all') {
+    state.floor = 'edu-2';
+  }
   state.angle = 0; $('angle').value = 0; state.plan = true; setMode('pan'); draw();
 };
 
@@ -1386,9 +1578,11 @@ document.onfullscreenchange = () => { $('full').textContent = document.fullscree
 $('plus').onclick = () => scale(1.12);
 $('minus').onclick = () => scale(1 / 1.12);
 $('reset').onclick = () => {
-  setMode('orbit');
-  state = { floor: 'all', gap: 22, angle: 19, elevation: 44, height: 2.4, labels: true, grid: true, facade: true, selected: '', plan: false };
-  zoom = 1; pan = [0, 0];
+  backToCampus();
+  state.height = 2.4;
+  state.labels = true;
+  state.grid = true;
+  state.facade = true;
   for (const k of ['angle', 'elevation', 'height']) $(k).value = state[k];
   for (const k of ['labels', 'grid', 'facade']) $(k).checked = true;
   draw();
@@ -1428,6 +1622,7 @@ function handlePointerDown(e) {
     move: isPanAction,
     button: e.button,
     id: e.target && e.target.closest ? e.target.closest('[data-room]')?.dataset.room : '',
+    unit: e.target && e.target.closest ? e.target.closest('[data-unit]')?.dataset.unit : '',
     moved: pointers.size > 1
   };
 }
@@ -1455,7 +1650,13 @@ function finish(e) {
   if (!pointers.delete(e.pointerId)) return;
   try { if (scene.hasPointerCapture && scene.hasPointerCapture(e.pointerId)) scene.releasePointerCapture(e.pointerId); } catch (_) {}
   if (pointers.size) { drag = { ...gesture(), pan: [...pan], move: true, moved: true }; return; }
-  if (e.type === 'pointerup' && (drag && drag.button === 0) && !drag.moved && drag.id) select(drag.id);
+  if (e.type === 'pointerup' && (drag && drag.button === 0) && !drag.moved) {
+    if (state.floor === 'campus' && drag.unit && SINGLE_FLOOR_LABELS[drag.unit]) {
+      enterFloorFocus(drag.unit, '');
+    } else if (drag.id) {
+      select(drag.id);
+    }
+  }
   drag = null;
   scene.classList.remove('dragging');
 }
