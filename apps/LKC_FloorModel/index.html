@@ -838,7 +838,7 @@ const ChurchModel = (() => {
     {id:'nursery',name:'育嬰室',tag:'1F 育嬰室',building:'main',level:1,color:'#d2ebe0',poly:[[9,0],[22.5,0],[22.5,4.5],[9,4.5]],label:[15.7,2.2]},
     {id:'hall',name:'禮拜堂',tag:'1F 禮拜堂',building:'main',level:1,color:'#eadbc0',poly:[[22.5,0],[36,0],[36,13.6],[9,13.6],[9,4.5],[22.5,4.5]],label:[22.6,9.2]},
     {id:'stage',name:'禮拜堂舞台',tag:'1F 禮拜堂舞台',building:'main',level:1,color:'#ddb98c',poly:[[36,0],[45,0],[45,13.6],[36,13.6]],label:[40.5,6.8]},
-    {id:'east',name:'教育館一樓（幼兒園／活動區）',tag:'教育館 1F',building:'edu',level:1,color:'#f4e7b5',poly:[[45,0],[103.5,0],[103.5,15.1],[54,15.1],[54,13.6],[45,13.6]],label:[75.5,7.5]},
+    {id:'east',name:'教育館一樓（幼兒園／活動區）',tag:'教育館 1F',building:'edu',level:1,color:'#f4e7b5',poly:[[45,0],[103.5,0],[103.5,11.8],[94.5,11.8],[94.5,15.1],[54,15.1],[54,13.6],[45,13.6]],label:[74.5,7.2]},
     {id:'class',name:'以斯帖教室',tag:'以斯帖教室',building:'esther',level:1,color:'#d4e5f4',poly:[[45,22.5],[58.5,22.5],[58.5,36],[45,36]],label:[51.75,29.25]},
     {id:'b',name:'未命名區域 B',building:'esther',level:1,color:'#e7e1f1',poly:[[45,36],[58.5,36],[58.5,43.5],[45,43.5]],label:[51.75,39.75]},
     {id:'c',name:'未命名區域 C',building:'esther',level:1,color:'#e1e9dc',poly:[[45,43.5],[58.5,43.5],[58.5,22.5],[63,22.5],[63,51],[45,51]],label:[59.8,43]},
@@ -850,9 +850,9 @@ const ChurchModel = (() => {
     [[45,0],[103.5,0],[103.5,15.1],[45,15.1]],
     [[45,22.5],[72,22.5],[72,42],[63,42],[63,51],[45,51]]
   ];
-  // 教育館 1F has a recessed west-south alcove (x=45..54 at y=13.6) flush with 主堂 south wall (y=13.6)
-  const edu1Outline = [[45,0],[103.5,0],[103.5,15.1],[54,15.1],[54,13.6],[45,13.6]];
-  const eduCourtyard = [[36,13.6],[54,13.6],[54,15.1],[103.5,15.1],[103.5,22.5],[36,22.5]];
+  // 教育館 1F has a recessed west-south alcove (x=45..54 at y=13.6 flush with 主堂) AND a recessed east-south entrance bay (x=94.5..103.5 at y=11.8)
+  const edu1Outline = [[45,0],[103.5,0],[103.5,11.8],[94.5,11.8],[94.5,15.1],[54,15.1],[54,13.6],[45,13.6]];
+  const eduCourtyard = [[36,13.6],[54,13.6],[54,15.1],[94.5,15.1],[94.5,11.8],[103.5,11.8],[103.5,22.5],[36,22.5]];
 
   const segments = [];
   outlines.forEach((p, idx) => {
@@ -1465,6 +1465,51 @@ const ChurchModel = (() => {
         }
 
         // 3. Add Education Building 3F Worship Hall 3D furniture to bucket 1 (sage-gray stacking chairs, rear glass doors & confidence TV, columns, upright piano, drums, pulpit & keyboard!)
+        if (building === 'edu' && level === 1 && !isCampus) {
+          // 教育館 1F far-right recessed entrance (y=11.8, x=94.5..103.5): black-framed glass double door + L-shaped staircase up to 2F!
+          const owH = height * 0.96;
+          // Black-framed glass door on interior side of y=11.8
+          const doorSvg = poly([[96.2, 11.62, 0], [101.8, 11.62, 0], [101.8, 11.62, owH * 0.84], [96.2, 11.62, owH * 0.84]], 'fill="#222a30" stroke="#11161a" stroke-width=".8" pointer-events="none"')
+            + poly([[96.55, 11.60, 0.10], [98.85, 11.60, 0.10], [98.85, 11.60, owH * 0.78], [96.55, 11.60, owH * 0.78]], 'fill="#8ab4c9" fill-opacity=".82" stroke="#1b2329" stroke-width=".55" pointer-events="none"')
+            + poly([[99.15, 11.60, 0.10], [101.45, 11.60, 0.10], [101.45, 11.60, owH * 0.78], [99.15, 11.60, owH * 0.78]], 'fill="#8ab4c9" fill-opacity=".82" stroke="#1b2329" stroke-width=".55" pointer-events="none"');
+          drawQueue.push({ bucket: 1, d: depth(99.0, 11.6), svg: doorSvg });
+
+          // L-shaped staircase ascending from the glass door (flight 1: north y=10.4->7.0, corner landing y=5.0..7.0, flight 2: west x=99.0->94.6)
+          const stairSteps = [];
+          for (let i = 0; i < 6; i++) {
+            const sy1 = 10.4 - i * 0.56, sy0 = sy1 - 0.58;
+            const sz = 0.22 + i * 0.20;
+            stairSteps.push({
+              d: depth(100.75, (sy0 + sy1) / 2),
+              svg: makePrism([[99.1, sy0], [102.4, sy0], [102.4, sy1], [99.1, sy1]], 0, sz, '#d9d2c5', '#bfb6a6', '#a89f8f', '#787063')
+            });
+          }
+          // Mid landing (x=99.1..102.4, y=4.8..7.0, z=1.42)
+          stairSteps.push({
+            d: depth(100.75, 5.9),
+            svg: makePrism([[99.1, 4.8], [102.4, 4.8], [102.4, 7.0], [99.1, 7.0]], 0, 1.42, '#dfd8cc', '#c4bbb0', '#ada496', '#787063')
+          });
+          // Flight 2 turning west toward 2F (x=99.1 -> 94.9, y=4.8..7.0)
+          for (let i = 0; i < 5; i++) {
+            const sx1 = 99.1 - i * 0.82, sx0 = sx1 - 0.84;
+            const sz = 1.62 + i * 0.20;
+            stairSteps.push({
+              d: depth((sx0 + sx1) / 2, 5.9),
+              svg: makePrism([[sx0, 4.8], [sx1, 4.8], [sx1, 7.0], [sx0, 7.0]], 0, sz, '#d9d2c5', '#bfb6a6', '#a89f8f', '#787063')
+            });
+          }
+          for (const st of stairSteps) drawQueue.push({ bucket: 1, d: st.d, svg: st.svg });
+          const [slx, sly] = point(99.2, 6.0, 2.55);
+          drawQueue.push({
+            bucket: 1,
+            d: depth(99.2, 6.0) + 2,
+            svg: `<g transform="translate(${slx.toFixed(1)} ${sly.toFixed(1)})" pointer-events="none">
+              <rect x="-34" y="-10" width="68" height="20" rx="10" fill="#1e3a47" fill-opacity=".90"/>
+              <text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="700" fill="#ffffff">↗ L型樓梯往2F</text>
+            </g>`
+          });
+        }
+
         if (building === 'edu' && level === 3 && !isCampus) {
           const st3H = 0.38, pwH = height * 0.82;
           // Rear central black-framed glass double entrance doors (x=49.5, y=7.65..9.06) + overhead stage-facing confidence TV monitor!
@@ -1614,10 +1659,17 @@ const ChurchModel = (() => {
             if (level === 1) {
               // 1F Education Building: Sky-blue dado + cream wall + windows + mint-teal canopy eaves
               const z1 = shellH * 0.33, z2 = shellH * 0.80;
+              const isEastRecessedEntrance = isFrontOrBack && Math.abs(p[1] - 11.8) < 0.15 && Math.abs(q[1] - 11.8) < 0.15;
               s += poly([[...p, 0], [...q, 0], [...q, z1], [...p, z1]], `fill="${lit ? '#6e9bc0' : '#5b87ac'}" stroke="#486f8f" stroke-width=".6"`);
               s += poly([[...p, z1], [...q, z1], [...q, z2], [...p, z2]], `fill="${lit ? '#f4e195' : '#e5cf7a'}" stroke="#c4ad55" stroke-width=".6"`);
               s += poly([[...p, z2], [...q, z2], [...q, shellH], [...p, shellH]], `fill="${lit ? '#50ab9e' : '#3d9285'}" stroke="#2d7469" stroke-width=".65"`);
-              if (isFrontOrBack && len > 25) {
+              if (isEastRecessedEntrance) {
+                // Recessed far-right entrance bay (x=94.5..103.5 at y=11.8): black-framed glass double door leading to L-staircase!
+                const ey = 11.8;
+                s += poly([[96.2, ey, 0], [101.8, ey, 0], [101.8, ey, z2], [96.2, ey, z2]], 'fill="#222a30" stroke="#11161a" stroke-width=".85"');
+                s += poly([[96.55, ey, 0.10], [98.85, ey, 0.10], [98.85, ey, z2 - 0.12], [96.55, ey, z2 - 0.12]], 'fill="#7ca6bc" fill-opacity=".85" stroke="#1a2228" stroke-width=".55"');
+                s += poly([[99.15, ey, 0.10], [101.45, ey, 0.10], [101.45, ey, z2 - 0.12], [99.15, ey, z2 - 0.12]], 'fill="#7ca6bc" fill-opacity=".85" stroke="#1a2228" stroke-width=".55"');
+              } else if (isFrontOrBack && len > 25) {
                 for (const [t0, t1] of [[0.12, 0.22], [0.28, 0.38], [0.54, 0.66], [0.74, 0.86]]) {
                   const wp = [p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0];
                   const wq = [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1];
@@ -1807,6 +1859,9 @@ const ChurchModel = (() => {
         // For Education Building 1F, render the projecting awning & continuous 1F rain canopy AFTER all 1F perimeter walls so it never clips through the recessed corner!
         if (isEduLayer && level === 1) {
           const zCanopy = shellH * 0.80;
+          // Continuous mint-teal overhanging fascia across the recessed east entrance bay (x=94.5..103.5 at y=15.1) + right awning
+          s += poly([[94.5, 15.1, zCanopy], [103.5, 15.1, zCanopy], [103.5, 15.1, shellH], [94.5, 15.1, shellH]], 'fill="#50ab9e" stroke="#2d7469" stroke-width=".7" pointer-events="none"');
+          s += poly([[103.5, 11.8, zCanopy], [103.5, 15.1, zCanopy], [103.5, 15.1, shellH], [103.5, 11.8, shellH]], 'fill="#3d9285" stroke="#2d7469" stroke-width=".7" pointer-events="none"');
           const rightAwning = [[72, 15.1, zCanopy], [103.5, 15.1, zCanopy], [103.5, 17.5, zCanopy - 0.3], [72, 17.5, zCanopy - 0.3]];
           s += poly(rightAwning, 'fill="#4ba396" fill-opacity=".92" stroke="#31786d" stroke-width=".8" pointer-events="none"');
 
