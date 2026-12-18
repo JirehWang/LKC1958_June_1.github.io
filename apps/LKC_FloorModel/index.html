@@ -860,7 +860,6 @@ const ChurchModel = (() => {
   segments.push(
     [[9,4.5],[22.5,4.5],false,'main'],
     [[22.5,0],[22.5,4.5],false,'main'],
-    [[36,0],[36,13.6],false,'main'],
     [[45,36],[58.5,36],false,'esther'],
     [[45,43.5],[58.5,43.5],false,'esther'],
     [[58.5,22.5],[58.5,43.5],false,'esther'],
@@ -1102,6 +1101,48 @@ const ChurchModel = (() => {
         s += '</g>';
       }
 
+      // Main Sanctuary interior architectural details (mahogany pews, central aisle, raised stage & pulpit — matching interior photo, no people!)
+      if (building === 'main' && !isCampus) {
+        s += '<g pointer-events="none">';
+        // Central aisle stone runner leading from west glass entrance (x=9) to stage (x=36)
+        s += poly([[10, 6.1, 0.03], [35.6, 6.1, 0.03], [35.6, 7.5, 0.03], [10, 7.5, 0.03]], 'fill="#f3ede1" fill-opacity=".75" stroke="#d5cab8" stroke-width=".6"');
+
+        // Helper to draw a crisp 2.5D dark-mahogany wooden pew
+        const drawPew = (px, y1, y2) => {
+          const pw = 0.95, seatH = plan ? 0 : 0.42, backH = plan ? 0 : 0.78;
+          if (plan) {
+            s += poly([[px, y1, 0], [px + pw, y1, 0], [px + pw, y2, 0], [px, y2, 0]], 'fill="#6b342a" stroke="#472019" stroke-width=".6"');
+            return;
+          }
+          // Seat bench
+          s += poly([[px, y1, seatH], [px + pw, y1, seatH], [px + pw, y2, seatH], [px, y2, seatH]], 'fill="#7c3f34" stroke="#4d241c" stroke-width=".45"');
+          // Front/side base
+          s += poly([[px + pw, y1, 0], [px + pw, y2, 0], [px + pw, y2, seatH], [px + pw, y1, seatH]], 'fill="#592920" stroke="#401c15" stroke-width=".4"');
+          // Backrest (on west side of each pew facing east stage)
+          s += poly([[px, y1, 0], [px, y2, 0], [px, y2, backH], [px, y1, backH]], 'fill="#632f25" stroke="#3f1b14" stroke-width=".45"');
+          s += poly([[px, y1, backH], [px + 0.24, y1, backH], [px + 0.24, y2, backH], [px, y2, backH]], 'fill="#8a473b" stroke="#4d241c" stroke-width=".4"');
+        };
+
+        // South pew bank (y=8.0..12.6, 8 rows from x=12.5 to x=33.5)
+        for (let x = 12.5; x <= 33.5; x += 3.0) drawPew(x, 8.1, 12.5);
+        // North pew bank (y=4.9..5.7 rear / y=1.3..5.6 front right of nursery)
+        for (let x = 23.8; x <= 33.5; x += 3.0) drawPew(x, 1.4, 5.5);
+
+        // Raised Stage platform (x=36.3..44.6) + central wooden pulpit facing pews
+        const stH = plan ? 0 : 0.36;
+        if (!plan) {
+          s += poly([[36.3, 0.4, 0], [36.3, 13.2, 0], [36.3, 13.2, stH], [36.3, 0.4, stH]], 'fill="#b88d5c" stroke="#8c673c" stroke-width=".55"');
+          s += poly([[36.3, 0.4, stH], [44.6, 0.4, stH], [44.6, 13.2, stH], [36.3, 13.2, stH]], 'fill="#e2c398" stroke="#b38c5d" stroke-width=".7"');
+        }
+        // Central Pulpit (講台)
+        const pulH = plan ? 0 : 1.05;
+        s += poly([[37.8, 6.1, stH + pulH], [39.1, 6.1, stH + pulH], [39.1, 7.5, stH + pulH], [37.8, 7.5, stH + pulH]], 'fill="#6e3a2e" stroke="#422018" stroke-width=".6"');
+        if (!plan) {
+          s += poly([[37.8, 6.1, stH], [37.8, 7.5, stH], [37.8, 7.5, stH + pulH], [37.8, 6.1, stH + pulH]], 'fill="#552a20" stroke="#3b1b14" stroke-width=".5"');
+        }
+        s += '</g>';
+      }
+
       // Interior 2.5D partition walls (skipped in closed Stage 1 campus exterior so walls never clip/poke through pitched roofs and rotation stays 60fps!)
       const renderInteriorWalls = !plan && height > 0 && !(isCampus && facade);
       if (renderInteriorWalls) {
@@ -1322,9 +1363,18 @@ const ChurchModel = (() => {
               }
             } else {
               const isStageEnd = p[0] >= 36 && q[0] >= 36;
+              const isWestEntrance = p[0] <= 10 && q[0] <= 10;
               const wf = isStageEnd ? '#b8c1c7' : '#d6ccb9';
               const ws = isStageEnd ? '#84919a' : '#a69a86';
               s += poly([[...p, 0], [...q, 0], [...q, shellH], [...p, shellH]], `fill="${wf}" stroke="${ws}" stroke-width=".65"`);
+              // West entrance facade: tall central glass doorway + 2 flanking pointed-arch windows (matching interior photo!)
+              if (isWestEntrance) {
+                s += poly([[9, 5.5, 0], [9, 8.1, 0], [9, 8.1, shellH * 0.92], [9, 5.5, shellH * 0.92]], 'fill="#698596" stroke="#2d3b44" stroke-width=".75"');
+                for (const wy of [2.8, 10.8]) {
+                  const wh = 1.15, zB = shellH * 0.24, zM = shellH * 0.62, zT = shellH * 0.78;
+                  s += poly([[9, wy - wh, zB], [9, wy + wh, zB], [9, wy + wh, zM], [9, wy, zT], [9, wy - wh, zM]], 'fill="#5a6e7c" stroke="#2d3b44" stroke-width=".7"');
+                }
+              }
             }
           } else {
             // Esther Wing 1F clean architectural shell
