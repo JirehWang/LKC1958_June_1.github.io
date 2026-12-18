@@ -761,7 +761,7 @@
       <div id="stageHintPill" class="stage-hint-pill">步驟 1：點擊任一建築或樓層，進入單層無遮擋選教室</div>
       <div id="focusBar" class="focus-bar" style="display:none">
         <div class="focus-bar-group">
-          <button type="button" class="btn-back-campus" id="btnBackCampus">← 回全棟 3D</button>
+          <button type="button" class="btn-back-campus" id="btnBackCampus" title="按 Esc 也可返回全棟 3D">← 回全棟 3D (Esc)</button>
           <span id="focusTitle" class="focus-title">🏫 教育館 2F</span>
         </div>
         <div id="eduQuickFloors" class="focus-bar-group" style="display:none">
@@ -1767,6 +1767,16 @@ if ($('xray')) {
   };
 }
 window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !document.fullscreenElement) {
+    if (state.floor !== 'campus') {
+      e.preventDefault();
+      backToCampus();
+    } else if (state.selected) {
+      e.preventDefault();
+      select('');
+    }
+    return;
+  }
   if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName || '')) {
     e.preventDefault();
     spacePressed = true;
