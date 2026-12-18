@@ -265,6 +265,28 @@
     stroke: #147996;
     stroke-width: 1.6;
   }
+  .viewport .building-shell {
+    opacity: 0.94;
+    transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .viewport .building-unit:hover .building-shell,
+  .viewport .building-unit.is-open .building-shell,
+  .viewport.xray-all .building-shell {
+    opacity: 0.08;
+  }
+  .viewport .room-labels-layer {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  .viewport .building-unit:hover .room-labels-layer,
+  .viewport .building-unit.is-open .room-labels-layer,
+  .viewport.xray-all .room-labels-layer,
+  .viewport.is-plan .room-labels-layer {
+    opacity: 1;
+    pointer-events: auto;
+  }
 
   /* Floating Legend inside Viewport */
   .viewport-legend {
@@ -621,6 +643,7 @@
       <button class="btn" id="plan">俯視平面</button>
       <button class="btn active" id="orbit">🔄 旋轉</button>
       <button class="btn" id="pan">✋ 拖曳平移</button>
+      <button class="btn" id="xray" title="一鍵透明全部外牆，方便直接檢視所有教室">👁️ 全部透視</button>
       <button class="btn" id="full">全螢幕</button>
       <span class="spacer"></span>
       <div class="zoom">
@@ -647,8 +670,8 @@
     </div>
 
     <div class="foot">
-      點選任一教室或空間即可高亮檢視（後續將串接場地預約 Booking）。左鍵拖曳旋轉，點「✋ 拖曳平移」或以右鍵／中鍵／按住空白鍵或 Shift 拖曳即可平移畫面，滾輪縮放；手機單指操作、雙指平移縮放。<br>
-      註：教育館一至三樓與主堂、以斯帖區依相對比例繪製，外觀配色參考教育館（林口幼兒園）實景，牆高與窗戶為示意。
+      <strong>游標移至任一建築外牆即自動透視變透明</strong>，直接點選內部教室即可選取／預約（或點「👁️ 全部透視」一次展開）。左鍵拖曳旋轉，點「✋ 拖曳平移」或以右鍵／中鍵／空白鍵＋拖曳即可平移畫面，滾輪縮放。<br>
+      註：教育館一至三樓與主堂、以斯帖區依相對比例繪製，外牆外觀參考教育館（林口幼兒園）實景配色。
     </div>
   </section>
 
@@ -694,7 +717,7 @@
       </div>
       <label class="toggle"><input id="labels" type="checkbox" checked> 顯示空間標籤</label>
       <label class="toggle"><input id="grid" type="checkbox" checked> 顯示地坪紋理</label>
-      <label class="toggle"><input id="facade" type="checkbox" checked> 顯示教育館外觀配色</label>
+      <label class="toggle"><input id="facade" type="checkbox" checked> 顯示建築外牆（移入自動透視）</label>
     </details>
   </aside>
 </main>
@@ -815,22 +838,34 @@ const ChurchModel = (() => {
     const floor = exploded ? 'both' : (o.floor || 'both');
     const split = floor === 'split';
     const stack = floor === 'stack';
-    const lift = plan ? 0 : height + 0.65 + (exploded || split || stack ? (o.gap ?? (split ? 22 : 18)) : 0);
+    const lift = plan ? 0 : Math.max(height + 1.8, 4.2) + (exploded || split || stack ? (o.gap ?? (split ? 22 : 18)) : 0);
+    const shellH = Math.max(height + 1.15, 3.3);
 
     const layers = [];
     function add(level, shapes, areas, lines, building) {
-      layers.push({ level, shapes, areas, lines, building, z: (level - 1) * lift });
+      const center = shapes[0].reduce((acc, p) => [acc[0] + p[0], acc[1] + p[1]], [0, 0]).map(v => v / shapes[0].length);
+      layers.push({ level, shapes, areas, lines, building, center, z: (level - 1) * lift });
     }
-    if (stack) add(1, [east], [rooms[3]], edge(east, 'edu'), 'edu');
-    else if (split) add(1, [outlines[2]], rooms.slice(4), segments.filter(([p]) => p[1] >= y0), 'esther');
-    else if (['both', 'lower'].includes(floor)) add(1, outlines, rooms, segments, 'mixed');
+    if (stack) {
+      add(1, [east], [rooms[3]], edge(east, 'edu'), 'edu');
+    } else if (split) {
+      add(1, [outlines[2]], rooms.slice(4), segments.filter(s => s[3] === 'esther'), 'esther');
+    } else if (['both', 'lower'].includes(floor)) {
+      add(1, [outlines[0]], rooms.slice(0, 3), segments.filter(s => s[3] === 'main'), 'main');
+      add(1, [outlines[1]], [rooms[3]], segments.filter(s => s[3] === 'edu'), 'edu');
+      add(1, [outlines[2]], rooms.slice(4), segments.filter(s => s[3] === 'esther'), 'esther');
+    }
 
     if (['both', 'upper', 'stack'].includes(floor)) add(2, [east], second, walls2, 'edu');
     if (['both', 'upper', 'split', 'loft'].includes(floor)) add(2, [loft.poly], [loft], upperWalls, 'esther');
     if (['both', 'third', 'stack'].includes(floor)) add(3, [east], third, walls3, 'edu');
 
+    // Painter's order: lower floors first, and within the same floor back-to-front by rotated depth
+    layers.sort((la, lb) => (la.level - lb.level) || (depth(...la.center) - depth(...lb.center)));
+
+    const maxVisualH = facade && !plan ? shellH : height;
     const all = layers.flatMap(({ shapes, z }) =>
-      shapes.flat().flatMap(p => [project(...p, z - 0.65), project(...p, z + height)])
+      shapes.flat().flatMap(p => [project(...p, z - 0.65), project(...p, z + maxVisualH)])
     );
     let base = 0;
     const minX = Math.min(...all.map(p => p[0])), maxX = Math.max(...all.map(p => p[0]));
@@ -855,9 +890,12 @@ const ChurchModel = (() => {
       </filter>
     </defs>`;
 
-    for (const { level, shapes, areas, lines, building, z } of layers) {
+    for (const { level, shapes, areas, lines, building, center, z } of layers) {
       const upper = level > 1;
       const isEduLayer = building === 'edu';
+      const unitId = `${building}-${level}`;
+      const hasSelectedRoom = !!(selected && areas.some(r => r.id === selected));
+      const unitOpenClass = hasSelectedRoom || !facade ? ' is-open' : '';
       base = z;
 
       // Vertical alignment guide lines in exploded / stack / split views
@@ -869,15 +907,15 @@ const ChurchModel = (() => {
         }
       }
 
-      s += `<g data-level="${level}">`;
+      s += `<g class="building-unit${unitOpenClass}" data-unit="${unitId}" data-level="${level}">`;
 
       // Floor slab edge / architectural plinth
       if (!plan) {
         if (upper) {
           let slabFill = '#c58a57', slabStroke = '#9f693b';
           if (facade && isEduLayer) {
-            if (level === 2) { slabFill = '#4ba396'; slabStroke = '#347d72'; } // 1F-2F mint-teal canopy fascia
-            if (level === 3) { slabFill = '#cb5334'; slabStroke = '#9f3b21'; } // 2F-3F terracotta signboard band
+            if (level === 2) { slabFill = '#4ba396'; slabStroke = '#347d72'; }
+            if (level === 3) { slabFill = '#cb5334'; slabStroke = '#9f3b21'; }
           }
           s += `<g filter="url(#slabShadow)">`;
           for (const [p, q] of edge(shapes[0])) {
@@ -885,12 +923,10 @@ const ChurchModel = (() => {
           }
           s += `</g>`;
         } else {
-          // Ground shadow plinth + Education Building covered courtyard apron
           s += `<g filter="url(#slabShadow)">`;
-          shapes.forEach((p, idx) => {
-            const isEduFootprint = (stack || idx === 1);
-            const plinthFill = (facade && isEduFootprint) ? '#7ea3be' : '#9eb0b8';
-            const plinthStroke = (facade && isEduFootprint) ? '#5a7f9a' : '#7f939c';
+          shapes.forEach(p => {
+            const plinthFill = (facade && isEduLayer) ? '#7ea3be' : '#9eb0b8';
+            const plinthStroke = (facade && isEduLayer) ? '#5a7f9a' : '#7f939c';
             s += poly(p.map(([x, y]) => [x, y, -0.62]), `fill="${plinthFill}" stroke="${plinthStroke}" stroke-width="1"`);
             for (const [aPt, bPt] of edge(p)) {
               s += poly([[...aPt, -0.62], [...bPt, -0.62], bPt, aPt], `fill="${plinthFill}" stroke="${plinthStroke}" stroke-width=".6"`);
@@ -898,17 +934,16 @@ const ChurchModel = (() => {
           });
           s += `</g>`;
 
-          // Subtle covered courtyard apron in front of Education Building (matching Photo 2)
-          if (facade && (building === 'mixed' || stack)) {
-            s += poly(eduCourtyard.map(([x, y]) => [x, y, -0.05]), 'fill="#dfe5e7" fill-opacity=".72" stroke="#c3cfd4" stroke-width=".9" stroke-dasharray="4 3" pointer-events="none"');
-            // Warm tiled walkway accent from Photo 2
+          // Covered courtyard apron in front of Education Building 1F (matching Photo 2)
+          if (facade && isEduLayer) {
+            s += poly(eduCourtyard.map(([x, y]) => [x, y, -0.05]), 'fill="#dfe5e7" fill-opacity=".75" stroke="#c3cfd4" stroke-width=".9" stroke-dasharray="4 3" pointer-events="none"');
             const tilesBand = [[56, 16.5], [90, 16.5], [90, 19.3], [56, 19.3]];
-            s += poly(tilesBand.map(([x, y]) => [x, y, -0.02]), 'fill="#e9dcc2" fill-opacity=".65" stroke="none" pointer-events="none"');
+            s += poly(tilesBand.map(([x, y]) => [x, y, -0.02]), 'fill="#e9dcc2" fill-opacity=".7" stroke="none" pointer-events="none"');
           }
         }
       }
 
-      // Room floor polygons
+      // Room floor polygons (always clickable even beneath the hover-transparent exterior shell!)
       for (const r of areas) {
         const p = r.poly.map(([x, y]) => [x, y, 0]);
         const isSel = selected === r.id;
@@ -919,75 +954,34 @@ const ChurchModel = (() => {
         );
         if (grid) s += poly(p, 'fill="url(#tiles)" pointer-events="none"');
         if (isSel) {
-          s += poly(p, 'fill="#1d788c" fill-opacity=".14" stroke="#0f6c85" stroke-width="2.6" pointer-events="none"');
+          s += poly(p, 'fill="#1d788c" fill-opacity=".16" stroke="#0f6c85" stroke-width="2.6" pointer-events="none"');
         }
         s += '</g>';
       }
 
-      // 2.5D Walls with Education Building real-world facade colors
+      // Interior 2.5D partition walls (visible when exterior shell fades transparent)
       if (!plan && height > 0) {
         const walls = lines.map(([p, q, outer, wBldg]) => {
-          const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy) || 1, t = outer ? 0.18 : 0.13;
+          const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy) || 1, t = outer ? 0.16 : 0.13;
           const nx = -dy / len * t, ny = dx / len * t;
           const corners = [[p[0] + nx, p[1] + ny], [q[0] + nx, q[1] + ny], [q[0] - nx, q[1] - ny], [p[0] - nx, p[1] - ny]];
-          const h = height * (outer ? 1 : 0.82);
-          const isEduWall = (wBldg === 'edu' || isEduLayer);
-          const isFrontOrBack = Math.abs(dx) > Math.abs(dy);
-          return { corners, h, outer, isEduWall, isFrontOrBack, len, d: depth((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) };
+          const h = height * (outer ? 0.96 : 0.82);
+          return { corners, h, outer, d: depth((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) };
         }).sort((a, b) => a.d - b.d);
 
-        for (const wObj of walls) {
-          const { corners: c, h, outer, isEduWall, isFrontOrBack, len } = wObj;
+        for (const { corners: c, h, outer } of walls) {
           const faces = c.map((p, i) => {
             const q = c[(i + 1) % 4];
-            return { p, q, d: depth((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), isLong: Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.5 };
+            return { p, q, d: depth((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) };
           }).sort((a, b) => a.d - b.d);
 
-          for (const { p, q, isLong } of faces) {
+          for (const { p, q } of faces) {
             const lit = Math.abs(p[0] - q[0]) > Math.abs(p[1] - q[1]);
-
-            if (facade && outer && isEduWall) {
-              if (level === 1) {
-                // 1F Education Building: Sky-blue wainscoting + warm cream-yellow wall + mint-teal eaves trim
-                const z1 = h * 0.34, z2 = h * 0.82;
-                s += poly([[...p, 0], [...q, 0], [...q, z1], [...p, z1]], `fill="${lit ? '#6e9bc0' : '#5d89ae'}" stroke="#4c7495" stroke-width=".45"`);
-                s += poly([[...p, z1], [...q, z1], [...q, z2], [...p, z2]], `fill="${lit ? '#f2df92' : '#e4cf7c'}" stroke="#c4ae58" stroke-width=".45"`);
-                s += poly([[...p, z2], [...q, z2], [...q, h], [...p, h]], `fill="${lit ? '#52aa9d' : '#409386'}" stroke="#327a6f" stroke-width=".5"`);
-              } else if (level === 2) {
-                // 2F Education Building: Light wall + blue window ribbon + terracotta signboard fascia band
-                const z1 = h * 0.25, z2 = h * 0.68;
-                s += poly([[...p, 0], [...q, 0], [...q, z1], [...p, z1]], `fill="${lit ? '#e8eff4' : '#d5e0e8'}" stroke="#9fb3c0" stroke-width=".45"`);
-                s += poly([[...p, z1], [...q, z1], [...q, z2], [...p, z2]], `fill="${lit ? '#8eb7d4' : '#739fc0'}" stroke="#5b84a4" stroke-width=".45"`);
-                s += poly([[...p, z2], [...q, z2], [...q, h], [...p, h]], `fill="${lit ? '#d25939' : '#bb482b'}" stroke="#97361d" stroke-width=".5"`);
-              } else {
-                // 3F Education Building: Signature golden-yellow corrugated metal siding + high horizontal window strip
-                const zWin0 = h * 0.36, zWin1 = h * 0.78;
-                s += poly([[...p, 0], [...q, 0], [...q, h], [...p, h]], `fill="${lit ? '#e5b93c' : '#d2a528'}" stroke="#ae8519" stroke-width=".55"`);
-                if (isLong && isFrontOrBack && len > 20) {
-                  // Subtle stylized horizontal windows matching Photo 1
-                  for (const [t0, t1] of [[0.10, 0.24], [0.32, 0.48], [0.56, 0.72], [0.80, 0.90]]) {
-                    const wp = [p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0];
-                    const wq = [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1];
-                    s += poly([[...wp, zWin0], [...wq, zWin0], [...wq, zWin1], [...wp, zWin1]], 'fill="#a8c9de" fill-opacity=".88" stroke="#648aa4" stroke-width=".5" pointer-events="none"');
-                  }
-                }
-              }
-            } else {
-              // Architectural plaster for interior walls & main sanctuary / Esther wing
-              const shade = outer
-                ? (lit ? '#c9d5dc' : '#b4c3cc')
-                : (lit ? '#dde6eb' : '#cfdbe2');
-              const stroke = outer ? '#8da0ab' : '#a8b8c1';
-              s += poly([[...p, 0], [...q, 0], [...q, h], [...p, h]], `fill="${shade}" stroke="${stroke}" stroke-width=".6"`);
-            }
+            const shade = outer ? (lit ? '#c9d5dc' : '#b4c3cc') : (lit ? '#dde6eb' : '#cfdbe2');
+            const stroke = outer ? '#8da0ab' : '#a8b8c1';
+            s += poly([[...p, 0], [...q, 0], [...q, h], [...p, h]], `fill="${shade}" stroke="${stroke}" stroke-width=".55" pointer-events="none"`);
           }
-
-          // Crisp top cap of each wall
-          const capFill = (facade && outer && isEduWall)
-            ? (level === 3 ? '#faf1d6' : level === 2 ? '#f4dcd5' : '#dff3ef')
-            : '#fbfcfd';
-          const capStroke = (facade && outer && isEduWall && level === 3) ? '#c9a33d' : '#9aaab3';
-          s += poly(c.map(([x, y]) => [x, y, h]), `fill="${capFill}" stroke="${capStroke}" stroke-width=".65"`);
+          s += poly(c.map(([x, y]) => [x, y, h]), 'fill="#fbfcfd" stroke="#9aaab3" stroke-width=".6" pointer-events="none"');
         }
       } else if (plan) {
         for (const [p, q, outer] of lines) {
@@ -998,7 +992,7 @@ const ChurchModel = (() => {
 
       // Floor Tag badge on Education Building in exploded/stack view
       if (labels && !plan && isEduLayer && (exploded || stack)) {
-        const badgePt = point(east[1][0] + 6.5, east[1][1] + 7.5, height * 0.55);
+        const badgePt = point(east[1][0] + 6.5, east[1][1] + 7.5, shellH * 0.55);
         const fText = `教育館 ${level}F`;
         const fBg = level === 3 ? '#e2b437' : level === 2 ? '#cb5334' : '#4ba396';
         const fFg = level === 3 ? '#3b2900' : '#ffffff';
@@ -1008,8 +1002,9 @@ const ChurchModel = (() => {
         </g>`;
       }
 
-      // Room Labels
+      // Interior Room Labels (brighten to 100% when building shell peels transparent)
       if (labels) {
+        s += '<g class="room-labels-layer">';
         const visibleLabels = areas.filter(r =>
           (r.tag || r.id === selected || ((stack || exploded) && r.id === 'east')) &&
           !(!exploded && floor === 'both' && (r.level === 2 || r.id === 'class'))
@@ -1041,7 +1036,131 @@ const ChurchModel = (() => {
             <text text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="700" fill="${isSel ? '#ffffff' : '#1b3440'}">${esc(label)}</text>
           </g>`;
         }
+        s += '</g>';
       }
+
+      // Hover-Transparent Exterior Building Shell (Outer Facade Walls + Roof)
+      if (facade && !plan) {
+        const footprint = shapes[0];
+        const perimeter = edge(footprint, building).map(([p, q]) => {
+          const dx = q[0] - p[0], dy = q[1] - p[1];
+          return {
+            p, q,
+            len: Math.hypot(dx, dy) || 1,
+            isFrontOrBack: Math.abs(dx) > Math.abs(dy),
+            isSouthFront: dy === 0 && p[1] >= center[1],
+            d: depth((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+          };
+        }).sort((fa, fb) => fa.d - fb.d);
+
+        s += `<g class="building-shell" data-shell="${unitId}">`;
+        for (const { p, q, len, isFrontOrBack, isSouthFront } of perimeter) {
+          const lit = Math.abs(p[0] - q[0]) > Math.abs(p[1] - q[1]);
+          if (isEduLayer) {
+            if (level === 1) {
+              // 1F Education Building: Sky-blue dado + cream wall + windows + mint-teal canopy eaves
+              const z1 = shellH * 0.33, z2 = shellH * 0.80;
+              s += poly([[...p, 0], [...q, 0], [...q, z1], [...p, z1]], `fill="${lit ? '#6e9bc0' : '#5b87ac'}" stroke="#486f8f" stroke-width=".6"`);
+              s += poly([[...p, z1], [...q, z1], [...q, z2], [...p, z2]], `fill="${lit ? '#f4e195' : '#e5cf7a'}" stroke="#c4ad55" stroke-width=".6"`);
+              s += poly([[...p, z2], [...q, z2], [...q, shellH], [...p, shellH]], `fill="${lit ? '#50ab9e' : '#3d9285'}" stroke="#2d7469" stroke-width=".65"`);
+              if (isFrontOrBack && len > 25) {
+                for (const [t0, t1] of [[0.12, 0.22], [0.28, 0.38], [0.54, 0.66], [0.74, 0.86]]) {
+                  const wp = [p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0];
+                  const wq = [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1];
+                  s += poly([[...wp, z1 + 0.15], [...wq, z1 + 0.15], [...wq, z2 - 0.12], [...wp, z2 - 0.12]], 'fill="#a7c8dc" stroke="#62849b" stroke-width=".55"');
+                }
+                // Projecting mint-teal canopy awning over 1F front corridor (Photo 1 & 2)
+                if (isSouthFront) {
+                  const awning = [[east[3][0], east[3][1], z2], [east[2][0], east[2][1], z2], [east[2][0], east[2][1] + 2.3, z2 - 0.35], [east[3][0], east[3][1] + 2.3, z2 - 0.35]];
+                  s += poly(awning, 'fill="#4ba396" fill-opacity=".92" stroke="#31786d" stroke-width=".8"');
+                }
+              }
+            } else if (level === 2) {
+              // 2F Education Building: Light wall + wide blue-tinted window ribbon + terracotta signboard band
+              const z1 = shellH * 0.24, z2 = shellH * 0.68;
+              s += poly([[...p, 0], [...q, 0], [...q, z1], [...p, z1]], `fill="${lit ? '#eef3f6' : '#dce5eb'}" stroke="#a5b7c3" stroke-width=".6"`);
+              s += poly([[...p, z1], [...q, z1], [...q, z2], [...p, z2]], `fill="${lit ? '#8cb7d4' : '#719ec0'}" stroke="#567f9e" stroke-width=".6"`);
+              s += poly([[...p, z2], [...q, z2], [...q, shellH], [...p, shellH]], `fill="${lit ? '#d15737' : '#b94528'}" stroke="#93341b" stroke-width=".65"`);
+              if (isFrontOrBack && len > 25) {
+                // Window mullions
+                for (const t of [0.16, 0.32, 0.48, 0.64, 0.80]) {
+                  const mp = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+                  const [x1, y1] = point(...mp, z1), [x2, y2] = point(...mp, z2);
+                  s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#eff5f8" stroke-width="1.2"/>`;
+                }
+                // Stylized white square signage blocks on the terracotta band (matching Photo 1 "林口幼兒園")
+                if (isSouthFront) {
+                  for (const t of [0.22, 0.33, 0.44, 0.55, 0.66]) {
+                    const sp = [p[0] + (q[0] - p[0]) * (t - 0.028), p[1] + (q[1] - p[1]) * (t - 0.028)];
+                    const sq = [p[0] + (q[0] - p[0]) * (t + 0.028), p[1] + (q[1] - p[1]) * (t + 0.028)];
+                    s += poly([[...sp, z2 + 0.14], [...sq, z2 + 0.14], [...sq, shellH - 0.12], [...sp, shellH - 0.12]], 'fill="#f8fafb" fill-opacity=".92" stroke="#8f3620" stroke-width=".4"');
+                  }
+                }
+              }
+            } else {
+              // 3F Education Building: Signature golden-yellow corrugated metal siding + 4 horizontal windows
+              const zWin0 = shellH * 0.34, zWin1 = shellH * 0.78;
+              s += poly([[...p, 0], [...q, 0], [...q, shellH], [...p, shellH]], `fill="${lit ? '#e6ba3c' : '#d2a427'}" stroke="#a98015" stroke-width=".65"`);
+              if (isFrontOrBack && len > 25) {
+                // Subtle corrugated metal ribs
+                for (let k = 1; k < 18; k++) {
+                  const t = k / 18;
+                  const rp = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+                  const [x1, y1] = point(...rp, 0), [x2, y2] = point(...rp, shellH);
+                  s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#b88d1c" stroke-opacity=".28" stroke-width=".8"/>`;
+                }
+                for (const [t0, t1] of [[0.09, 0.23], [0.31, 0.47], [0.55, 0.71], [0.79, 0.89]]) {
+                  const wp = [p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0];
+                  const wq = [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1];
+                  s += poly([[...wp, zWin0], [...wq, zWin0], [...wq, zWin1], [...wp, zWin1]], 'fill="#b3d4e8" stroke="#5b7f99" stroke-width=".8"');
+                }
+              }
+            }
+          } else {
+            // Main Sanctuary & Esther Wing clean warm architectural shell
+            const wallFill = building === 'main'
+              ? (lit ? '#e7dfd0' : '#d6ccb9')
+              : (level === 2 ? (lit ? '#ecc495' : '#dba971') : (lit ? '#dde6ec' : '#c9d6df'));
+            const wallStroke = building === 'main' ? '#a69a86' : (level === 2 ? '#b07e48' : '#8ea2b0');
+            s += poly([[...p, 0], [...q, 0], [...q, shellH], [...p, shellH]], `fill="${wallFill}" stroke="${wallStroke}" stroke-width=".65"`);
+            if (isFrontOrBack && len > 12) {
+              const wp = [p[0] + (q[0] - p[0]) * 0.25, p[1] + (q[1] - p[1]) * 0.25];
+              const wq = [p[0] + (q[0] - p[0]) * 0.75, p[1] + (q[1] - p[1]) * 0.75];
+              s += poly([[...wp, shellH * 0.35], [...wq, shellH * 0.35], [...wq, shellH * 0.72], [...wp, shellH * 0.72]], 'fill="#b8d2e2" fill-opacity=".85" stroke="#7d9ab0" stroke-width=".55"');
+            }
+          }
+        }
+
+        // Solid Roof Deck on top of exterior shell
+        const roofFill = isEduLayer
+          ? (level === 3 ? '#e4ebee' : level === 2 ? '#f4e8e3' : '#e6f3f0')
+          : (building === 'main' ? '#ede8de' : (level === 2 ? '#f2d3ad' : '#e6eef2'));
+        const roofStroke = isEduLayer
+          ? (level === 3 ? '#c69d2c' : level === 2 ? '#b84b2e' : '#3c8e82')
+          : '#93a5b0';
+        s += poly(footprint.map(([x, y]) => [x, y, shellH]), `fill="${roofFill}" stroke="${roofStroke}" stroke-width="1.15"`);
+
+        // Roof Nameplate (shows building identity cleanly while closed; dissolves on hover!)
+        const [rx, ry] = point(...center, shellH + 0.1);
+        const roofTitle = isEduLayer
+          ? `🏫 教育館 ${level}F（移入透視）`
+          : building === 'main'
+            ? '⛪ 主堂 1F（移入透視）'
+            : level === 2
+              ? '🏠 2F 閣樓（移入透視）'
+              : '🏠 以斯帖區（移入透視）';
+        const rw = roofTitle.length * 11.5 + 24;
+        const rBadgeBg = isEduLayer
+          ? (level === 3 ? '#e2b437' : level === 2 ? '#cb5334' : '#4ba396')
+          : '#214756';
+        const rBadgeFg = (isEduLayer && level === 3) ? '#3b2900' : '#ffffff';
+        s += `<g transform="translate(${rx.toFixed(1)} ${ry.toFixed(1)})" filter="url(#labelShadow)">
+          <rect x="${-rw / 2}" y="-13" width="${rw}" height="26" rx="13" fill="${rBadgeBg}" fill-opacity=".95" stroke="#ffffff" stroke-width="1.2"/>
+          <text text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="${rBadgeFg}">${esc(roofTitle)}</text>
+        </g>`;
+        s += '</g>';
+      }
+
       s += '</g>';
     }
     return s;
@@ -1156,6 +1275,7 @@ function draw() {
   }
   $('iso').classList.toggle('active', !state.plan);
   $('plan').classList.toggle('active', state.plan);
+  if (viewportEl) viewportEl.classList.toggle('is-plan', state.plan);
   document.querySelectorAll('#rooms button').forEach(b => b.classList.toggle('active', b.dataset.id === state.selected));
   updateDetailCard();
 }
@@ -1236,6 +1356,14 @@ function setMode(m) {
 }
 $('orbit').onclick = () => setMode('orbit');
 $('pan').onclick = () => setMode('pan');
+let xrayAll = false;
+if ($('xray')) {
+  $('xray').onclick = () => {
+    xrayAll = !xrayAll;
+    $('xray').classList.toggle('active', xrayAll);
+    if (viewportEl) viewportEl.classList.toggle('xray-all', xrayAll);
+  };
+}
 window.addEventListener('keydown', e => {
   if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName || '')) {
     e.preventDefault();
