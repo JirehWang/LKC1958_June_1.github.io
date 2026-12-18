@@ -932,7 +932,7 @@ const ChurchModel = (() => {
   const walls2 = partitions([
     [0,75,405,75],[425,75,475,75],[135,0,135,75],[225,0,225,75],[405,0,405,75],
     [135,90,405,90],[135,90,135,150],[225,90,225,150],[405,90,405,150],
-    [405,105,475,105],[475,90,475,150],[495,105,585,105],[495,105,495,150],
+    [405,105,475,105],[475,75,475,150],[495,105,585,105],[495,105,495,150],
     [450,0,450,60],[495,0,495,60],[405,60,585,60]
   ]);
   const walls3 = partitions([
@@ -1543,15 +1543,15 @@ const ChurchModel = (() => {
           // - North 1/3 (y=6.04..7.55): open walkway next to 209
           // - Middle 1/3 (y=7.55..9.06, x=94.5..103.2): horizontal upper flight arriving from 1F (flush with 2F->3F!)
           // - South 1/3 (y=9.06..10.57, x=94.5..103.2): L-shaped corner staircase hugging 208's NW corner (94.5, 10.57) ascending SOUTH between purple mid2 and 208!
-          let stairFrom1Svg = poly([[94.5, 7.62, 0.04], [103.2, 7.62, 0.04], [103.2, 8.98, 0.04], [94.5, 8.98, 0.04]], 'fill="#d3cbbd" fill-opacity=".95" stroke="#6f675a" stroke-width=".85" pointer-events="none"');
-          for (let i = 0; i < 8; i++) {
-            const sx = 95.4 + i * 1.04;
+          let stairFrom1Svg = poly([[92.65, 7.62, 0.04], [103.2, 7.62, 0.04], [103.2, 8.98, 0.04], [92.65, 8.98, 0.04]], 'fill="#d3cbbd" fill-opacity=".95" stroke="#6f675a" stroke-width=".85" pointer-events="none"');
+          for (let i = 0; i < 10; i++) {
+            const sx = 93.6 + i * 0.98;
             const [t1x, t1y] = point(sx, 7.66, 0.05), [t2x, t2y] = point(sx, 8.94, 0.05);
             stairFrom1Svg += `<line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" stroke="#6e6659" stroke-width=".8" pointer-events="none"/>`;
           }
-          // Handrail separating 209 walkway (y<7.55) from middle 1/3 stairwell
-          stairFrom1Svg += makePrism([[94.5, 7.52], [103.2, 7.52], [103.2, 7.64], [94.5, 7.64]], 0, 0.65, '#5a6a73', '#44525a', '#354147', '#263036');
-          drawQueue.push({ bucket: 1, d: depth(98.85, 8.30), svg: stairFrom1Svg });
+          // Handrail separating 209 walkway (y<7.55) from middle 1/3 stairwell (flush with x=92.5 wall!)
+          stairFrom1Svg += makePrism([[92.65, 7.52], [103.2, 7.52], [103.2, 7.64], [92.65, 7.64]], 0, 0.65, '#5a6a73', '#44525a', '#354147', '#263036');
+          drawQueue.push({ bucket: 1, d: depth(97.9, 8.30), svg: stairFrom1Svg });
 
           // South 1/3 (y=9.06..10.57) -> L-shaped corner staircase flush with 1F->2F on x=94.5..103.2, hugging 208's NW corner and ascending SOUTH between purple mid2 (x=92.5) and 208 (x=94.5)!
           for (let i = 0; i < 8; i++) {
