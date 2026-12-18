@@ -1414,9 +1414,18 @@ const ChurchModel = (() => {
               const xMin = Math.min(p[0], q[0]), xMax = Math.max(p[0], q[0]), yWall = p[1];
               // Historic cream-beige sanctuary facade (x=9..36)
               s += poly([[xMin, yWall, 0], [36, yWall, 0], [36, yWall, shellH], [xMin, yWall, shellH]], `fill="${lit ? '#ebe2d0' : '#dad0bc'}" stroke="#a69a86" stroke-width=".65"`);
-              // Pointed gothic-arch dark-framed windows + middle black double-door entrance with steps & flanking flowerbeds on south wall!
+              // Pointed gothic-arch dark-framed windows + south middle double door / north nursery black door!
+              if (yWall < 6) {
+                // North exterior wall (y=0): Nursery (x=9..22.5) has pointed-arch window (left, x=14.0) + black door (right, x=19.2..21.4), plus sanctuary windows (x=26.0, 31.8)
+                for (const wx of [14.0, 26.0, 31.8]) {
+                  const wHalf = 1.9, zBot = shellH * 0.22, zMid = shellH * 0.62, zTop = shellH * 0.80;
+                  s += poly([[wx - wHalf, yWall, zBot], [wx + wHalf, yWall, zBot], [wx + wHalf, yWall, zMid], [wx, yWall, zTop], [wx - wHalf, yWall, zMid]], 'fill="#5a6e7c" stroke="#2d3b44" stroke-width=".75"');
+                }
+                // Nursery exterior black door (x=19.2..21.4)
+                s += poly([[19.2, yWall, 0], [21.4, yWall, 0], [21.4, yWall, shellH * 0.70], [19.2, yWall, shellH * 0.70]], 'fill="#222a30" stroke="#12171b" stroke-width=".75"');
+              } else {
               for (const wx of [14.5, 22.5, 30.5]) {
-                const isSideDoor = (yWall > 6 && wx === 22.5);
+                const isSideDoor = (wx === 22.5);
                 const wHalf = isSideDoor ? 2.1 : 1.9;
                 const zBot = isSideDoor ? 0 : shellH * 0.22;
                 const zMid = shellH * 0.62, zTop = shellH * 0.80;
@@ -1450,6 +1459,7 @@ const ChurchModel = (() => {
                 } else {
                   s += poly([[wx - wHalf, yWall, zBot], [wx + wHalf, yWall, zBot], [wx + wHalf, yWall, zMid], [wx, yWall, zTop], [wx - wHalf, yWall, zMid]], 'fill="#5a6e7c" stroke="#2d3b44" stroke-width=".75"');
                 }
+              }
               }
               // Concrete-gray Stage exterior wall (x=36..45, "灰色部分裡面就是舞台部分") + side door
               s += poly([[36, yWall, 0], [xMax, yWall, 0], [xMax, yWall, shellH], [36, yWall, shellH]], `fill="${lit ? '#c6ced3' : '#b2bcc3'}" stroke="#87949e" stroke-width=".65"`);
