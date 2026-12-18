@@ -990,8 +990,26 @@ const ChurchModel = (() => {
       if (['both', 'third', 'stack'].includes(floor)) add(3, [east], third, walls3, 'edu');
     }
 
-    // Painter's order: lower floors first, and within the same floor back-to-front by rotated depth
-    layers.sort((la, lb) => (la.level - lb.level) || (depth(...la.center) - depth(...lb.center)));
+    // Painter's order:
+    // - In stacked 3D campus mode (isCampus), sort whole buildings back-to-front by their horizontal center depth,
+    //   and within the same building stack lower floors before upper floors!
+    //   This guarantees the 2F-height Sanctuary Stage Tower never gets clipped by 教育館 2F/3F from any angle.
+    // - In exploded/all mode, sort lower levels first, then back-to-front.
+    if (isCampus) {
+      const bldgCenters = {
+        main: [27, 6.8],
+        edu: [74.25, 7.55],
+        esther: [56, 36]
+      };
+      layers.sort((la, lb) => {
+        if (la.building === lb.building) return la.level - lb.level;
+        const da = depth(...(bldgCenters[la.building] || la.center));
+        const db = depth(...(bldgCenters[lb.building] || lb.center));
+        return da - db;
+      });
+    } else {
+      layers.sort((la, lb) => (la.level - lb.level) || (depth(...la.center) - depth(...lb.center)));
+    }
 
     const maxVisualH = (facade && !plan && !isSingleFocus) ? shellH : height;
     const all = layers.flatMap(({ shapes, z }) =>
@@ -1340,50 +1358,6 @@ const ChurchModel = (() => {
                   const wq = [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1];
                   s += poly([[...wp, z1 + 0.15], [...wq, z1 + 0.15], [...wq, z2 - 0.12], [...wp, z2 - 0.12]], 'fill="#a7c8dc" stroke="#62849b" stroke-width=".55"');
                 }
-                // Projecting mint-teal canopy awning along eastern courtyard + full rain canopy bridging 教育館 1F & 以斯帖區 1F (Photo 2)
-                if (isSouthFront) {
-                  const zCanopy = shellH * 0.80;
-                  // Narrow mint-teal awning along right wing (x=72..103.5)
-                  const rightAwning = [[72, 15.1, zCanopy], [103.5, 15.1, zCanopy], [103.5, 17.5, zCanopy - 0.3], [72, 17.5, zCanopy - 0.3]];
-                  s += poly(rightAwning, 'fill="#4ba396" fill-opacity=".92" stroke="#31786d" stroke-width=".8" pointer-events="none"');
-
-                  // Full corrugated metal rain canopy bridging 主堂舞台 (x=36..45), 教育館 1F recessed alcove (x=45..54, y=13.6) & main wall (x=54..72, y=15.1) -> 以斯帖區 1F (y=22.5)
-                  const canopyDeck = [
-                    [36, 13.6, zCanopy],
-                    [54, 13.6, zCanopy],
-                    [54, 15.1, zCanopy],
-                    [72, 15.1, zCanopy],
-                    [72, 22.5, zCanopy - 0.45],
-                    [36, 22.5, zCanopy - 0.45]
-                  ];
-                  // Support columns & terracotta-red steel rafters (matching Photo 2 & junction photo!)
-                  for (const cx of [36.4, 45.4, 58.5, 71.6]) {
-                    const [px1, py1] = point(cx, 22.3, 0);
-                    const [px2, py2] = point(cx, 22.3, zCanopy - 0.45);
-                    s += `<line x1="${px1.toFixed(1)}" y1="${py1.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}" stroke="#8c3b34" stroke-width="1.8" pointer-events="none"/>`;
-                  }
-                  s += poly(canopyDeck, 'fill="#6d7882" fill-opacity=".86" stroke="#454e56" stroke-width=".95" pointer-events="none"');
-                  // Corrugated metal roof ribs across the full rain canopy (x=36..72)
-                  for (let k = 1; k <= 10; k++) {
-                    const rx = 36 + (36 * k) / 11;
-                    const yStart = rx < 54 ? 13.6 : 15.1;
-                    const [x1, y1] = point(rx, yStart, zCanopy);
-                    const [x2, y2] = point(rx, 22.5, zCanopy - 0.45);
-                    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#4a545d" stroke-opacity=".55" stroke-width=".85" pointer-events="none"/>`;
-                  }
-                  // Dark-red steel beam edges along east & west openings of the canopy
-                  for (const [ex, ey0] of [[72, 15.1], [36, 13.6]]) {
-                    const [bx1, by1] = point(ex, ey0, zCanopy);
-                    const [bx2, by2] = point(ex, 22.5, zCanopy - 0.45);
-                    s += `<line x1="${bx1.toFixed(1)}" y1="${by1.toFixed(1)}" x2="${bx2.toFixed(1)}" y2="${by2.toFixed(1)}" stroke="#99423a" stroke-width="2" pointer-events="none"/>`;
-                  }
-                  // Subtle "1F 雨棚" label on the canopy
-                  const [lx, ly] = point(54, 18.8, zCanopy - 0.2);
-                  s += `<g transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)})" pointer-events="none">
-                    <rect x="-26" y="-9" width="52" height="18" rx="9" fill="#324652" fill-opacity=".86"/>
-                    <text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="700" fill="#ffffff">1F 雨棚</text>
-                  </g>`;
-                }
               }
             } else if (level === 2) {
               // 2F Education Building: Light wall + wide blue-tinted window ribbon + terracotta signboard band
@@ -1520,6 +1494,44 @@ const ChurchModel = (() => {
         }
 
         // Solid Roof Deck on top of exterior shell (Iron-gray corrugated metal roof on Education Building 3F & Esther Wing!)
+        // For Education Building 1F, render the projecting awning & continuous 1F rain canopy AFTER all 1F perimeter walls so it never clips through the recessed corner!
+        if (isEduLayer && level === 1) {
+          const zCanopy = shellH * 0.80;
+          const rightAwning = [[72, 15.1, zCanopy], [103.5, 15.1, zCanopy], [103.5, 17.5, zCanopy - 0.3], [72, 17.5, zCanopy - 0.3]];
+          s += poly(rightAwning, 'fill="#4ba396" fill-opacity=".92" stroke="#31786d" stroke-width=".8" pointer-events="none"');
+
+          const canopyDeck = [
+            [36, 13.6, zCanopy],
+            [54, 13.6, zCanopy],
+            [54, 15.1, zCanopy],
+            [72, 15.1, zCanopy],
+            [72, 22.5, zCanopy - 0.45],
+            [36, 22.5, zCanopy - 0.45]
+          ];
+          for (const cx of [36.4, 45.4, 58.5, 71.6]) {
+            const [px1, py1] = point(cx, 22.3, 0);
+            const [px2, py2] = point(cx, 22.3, zCanopy - 0.45);
+            s += `<line x1="${px1.toFixed(1)}" y1="${py1.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}" stroke="#8c3b34" stroke-width="1.8" pointer-events="none"/>`;
+          }
+          s += poly(canopyDeck, 'fill="#6d7882" fill-opacity=".86" stroke="#454e56" stroke-width=".95" pointer-events="none"');
+          for (let k = 1; k <= 10; k++) {
+            const rx = 36 + (36 * k) / 11;
+            const yStart = rx < 54 ? 13.6 : 15.1;
+            const [x1, y1] = point(rx, yStart, zCanopy);
+            const [x2, y2] = point(rx, 22.5, zCanopy - 0.45);
+            s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#4a545d" stroke-opacity=".55" stroke-width=".85" pointer-events="none"/>`;
+          }
+          for (const [ex, ey0] of [[72, 15.1], [36, 13.6]]) {
+            const [bx1, by1] = point(ex, ey0, zCanopy);
+            const [bx2, by2] = point(ex, 22.5, zCanopy - 0.45);
+            s += `<line x1="${bx1.toFixed(1)}" y1="${by1.toFixed(1)}" x2="${bx2.toFixed(1)}" y2="${by2.toFixed(1)}" stroke="#99423a" stroke-width="2" pointer-events="none"/>`;
+          }
+          const [lx, ly] = point(54, 18.8, zCanopy - 0.2);
+          s += `<g transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)})" pointer-events="none">
+            <rect x="-26" y="-9" width="52" height="18" rx="9" fill="#324652" fill-opacity=".86"/>
+            <text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="700" fill="#ffffff">1F 雨棚</text>
+          </g>`;
+        }
         const isIronRoof = (isEduLayer && level === 3) || building === 'esther';
         let roofLabelZ = shellH + 0.1;
 
@@ -1604,11 +1616,12 @@ const ChurchModel = (() => {
           roofLabelZ = zR + 0.15;
           const yNaveT = 4.5, yNaveB = 13.6, yNaveM = 9.05;
 
-          // Lower lean-to iron-gray corrugated roof over North/Nursery side wing (y=0..4.5, x=9..36)
-          s += poly([[9, 0, shellH], [36, 0, shellH], [36, yNaveT, shellH + 0.65], [9, yNaveT, shellH + 0.65]], 'fill="#5e6871" stroke="#3c454d" stroke-width=".95"');
+          // Lower lean-to iron-gray corrugated roof over North/Nursery side wing (y=0..4.5, meeting main nave cleanly at y=4.5, z=shellH!)
+          const nEaveZ = shellH - 0.28;
+          s += poly([[9, 0, nEaveZ], [36, 0, nEaveZ], [36, yNaveT, shellH + 0.04], [9, yNaveT, shellH + 0.04]], 'fill="#5e6871" stroke="#3c454d" stroke-width=".95"');
           for (let k = 1; k < 12; k++) {
             const rx = 9 + (27 * k) / 12;
-            const [p1x, p1y] = point(rx, 0, shellH), [p2x, p2y] = point(rx, yNaveT, shellH + 0.65);
+            const [p1x, p1y] = point(rx, 0, nEaveZ), [p2x, p2y] = point(rx, yNaveT, shellH + 0.04);
             s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#3f4850" stroke-opacity=".42" stroke-width=".7"/>`;
           }
 
