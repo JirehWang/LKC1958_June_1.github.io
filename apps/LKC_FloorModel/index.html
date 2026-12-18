@@ -1511,29 +1511,23 @@ const ChurchModel = (() => {
         }
 
         if (building === 'edu' && level === 2 && !isCampus) {
-          // 教育館 2F stairwell arrival directly above 1F L-shaped staircase (extending up into 2F east end!)
-          let stair2Svg = poly([[95.5, 2.1, 0.04], [103.2, 2.1, 0.04], [103.2, 4.7, 0.04], [99.0, 4.7, 0.04], [99.0, 8.3, 0.04], [95.5, 8.3, 0.04]], 'fill="#cfc7b8" fill-opacity=".92" stroke="#6f675a" stroke-width=".9" pointer-events="none"');
-          // Tread lines showing upper flight arriving from west->east (x=98.9..103.1) & lower flight descending south (y=4.6..8.2)
-          for (let i = 0; i < 5; i++) {
-            const sx = 99.0 + i * 0.82;
-            const [t1x, t1y] = point(sx, 2.15, 0.05), [t2x, t2y] = point(sx, 4.65, 0.05);
+          // 教育館 2F stairwell arrival: ONLY the horizontal upper flight inside the hallway between 209 (y<=6.04) and 208 (y>=9.06)!
+          let stair2Svg = poly([[96.0, 6.35, 0.04], [103.1, 6.35, 0.04], [103.1, 8.75, 0.04], [96.0, 8.75, 0.04]], 'fill="#d3cbbd" fill-opacity=".95" stroke="#6f675a" stroke-width=".9" pointer-events="none"');
+          for (let i = 0; i < 7; i++) {
+            const sx = 96.8 + i * 0.88;
+            const [t1x, t1y] = point(sx, 6.40, 0.05), [t2x, t2y] = point(sx, 8.70, 0.05);
             stair2Svg += `<line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" stroke="#6e6659" stroke-width=".85" pointer-events="none"/>`;
           }
-          for (let i = 0; i < 6; i++) {
-            const sy = 4.7 + i * 0.58;
-            const [t1x, t1y] = point(95.55, sy, 0.05), [t2x, t2y] = point(98.95, sy, 0.05);
-            stair2Svg += `<line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" stroke="#6e6659" stroke-width=".85" pointer-events="none"/>`;
-          }
-          // Subtle safety handrail along the stairwell edge
-          stair2Svg += makePrism([[95.4, 2.0], [95.6, 2.0], [95.6, 8.3], [95.4, 8.3]], 0, 0.72, '#5a6a73', '#44525a', '#354147', '#263036');
-          drawQueue.push({ bucket: 1, d: depth(99.2, 4.5), svg: stair2Svg });
-          const [s2x, s2y] = point(99.2, 3.6, 0.95);
+          // Slim handrail along the north edge of the stairwell (strictly inside hallway y=6.35)
+          stair2Svg += makePrism([[96.0, 6.28], [103.1, 6.28], [103.1, 6.42], [96.0, 6.42]], 0, 0.68, '#5a6a73', '#44525a', '#354147', '#263036');
+          drawQueue.push({ bucket: 1, d: depth(99.5, 7.55), svg: stair2Svg });
+          const [s2x, s2y] = point(99.5, 7.55, 0.92);
           drawQueue.push({
             bucket: 1,
-            d: depth(99.2, 3.6) + 2,
+            d: depth(99.5, 7.55) + 2,
             svg: `<g transform="translate(${s2x.toFixed(1)} ${s2y.toFixed(1)})" pointer-events="none">
-              <rect x="-34" y="-10" width="68" height="20" rx="10" fill="#1e3a47" fill-opacity=".90"/>
-              <text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="700" fill="#ffffff">↙ 1F 樓梯上來</text>
+              <rect x="-32" y="-9.5" width="64" height="19" rx="9.5" fill="#1e3a47" fill-opacity=".90"/>
+              <text text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="#ffffff">← 1F 樓梯</text>
             </g>`
           });
         }
