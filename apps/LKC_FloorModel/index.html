@@ -1042,9 +1042,12 @@ const ChurchModel = (() => {
           if (facade && isEduLayer) {
             if (level === 2) { slabFill = '#4ba396'; slabStroke = '#347d72'; }
             if (level === 3) { slabFill = '#cb5334'; slabStroke = '#9f3b21'; }
+          } else if (facade && building === 'esther' && level === 2) {
+            slabFill = '#4e5860';
+            slabStroke = '#3b434a';
           }
           s += `<g>`;
-          const slabEdges = (building === 'esther' && level === 2) ? edge(loft.poly) : edge(shapes[0]);
+          const slabEdges = (building === 'esther' && level === 2 && !isCampus) ? edge(loft.poly) : edge(shapes[0]);
           for (const [p, q] of slabEdges) {
             s += poly([[...p, -0.62], [...q, -0.62], q, p], `fill="${slabFill}" stroke="${slabStroke}" stroke-width=".75"`);
           }
@@ -1099,13 +1102,15 @@ const ChurchModel = (() => {
         s += '</g>';
       }
 
-      // Interior 2.5D partition walls (visible when exterior shell fades transparent)
-      if (!plan && height > 0) {
+      // Interior 2.5D partition walls (skipped in closed Stage 1 campus exterior so walls never clip/poke through pitched roofs and rotation stays 60fps!)
+      const renderInteriorWalls = !plan && height > 0 && !(isCampus && facade);
+      if (renderInteriorWalls) {
+        const isLoftUnderRoof = (building === 'esther' && level === 2 && facade && !isSingleFocus);
         const walls = lines.map(([p, q, outer, wBldg]) => {
           const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy) || 1, t = outer ? 0.16 : 0.13;
           const nx = -dy / len * t, ny = dx / len * t;
           const corners = [[p[0] + nx, p[1] + ny], [q[0] + nx, q[1] + ny], [q[0] - nx, q[1] - ny], [p[0] - nx, p[1] - ny]];
-          const h = height * (outer ? 0.96 : 0.82);
+          const h = isLoftUnderRoof ? Math.min(height * 0.35, 0.7) : height * (outer ? 0.96 : 0.82);
           return { corners, h, outer, d: depth((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) };
         }).sort((a, b) => a.d - b.d);
 
