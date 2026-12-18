@@ -284,7 +284,7 @@
   }
   .viewport.stage-campus .building-unit:hover .building-shell {
     opacity: 1;
-    filter: brightness(1.09) drop-shadow(0 0 8px rgba(29, 120, 140, 0.45));
+    filter: brightness(1.07);
   }
   .viewport:not(.stage-campus) .building-unit:hover .building-shell,
   .viewport .building-unit.is-open .building-shell,
@@ -835,9 +835,9 @@
 // Shared projection and scene geometry for Linkou Church & Education Building 2.5D model.
 const ChurchModel = (() => {
   const rooms = [
-    {id:'nursery',name:'育嬰室',tag:'1F 育嬰室',building:'main',level:1,color:'#d2ebe0',poly:[[0,0],[13.5,0],[13.5,4.5],[0,4.5]],label:[6.7,2.2]},
-    {id:'hall',name:'禮拜堂',tag:'1F 禮拜堂',building:'main',level:1,color:'#eadbc0',poly:[[13.5,0],[27,0],[27,13.6],[0,13.6],[0,4.5],[13.5,4.5]],label:[13.6,9.2]},
-    {id:'stage',name:'禮拜堂舞台',tag:'1F 禮拜堂舞台',building:'main',level:1,color:'#ddb98c',poly:[[27,0],[36,0],[36,13.6],[27,13.6]],label:[31.5,6.8]},
+    {id:'nursery',name:'育嬰室',tag:'1F 育嬰室',building:'main',level:1,color:'#d2ebe0',poly:[[9,0],[22.5,0],[22.5,4.5],[9,4.5]],label:[15.7,2.2]},
+    {id:'hall',name:'禮拜堂',tag:'1F 禮拜堂',building:'main',level:1,color:'#eadbc0',poly:[[22.5,0],[36,0],[36,13.6],[9,13.6],[9,4.5],[22.5,4.5]],label:[22.6,9.2]},
+    {id:'stage',name:'禮拜堂舞台',tag:'1F 禮拜堂舞台',building:'main',level:1,color:'#ddb98c',poly:[[36,0],[45,0],[45,13.6],[36,13.6]],label:[40.5,6.8]},
     {id:'east',name:'教育館一樓（幼兒園／活動區）',tag:'教育館 1F',building:'edu',level:1,color:'#f4e7b5',poly:[[45,0],[103.5,0],[103.5,15.1],[45,15.1]],label:[74.2,7.5]},
     {id:'class',name:'以斯帖教室',tag:'以斯帖教室',building:'esther',level:1,color:'#d4e5f4',poly:[[45,22.5],[58.5,22.5],[58.5,36],[45,36]],label:[51.75,29.25]},
     {id:'b',name:'未命名區域 B',building:'esther',level:1,color:'#e7e1f1',poly:[[45,36],[58.5,36],[58.5,43.5],[45,43.5]],label:[51.75,39.75]},
@@ -846,7 +846,7 @@ const ChurchModel = (() => {
   ];
 
   const outlines = [
-    [[0,0],[36,0],[36,13.6],[0,13.6]],
+    [[9,0],[45,0],[45,13.6],[9,13.6]],
     [[45,0],[103.5,0],[103.5,15.1],[45,15.1]],
     [[45,22.5],[72,22.5],[72,42],[63,42],[63,51],[45,51]]
   ];
@@ -858,9 +858,9 @@ const ChurchModel = (() => {
     p.forEach((a, i) => segments.push([a, p[(i + 1) % p.length], true, bldg]));
   });
   segments.push(
-    [[0,4.5],[13.5,4.5],false,'main'],
-    [[13.5,0],[13.5,4.5],false,'main'],
-    [[27,0],[27,13.6],false,'main'],
+    [[9,4.5],[22.5,4.5],false,'main'],
+    [[22.5,0],[22.5,4.5],false,'main'],
+    [[36,0],[36,13.6],false,'main'],
     [[45,36],[58.5,36],false,'esther'],
     [[45,43.5],[58.5,43.5],false,'esther'],
     [[58.5,22.5],[58.5,43.5],false,'esther'],
@@ -870,11 +870,19 @@ const ChurchModel = (() => {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const [x0, y0] = outlines[2][0];
   const [x1, y1] = outlines[2][4];
+  // 2F loft outer perimeter keeps all 4 exterior walls, while the area directly above 以斯帖教室 (45..58.5, 22.5..36) is an open hollow atrium!
+  const loftOuterPoly = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const loftVoidPoly = [[45, 22.5], [58.5, 22.5], [58.5, 36], [45, 36]];
   const loft = {
     id:'loft', name:'二樓閣樓', tag:'2F 閣樓', building:'esther', level:2, color:'#f2be82',
-    poly:[[x0,y0],[x1,y0],[x1,y1],[x0,y1]], label:[(x0+x1)/2,(y0+y1)/2]
+    poly:[[58.5, 22.5], [63, 22.5], [63, 51], [45, 51], [45, 36], [58.5, 36]],
+    label:[54, 43.5]
   };
-  const upperWalls = loft.poly.map((p, i) => [p, loft.poly[(i + 1) % 4], true, 'esther']);
+  const upperWalls = [
+    ...loftOuterPoly.map((p, i) => [p, loftOuterPoly[(i + 1) % 4], true, 'esther']),
+    [[45, 36], [58.5, 36], false, 'esther'],
+    [[58.5, 22.5], [58.5, 36], false, 'esther']
+  ];
 
   // Source coordinates relative to the top right of each 585 x 150 drawing (Education Building).
   const east = outlines[1], [right, top] = east[1];
@@ -939,10 +947,10 @@ const ChurchModel = (() => {
     const e = (plan ? 90 : elevation) * Math.PI / 180;
     const rotate = (x, y) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
     const project = (x, y, z = 0) => {
-      const [u, v] = rotate(x - 51.75, y - 25.5);
+      const [u, v] = rotate(x - 56.25, y - 25.5);
       return [u, v * Math.sin(e) - z * Math.cos(e)];
     };
-    const depth = (x, y) => rotate(x - 51.75, y - 25.5)[1];
+    const depth = (x, y) => rotate(x - 56.25, y - 25.5)[1];
     const exploded = o.floor === 'all';
     const isCampus = o.floor === 'campus';
     const singleUnits = ['edu-1', 'edu-2', 'edu-3', 'main-1', 'esther-1', 'esther-2'];
@@ -963,7 +971,7 @@ const ChurchModel = (() => {
       else if (o.floor === 'edu-1') add(1, [outlines[1]], [rooms[3]], segments.filter(s => s[3] === 'edu'), 'edu', 0);
       else if (o.floor === 'esther-1') add(1, [outlines[2]], rooms.slice(4), segments.filter(s => s[3] === 'esther'), 'esther', 0);
       else if (o.floor === 'edu-2') add(2, [east], second, walls2, 'edu', 0);
-      else if (o.floor === 'esther-2') add(2, [loft.poly], [loft], upperWalls, 'esther', 0);
+      else if (o.floor === 'esther-2') add(2, [loftOuterPoly], [loft], upperWalls, 'esther', 0);
       else if (o.floor === 'edu-3') add(3, [east], third, walls3, 'edu', 0);
     } else {
       if (stack) {
@@ -976,7 +984,7 @@ const ChurchModel = (() => {
         add(1, [outlines[2]], rooms.slice(4), segments.filter(s => s[3] === 'esther'), 'esther');
       }
       if (['both', 'upper', 'stack'].includes(floor)) add(2, [east], second, walls2, 'edu');
-      if (['both', 'upper', 'split', 'loft'].includes(floor)) add(2, [loft.poly], [loft], upperWalls, 'esther');
+      if (['both', 'upper', 'split', 'loft'].includes(floor)) add(2, [loftOuterPoly], [loft], upperWalls, 'esther');
       if (['both', 'third', 'stack'].includes(floor)) add(3, [east], third, walls3, 'edu');
     }
 
@@ -998,16 +1006,14 @@ const ChurchModel = (() => {
     const pts = p => p.map(q => point(...q).map(n => n.toFixed(2)).join(',')).join(' ');
     const poly = (p, attrs) => `<polygon points="${pts(p)}" ${attrs}/>`;
 
+    // Zero-cost crisp SVG defs (removed heavy feDropShadow filters for smooth 60fps rendering)
     let s = `<defs>
       <pattern id="tiles" width="9" height="9" patternUnits="userSpaceOnUse">
         <path d="M 9 0 L 0 0 0 9" fill="none" stroke="#536b78" stroke-opacity=".085" stroke-width="1"/>
       </pattern>
-      <filter id="slabShadow" x="-12%" y="-12%" width="124%" height="128%">
-        <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#17303c" flood-opacity="0.14"/>
-      </filter>
-      <filter id="labelShadow" x="-10%" y="-15%" width="120%" height="140%">
-        <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#17303c" flood-opacity="0.14"/>
-      </filter>
+      <pattern id="voidHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="8" stroke="#6d8694" stroke-opacity=".24" stroke-width="1.4"/>
+      </pattern>
     </defs>`;
 
     for (const { level, shapes, areas, lines, building, center, z } of layers) {
@@ -1037,14 +1043,17 @@ const ChurchModel = (() => {
             if (level === 2) { slabFill = '#4ba396'; slabStroke = '#347d72'; }
             if (level === 3) { slabFill = '#cb5334'; slabStroke = '#9f3b21'; }
           }
-          s += `<g filter="url(#slabShadow)">`;
-          for (const [p, q] of edge(shapes[0])) {
+          s += `<g>`;
+          const slabEdges = (building === 'esther' && level === 2) ? edge(loft.poly) : edge(shapes[0]);
+          for (const [p, q] of slabEdges) {
             s += poly([[...p, -0.62], [...q, -0.62], q, p], `fill="${slabFill}" stroke="${slabStroke}" stroke-width=".75"`);
           }
           s += `</g>`;
         } else {
-          s += `<g filter="url(#slabShadow)">`;
+          s += `<g>`;
           shapes.forEach(p => {
+            // Fast geometric ground shadow (zero GPU/CPU blur cost)
+            s += poly(p.map(([x, y]) => [x + 0.9, y + 1.1, -0.78]), 'fill="#17303c" fill-opacity=".10" stroke="none" pointer-events="none"');
             const plinthFill = (facade && isEduLayer) ? '#7ea3be' : '#9eb0b8';
             const plinthStroke = (facade && isEduLayer) ? '#5a7f9a' : '#7f939c';
             s += poly(p.map(([x, y]) => [x, y, -0.62]), `fill="${plinthFill}" stroke="${plinthStroke}" stroke-width="1"`);
@@ -1061,6 +1070,17 @@ const ChurchModel = (() => {
             s += poly(tilesBand.map(([x, y]) => [x, y, -0.02]), 'fill="#e9dcc2" fill-opacity=".7" stroke="none" pointer-events="none"');
           }
         }
+      }
+
+      // Hollow double-height atrium directly above 以斯帖教室 on 2F loft
+      if (building === 'esther' && level === 2) {
+        const vp = loftVoidPoly.map(([x, y]) => [x, y, 0]);
+        s += poly(vp, 'fill="url(#voidHatch)" stroke="#6a8797" stroke-width="1.2" stroke-dasharray="5 3" pointer-events="none"');
+        const [vx, vy] = point(51.75, 29.25, 0);
+        s += `<g transform="translate(${vx.toFixed(1)} ${vy.toFixed(1)})" pointer-events="none">
+          <rect x="-56" y="-12" width="112" height="24" rx="8" fill="#ffffff" fill-opacity=".86" stroke="#8aa2b0" stroke-dasharray="3 2" stroke-width=".9"/>
+          <text text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="600" fill="#4f6978">簍空挑高（以斯帖）</text>
+        </g>`;
       }
 
       // Room floor polygons (always clickable even beneath the hover-transparent exterior shell!)
@@ -1117,7 +1137,7 @@ const ChurchModel = (() => {
         const fBg = level === 3 ? '#e2b437' : level === 2 ? '#cb5334' : '#4ba396';
         const fFg = level === 3 ? '#3b2900' : '#ffffff';
         const bw = isCampus ? 98 : 84;
-        s += `<g data-unit="${unitId}" style="cursor:pointer" transform="translate(${badgePt[0].toFixed(1)} ${badgePt[1].toFixed(1)})" filter="url(#labelShadow)">
+        s += `<g data-unit="${unitId}" style="cursor:pointer" transform="translate(${badgePt[0].toFixed(1)} ${badgePt[1].toFixed(1)})">
           <rect x="${-bw / 2}" y="-12" width="${bw}" height="24" rx="12" fill="${fBg}" stroke="#ffffff" stroke-width="1.2"/>
           <text text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="${fFg}">${fText}</text>
         </g>`;
@@ -1152,7 +1172,7 @@ const ChurchModel = (() => {
           const w = label.length * 16 + 24;
           const size = exploded ? Math.min(1, scale / (r.level === 2 ? 10 : 9)) : (r.level === 2 ? Math.min(1, scale / 14) : 1);
           const isSel = selected === r.id;
-          s += `<g class="map-label" data-room="${r.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${size.toFixed(3)})" filter="url(#labelShadow)">
+          s += `<g class="map-label" data-room="${r.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${size.toFixed(3)})">
             <rect x="${-w / 2}" y="-15" width="${w}" height="30" rx="9" fill="${isSel ? '#15677d' : '#ffffff'}" fill-opacity="${isSel ? '1' : '.95'}" stroke="${isSel ? '#0f4c5e' : '#b7c7cf'}" stroke-width="${isSel ? '1.4' : '.9'}"/>
             <text text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="700" fill="${isSel ? '#ffffff' : '#1b3440'}">${esc(label)}</text>
           </g>`;
@@ -1279,7 +1299,7 @@ const ChurchModel = (() => {
             ? (level === 3 ? '#e2b437' : level === 2 ? '#cb5334' : '#4ba396')
             : '#214756';
           const rBadgeFg = (isEduLayer && level === 3) ? '#3b2900' : '#ffffff';
-          s += `<g transform="translate(${rx.toFixed(1)} ${ry.toFixed(1)})" filter="url(#labelShadow)">
+          s += `<g transform="translate(${rx.toFixed(1)} ${ry.toFixed(1)})">
             <rect x="${-rw / 2}" y="-13" width="${rw}" height="26" rx="13" fill="${rBadgeBg}" fill-opacity=".95" stroke="#ffffff" stroke-width="1.2"/>
             <text text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="${rBadgeFg}">${esc(roofTitle)}</text>
           </g>`;
@@ -1474,56 +1494,51 @@ function getUnitCenterInViewBox(unitId) {
   return [600, 310];
 }
 
+let drawRafId = null;
+function scheduleDraw() {
+  if (typeof requestAnimationFrame !== 'function') { draw(); return; }
+  if (drawRafId != null) return;
+  drawRafId = requestAnimationFrame(() => {
+    drawRafId = null;
+    draw();
+  });
+}
+
 function enterFloorFocus(unitId, roomId = '') {
   if (!SINGLE_FLOOR_LABELS[unitId]) return;
   const fromFloor = state.floor;
   const isSameEduSwitch = fromFloor.startsWith('edu-') && unitId.startsWith('edu-') && fromFloor !== unitId;
   const canAnimate = typeof requestAnimationFrame === 'function' && !prefersReducedMotion();
 
-  const finishFocus = (startPanY = 0, startZoom = 1.14) => {
+  // Phase 2: render the isolated floor ONCE, then glide viewBox smoothly at 60fps (zero innerHTML rebuilds!)
+  const finishFocus = (startPanY = 0, startZoom = 1.18) => {
     state.floor = unitId;
     state.selected = roomId;
     state.plan = false;
-    const startAngle = isSameEduSwitch ? state.angle : 14;
-    const startElev = isSameEduSwitch ? state.elevation : 42;
-    const targetAngle = 8;
-    const targetElev = 48;
+    state.angle = 8;
+    state.elevation = 48;
 
     if (!canAnimate) {
-      state.angle = targetAngle;
-      state.elevation = targetElev;
       zoom = 1;
       pan = [0, 0];
       draw();
       return;
     }
 
-    state.angle = startAngle;
-    state.elevation = startElev;
     zoom = startZoom;
     pan = [0, startPanY];
-    scene.style.opacity = '0.68';
+    scene.style.opacity = '0.55';
     draw();
     requestAnimationFrame(() => { scene.style.opacity = '1'; });
 
-    runTween(320, easeOutCubic, p => {
+    runTween(280, easeOutCubic, p => {
       zoom = startZoom + (1 - startZoom) * p;
       pan = [0, startPanY * (1 - p)];
-      const nextAngle = Math.round(startAngle + (targetAngle - startAngle) * p);
-      const nextElev = Math.round(startElev + (targetElev - startElev) * p);
-      if (nextAngle !== state.angle || nextElev !== state.elevation) {
-        state.angle = nextAngle;
-        state.elevation = nextElev;
-        draw();
-      } else {
-        viewport();
-      }
+      viewport();
     }, () => {
-      state.angle = targetAngle;
-      state.elevation = targetElev;
       zoom = 1;
       pan = [0, 0];
-      draw();
+      viewport();
     });
   };
 
@@ -1531,26 +1546,26 @@ function enterFloorFocus(unitId, roomId = '') {
   if (isSameEduSwitch && canAnimate) {
     const oldLv = parseInt(fromFloor.split('-')[1], 10) || 1;
     const newLv = parseInt(unitId.split('-')[1], 10) || 1;
-    const dir = newLv > oldLv ? 1 : -1; // moving up: old floor slides down, new floor enters from above
+    const dir = newLv > oldLv ? 1 : -1;
     const sPan = [...pan];
     const sZoom = zoom;
-    runTween(170, easeInOutCubic, p => {
-      pan = [sPan[0], sPan[1] - dir * 70 * p];
+    runTween(160, easeInOutCubic, p => {
+      pan = [sPan[0], sPan[1] - dir * 75 * p];
       zoom = sZoom + (0.94 - sZoom) * p;
-      scene.style.opacity = String(1 - 0.38 * p);
+      scene.style.opacity = String(1 - 0.45 * p);
       viewport();
     }, () => finishFocus(dir * 75, 0.96));
     return;
   }
 
-  // Cinematic camera fly-in from Stage 1 (campus) or exploded (all) into the clicked building/floor
+  // Smooth 60fps camera fly-in from Stage 1 (campus) into clicked building/floor (viewBox-only tween!)
   if ((fromFloor === 'campus' || fromFloor === 'all') && canAnimate) {
     const [cx, cy] = getUnitCenterInViewBox(unitId);
     const targetPanX = cx - 600;
     const targetPanY = cy - 310;
     const startZoom = zoom;
     const startPan = [...pan];
-    const targetZoom = Math.max(startZoom * 1.65, 2.05);
+    const targetZoom = Math.max(startZoom * 1.75, 2.15);
 
     if (scene.querySelectorAll) {
       scene.querySelectorAll('.building-unit').forEach(el => {
@@ -1559,83 +1574,70 @@ function enterFloorFocus(unitId, roomId = '') {
       });
     }
 
-    runTween(340, easeInOutCubic, p => {
+    runTween(300, easeInOutCubic, p => {
       zoom = startZoom + (targetZoom - startZoom) * p;
       pan = [
         startPan[0] + (targetPanX - startPan[0]) * p,
         startPan[1] + (targetPanY - startPan[1]) * p
       ];
-      if (p > 0.72) scene.style.opacity = String(1 - ((p - 0.72) / 0.28) * 0.35);
+      if (p > 0.68) scene.style.opacity = String(1 - ((p - 0.68) / 0.32) * 0.45);
       viewport();
-    }, () => finishFocus(0, 1.15));
+    }, () => finishFocus(0, 1.18));
     return;
   }
 
-  finishFocus(0, 1.08);
+  finishFocus(0, 1.1);
 }
 
 function backToCampus() {
   const prevUnit = SINGLE_FLOOR_LABELS[state.floor] ? state.floor : '';
   const canAnimate = typeof requestAnimationFrame === 'function' && !prefersReducedMotion();
 
+  // Render full 3D campus ONCE, then pull camera smoothly out from the floor we came from (60fps viewBox-only!)
   const enterCampus = () => {
     state.floor = 'campus';
     state.selected = '';
     state.plan = false;
+    state.angle = 22;
+    state.elevation = 36;
     setMode('orbit');
 
     if (!canAnimate) {
-      state.angle = 22;
-      state.elevation = 36;
       zoom = 1;
       pan = [0, 0];
       draw();
       return;
     }
 
-    const startAngle = 14;
-    const startElev = 42;
-    state.angle = startAngle;
-    state.elevation = startElev;
-    zoom = 1.45;
+    zoom = 1.55;
     pan = [0, 0];
     draw();
 
     const [cx, cy] = prevUnit ? getUnitCenterInViewBox(prevUnit) : [600, 310];
-    const startPan = [(cx - 600) * 0.55, (cy - 310) * 0.55];
+    const startPan = [(cx - 600) * 0.6, (cy - 310) * 0.6];
     pan = [...startPan];
     viewport();
-    scene.style.opacity = '0.72';
+    scene.style.opacity = '0.6';
     requestAnimationFrame(() => { scene.style.opacity = '1'; });
 
-    runTween(360, easeOutCubic, p => {
-      zoom = 1.45 + (1 - 1.45) * p;
+    runTween(320, easeOutCubic, p => {
+      zoom = 1.55 + (1 - 1.55) * p;
       pan = [startPan[0] * (1 - p), startPan[1] * (1 - p)];
-      const nextAngle = Math.round(startAngle + (22 - startAngle) * p);
-      const nextElev = Math.round(startElev + (36 - startElev) * p);
-      if (nextAngle !== state.angle || nextElev !== state.elevation) {
-        state.angle = nextAngle;
-        state.elevation = nextElev;
-        draw();
-      } else {
-        viewport();
-      }
+      viewport();
     }, () => {
-      state.angle = 22;
-      state.elevation = 36;
       zoom = 1;
       pan = [0, 0];
-      draw();
+      viewport();
     });
   };
 
   if (prevUnit && canAnimate) {
     const startZoom = zoom;
     const startPan = [...pan];
-    runTween(190, easeInOutCubic, p => {
-      zoom = startZoom + (0.86 - startZoom) * p;
+    runTween(170, easeInOutCubic, p => {
+      zoom = startZoom + (0.85 - startZoom) * p;
       pan = [startPan[0] * (1 - p), startPan[1] * (1 - p)];
-      scene.style.opacity = String(1 - 0.3 * p);
+      scene.style.opacity = String(1 - 0.4 * p);
       viewport();
     }, enterCampus);
     return;
@@ -1864,7 +1866,7 @@ function handlePointerMove(e) {
     state.angle = ((Math.round(drag.angle + dx * 0.42) + 180) % 360 + 360) % 360 - 180;
     if (Math.abs(dy) > 4) state.plan = false;
     state.elevation = Math.max(15, Math.min(80, Math.round(drag.elevation - dy * 0.27)));
-    draw();
+    scheduleDraw();
   }
 }
 function finish(e) {
