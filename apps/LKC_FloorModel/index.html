@@ -1480,35 +1480,35 @@ const ChurchModel = (() => {
             + poly([[99.15, 10.37, 0.10], [101.45, 10.37, 0.10], [101.45, 10.37, owH * 0.78], [99.15, 10.37, owH * 0.78]], 'fill="#8ab4c9" fill-opacity=".82" stroke="#1b2329" stroke-width=".55" pointer-events="none"');
           drawQueue.push({ bucket: 1, d: depth(99.0, 10.37), svg: doorSvg });
 
-          // L-shaped staircase ascending from the glass door (flight 1 on left/west: north y=10.1->9.06, corner landing y=7.55..9.06, flight 2 turning right/east along y=7.55..9.06 to match 2F middle 1/3!)
+          // L-shaped staircase ascending from the glass door, flush with 2F->3F shaft (x=92.6..94.5) and 2F middle 1/3 (x=94.5..103.2, y=7.55..9.06)!
           const stairSteps = [];
           for (let i = 0; i < 4; i++) {
-            const sy1 = 10.2 - i * 0.30, sy0 = sy1 - 0.32;
+            const sy1 = 10.2 - i * 0.28, sy0 = sy1 - 0.30;
             const sz = 0.24 + i * 0.24;
             stairSteps.push({
-              d: depth(96.8, (sy0 + sy1) / 2),
-              svg: makePrism([[95.2, sy0], [98.4, sy0], [98.4, sy1], [95.2, sy1]], 0, sz, '#d9d2c5', '#bfb6a6', '#a89f8f', '#787063')
+              d: depth(93.55, (sy0 + sy1) / 2),
+              svg: makePrism([[92.6, sy0], [94.5, sy0], [94.5, sy1], [92.6, sy1]], 0, sz, '#d9d2c5', '#bfb6a6', '#a89f8f', '#787063')
             });
           }
-          // Mid landing (x=95.2..98.4, y=7.55..9.06, z=1.20)
+          // Mid landing (x=92.6..94.5, y=7.55..9.06, z=1.20) — directly aligned with 2F->3F corner shaft!
           stairSteps.push({
-            d: depth(96.8, 8.30),
-            svg: makePrism([[95.2, 7.55], [98.4, 7.55], [98.4, 9.06], [95.2, 9.06]], 0, 1.20, '#dfd8cc', '#c4bbb0', '#ada496', '#787063')
+            d: depth(93.55, 8.30),
+            svg: makePrism([[92.6, 7.55], [94.5, 7.55], [94.5, 9.06], [92.6, 9.06]], 0, 1.20, '#dfd8cc', '#c4bbb0', '#ada496', '#787063')
           });
-          // Flight 2 turning east/right toward 2F (x=98.4 -> 103.2, y=7.55..9.06)
-          for (let i = 0; i < 6; i++) {
-            const sx0 = 98.4 + i * 0.78, sx1 = sx0 + 0.80;
-            const sz = 1.40 + i * 0.18;
+          // Flight 2 turning east/right toward 2F (x=94.5 -> 103.2, y=7.55..9.06) — flush with 2F staircases!
+          for (let i = 0; i < 8; i++) {
+            const sx0 = 94.5 + i * 1.08, sx1 = sx0 + 1.10;
+            const sz = 1.36 + i * 0.14;
             stairSteps.push({
               d: depth((sx0 + sx1) / 2, 8.30),
               svg: makePrism([[sx0, 7.55], [sx1, 7.55], [sx1, 9.06], [sx0, 9.06]], 0, sz, '#d9d2c5', '#bfb6a6', '#a89f8f', '#787063')
             });
           }
           for (const st of stairSteps) drawQueue.push({ bucket: 1, d: st.d, svg: st.svg });
-          const [slx, sly] = point(99.2, 8.3, 2.55);
+          const [slx, sly] = point(98.8, 8.3, 2.55);
           drawQueue.push({
             bucket: 1,
-            d: depth(99.2, 8.3) + 2,
+            d: depth(98.8, 8.3) + 2,
             svg: `<g transform="translate(${slx.toFixed(1)} ${sly.toFixed(1)})" pointer-events="none">
               <rect x="-34" y="-10" width="68" height="20" rx="10" fill="#1e3a47" fill-opacity=".90"/>
               <text text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="700" fill="#ffffff">↗ L型樓梯往2F</text>
@@ -1534,23 +1534,22 @@ const ChurchModel = (() => {
 
           // 教育館 2F east stairwell bay between 209 (y=6.04) and 208 (y=10.57) split into exact 1/3 - 1/3 - 1/3:
           // - North 1/3 (y=6.04..7.55): open walkway next to 209
-          // - Middle 1/3 (y=7.55..9.06): horizontal upper flight arriving from 1F
-          // - South 1/3 (y=9.06..10.57): L-shaped corner staircase hugging 208's NW corner (94.5, 10.57) ascending up to 3F!
-          let stairFrom1Svg = poly([[95.4, 7.62, 0.04], [103.2, 7.62, 0.04], [103.2, 8.98, 0.04], [95.4, 8.98, 0.04]], 'fill="#d3cbbd" fill-opacity=".95" stroke="#6f675a" stroke-width=".85" pointer-events="none"');
-          for (let i = 0; i < 7; i++) {
-            const sx = 96.2 + i * 0.96;
+          // - Middle 1/3 (y=7.55..9.06, x=94.5..103.2): horizontal upper flight arriving from 1F (flush with 2F->3F!)
+          // - South 1/3 (y=9.06..10.57, x=94.5..103.2): L-shaped corner staircase hugging 208's NW corner (94.5, 10.57) ascending SOUTH between purple mid2 and 208!
+          let stairFrom1Svg = poly([[94.5, 7.62, 0.04], [103.2, 7.62, 0.04], [103.2, 8.98, 0.04], [94.5, 8.98, 0.04]], 'fill="#d3cbbd" fill-opacity=".95" stroke="#6f675a" stroke-width=".85" pointer-events="none"');
+          for (let i = 0; i < 8; i++) {
+            const sx = 95.4 + i * 1.04;
             const [t1x, t1y] = point(sx, 7.66, 0.05), [t2x, t2y] = point(sx, 8.94, 0.05);
             stairFrom1Svg += `<line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" stroke="#6e6659" stroke-width=".8" pointer-events="none"/>`;
           }
           // Handrail separating 209 walkway (y<7.55) from middle 1/3 stairwell
-          stairFrom1Svg += makePrism([[95.4, 7.52], [103.2, 7.52], [103.2, 7.64], [95.4, 7.64]], 0, 0.65, '#5a6a73', '#44525a', '#354147', '#263036');
-          drawQueue.push({ bucket: 1, d: depth(99.3, 8.30), svg: stairFrom1Svg });
+          stairFrom1Svg += makePrism([[94.5, 7.52], [103.2, 7.52], [103.2, 7.64], [94.5, 7.64]], 0, 0.65, '#5a6a73', '#44525a', '#354147', '#263036');
+          drawQueue.push({ bucket: 1, d: depth(98.85, 8.30), svg: stairFrom1Svg });
 
-          // South 1/3 (y=9.06..10.57) -> L-shaped corner staircase hugging 208's NW corner (94.5, 10.57) and ascending SOUTH right between purple mid2 (x=92.5) and 208 (x=94.5)!
-          // Flight 1: horizontal along north of 208 (x=99.5 -> 94.5, y=9.12..10.42) stepping up toward 208's NW corner
-          for (let i = 0; i < 5; i++) {
-            const sx1 = 99.5 - i * 1.0, sx0 = sx1 - 1.02;
-            const sz = 0.22 + i * 0.18;
+          // South 1/3 (y=9.06..10.57) -> L-shaped corner staircase flush with 1F->2F on x=94.5..103.2, hugging 208's NW corner and ascending SOUTH between purple mid2 (x=92.5) and 208 (x=94.5)!
+          for (let i = 0; i < 8; i++) {
+            const sx1 = 103.2 - i * 1.08, sx0 = sx1 - 1.10;
+            const sz = 0.18 + i * 0.12;
             drawQueue.push({
               bucket: 1,
               d: depth((sx0 + sx1) / 2, 9.77),
