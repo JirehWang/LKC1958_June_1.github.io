@@ -838,7 +838,7 @@ const ChurchModel = (() => {
     {id:'nursery',name:'育嬰室',tag:'1F 育嬰室',building:'main',level:1,color:'#d2ebe0',poly:[[9,0],[22.5,0],[22.5,4.5],[9,4.5]],label:[15.7,2.2]},
     {id:'hall',name:'禮拜堂',tag:'1F 禮拜堂',building:'main',level:1,color:'#eadbc0',poly:[[22.5,0],[36,0],[36,13.6],[9,13.6],[9,4.5],[22.5,4.5]],label:[22.6,9.2]},
     {id:'stage',name:'禮拜堂舞台',tag:'1F 禮拜堂舞台',building:'main',level:1,color:'#ddb98c',poly:[[36,0],[45,0],[45,13.6],[36,13.6]],label:[40.5,6.8]},
-    {id:'east',name:'教育館一樓（幼兒園／活動區）',tag:'教育館 1F',building:'edu',level:1,color:'#f4e7b5',poly:[[45,0],[103.5,0],[103.5,15.1],[45,15.1]],label:[74.2,7.5]},
+    {id:'east',name:'教育館一樓（幼兒園／活動區）',tag:'教育館 1F',building:'edu',level:1,color:'#f4e7b5',poly:[[45,0],[103.5,0],[103.5,15.1],[54,15.1],[54,13.6],[45,13.6]],label:[75.5,7.5]},
     {id:'class',name:'以斯帖教室',tag:'以斯帖教室',building:'esther',level:1,color:'#d4e5f4',poly:[[45,22.5],[58.5,22.5],[58.5,36],[45,36]],label:[51.75,29.25]},
     {id:'b',name:'未命名區域 B',building:'esther',level:1,color:'#e7e1f1',poly:[[45,36],[58.5,36],[58.5,43.5],[45,43.5]],label:[51.75,39.75]},
     {id:'c',name:'未命名區域 C',building:'esther',level:1,color:'#e1e9dc',poly:[[45,43.5],[58.5,43.5],[58.5,22.5],[63,22.5],[63,51],[45,51]],label:[59.8,43]},
@@ -850,12 +850,15 @@ const ChurchModel = (() => {
     [[45,0],[103.5,0],[103.5,15.1],[45,15.1]],
     [[45,22.5],[72,22.5],[72,42],[63,42],[63,51],[45,51]]
   ];
-  const eduCourtyard = [[36,13.6],[45,13.6],[45,15.1],[103.5,15.1],[103.5,22.5],[36,22.5]];
+  // 教育館 1F has a recessed west-south alcove (x=45..54 at y=13.6) flush with 主堂 south wall (y=13.6)
+  const edu1Outline = [[45,0],[103.5,0],[103.5,15.1],[54,15.1],[54,13.6],[45,13.6]];
+  const eduCourtyard = [[36,13.6],[54,13.6],[54,15.1],[103.5,15.1],[103.5,22.5],[36,22.5]];
 
   const segments = [];
   outlines.forEach((p, idx) => {
     const bldg = idx === 1 ? 'edu' : idx === 0 ? 'main' : 'esther';
-    p.forEach((a, i) => segments.push([a, p[(i + 1) % p.length], true, bldg]));
+    const targetPoly = idx === 1 ? edu1Outline : p;
+    targetPoly.forEach((a, i) => segments.push([a, targetPoly[(i + 1) % targetPoly.length], true, bldg]));
   });
   segments.push(
     [[9,4.5],[22.5,4.5],false,'main'],
@@ -967,19 +970,19 @@ const ChurchModel = (() => {
     }
     if (isSingleFocus) {
       if (o.floor === 'main-1') add(1, [outlines[0]], rooms.slice(0, 3), segments.filter(s => s[3] === 'main'), 'main', 0);
-      else if (o.floor === 'edu-1') add(1, [outlines[1]], [rooms[3]], segments.filter(s => s[3] === 'edu'), 'edu', 0);
+      else if (o.floor === 'edu-1') add(1, [edu1Outline], [rooms[3]], segments.filter(s => s[3] === 'edu'), 'edu', 0);
       else if (o.floor === 'esther-1') add(1, [outlines[2]], rooms.slice(4), segments.filter(s => s[3] === 'esther'), 'esther', 0);
       else if (o.floor === 'edu-2') add(2, [east], second, walls2, 'edu', 0);
       else if (o.floor === 'esther-2') add(2, [loftOuterPoly], [loft], upperWalls, 'esther', 0);
       else if (o.floor === 'edu-3') add(3, [east], third, walls3, 'edu', 0);
     } else {
       if (stack) {
-        add(1, [east], [rooms[3]], edge(east, 'edu'), 'edu');
+        add(1, [edu1Outline], [rooms[3]], edge(edu1Outline, 'edu'), 'edu');
       } else if (split) {
         add(1, [outlines[2]], rooms.slice(4), segments.filter(s => s[3] === 'esther'), 'esther');
       } else if (['both', 'lower'].includes(floor)) {
         add(1, [outlines[0]], rooms.slice(0, 3), segments.filter(s => s[3] === 'main'), 'main');
-        add(1, [outlines[1]], [rooms[3]], segments.filter(s => s[3] === 'edu'), 'edu');
+        add(1, [edu1Outline], [rooms[3]], segments.filter(s => s[3] === 'edu'), 'edu');
         add(1, [outlines[2]], rooms.slice(4), segments.filter(s => s[3] === 'esther'), 'esther');
       }
       if (['both', 'upper', 'stack'].includes(floor)) add(2, [east], second, walls2, 'edu');
@@ -1344,11 +1347,11 @@ const ChurchModel = (() => {
                   const rightAwning = [[72, 15.1, zCanopy], [103.5, 15.1, zCanopy], [103.5, 17.5, zCanopy - 0.3], [72, 17.5, zCanopy - 0.3]];
                   s += poly(rightAwning, 'fill="#4ba396" fill-opacity=".92" stroke="#31786d" stroke-width=".8" pointer-events="none"');
 
-                  // Full corrugated metal rain canopy bridging 主堂舞台 (x=36..45), 教育館 1F (x=45..72, y=15.1) -> 以斯帖區 1F (y=22.5)
+                  // Full corrugated metal rain canopy bridging 主堂舞台 (x=36..45), 教育館 1F recessed alcove (x=45..54, y=13.6) & main wall (x=54..72, y=15.1) -> 以斯帖區 1F (y=22.5)
                   const canopyDeck = [
                     [36, 13.6, zCanopy],
-                    [45, 13.6, zCanopy],
-                    [45, 15.1, zCanopy],
+                    [54, 13.6, zCanopy],
+                    [54, 15.1, zCanopy],
                     [72, 15.1, zCanopy],
                     [72, 22.5, zCanopy - 0.45],
                     [36, 22.5, zCanopy - 0.45]
@@ -1363,7 +1366,7 @@ const ChurchModel = (() => {
                   // Corrugated metal roof ribs across the full rain canopy (x=36..72)
                   for (let k = 1; k <= 10; k++) {
                     const rx = 36 + (36 * k) / 11;
-                    const yStart = rx < 45 ? 13.6 : 15.1;
+                    const yStart = rx < 54 ? 13.6 : 15.1;
                     const [x1, y1] = point(rx, yStart, zCanopy);
                     const [x2, y2] = point(rx, 22.5, zCanopy - 0.45);
                     s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#4a545d" stroke-opacity=".55" stroke-width=".85" pointer-events="none"/>`;
