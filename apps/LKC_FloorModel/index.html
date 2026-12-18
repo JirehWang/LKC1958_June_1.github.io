@@ -1211,6 +1211,22 @@ const ChurchModel = (() => {
           }
           s += poly(c.map(([x, y]) => [x, y, h]), 'fill="#fbfcfd" stroke="#9aaab3" stroke-width=".6" pointer-events="none"');
         }
+
+        // 1F Nursery (親子室/育嬰室, x=9..22.5, y=0..4.5) interior partition door + dual glass viewing windows & charcoal cabinets
+        if (building === 'main') {
+          const nwH = height * 0.82;
+          const cabH = nwH * 0.34;
+          const winTop = nwH * 0.88;
+          s += '<g pointer-events="none">';
+          // South wall (y=4.66, facing pews): Left taupe-wood door (x=10.2..12.6) + charcoal lower cabinet & large glass viewing window (x=14.0..21.4)
+          s += poly([[10.2, 4.66, 0], [12.6, 4.66, 0], [12.6, 4.66, winTop], [10.2, 4.66, winTop]], 'fill="#847568" stroke="#574b42" stroke-width=".65"');
+          s += poly([[14.0, 4.66, 0], [21.4, 4.66, 0], [21.4, 4.66, cabH], [14.0, 4.66, cabH]], 'fill="#4b5359" stroke="#32383d" stroke-width=".55"');
+          s += poly([[14.0, 4.66, cabH], [21.4, 4.66, cabH], [21.4, 4.66, winTop], [14.0, 4.66, winTop]], 'fill="#b8dce8" fill-opacity=".78" stroke="#6f6257" stroke-width=".75"');
+          // East wall (x=22.66, facing side sanctuary): Charcoal lower cabinet + large glass viewing window (y=0.7..3.8)
+          s += poly([[22.66, 0.7, 0], [22.66, 3.8, 0], [22.66, 3.8, cabH], [22.66, 0.7, cabH]], 'fill="#4b5359" stroke="#32383d" stroke-width=".55"');
+          s += poly([[22.66, 0.7, cabH], [22.66, 3.8, cabH], [22.66, 3.8, winTop], [22.66, 0.7, winTop]], 'fill="#b8dce8" fill-opacity=".78" stroke="#6f6257" stroke-width=".75"');
+          s += '</g>';
+        }
       } else if (plan) {
         for (const [p, q, outer] of lines) {
           const aPt = point(...p), bPt = point(...q);
