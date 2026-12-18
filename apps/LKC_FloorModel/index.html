@@ -1568,27 +1568,48 @@ const ChurchModel = (() => {
             s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#454e56" stroke-opacity=".45" stroke-width=".75"/>`;
           }
         } else if (building === 'main') {
-          // Sanctuary cream-beige pitched roof (x=9..36) + Concrete-gray Stage roof section (x=36..45)
-          const zR = shellH + 0.75;
-          roofLabelZ = zR + 0.12;
+          // Sanctuary steeper iron-gray pitched corrugated metal roof (x=9..36) + Concrete-gray Stage roof section (x=36..45)
+          const zR = shellH + 2.05;
+          roofLabelZ = zR + 0.15;
           const yT = 0, yB = 13.6, yM = 6.8;
-          // Sanctuary roof (x=9..36)
-          s += poly([[9, yT, shellH], [36, yT, shellH], [36, yM, zR], [9, yM, zR]], 'fill="#e7dfd0" stroke="#a69a86" stroke-width=".9"');
-          s += poly([[9, yB, shellH], [36, yB, shellH], [36, yM, zR], [9, yM, zR]], 'fill="#d9cfbc" stroke="#a69a86" stroke-width=".9"');
-          s += poly([[9, yT, shellH], [9, yB, shellH], [9, yM, zR]], 'fill="#cfc4af" stroke="#9e927d" stroke-width=".8"');
+          // Gable end triangles (sorted by depth)
+          const mainGables = [
+            { pts: [[9, yT, shellH], [9, yB, shellH], [9, yM, zR]], fill: '#d6ccb9', stroke: '#9e927d', d: depth(9, yM) },
+            { pts: [[36, yT, shellH], [36, yB, shellH], [36, yM, zR]], fill: '#555f68', stroke: '#3e474f', d: depth(36, yM) }
+          ].sort((ga, gb) => ga.d - gb.d);
+          // Steeper iron-gray corrugated metal slopes (sorted by depth)
+          const mainSlopes = [
+            { pts: [[9, yT, shellH], [36, yT, shellH], [36, yM, zR], [9, yM, zR]], fill: '#69737c', yEdge: yT, d: depth(22.5, 3.4) },
+            { pts: [[9, yB, shellH], [36, yB, shellH], [36, yM, zR], [9, yM, zR]], fill: '#545e67', yEdge: yB, d: depth(22.5, 10.2) }
+          ].sort((sa, sb) => sa.d - sb.d);
+
+          for (const g of mainGables) s += poly(g.pts, `fill="${g.fill}" stroke="${g.stroke}" stroke-width=".85"`);
+          for (const sl of mainSlopes) {
+            s += poly(sl.pts, `fill="${sl.fill}" stroke="#3c454d" stroke-width="1"`);
+            for (let k = 1; k < 12; k++) {
+              const rx = 9 + (27 * k) / 12;
+              const [p1x, p1y] = point(rx, sl.yEdge, shellH);
+              const [p2x, p2y] = point(rx, yM, zR);
+              s += `<line x1="${p1x.toFixed(1)}" y1="${p1y.toFixed(1)}" x2="${p2x.toFixed(1)}" y2="${p2y.toFixed(1)}" stroke="#3f4850" stroke-opacity=".45" stroke-width=".75"/>`;
+            }
+          }
+          // Metallic ridge cap along steep sanctuary peak
+          const [mr1x, mr1y] = point(9, yM, zR), [mr2x, mr2y] = point(36, yM, zR);
+          s += `<line x1="${mr1x.toFixed(1)}" y1="${mr1y.toFixed(1)}" x2="${mr2x.toFixed(1)}" y2="${mr2y.toFixed(1)}" stroke="#8f9aa3" stroke-width="2.2"/>`;
+
           // Gray stage roof (x=36..45) connecting into Education Building
           s += poly([[36, yT, shellH], [45, yT, shellH], [45, yB, shellH], [36, yB, shellH]], 'fill="#bcc5cc" stroke="#85929c" stroke-width="1"');
 
-          // Iconic Front Entrance Stone Gable Portal + Pointed-Arch Glass Door + Red Cross at West Facade (x=8.7, matching front exterior photo!)
-          const px = 8.75, pY1 = 4.5, pY2 = 9.1, pYM = 6.8, pShoulder = shellH + 0.55, pPeak = shellH + 1.45;
+          // Iconic Front Entrance Stone Gable Portal + Pointed-Arch Glass Door + Red Cross at West Facade (x=8.75)
+          const px = 8.75, pY1 = 4.5, pY2 = 9.1, pYM = 6.8, pShoulder = shellH + 1.15, pPeak = zR + 0.35;
           // Stone pebble-wash projecting gable portal frame
           s += poly([[px, pY1, 0], [px, pY2, 0], [px, pY2, pShoulder], [px, pYM, pPeak], [px, pY1, pShoulder]], 'fill="#c7b9a1" stroke="#8f7f67" stroke-width="1.05"');
           // Inner recessed cream stone face
-          s += poly([[px - 0.05, pY1 + 0.5, 0], [px - 0.05, pY2 - 0.5, 0], [px - 0.05, pY2 - 0.5, pShoulder - 0.15], [px - 0.05, pYM, pPeak - 0.3], [px - 0.05, pY1 + 0.5, pShoulder - 0.15]], 'fill="#dfd4c0" stroke="#9e8e76" stroke-width=".6"');
+          s += poly([[px - 0.05, pY1 + 0.5, 0], [px - 0.05, pY2 - 0.5, 0], [px - 0.05, pY2 - 0.5, pShoulder - 0.15], [px - 0.05, pYM, pPeak - 0.35], [px - 0.05, pY1 + 0.5, pShoulder - 0.15]], 'fill="#dfd4c0" stroke="#9e8e76" stroke-width=".6"');
           // Tall dark double entrance doors + pointed-arch glass transom above
           s += poly([[px - 0.1, 5.4, 0], [px - 0.1, 8.2, 0], [px - 0.1, 8.2, shellH * 0.56], [px - 0.1, 5.4, shellH * 0.56]], 'fill="#263038" stroke="#182026" stroke-width=".65"');
-          s += poly([[px - 0.1, 5.4, shellH * 0.56], [px - 0.1, 8.2, shellH * 0.56], [px - 0.1, 8.2, shellH * 0.92], [px - 0.1, pYM, shellH + 0.42], [px - 0.1, 5.4, shellH * 0.92]], 'fill="#7292a6" stroke="#263038" stroke-width=".75"');
-          // Iconic Red Cross standing at the peak of the gable!
+          s += poly([[px - 0.1, 5.4, shellH * 0.56], [px - 0.1, 8.2, shellH * 0.56], [px - 0.1, 8.2, shellH * 0.96], [px - 0.1, pYM, shellH + 0.72], [px - 0.1, 5.4, shellH * 0.96]], 'fill="#7292a6" stroke="#263038" stroke-width=".75"');
+          // Iconic Red Cross standing at the peak of the steep gable!
           const [rc1x, rc1y] = point(px, pYM, pPeak - 0.1);
           const [rc2x, rc2y] = point(px, pYM, pPeak + 1.9);
           const [rh1x, rh1y] = point(px, pYM - 0.75, pPeak + 1.25);
