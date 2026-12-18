@@ -1,0 +1,1317 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>林口教會空間模型 · 教育館與園區 2.5D 導覽</title>
+<style>
+  :root {
+    --bg-page: #edf3f5;
+    --bg-card: #ffffff;
+    --bg-soft: #f5f9fa;
+    --ink-strong: #17303c;
+    --ink-body: #334e5c;
+    --ink-muted: #647c88;
+    --line: #d6e2e7;
+    --line-soft: #e6eef1;
+    --teal: #1d788c;
+    --teal-dark: #155c6c;
+    --teal-soft: #e6f4f7;
+    --edu-gold: #e2b437;
+    --edu-red: #cb5334;
+    --edu-mint: #4ba396;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --radius-sm: 9px;
+    --shadow-card: 0 12px 32px rgba(20, 48, 60, 0.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 0% 0%, rgba(75, 163, 150, 0.09), transparent 42%),
+      radial-gradient(circle at 100% 100%, rgba(226, 180, 55, 0.09), transparent 40%),
+      var(--bg-page);
+    color: var(--ink-body);
+    font-family: "Noto Sans TC", system-ui, -apple-system, "Microsoft JhengHei", sans-serif;
+    min-height: 100vh;
+  }
+  button, input { font: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+
+  /* Header with Education Building 3-color signature accent strip */
+  header {
+    background: linear-gradient(135deg, #162e39 0%, #204554 60%, #245363 100%);
+    color: #fff;
+    padding: 18px 26px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 4px;
+    background: linear-gradient(90deg,
+      var(--edu-gold) 0%, var(--edu-gold) 34%,
+      var(--edu-red) 34%, var(--edu-red) 67%,
+      var(--edu-mint) 67%, var(--edu-mint) 100%);
+  }
+  .header-inner {
+    max-width: 1680px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: #9ec5cf;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: clamp(20px, 2.6vw, 28px);
+    margin: 4px 0 0;
+    letter-spacing: 0.03em;
+    font-weight: 700;
+  }
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .badge {
+    font-size: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    padding: 6px 12px;
+    color: #e2f1f5;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .edu-dots {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .edu-dots i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 18px;
+    padding: 18px 22px 24px;
+    max-width: 1680px;
+    margin: 0 auto;
+  }
+
+  .canvas, .panel {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+  .canvas {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* Floor Tabs & Action Toolbar */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--line-soft);
+    flex-wrap: wrap;
+    background: #ffffff;
+  }
+  .toolbar-floors {
+    background: #f8fbfc;
+    gap: 6px;
+  }
+  .toolbar .spacer { flex: 1; min-width: 8px; }
+
+  .btn {
+    border: 1px solid #cbd9df;
+    background: #ffffff;
+    color: var(--ink-body);
+    border-radius: var(--radius-sm);
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: var(--teal-soft);
+    border-color: #9ec8d4;
+    color: var(--teal-dark);
+  }
+  .btn.active {
+    background: var(--teal);
+    color: #ffffff;
+    border-color: var(--teal);
+    box-shadow: 0 4px 12px rgba(29, 120, 140, 0.24);
+  }
+  .btn-edu-pill {
+    border-color: #e4c772;
+    background: #fffaf0;
+    color: #7c560d;
+  }
+  .btn-edu-pill:hover {
+    background: #fdf2d0;
+    border-color: var(--edu-gold);
+    color: #5e3f05;
+  }
+  .btn-edu-pill.active {
+    background: linear-gradient(135deg, #c95233, #d87a2c);
+    border-color: #b74527;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(201, 82, 51, 0.26);
+  }
+  .btn:focus-visible, input:focus-visible {
+    outline: 3px solid rgba(29, 120, 140, 0.45);
+    outline-offset: 2px;
+  }
+
+  .gap-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    background: #fafcfd;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 12.5px;
+    color: var(--ink-muted);
+  }
+  .gap-bar label {
+    font-weight: 600;
+    color: var(--ink-body);
+    white-space: nowrap;
+  }
+  .gap-bar output {
+    min-width: 24px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    color: var(--teal);
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--teal);
+    cursor: pointer;
+  }
+  input[type=checkbox] {
+    accent-color: var(--teal);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  .viewport {
+    background:
+      radial-gradient(circle at 50% 42%, #ffffff 0%, #f1f6f8 62%, #e3ecef 100%);
+    height: clamp(400px, 64vh, 920px);
+    min-height: 0;
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+  }
+  .viewport svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+  }
+  .viewport svg.dragging { cursor: grabbing; }
+  .viewport .room, .viewport .map-label { cursor: pointer; }
+  .viewport .dragging * { cursor: grabbing; }
+  .viewport .room polygon.room-floor {
+    transition: filter 0.16s ease, stroke-width 0.16s ease;
+  }
+  .viewport .room:hover polygon.room-floor {
+    filter: brightness(1.06) saturate(1.12);
+    stroke: #147996;
+    stroke-width: 2.2;
+  }
+  .viewport .map-label rect {
+    transition: fill 0.15s ease, stroke 0.15s ease;
+  }
+  .viewport .map-label:hover rect {
+    stroke: #147996;
+    stroke-width: 1.6;
+  }
+
+  /* Floating Legend inside Viewport */
+  .viewport-legend {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(214, 226, 231, 0.9);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11.5px;
+    color: var(--ink-body);
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(20, 48, 60, 0.08);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+  }
+  .legend-chip {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+    border: 1px solid rgba(0, 0, 0, 0.14);
+  }
+
+  .canvas:fullscreen { background: #fff; }
+  .canvas:fullscreen .viewport { height: auto; flex: 1; }
+
+  .foot {
+    border-top: 1px solid var(--line-soft);
+    padding: 10px 15px;
+    font-size: 12px;
+    color: var(--ink-muted);
+    line-height: 1.55;
+    background: #fafcfd;
+  }
+
+  /* Right Panel: Booking-ready Space Directory + Collapsible View Settings */
+  .panel {
+    padding: 16px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .panel-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .panel h2 {
+    font-size: 15.5px;
+    margin: 0;
+    color: var(--ink-strong);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .booking-pill {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--teal-dark);
+    background: var(--teal-soft);
+    border: 1px solid #bce0ea;
+    border-radius: 999px;
+    padding: 3px 9px;
+  }
+
+  /* Selected Space Card (Booking-Ready) */
+  .detail-card {
+    background: linear-gradient(180deg, #f7fbfc 0%, #eef6f8 100%);
+    border: 1px solid #cfe3ea;
+    border-radius: var(--radius-md);
+    padding: 12px 13px;
+  }
+  .detail-card.is-empty {
+    background: var(--bg-soft);
+    border-color: var(--line-soft);
+  }
+  .detail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .detail-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink-strong);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .detail-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid #cbd9df;
+    color: var(--ink-body);
+    white-space: nowrap;
+  }
+  .detail-tag.edu {
+    background: #fff7e0;
+    border-color: #e6c66f;
+    color: #845a0c;
+  }
+  .detail-desc {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink-muted);
+    margin: 0;
+  }
+  .detail-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn-booking-soon {
+    flex: 1;
+    border: 1px dashed #8bc0cf;
+    background: #ffffff;
+    color: var(--teal-dark);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: default;
+  }
+
+  /* Grouped Room Directory */
+  .room-filter-pills {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .room-filter-pills button {
+    border: 1px solid var(--line);
+    background: var(--bg-soft);
+    color: var(--ink-muted);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .room-filter-pills button.active {
+    background: var(--ink-strong);
+    border-color: var(--ink-strong);
+    color: #fff;
+  }
+  .roomlist {
+    display: grid;
+    gap: 5px;
+    max-height: 36vh;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .room-group-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    letter-spacing: 0.06em;
+    padding: 6px 4px 2px;
+    text-transform: uppercase;
+  }
+  .roomlist button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    font-size: 13px;
+    padding: 7px 10px;
+    border: 1px solid var(--line-soft);
+    background: #ffffff;
+    color: var(--ink-body);
+    border-radius: var(--radius-sm);
+    transition: all 0.14s ease;
+  }
+  .roomlist button:hover {
+    background: var(--teal-soft);
+    border-color: #b4d8e2;
+  }
+  .roomlist button.active {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: #ffffff;
+    font-weight: 700;
+  }
+  .roomlist-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .roomlist-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .roomlist-floor {
+    font-size: 11px;
+    opacity: 0.72;
+    flex-shrink: 0;
+  }
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    flex: none;
+  }
+
+  /* View Controls Accordion */
+  details.view-controls {
+    border-top: 1px solid var(--line-soft);
+    padding-top: 12px;
+  }
+  details.view-controls summary {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink-strong);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+  details.view-controls summary::-webkit-details-marker { display: none; }
+  details.view-controls summary::after {
+    content: "▾";
+    font-size: 13px;
+    color: var(--ink-muted);
+    transition: transform 0.15s ease;
+  }
+  details.view-controls[open] summary::after {
+    transform: rotate(180deg);
+  }
+  .control {
+    margin: 11px 0;
+  }
+  .control label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-body);
+    margin-bottom: 3px;
+  }
+  .control output {
+    font-variant-numeric: tabular-nums;
+    color: var(--teal);
+  }
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    margin: 7px 0;
+    color: var(--ink-body);
+    cursor: pointer;
+  }
+  .zoom { display: inline-flex; gap: 4px; }
+  .zoom .btn { padding: 6px 10px; }
+
+  @media (min-width: 1101px) {
+    .canvas { position: sticky; top: 14px; align-self: start; }
+  }
+  @media (max-width: 1100px) {
+    main { grid-template-columns: minmax(0, 1fr); padding: 14px; gap: 14px; }
+    .canvas, .panel { min-width: 0; max-width: 100%; }
+    .roomlist { max-height: none; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .room-group-label { grid-column: 1 / -1; }
+  }
+  @media (max-width: 800px) {
+    header { padding: 14px 16px 16px; }
+    .header-meta { display: none; }
+    main { padding: 10px; gap: 10px; }
+    .toolbar { padding: 8px 10px; gap: 5px; }
+    .toolbar .spacer { display: none; }
+    .toolbar-floors {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: 100%;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .toolbar-floors::-webkit-scrollbar { display: none; }
+    .btn { font-size: 12.5px; padding: 6px 9px; }
+    .viewport { height: 50vh; min-height: 270px; }
+    .viewport-legend {
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      font-size: 10.5px;
+      padding: 4px 9px;
+      gap: 7px;
+      border-radius: 10px;
+    }
+    .roomlist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div>
+      <div class="eyebrow">LINKOU CHURCH · CAMPUS &amp; EDUCATION BUILDING</div>
+      <h1>林口教會空間模型（含教育館 1F–3F）</h1>
+    </div>
+    <div class="header-meta">
+      <span class="badge">
+        <span class="edu-dots" aria-hidden="true">
+          <i style="background:#e2b437"></i>
+          <i style="background:#cb5334"></i>
+          <i style="background:#4ba396"></i>
+        </span>
+        教育館外觀配色
+      </span>
+      <span class="badge">2.5D 互動空間導覽</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="canvas">
+    <div class="toolbar toolbar-floors" role="tablist" aria-label="樓層切換">
+      <button class="btn" data-floor="all">全區分層</button>
+      <button class="btn" data-floor="both">上下疊合</button>
+      <button class="btn btn-edu-pill" data-floor="stack">🏫 教育館 (1F–3F)</button>
+      <button class="btn" data-floor="lower">一樓</button>
+      <button class="btn" data-floor="upper">二樓</button>
+      <button class="btn" data-floor="third">三樓</button>
+      <button class="btn" data-floor="split">以斯帖區</button>
+      <button class="btn" data-floor="loft">閣樓</button>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn active" id="iso">立體視圖</button>
+      <button class="btn" id="plan">俯視平面</button>
+      <button class="btn active" id="orbit">旋轉</button>
+      <button class="btn" id="pan">平移</button>
+      <button class="btn" id="full">全螢幕</button>
+      <span class="spacer"></span>
+      <div class="zoom">
+        <button class="btn" id="minus" aria-label="縮小">−</button>
+        <button class="btn" id="plus" aria-label="放大">＋</button>
+      </div>
+      <button class="btn" id="reset">重設</button>
+      <button class="btn" id="save">匯出 SVG</button>
+    </div>
+
+    <div class="gap-bar">
+      <label for="gap">樓層拉開間距</label>
+      <input id="gap" type="range" min="0" max="60" value="22">
+      <output id="gapVal">22</output>
+    </div>
+
+    <div class="viewport">
+      <svg id="scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" aria-label="林口教會一至三樓與教育館立體平面模型"></svg>
+      <div class="viewport-legend" aria-hidden="true">
+        <span class="legend-item"><i class="legend-chip" style="background:#e2b437"></i>教育館 3F 鵝黃外觀</span>
+        <span class="legend-item"><i class="legend-chip" style="background:#cb5334"></i>2F 磚紅招牌帶</span>
+        <span class="legend-item"><i class="legend-chip" style="background:#4ba396"></i>1F 湖水綠雨遮</span>
+      </div>
+    </div>
+
+    <div class="foot">
+      點選任一教室或空間即可高亮檢視（後續將串接場地預約 Booking）。左鍵拖曳旋轉、右鍵或 Shift＋拖曳平移、滾輪縮放；手機單指旋轉、雙指平移縮放。<br>
+      註：教育館一至三樓與主堂、以斯帖區依相對比例繪製，外觀配色參考教育館（林口幼兒園）實景，牆高與窗戶為示意。
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="panel-title-row">
+      <h2>📍 空間導覽與選取</h2>
+      <span class="booking-pill">場地預約預備中</span>
+    </div>
+
+    <div id="detailCard" class="detail-card is-empty">
+      <div class="detail-head">
+        <span id="detailName" class="detail-name">尚未選取空間</span>
+        <span id="detailTag" class="detail-tag" style="display:none"></span>
+      </div>
+      <p id="detail" class="detail-desc">點擊左側模型中的教室或下方清單，即可聚焦並檢視該空間位置。</p>
+      <div id="detailActions" class="detail-actions" style="display:none">
+        <button type="button" class="btn-booking-soon" disabled>📅 場地 Booking 預約（即將開放）</button>
+        <button type="button" class="btn" id="clear">取消</button>
+      </div>
+    </div>
+
+    <div class="room-filter-pills" id="roomFilterPills" role="group" aria-label="篩選區域清單">
+      <button type="button" class="active" data-group="ALL">全部空間</button>
+      <button type="button" data-group="EDU">🏫 教育館</button>
+      <button type="button" data-group="MAIN">⛪ 主堂與其他</button>
+    </div>
+
+    <div id="rooms" class="roomlist"></div>
+
+    <details class="view-controls" open>
+      <summary>🎛️ 視角與顯示微調</summary>
+      <div class="control">
+        <label for="angle">旋轉角度 <output id="angleVal"></output></label>
+        <input id="angle" type="range" min="-180" max="180" value="19">
+      </div>
+      <div class="control">
+        <label for="elevation">俯視角度 <output id="elevationVal"></output></label>
+        <input id="elevation" type="range" min="15" max="80" value="44">
+      </div>
+      <div class="control">
+        <label for="height">示意牆高 <output id="heightVal"></output></label>
+        <input id="height" type="range" min="0" max="4" step="0.1" value="2.4">
+      </div>
+      <label class="toggle"><input id="labels" type="checkbox" checked> 顯示空間標籤</label>
+      <label class="toggle"><input id="grid" type="checkbox" checked> 顯示地坪紋理</label>
+      <label class="toggle"><input id="facade" type="checkbox" checked> 顯示教育館外觀配色</label>
+    </details>
+  </aside>
+</main>
+
+<script>
+// Shared projection and scene geometry for Linkou Church & Education Building 2.5D model.
+const ChurchModel = (() => {
+  const rooms = [
+    {id:'nursery',name:'育嬰室',tag:'1F 育嬰室',building:'main',level:1,color:'#d2ebe0',poly:[[0,0],[13.5,0],[13.5,4.5],[0,4.5]],label:[6.7,2.2]},
+    {id:'hall',name:'禮拜堂',tag:'1F 禮拜堂',building:'main',level:1,color:'#eadbc0',poly:[[13.5,0],[27,0],[27,13.6],[0,13.6],[0,4.5],[13.5,4.5]],label:[13.6,9.2]},
+    {id:'stage',name:'禮拜堂舞台',tag:'1F 禮拜堂舞台',building:'main',level:1,color:'#ddb98c',poly:[[27,0],[36,0],[36,13.6],[27,13.6]],label:[31.5,6.8]},
+    {id:'east',name:'教育館一樓（幼兒園／活動區）',tag:'教育館 1F',building:'edu',level:1,color:'#f4e7b5',poly:[[45,0],[103.5,0],[103.5,15.1],[45,15.1]],label:[74.2,7.5]},
+    {id:'class',name:'以斯帖教室',tag:'以斯帖教室',building:'esther',level:1,color:'#d4e5f4',poly:[[45,22.5],[58.5,22.5],[58.5,36],[45,36]],label:[51.75,29.25]},
+    {id:'b',name:'未命名區域 B',building:'esther',level:1,color:'#e7e1f1',poly:[[45,36],[58.5,36],[58.5,43.5],[45,43.5]],label:[51.75,39.75]},
+    {id:'c',name:'未命名區域 C',building:'esther',level:1,color:'#e1e9dc',poly:[[45,43.5],[58.5,43.5],[58.5,22.5],[63,22.5],[63,51],[45,51]],label:[59.8,43]},
+    {id:'d',name:'未命名區域 D',building:'esther',level:1,color:'#ebe1d4',poly:[[63,22.5],[72,22.5],[72,42],[63,42]],label:[67.5,32.2]}
+  ];
+
+  const outlines = [
+    [[0,0],[36,0],[36,13.6],[0,13.6]],
+    [[45,0],[103.5,0],[103.5,15.1],[45,15.1]],
+    [[45,22.5],[72,22.5],[72,42],[63,42],[63,51],[45,51]]
+  ];
+  const eduCourtyard = [[45,15.1],[103.5,15.1],[103.5,20.8],[45,20.8]];
+
+  const segments = [];
+  outlines.forEach((p, idx) => {
+    const bldg = idx === 1 ? 'edu' : idx === 0 ? 'main' : 'esther';
+    p.forEach((a, i) => segments.push([a, p[(i + 1) % p.length], true, bldg]));
+  });
+  segments.push(
+    [[0,4.5],[13.5,4.5],false,'main'],
+    [[13.5,0],[13.5,4.5],false,'main'],
+    [[27,0],[27,13.6],false,'main'],
+    [[45,36],[58.5,36],false,'esther'],
+    [[45,43.5],[58.5,43.5],false,'esther'],
+    [[58.5,22.5],[58.5,43.5],false,'esther'],
+    [[63,22.5],[63,42],false,'esther']
+  );
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const [x0, y0] = outlines[2][0];
+  const [x1, y1] = outlines[2][4];
+  const loft = {
+    id:'loft', name:'二樓閣樓', tag:'2F 閣樓', building:'esther', level:2, color:'#f2be82',
+    poly:[[x0,y0],[x1,y0],[x1,y1],[x0,y1]], label:[(x0+x1)/2,(y0+y1)/2]
+  };
+  const upperWalls = loft.poly.map((p, i) => [p, loft.poly[(i + 1) % 4], true, 'esther']);
+
+  // Source coordinates relative to the top right of each 585 x 150 drawing (Education Building).
+  const east = outlines[1], [right, top] = east[1];
+  const at = (x, y) => [right + (x - 585) / 10, top + y * (east[2][1] - top) / 150];
+  const box = (x, y, u, v) => [at(x, y), at(u, y), at(u, v), at(x, v)];
+  const rect = (level, id, name, tag, color, x, y, u, v) => ({
+    level, building:'edu', id, name, tag, color, poly:box(x, y, u, v), label:at((x + u) / 2, (y + v) / 2)
+  });
+
+  const second = [
+    rect(2,'common2','教育館 2F 走廊／公共空間','','#f1ece0',0,0,585,150),
+    ...[[201,0,0,135,75],[203,135,0,225,75],[205,225,0,405,75],
+        [209,495,0,585,60],[202,135,90,225,150],[204,225,90,405,150],[208,495,90,585,150]]
+      .map(([n, ...coords]) => rect(
+        2,
+        'r' + n,
+        n === 205 ? '205 教室（舞蹈教室）' : n + ' 教室',
+        n === 205 ? '205 舞蹈教室' : String(n),
+        n === 205 ? '#9cd5c4' : (n % 2 ? '#c2e2db' : '#c4dff1'),
+        ...coords
+      )),
+    rect(2,'mid2','教育館 2F 未命名區域','','#e2daee',405,105,495,150)
+  ];
+  second[0].label = at(66, 111);
+
+  const third = [
+    rect(3,'common3','教育館 3F 走廊／公共空間','','#f3ede0',0,0,585,150),
+    {
+      level:3, building:'edu', id:'hall3', name:'教育館 3F 禮拜堂', tag:'3F 禮拜堂', color:'#f2dfa9', label:at(160, 75),
+      poly:[[0,0],[315,0],[315,150],[45,150],[45,90],[0,90],[0,76],[45,76],[45,30],[0,30]].map(p => at(...p))
+    },
+    rect(3,'nursery3','教育館 3F 育嬰室','3F 育嬰室','#b4e1cf',0,30,45,76),
+    rect(3,'left3','教育館 3F 左下隔間','','#d9dfec',0,90,45,150),
+    rect(3,'stage3','教育館 3F 禮拜堂舞台','舞台','#dfa96c',315,0,405,120),
+    rect(3,'right3','教育館 3F 右側區域','','#ccdcee',495,0,585,150),
+    rect(3,'small3','教育館 3F 小隔間','','#dfd7ef',450,75,495,120)
+  ];
+  third[0].label = at(444, 42);
+
+  const edge = (p, bldg = 'edu') => p.map((q, i) => [q, p[(i + 1) % p.length], true, bldg]);
+  const partitions = rows => [...edge(east, 'edu'), ...rows.map(([x, y, u, v]) => [at(x, y), at(u, v), false, 'edu'])];
+  const walls2 = partitions([
+    [0,75,405,75],[135,0,135,75],[225,0,225,75],[405,0,405,75],
+    [135,90,405,90],[135,90,135,150],[225,90,225,150],[405,90,405,150],
+    [405,105,495,105],[495,90,495,150],[495,90,585,90],[495,0,495,60],[495,60,585,60]
+  ]);
+  const walls3 = partitions([
+    [315,0,315,150],[315,120,405,120],[405,0,405,120],[495,0,495,150],
+    [450,75,495,75],[450,75,450,120],[450,120,495,120],
+    [0,30,45,30],[45,30,45,76],[45,76,0,76],[0,90,45,90],[45,90,45,150]
+  ]);
+
+  const allRooms = [...rooms, loft, ...second, ...third];
+
+  function render(o = {}) {
+    const {
+      angle = 0, elevation = 35, height = 2.4,
+      labels = true, grid = true, facade = true,
+      selected = '', plan = false
+    } = o;
+    const a = angle * Math.PI / 180;
+    const e = (plan ? 90 : elevation) * Math.PI / 180;
+    const rotate = (x, y) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+    const project = (x, y, z = 0) => {
+      const [u, v] = rotate(x - 51.75, y - 25.5);
+      return [u, v * Math.sin(e) - z * Math.cos(e)];
+    };
+    const depth = (x, y) => rotate(x - 51.75, y - 25.5)[1];
+    const exploded = o.floor === 'all';
+    const floor = exploded ? 'both' : (o.floor || 'both');
+    const split = floor === 'split';
+    const stack = floor === 'stack';
+    const lift = plan ? 0 : height + 0.65 + (exploded || split || stack ? (o.gap ?? (split ? 22 : 18)) : 0);
+
+    const layers = [];
+    function add(level, shapes, areas, lines, building) {
+      layers.push({ level, shapes, areas, lines, building, z: (level - 1) * lift });
+    }
+    if (stack) add(1, [east], [rooms[3]], edge(east, 'edu'), 'edu');
+    else if (split) add(1, [outlines[2]], rooms.slice(4), segments.filter(([p]) => p[1] >= y0), 'esther');
+    else if (['both', 'lower'].includes(floor)) add(1, outlines, rooms, segments, 'mixed');
+
+    if (['both', 'upper', 'stack'].includes(floor)) add(2, [east], second, walls2, 'edu');
+    if (['both', 'upper', 'split', 'loft'].includes(floor)) add(2, [loft.poly], [loft], upperWalls, 'esther');
+    if (['both', 'third', 'stack'].includes(floor)) add(3, [east], third, walls3, 'edu');
+
+    const all = layers.flatMap(({ shapes, z }) =>
+      shapes.flat().flatMap(p => [project(...p, z - 0.65), project(...p, z + height)])
+    );
+    let base = 0;
+    const minX = Math.min(...all.map(p => p[0])), maxX = Math.max(...all.map(p => p[0]));
+    const minY = Math.min(...all.map(p => p[1])), maxY = Math.max(...all.map(p => p[1]));
+    const scale = Math.min(1060 / (maxX - minX), 505 / (maxY - minY));
+    const point = (x, y, z = 0) => {
+      const [u, v] = project(x, y, z + base);
+      return [600 + (u - (minX + maxX) / 2) * scale, 306 + (v - (minY + maxY) / 2) * scale];
+    };
+    const pts = p => p.map(q => point(...q).map(n => n.toFixed(2)).join(',')).join(' ');
+    const poly = (p, attrs) => `<polygon points="${pts(p)}" ${attrs}/>`;
+
+    let s = `<defs>
+      <pattern id="tiles" width="9" height="9" patternUnits="userSpaceOnUse">
+        <path d="M 9 0 L 0 0 0 9" fill="none" stroke="#536b78" stroke-opacity=".085" stroke-width="1"/>
+      </pattern>
+      <filter id="slabShadow" x="-12%" y="-12%" width="124%" height="128%">
+        <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#17303c" flood-opacity="0.14"/>
+      </filter>
+      <filter id="labelShadow" x="-10%" y="-15%" width="120%" height="140%">
+        <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#17303c" flood-opacity="0.14"/>
+      </filter>
+    </defs>`;
+
+    for (const { level, shapes, areas, lines, building, z } of layers) {
+      const upper = level > 1;
+      const isEduLayer = building === 'edu';
+      base = z;
+
+      // Vertical alignment guide lines in exploded / stack / split views
+      if (upper && !plan && (split || stack || exploded) && lines.length) {
+        const guideStroke = isEduLayer ? '#4ba396' : '#b88354';
+        for (const p of shapes[0]) {
+          const [x, y] = point(...p, -0.6);
+          s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${point(...p, height - lift)[1].toFixed(1)}" y2="${y.toFixed(1)}" stroke="${guideStroke}" stroke-opacity=".55" stroke-dasharray="4 5" stroke-width="1.35"/>`;
+        }
+      }
+
+      s += `<g data-level="${level}">`;
+
+      // Floor slab edge / architectural plinth
+      if (!plan) {
+        if (upper) {
+          let slabFill = '#c58a57', slabStroke = '#9f693b';
+          if (facade && isEduLayer) {
+            if (level === 2) { slabFill = '#4ba396'; slabStroke = '#347d72'; } // 1F-2F mint-teal canopy fascia
+            if (level === 3) { slabFill = '#cb5334'; slabStroke = '#9f3b21'; } // 2F-3F terracotta signboard band
+          }
+          s += `<g filter="url(#slabShadow)">`;
+          for (const [p, q] of edge(shapes[0])) {
+            s += poly([[...p, -0.62], [...q, -0.62], q, p], `fill="${slabFill}" stroke="${slabStroke}" stroke-width=".75"`);
+          }
+          s += `</g>`;
+        } else {
+          // Ground shadow plinth + Education Building covered courtyard apron
+          s += `<g filter="url(#slabShadow)">`;
+          shapes.forEach((p, idx) => {
+            const isEduFootprint = (stack || idx === 1);
+            const plinthFill = (facade && isEduFootprint) ? '#7ea3be' : '#9eb0b8';
+            const plinthStroke = (facade && isEduFootprint) ? '#5a7f9a' : '#7f939c';
+            s += poly(p.map(([x, y]) => [x, y, -0.62]), `fill="${plinthFill}" stroke="${plinthStroke}" stroke-width="1"`);
+            for (const [aPt, bPt] of edge(p)) {
+              s += poly([[...aPt, -0.62], [...bPt, -0.62], bPt, aPt], `fill="${plinthFill}" stroke="${plinthStroke}" stroke-width=".6"`);
+            }
+          });
+          s += `</g>`;
+
+          // Subtle covered courtyard apron in front of Education Building (matching Photo 2)
+          if (facade && (building === 'mixed' || stack)) {
+            s += poly(eduCourtyard.map(([x, y]) => [x, y, -0.05]), 'fill="#dfe5e7" fill-opacity=".72" stroke="#c3cfd4" stroke-width=".9" stroke-dasharray="4 3" pointer-events="none"');
+            // Warm tiled walkway accent from Photo 2
+            const tilesBand = [[56, 16.5], [90, 16.5], [90, 19.3], [56, 19.3]];
+            s += poly(tilesBand.map(([x, y]) => [x, y, -0.02]), 'fill="#e9dcc2" fill-opacity=".65" stroke="none" pointer-events="none"');
+          }
+        }
+      }
+
+      // Room floor polygons
+      for (const r of areas) {
+        const p = r.poly.map(([x, y]) => [x, y, 0]);
+        const isSel = selected === r.id;
+        s += `<g data-room="${r.id}" class="room" tabindex="0" role="button" aria-label="${esc(r.name)}">`;
+        s += poly(
+          p,
+          `class="room-floor" fill="${r.color}" stroke="${isSel ? '#0f6c85' : '#96a8b0'}" stroke-width="${isSel ? 3.2 : 0.95}"`
+        );
+        if (grid) s += poly(p, 'fill="url(#tiles)" pointer-events="none"');
+        if (isSel) {
+          s += poly(p, 'fill="#1d788c" fill-opacity=".14" stroke="#0f6c85" stroke-width="2.6" pointer-events="none"');
+        }
+        s += '</g>';
+      }
+
+      // 2.5D Walls with Education Building real-world facade colors
+      if (!plan && height > 0) {
+        const walls = lines.map(([p, q, outer, wBldg]) => {
+          const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy) || 1, t = outer ? 0.18 : 0.13;
+          const nx = -dy / len * t, ny = dx / len * t;
+          const corners = [[p[0] + nx, p[1] + ny], [q[0] + nx, q[1] + ny], [q[0] - nx, q[1] - ny], [p[0] - nx, p[1] - ny]];
+          const h = height * (outer ? 1 : 0.82);
+          const isEduWall = (wBldg === 'edu' || isEduLayer);
+          const isFrontOrBack = Math.abs(dx) > Math.abs(dy);
+          return { corners, h, outer, isEduWall, isFrontOrBack, len, d: depth((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) };
+        }).sort((a, b) => a.d - b.d);
+
+        for (const wObj of walls) {
+          const { corners: c, h, outer, isEduWall, isFrontOrBack, len } = wObj;
+          const faces = c.map((p, i) => {
+            const q = c[(i + 1) % 4];
+            return { p, q, d: depth((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), isLong: Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.5 };
+          }).sort((a, b) => a.d - b.d);
+
+          for (const { p, q, isLong } of faces) {
+            const lit = Math.abs(p[0] - q[0]) > Math.abs(p[1] - q[1]);
+
+            if (facade && outer && isEduWall) {
+              if (level === 1) {
+                // 1F Education Building: Sky-blue wainscoting + warm cream-yellow wall + mint-teal eaves trim
+                const z1 = h * 0.34, z2 = h * 0.82;
+                s += poly([[...p, 0], [...q, 0], [...q, z1], [...p, z1]], `fill="${lit ? '#6e9bc0' : '#5d89ae'}" stroke="#4c7495" stroke-width=".45"`);
+                s += poly([[...p, z1], [...q, z1], [...q, z2], [...p, z2]], `fill="${lit ? '#f2df92' : '#e4cf7c'}" stroke="#c4ae58" stroke-width=".45"`);
+                s += poly([[...p, z2], [...q, z2], [...q, h], [...p, h]], `fill="${lit ? '#52aa9d' : '#409386'}" stroke="#327a6f" stroke-width=".5"`);
+              } else if (level === 2) {
+                // 2F Education Building: Light wall + blue window ribbon + terracotta signboard fascia band
+                const z1 = h * 0.25, z2 = h * 0.68;
+                s += poly([[...p, 0], [...q, 0], [...q, z1], [...p, z1]], `fill="${lit ? '#e8eff4' : '#d5e0e8'}" stroke="#9fb3c0" stroke-width=".45"`);
+                s += poly([[...p, z1], [...q, z1], [...q, z2], [...p, z2]], `fill="${lit ? '#8eb7d4' : '#739fc0'}" stroke="#5b84a4" stroke-width=".45"`);
+                s += poly([[...p, z2], [...q, z2], [...q, h], [...p, h]], `fill="${lit ? '#d25939' : '#bb482b'}" stroke="#97361d" stroke-width=".5"`);
+              } else {
+                // 3F Education Building: Signature golden-yellow corrugated metal siding + high horizontal window strip
+                const zWin0 = h * 0.36, zWin1 = h * 0.78;
+                s += poly([[...p, 0], [...q, 0], [...q, h], [...p, h]], `fill="${lit ? '#e5b93c' : '#d2a528'}" stroke="#ae8519" stroke-width=".55"`);
+                if (isLong && isFrontOrBack && len > 20) {
+                  // Subtle stylized horizontal windows matching Photo 1
+                  for (const [t0, t1] of [[0.10, 0.24], [0.32, 0.48], [0.56, 0.72], [0.80, 0.90]]) {
+                    const wp = [p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0];
+                    const wq = [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1];
+                    s += poly([[...wp, zWin0], [...wq, zWin0], [...wq, zWin1], [...wp, zWin1]], 'fill="#a8c9de" fill-opacity=".88" stroke="#648aa4" stroke-width=".5" pointer-events="none"');
+                  }
+                }
+              }
+            } else {
+              // Architectural plaster for interior walls & main sanctuary / Esther wing
+              const shade = outer
+                ? (lit ? '#c9d5dc' : '#b4c3cc')
+                : (lit ? '#dde6eb' : '#cfdbe2');
+              const stroke = outer ? '#8da0ab' : '#a8b8c1';
+              s += poly([[...p, 0], [...q, 0], [...q, h], [...p, h]], `fill="${shade}" stroke="${stroke}" stroke-width=".6"`);
+            }
+          }
+
+          // Crisp top cap of each wall
+          const capFill = (facade && outer && isEduWall)
+            ? (level === 3 ? '#faf1d6' : level === 2 ? '#f4dcd5' : '#dff3ef')
+            : '#fbfcfd';
+          const capStroke = (facade && outer && isEduWall && level === 3) ? '#c9a33d' : '#9aaab3';
+          s += poly(c.map(([x, y]) => [x, y, h]), `fill="${capFill}" stroke="${capStroke}" stroke-width=".65"`);
+        }
+      } else if (plan) {
+        for (const [p, q, outer] of lines) {
+          const aPt = point(...p), bPt = point(...q);
+          s += `<path d="M${aPt.join(' ')} L${bPt.join(' ')}" stroke="${outer ? '#455c68' : '#7c909b'}" stroke-width="${outer ? 2.4 : 1.6}" fill="none"/>`;
+        }
+      }
+
+      // Floor Tag badge on Education Building in exploded/stack view
+      if (labels && !plan && isEduLayer && (exploded || stack)) {
+        const badgePt = point(east[1][0] + 6.5, east[1][1] + 7.5, height * 0.55);
+        const fText = `教育館 ${level}F`;
+        const fBg = level === 3 ? '#e2b437' : level === 2 ? '#cb5334' : '#4ba396';
+        const fFg = level === 3 ? '#3b2900' : '#ffffff';
+        s += `<g transform="translate(${badgePt[0].toFixed(1)} ${badgePt[1].toFixed(1)})" pointer-events="none" filter="url(#labelShadow)">
+          <rect x="-42" y="-12" width="84" height="24" rx="12" fill="${fBg}" stroke="#ffffff" stroke-width="1.2"/>
+          <text text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="${fFg}">${fText}</text>
+        </g>`;
+      }
+
+      // Room Labels
+      if (labels) {
+        const visibleLabels = areas.filter(r =>
+          (r.tag || r.id === selected || ((stack || exploded) && r.id === 'east')) &&
+          !(!exploded && floor === 'both' && (r.level === 2 || r.id === 'class'))
+        );
+        for (const r of visibleLabels) {
+          let [x, y] = point(...r.label, 0);
+          if (r.id === 'nursery3' || r.id === 'left3') {
+            const tx = x, ty = y;
+            const side = Math.cos(a) >= 0 ? -1 : 1;
+            x = Math.max(84, Math.min(1116, x + side * (82 + 3 * scale)));
+            y = Math.max(24, Math.min(596, y + (r.id === 'left3' ? 18 : -18)));
+            s += `<path d="M${tx.toFixed(1)} ${ty.toFixed(1)} L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#3b6e65" stroke-width="1.5"/><circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="3.2" fill="#3b6e65"/>`;
+          }
+          if (exploded && r.id === 'class' && !plan && angle >= 0 && angle <= 40) {
+            const [tx, ty] = point(45, 32);
+            x = tx - 62; y = ty + 28;
+            s += `<path d="M${tx.toFixed(1)} ${ty.toFixed(1)} l-22 28 h-40" fill="none" stroke="#526976" stroke-width="1.4"/>`;
+          }
+          const label = exploded && r.id === 'stage'
+            ? '舞台'
+            : (stack || exploded) && r.id === 'east'
+              ? '教育館 1F'
+              : (r.tag || r.name);
+          const w = label.length * 16 + 24;
+          const size = exploded ? Math.min(1, scale / (r.level === 2 ? 10 : 9)) : (r.level === 2 ? Math.min(1, scale / 14) : 1);
+          const isSel = selected === r.id;
+          s += `<g class="map-label" data-room="${r.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${size.toFixed(3)})" filter="url(#labelShadow)">
+            <rect x="${-w / 2}" y="-15" width="${w}" height="30" rx="9" fill="${isSel ? '#15677d' : '#ffffff'}" fill-opacity="${isSel ? '1' : '.95'}" stroke="${isSel ? '#0f4c5e' : '#b7c7cf'}" stroke-width="${isSel ? '1.4' : '.9'}"/>
+            <text text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="700" fill="${isSel ? '#ffffff' : '#1b3440'}">${esc(label)}</text>
+          </g>`;
+        }
+      }
+      s += '</g>';
+    }
+    return s;
+  }
+
+  return { rooms: allRooms, render };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = ChurchModel;
+</script>
+
+<script>
+const $ = id => document.getElementById(id), scene = $('scene');
+let state = { floor: 'all', gap: 22, angle: 19, elevation: 44, height: 2.4, labels: true, grid: true, facade: true, selected: '', plan: false };
+let zoom = 1, pan = [0, 0], drag = null, activeRoomGroup = 'ALL';
+
+function viewport() {
+  const w = 1200 / zoom, h = 620 / zoom;
+  scene.setAttribute('viewBox', `${(1200 - w) / 2 + pan[0]} ${(620 - h) / 2 + pan[1]} ${w} ${h}`);
+}
+
+function getBuildingLabel(r) {
+  if (r.building === 'edu') return `教育館 ${r.level}F`;
+  if (r.id === 'loft') return '以斯帖區 2F 閣樓';
+  if (r.building === 'esther') return '以斯帖區 1F';
+  return '主堂區 1F';
+}
+
+function buildRoomList() {
+  const container = $('rooms');
+  container.innerHTML = '';
+  const groups = [
+    { key: 'EDU_3', title: '🏫 教育館 3F', match: r => r.building === 'edu' && r.level === 3, filter: 'EDU' },
+    { key: 'EDU_2', title: '🏫 教育館 2F', match: r => r.building === 'edu' && r.level === 2, filter: 'EDU' },
+    { key: 'EDU_1', title: '🏫 教育館 1F', match: r => r.building === 'edu' && r.level === 1, filter: 'EDU' },
+    { key: 'MAIN', title: '⛪ 主堂區 1F', match: r => r.building === 'main', filter: 'MAIN' },
+    { key: 'ESTHER', title: '🏠 以斯帖區與閣樓', match: r => r.building === 'esther', filter: 'MAIN' }
+  ];
+
+  groups.forEach(g => {
+    if (activeRoomGroup !== 'ALL' && g.filter !== activeRoomGroup) return;
+    const list = ChurchModel.rooms.filter(g.match);
+    if (!list.length) return;
+    const label = document.createElement('div');
+    label.className = 'room-group-label';
+    label.textContent = g.title;
+    container.appendChild(label);
+
+    list.forEach(r => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.id = r.id;
+      b.classList.toggle('active', r.id === state.selected);
+      const left = document.createElement('span');
+      left.className = 'roomlist-left';
+      const sw = document.createElement('span');
+      sw.className = 'swatch';
+      sw.style.background = r.color;
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'roomlist-name';
+      nameSpan.textContent = r.name;
+      left.append(sw, nameSpan);
+
+      const floorSpan = document.createElement('span');
+      floorSpan.className = 'roomlist-floor';
+      floorSpan.textContent = r.level + 'F';
+
+      b.append(left, floorSpan);
+      b.onclick = () => select(r.id);
+      container.appendChild(b);
+    });
+  });
+}
+
+function updateDetailCard() {
+  const r = ChurchModel.rooms.find(item => item.id === state.selected);
+  const card = $('detailCard');
+  const nameEl = $('detailName');
+  const tagEl = $('detailTag');
+  const descEl = $('detail');
+  const actionsEl = $('detailActions');
+
+  if (!r) {
+    card.classList.add('is-empty');
+    nameEl.innerHTML = '尚未選取空間';
+    tagEl.style.display = 'none';
+    descEl.textContent = '點擊左側模型中的教室或下方清單，即可聚焦並檢視該空間位置。';
+    actionsEl.style.display = 'none';
+    return;
+  }
+
+  card.classList.remove('is-empty');
+  nameEl.innerHTML = `<span class="swatch" style="background:${r.color}"></span>${r.name}`;
+  tagEl.textContent = getBuildingLabel(r);
+  tagEl.className = 'detail-tag' + (r.building === 'edu' ? ' edu' : '');
+  tagEl.style.display = 'inline-block';
+  descEl.textContent = r.tag
+    ? `位置：${getBuildingLabel(r)}。已於平面圖標示，後續可由此點選進入場地預約流程。`
+    : `位置：${getBuildingLabel(r)}。目前以區域名稱標示，後續可依實際用途開放場地預約。`;
+  actionsEl.style.display = 'flex';
+}
+
+function draw() {
+  for (const k of ['angle', 'elevation', 'gap']) $(k).value = state[k];
+  $('gapVal').value = state.gap;
+  for (const b of document.querySelectorAll('[data-floor]')) {
+    b.classList.toggle('active', state.floor === b.dataset.floor);
+  }
+  scene.innerHTML = ChurchModel.render(state);
+  viewport();
+  for (const k of ['angle', 'elevation', 'height']) {
+    $(k + 'Val').value = k === 'height' ? Number(state[k]).toFixed(1) + ' 單位' : state[k] + '°';
+  }
+  $('iso').classList.toggle('active', !state.plan);
+  $('plan').classList.toggle('active', state.plan);
+  document.querySelectorAll('#rooms button').forEach(b => b.classList.toggle('active', b.dataset.id === state.selected));
+  updateDetailCard();
+}
+
+function select(id) {
+  if (!id || scene.querySelector('.room[data-room="' + id + '"]')) {
+    state.selected = id;
+    draw();
+    return;
+  }
+  const target = ChurchModel.rooms.find(r => r.id === id);
+  const next = id === 'loft' ? 'loft' : ['lower', 'upper', 'third'][(target && target.level || 1) - 1];
+  if (next !== state.floor) { zoom = 1; pan = [0, 0]; state.floor = next; }
+  state.selected = id;
+  draw();
+}
+
+for (const b of document.querySelectorAll('[data-floor]')) {
+  b.onclick = () => {
+    state.floor = b.dataset.floor;
+    state.selected = '';
+    zoom = 1;
+    pan = [0, 0];
+    state.angle = $('angle').value = state.floor === 'all' ? 19 : state.floor === 'stack' ? 14 : state.floor === 'split' ? 25 : 10;
+    state.angle = Number(state.angle);
+    if (['all', 'split', 'stack'].includes(state.floor)) state.plan = false;
+    draw();
+  };
+}
+
+for (const b of document.querySelectorAll('#roomFilterPills button')) {
+  b.onclick = () => {
+    activeRoomGroup = b.dataset.group;
+    document.querySelectorAll('#roomFilterPills button').forEach(el => el.classList.toggle('active', el === b));
+    buildRoomList();
+  };
+}
+
+for (const k of ['angle', 'elevation', 'height']) {
+  $(k).oninput = () => { state[k] = Number($(k).value); state.plan = false; draw(); };
+}
+for (const k of ['labels', 'grid', 'facade']) {
+  $(k).onchange = () => { state[k] = $(k).checked; draw(); };
+}
+
+$('iso').onclick = () => { state.plan = false; draw(); };
+$('plan').onclick = () => {
+  if (['all', 'split', 'stack'].includes(state.floor)) state.floor = 'both';
+  state.angle = 0; $('angle').value = 0; state.plan = true; draw();
+};
+
+function scale(f, x, y) {
+  const before = zoom;
+  zoom = Math.max(0.4, Math.min(10, zoom * f));
+  if (x != null) {
+    const box = scene.getBoundingClientRect();
+    const k = (1 / before - 1 / zoom) / Math.min(box.width / 1200, box.height / 620);
+    pan[0] += (x - box.left - box.width / 2) * k;
+    pan[1] += (y - box.top - box.height / 2) * k;
+  }
+  viewport();
+}
+
+$('gap').oninput = () => {
+  state.gap = +$('gap').value;
+  state.plan = false;
+  if (!['all', 'stack', 'split'].includes(state.floor)) { state.floor = 'all'; zoom = 1; pan = [0, 0]; }
+  draw();
+};
+
+let mode = 'orbit';
+function setMode(m) {
+  mode = m;
+  for (const k of ['orbit', 'pan']) $(k).classList.toggle('active', k === m);
+}
+$('orbit').onclick = () => setMode('orbit');
+$('pan').onclick = () => setMode('pan');
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.querySelector('.canvas').requestFullscreen();
+document.onfullscreenchange = () => { $('full').textContent = document.fullscreenElement ? '退出全螢幕' : '全螢幕'; };
+$('plus').onclick = () => scale(1.25);
+$('minus').onclick = () => scale(0.8);
+$('reset').onclick = () => {
+  setMode('orbit');
+  state = { floor: 'all', gap: 22, angle: 19, elevation: 44, height: 2.4, labels: true, grid: true, facade: true, selected: '', plan: false };
+  zoom = 1; pan = [0, 0];
+  for (const k of ['angle', 'elevation', 'height']) $(k).value = state[k];
+  for (const k of ['labels', 'grid', 'facade']) $(k).checked = true;
+  draw();
+};
+$('clear').onclick = () => select('');
+
+scene.oncontextmenu = e => e.preventDefault();
+scene.addEventListener('wheel', e => {
+  e.preventDefault();
+  scale(Math.exp(-Math.sign(e.deltaY) * 0.12), e.clientX, e.clientY);
+}, { passive: false });
+
+const pointers = new Map();
+function gesture() {
+  const [a, b] = [...pointers.values()];
+  return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) } : a;
+}
+scene.onpointerdown = e => {
+  e.preventDefault();
+  scene.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  drag = {
+    ...gesture(),
+    angle: state.angle,
+    elevation: state.elevation,
+    pan: [...pan],
+    move: e.button !== 0 || e.shiftKey || mode === 'pan',
+    id: e.target.closest('[data-room]')?.dataset.room,
+    moved: pointers.size > 1
+  };
+};
+scene.onpointermove = e => {
+  if (!drag || !pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const g = gesture(), dx = g.x - drag.x, dy = g.y - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  drag.moved = true;
+  scene.classList.add('dragging');
+  if (drag.move || g.d) {
+    const box = scene.getBoundingClientRect(), s = zoom * Math.min(box.width / 1200, box.height / 620);
+    pan = [drag.pan[0] - dx / s, drag.pan[1] - dy / s];
+    if (g.d) { scale(g.d / drag.d, g.x, g.y); Object.assign(drag, g, { pan: [...pan] }); }
+    viewport();
+  } else {
+    state.angle = ((Math.round(drag.angle + dx * 0.42) + 180) % 360 + 360) % 360 - 180;
+    if (Math.abs(dy) > 4) state.plan = false;
+    state.elevation = Math.max(15, Math.min(80, Math.round(drag.elevation - dy * 0.27)));
+    draw();
+  }
+};
+function finish(e) {
+  if (!pointers.delete(e.pointerId)) return;
+  if (pointers.size) { drag = { ...gesture(), pan: [...pan], move: true, moved: true }; return; }
+  if (e.type === 'pointerup' && e.button === 0 && drag && !drag.moved && drag.id) select(drag.id);
+  drag = null;
+  scene.classList.remove('dragging');
+}
+scene.onpointerup = scene.onpointercancel = scene.onlostpointercapture = finish;
+scene.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.room) {
+    e.preventDefault();
+    select(e.target.dataset.room);
+  }
+});
+$('save').onclick = () => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" font-family="Microsoft JhengHei, sans-serif"><rect width="1200" height="620" fill="#edf3f5"/>${ChurchModel.render(state)}</svg>`;
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '林口教會-教育館2.5D模型.svg';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+buildRoomList();
+draw();
+</script>
+</body>
+</html>
