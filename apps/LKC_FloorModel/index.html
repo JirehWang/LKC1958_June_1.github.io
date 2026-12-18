@@ -241,6 +241,14 @@
     touch-action: none;
     cursor: grab;
     user-select: none;
+    transition: opacity 0.22s ease;
+  }
+  .viewport .building-unit {
+    transition: opacity 0.28s ease;
+  }
+  .viewport .building-unit.is-dimmed {
+    opacity: 0.14;
+    pointer-events: none;
   }
   .viewport svg.dragging { cursor: grabbing; }
   .viewport .room, .viewport .map-label { cursor: pointer; }
@@ -310,6 +318,11 @@
     flex-wrap: wrap;
     pointer-events: none;
     z-index: 10;
+    animation: focusBarIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes focusBarIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
   }
   .focus-bar-group {
     display: inline-flex;
@@ -1411,27 +1424,224 @@ function syncStageChrome() {
   if (gapBar) gapBar.style.display = isExploded ? 'flex' : 'none';
 }
 
+let activeAnimId = null;
+function cancelActiveTransition() {
+  if (activeAnimId != null && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(activeAnimId);
+  }
+  activeAnimId = null;
+  scene.style.opacity = '1';
+}
+
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+function runTween(durationMs, easingFn, onStep, onDone) {
+  cancelActiveTransition();
+  if (typeof requestAnimationFrame !== 'function' || prefersReducedMotion() || durationMs <= 0) {
+    onStep(1);
+    if (onDone) onDone();
+    return;
+  }
+  const startTime = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  function tick(now) {
+    const t = Math.min(1, ((now || Date.now()) - startTime) / durationMs);
+    onStep(easingFn(t));
+    if (t < 1) {
+      activeAnimId = requestAnimationFrame(tick);
+    } else {
+      activeAnimId = null;
+      if (onDone) onDone();
+    }
+  }
+  activeAnimId = requestAnimationFrame(tick);
+}
+
+function getUnitCenterInViewBox(unitId) {
+  const unitEl = scene.querySelector && scene.querySelector(`.building-unit[data-unit="${unitId}"]`);
+  if (unitEl && typeof unitEl.getBBox === 'function') {
+    try {
+      const bb = unitEl.getBBox();
+      if (bb && bb.width > 0 && bb.height > 0) {
+        return [bb.x + bb.width / 2, bb.y + bb.height / 2];
+      }
+    } catch (_) {}
+  }
+  return [600, 310];
+}
+
 function enterFloorFocus(unitId, roomId = '') {
   if (!SINGLE_FLOOR_LABELS[unitId]) return;
-  state.floor = unitId;
-  state.selected = roomId;
-  state.angle = 8;
-  state.elevation = 48;
-  zoom = 1;
-  pan = [0, 0];
-  draw();
+  const fromFloor = state.floor;
+  const isSameEduSwitch = fromFloor.startsWith('edu-') && unitId.startsWith('edu-') && fromFloor !== unitId;
+  const canAnimate = typeof requestAnimationFrame === 'function' && !prefersReducedMotion();
+
+  const finishFocus = (startPanY = 0, startZoom = 1.14) => {
+    state.floor = unitId;
+    state.selected = roomId;
+    state.plan = false;
+    const startAngle = isSameEduSwitch ? state.angle : 14;
+    const startElev = isSameEduSwitch ? state.elevation : 42;
+    const targetAngle = 8;
+    const targetElev = 48;
+
+    if (!canAnimate) {
+      state.angle = targetAngle;
+      state.elevation = targetElev;
+      zoom = 1;
+      pan = [0, 0];
+      draw();
+      return;
+    }
+
+    state.angle = startAngle;
+    state.elevation = startElev;
+    zoom = startZoom;
+    pan = [0, startPanY];
+    scene.style.opacity = '0.68';
+    draw();
+    requestAnimationFrame(() => { scene.style.opacity = '1'; });
+
+    runTween(320, easeOutCubic, p => {
+      zoom = startZoom + (1 - startZoom) * p;
+      pan = [0, startPanY * (1 - p)];
+      const nextAngle = Math.round(startAngle + (targetAngle - startAngle) * p);
+      const nextElev = Math.round(startElev + (targetElev - startElev) * p);
+      if (nextAngle !== state.angle || nextElev !== state.elevation) {
+        state.angle = nextAngle;
+        state.elevation = nextElev;
+        draw();
+      } else {
+        viewport();
+      }
+    }, () => {
+      state.angle = targetAngle;
+      state.elevation = targetElev;
+      zoom = 1;
+      pan = [0, 0];
+      draw();
+    });
+  };
+
+  // Elevator vertical slide when switching 1F <-> 2F <-> 3F inside Education Building
+  if (isSameEduSwitch && canAnimate) {
+    const oldLv = parseInt(fromFloor.split('-')[1], 10) || 1;
+    const newLv = parseInt(unitId.split('-')[1], 10) || 1;
+    const dir = newLv > oldLv ? 1 : -1; // moving up: old floor slides down, new floor enters from above
+    const sPan = [...pan];
+    const sZoom = zoom;
+    runTween(170, easeInOutCubic, p => {
+      pan = [sPan[0], sPan[1] - dir * 70 * p];
+      zoom = sZoom + (0.94 - sZoom) * p;
+      scene.style.opacity = String(1 - 0.38 * p);
+      viewport();
+    }, () => finishFocus(dir * 75, 0.96));
+    return;
+  }
+
+  // Cinematic camera fly-in from Stage 1 (campus) or exploded (all) into the clicked building/floor
+  if ((fromFloor === 'campus' || fromFloor === 'all') && canAnimate) {
+    const [cx, cy] = getUnitCenterInViewBox(unitId);
+    const targetPanX = cx - 600;
+    const targetPanY = cy - 310;
+    const startZoom = zoom;
+    const startPan = [...pan];
+    const targetZoom = Math.max(startZoom * 1.65, 2.05);
+
+    if (scene.querySelectorAll) {
+      scene.querySelectorAll('.building-unit').forEach(el => {
+        if (el.dataset.unit === unitId) el.classList.add('is-open');
+        else el.classList.add('is-dimmed');
+      });
+    }
+
+    runTween(340, easeInOutCubic, p => {
+      zoom = startZoom + (targetZoom - startZoom) * p;
+      pan = [
+        startPan[0] + (targetPanX - startPan[0]) * p,
+        startPan[1] + (targetPanY - startPan[1]) * p
+      ];
+      if (p > 0.72) scene.style.opacity = String(1 - ((p - 0.72) / 0.28) * 0.35);
+      viewport();
+    }, () => finishFocus(0, 1.15));
+    return;
+  }
+
+  finishFocus(0, 1.08);
 }
 
 function backToCampus() {
-  state.floor = 'campus';
-  state.selected = '';
-  state.plan = false;
-  state.angle = 22;
-  state.elevation = 36;
-  zoom = 1;
-  pan = [0, 0];
-  setMode('orbit');
-  draw();
+  const prevUnit = SINGLE_FLOOR_LABELS[state.floor] ? state.floor : '';
+  const canAnimate = typeof requestAnimationFrame === 'function' && !prefersReducedMotion();
+
+  const enterCampus = () => {
+    state.floor = 'campus';
+    state.selected = '';
+    state.plan = false;
+    setMode('orbit');
+
+    if (!canAnimate) {
+      state.angle = 22;
+      state.elevation = 36;
+      zoom = 1;
+      pan = [0, 0];
+      draw();
+      return;
+    }
+
+    const startAngle = 14;
+    const startElev = 42;
+    state.angle = startAngle;
+    state.elevation = startElev;
+    zoom = 1.45;
+    pan = [0, 0];
+    draw();
+
+    const [cx, cy] = prevUnit ? getUnitCenterInViewBox(prevUnit) : [600, 310];
+    const startPan = [(cx - 600) * 0.55, (cy - 310) * 0.55];
+    pan = [...startPan];
+    viewport();
+    scene.style.opacity = '0.72';
+    requestAnimationFrame(() => { scene.style.opacity = '1'; });
+
+    runTween(360, easeOutCubic, p => {
+      zoom = 1.45 + (1 - 1.45) * p;
+      pan = [startPan[0] * (1 - p), startPan[1] * (1 - p)];
+      const nextAngle = Math.round(startAngle + (22 - startAngle) * p);
+      const nextElev = Math.round(startElev + (36 - startElev) * p);
+      if (nextAngle !== state.angle || nextElev !== state.elevation) {
+        state.angle = nextAngle;
+        state.elevation = nextElev;
+        draw();
+      } else {
+        viewport();
+      }
+    }, () => {
+      state.angle = 22;
+      state.elevation = 36;
+      zoom = 1;
+      pan = [0, 0];
+      draw();
+    });
+  };
+
+  if (prevUnit && canAnimate) {
+    const startZoom = zoom;
+    const startPan = [...pan];
+    runTween(190, easeInOutCubic, p => {
+      zoom = startZoom + (0.86 - startZoom) * p;
+      pan = [startPan[0] * (1 - p), startPan[1] * (1 - p)];
+      scene.style.opacity = String(1 - 0.3 * p);
+      viewport();
+    }, enterCampus);
+    return;
+  }
+
+  enterCampus();
 }
 
 function draw() {
@@ -1610,6 +1820,7 @@ function gesture() {
   return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) } : a;
 }
 function handlePointerDown(e) {
+  cancelActiveTransition();
   e.preventDefault();
   try { scene.setPointerCapture(e.pointerId); } catch (_) {}
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
