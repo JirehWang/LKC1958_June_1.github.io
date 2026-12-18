@@ -1101,10 +1101,10 @@ const ChurchModel = (() => {
         s += '</g>';
       }
 
-      // Main Sanctuary floor runner & slate stage deck (flat floor layer, always beneath walls & furniture)
+      // Main Sanctuary floor runner & slate stage deck (aligned to nave centerline y=9.05 straight from front door to Cross!)
       if (building === 'main' && !isCampus) {
         s += '<g pointer-events="none">';
-        s += poly([[10, 6.1, 0.03], [35.6, 6.1, 0.03], [35.6, 7.5, 0.03], [10, 7.5, 0.03]], 'fill="#f3ede1" fill-opacity=".75" stroke="#d5cab8" stroke-width=".6"');
+        s += poly([[10, 8.35, 0.03], [35.6, 8.35, 0.03], [35.6, 9.75, 0.03], [10, 9.75, 0.03]], 'fill="#f3ede1" fill-opacity=".75" stroke="#d5cab8" stroke-width=".6"');
         const stH = plan ? 0 : 0.36;
         if (!plan) {
           s += poly([[36.3, 0.3, 0], [36.3, 13.3, 0], [36.3, 13.3, stH], [36.3, 0.3, stH]], 'fill="#555e66" stroke="#3c444b" stroke-width=".55"');
@@ -1113,12 +1113,15 @@ const ChurchModel = (() => {
           s += poly([[36.3, 0.3, 0], [44.7, 0.3, 0], [44.7, 13.3, 0], [36.3, 13.3, 0]], 'fill="#737c84" fill-opacity=".8" stroke="#535c64" stroke-width=".7"');
         }
         if (plan) {
-          // 2D Plan view furniture outlines
-          for (let x = 12.5; x <= 33.5; x += 3.0) s += poly([[x, 8.1, 0], [x + 0.95, 8.1, 0], [x + 0.95, 12.5, 0], [x, 12.5, 0]], 'fill="#6b342a" stroke="#472019" stroke-width=".6"');
-          for (let x = 23.8; x <= 33.5; x += 3.0) s += poly([[x, 1.4, 0], [x + 0.95, 1.4, 0], [x + 0.95, 5.5, 0], [x, 5.5, 0]], 'fill="#6b342a" stroke="#472019" stroke-width=".6"');
-          s += poly([[42.8, 5.8, 0], [44.0, 5.8, 0], [44.0, 7.8, 0], [42.8, 7.8, 0]], 'fill="#7b4333" stroke="#472318" stroke-width=".55"');
-          for (const py of [4.8, 8.8]) s += poly([[37.3, py - 0.55, 0], [38.5, py - 0.55, 0], [38.5, py + 0.55, 0], [37.3, py + 0.55, 0]], 'fill="#7a4132" stroke="#452118" stroke-width=".55"');
-          const pianoShape2D = [[39.4, 1.0], [42.6, 1.0], [42.8, 2.2], [41.8, 3.3], [40.4, 3.5], [39.4, 2.9]];
+          // 2D Plan view furniture outlines aligned to nave axis y=9.05
+          for (let x = 12.5; x <= 33.5; x += 3.0) {
+            s += poly([[x, 10.1, 0], [x + 0.95, 10.1, 0], [x + 0.95, 13.0, 0], [x, 13.0, 0]], 'fill="#6b342a" stroke="#472019" stroke-width=".6"');
+            s += poly([[x, 5.1, 0], [x + 0.95, 5.1, 0], [x + 0.95, 8.0, 0], [x, 8.0, 0]], 'fill="#6b342a" stroke="#472019" stroke-width=".6"');
+          }
+          for (let x = 23.8; x <= 33.5; x += 3.0) s += poly([[x, 1.0, 0], [x + 0.95, 1.0, 0], [x + 0.95, 4.1, 0], [x, 4.1, 0]], 'fill="#6b342a" stroke="#472019" stroke-width=".6"');
+          s += poly([[42.8, 8.05, 0], [44.0, 8.05, 0], [44.0, 10.05, 0], [42.8, 10.05, 0]], 'fill="#7b4333" stroke="#472318" stroke-width=".55"');
+          for (const py of [7.1, 11.0]) s += poly([[37.3, py - 0.55, 0], [38.5, py - 0.55, 0], [38.5, py + 0.55, 0], [37.3, py + 0.55, 0]], 'fill="#7a4132" stroke="#452118" stroke-width=".55"');
+          const pianoShape2D = [[39.4, 1.8], [42.6, 1.8], [42.8, 3.0], [41.8, 4.1], [40.4, 4.3], [39.4, 3.7]];
           s += poly(pianoShape2D.map(([x, y]) => [x, y, 0]), 'fill="#22272c" stroke="#0d1013" stroke-width=".7"');
         }
         s += '</g>';
@@ -1178,20 +1181,20 @@ const ChurchModel = (() => {
               wSvg += poly([[22.66, 0.7, 0], [22.66, 3.8, 0], [22.66, 3.8, cabH], [22.66, 0.7, cabH]], 'fill="#4b5359" stroke="#32383d" stroke-width=".55" pointer-events="none"');
               wSvg += poly([[22.66, 0.7, cabH], [22.66, 3.8, cabH], [22.66, 3.8, winTop], [22.66, 0.7, winTop]], 'fill="#b8dce8" fill-opacity=".78" stroke="#6f6257" stroke-width=".75" pointer-events="none"');
             }
-            // Stage back wall (east outer wall x=45)
-            if (outer && Math.abs(p[0] - 45) < 0.1 && Math.abs(q[0] - 45) < 0.1 && depth(44.80, 6.8) > depth(45.16, 6.8)) {
+            // Stage back wall (east outer wall x=45, centered on nave axis y=9.05 directly facing front entrance!)
+            if (outer && Math.abs(p[0] - 45) < 0.1 && Math.abs(q[0] - 45) < 0.1 && depth(44.80, 9.05) > depth(45.16, 9.05)) {
               const wallH = height * 0.96, stH = 0.36;
               wSvg += poly([[44.82, 0.3, stH], [44.82, 13.3, stH], [44.82, 13.3, wallH], [44.82, 0.3, wallH]], 'fill="#cfc0ac" stroke="#a6957e" stroke-width=".5" pointer-events="none"');
-              wSvg += poly([[44.80, 5.4, stH], [44.80, 8.2, stH], [44.80, 8.2, wallH], [44.80, 5.4, wallH]], 'fill="#b39a7d" stroke="#8a7257" stroke-width=".6" pointer-events="none"');
-              const [cx1, cy1] = point(44.78, 6.8, stH + (wallH - stH) * 0.16);
-              const [cx2, cy2] = point(44.78, 6.8, stH + (wallH - stH) * 0.90);
-              const [ch1, ch1y] = point(44.78, 5.95, stH + (wallH - stH) * 0.66);
-              const [ch2, ch2y] = point(44.78, 7.65, stH + (wallH - stH) * 0.66);
+              wSvg += poly([[44.80, 7.75, stH], [44.80, 10.35, stH], [44.80, 10.35, wallH], [44.80, 7.75, wallH]], 'fill="#b39a7d" stroke="#8a7257" stroke-width=".6" pointer-events="none"');
+              const [cx1, cy1] = point(44.78, 9.05, stH + (wallH - stH) * 0.16);
+              const [cx2, cy2] = point(44.78, 9.05, stH + (wallH - stH) * 0.90);
+              const [ch1, ch1y] = point(44.78, 8.25, stH + (wallH - stH) * 0.66);
+              const [ch2, ch2y] = point(44.78, 9.85, stH + (wallH - stH) * 0.66);
               wSvg += `<line x1="${cx1.toFixed(1)}" y1="${cy1.toFixed(1)}" x2="${cx2.toFixed(1)}" y2="${cy2.toFixed(1)}" stroke="#fff4cc" stroke-width="4.2" stroke-linecap="round" pointer-events="none"/>`;
               wSvg += `<line x1="${ch1.toFixed(1)}" y1="${ch1y.toFixed(1)}" x2="${ch2.toFixed(1)}" y2="${ch2y.toFixed(1)}" stroke="#fff4cc" stroke-width="4.0" stroke-linecap="round" pointer-events="none"/>`;
               wSvg += `<line x1="${cx1.toFixed(1)}" y1="${cy1.toFixed(1)}" x2="${cx2.toFixed(1)}" y2="${cy2.toFixed(1)}" stroke="#9f682c" stroke-width="2.0" stroke-linecap="round" pointer-events="none"/>`;
               wSvg += `<line x1="${ch1.toFixed(1)}" y1="${ch1y.toFixed(1)}" x2="${ch2.toFixed(1)}" y2="${ch2y.toFixed(1)}" stroke="#9f682c" stroke-width="1.8" stroke-linecap="round" pointer-events="none"/>`;
-              for (const [sy1, sy2] of [[2.8, 4.9], [8.7, 10.8]]) {
+              for (const [sy1, sy2] of [[5.3, 7.25], [10.85, 12.8]]) {
                 wSvg += poly([[44.79, sy1, stH + (wallH - stH) * 0.44], [44.79, sy2, stH + (wallH - stH) * 0.44], [44.79, sy2, stH + (wallH - stH) * 0.84], [44.79, sy1, stH + (wallH - stH) * 0.84]], 'fill="#1d242b" stroke="#47535e" stroke-width=".65" pointer-events="none"');
               }
             }
@@ -1218,28 +1221,31 @@ const ChurchModel = (() => {
             const backSvg = makePrism([[px, y1], [px + 0.24, y1], [px + 0.24, y2], [px, y2]], 0.42, 0.78, '#8a473b', '#6b3328', '#54261e', '#3c1a14');
             drawQueue.push({ bucket: 1, d: depth(px + pw / 2, (y1 + y2) / 2), svg: seatSvg + backSvg });
           };
-          for (let x = 12.5; x <= 33.5; x += 3.0) addPew(x, 8.1, 12.5);
-          for (let x = 23.8; x <= 33.5; x += 3.0) addPew(x, 1.4, 5.5);
+          for (let x = 12.5; x <= 33.5; x += 3.0) {
+            addPew(x, 10.1, 13.0);
+            addPew(x, 5.1, 8.0);
+          }
+          for (let x = 23.8; x <= 33.5; x += 3.0) addPew(x, 1.0, 4.1);
 
-          // Communion table
+          // Communion table directly beneath Cross at y=9.05
           drawQueue.push({
             bucket: 1,
-            d: depth(43.4, 6.8),
-            svg: makePrism([[42.8, 5.8], [44.0, 5.8], [44.0, 7.8], [42.8, 7.8]], stH, stH + 0.72, '#7b4333', '#633427', '#4f281d', '#3a1c14')
+            d: depth(43.4, 9.05),
+            svg: makePrism([[42.8, 8.05], [44.0, 8.05], [44.0, 10.05], [42.8, 10.05]], stH, stH + 0.72, '#7b4333', '#633427', '#4f281d', '#3a1c14')
           });
-          // Dual front pulpits
-          for (const py of [4.8, 8.8]) {
+          // Dual front pulpits flanking central aisle (y=9.05 -> 7.1 & 11.0)
+          for (const py of [7.1, 11.0]) {
             drawQueue.push({
               bucket: 1,
               d: depth(37.9, py),
               svg: makePrism([[37.3, py - 0.55], [38.5, py - 0.55], [38.5, py + 0.55], [37.3, py + 0.55]], stH, stH + 0.96, '#7a4132', '#613226', '#4d261c', '#3a1b14')
             });
           }
-          // Black Grand Piano on left/north side of stage
-          const pianoPoly = [[39.4, 1.0], [42.6, 1.0], [42.8, 2.2], [41.8, 3.3], [40.4, 3.5], [39.4, 2.9]];
+          // Black Grand Piano on the left/north side of stage (y=1.8..4.3)
+          const pianoPoly = [[39.4, 1.8], [42.6, 1.8], [42.8, 3.0], [41.8, 4.1], [40.4, 4.3], [39.4, 3.7]];
           const pianoSvg = makePrism(pianoPoly, stH + 0.35, stH + 0.90, '#22272c', '#181c20', '#111417', '#0a0c0e')
-            + poly([[39.45, 1.3, stH + 0.74], [39.82, 1.3, stH + 0.74], [39.82, 2.6, stH + 0.74], [39.45, 2.6, stH + 0.74]], 'fill="#f1f5f8" stroke="#64748b" stroke-width=".35" pointer-events="none"');
-          drawQueue.push({ bucket: 1, d: depth(41.0, 2.2), svg: pianoSvg });
+            + poly([[39.45, 2.1, stH + 0.74], [39.82, 2.1, stH + 0.74], [39.82, 3.4, stH + 0.74], [39.45, 3.4, stH + 0.74]], 'fill="#f1f5f8" stroke="#64748b" stroke-width=".35" pointer-events="none"');
+          drawQueue.push({ bucket: 1, d: depth(41.0, 3.0), svg: pianoSvg });
         }
 
         drawQueue.sort((ia, ib) => (ia.bucket - ib.bucket) || (ia.d - ib.d));
