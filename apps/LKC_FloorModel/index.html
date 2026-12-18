@@ -244,7 +244,12 @@
   }
   .viewport svg.dragging { cursor: grabbing; }
   .viewport .room, .viewport .map-label { cursor: pointer; }
-  .viewport .dragging * { cursor: grabbing; }
+  .viewport.mode-pan svg,
+  .viewport.mode-pan .room,
+  .viewport.mode-pan .map-label { cursor: grab; }
+  .viewport .dragging *,
+  .viewport.mode-pan svg.dragging,
+  .viewport.mode-pan svg.dragging * { cursor: grabbing; }
   .viewport .room polygon.room-floor {
     transition: filter 0.16s ease, stroke-width 0.16s ease;
   }
@@ -614,8 +619,8 @@
     <div class="toolbar">
       <button class="btn active" id="iso">立體視圖</button>
       <button class="btn" id="plan">俯視平面</button>
-      <button class="btn active" id="orbit">旋轉</button>
-      <button class="btn" id="pan">平移</button>
+      <button class="btn active" id="orbit">🔄 旋轉</button>
+      <button class="btn" id="pan">✋ 拖曳平移</button>
       <button class="btn" id="full">全螢幕</button>
       <span class="spacer"></span>
       <div class="zoom">
@@ -642,7 +647,7 @@
     </div>
 
     <div class="foot">
-      點選任一教室或空間即可高亮檢視（後續將串接場地預約 Booking）。左鍵拖曳旋轉、右鍵或 Shift＋拖曳平移、滾輪縮放；手機單指旋轉、雙指平移縮放。<br>
+      點選任一教室或空間即可高亮檢視（後續將串接場地預約 Booking）。左鍵拖曳旋轉，點「✋ 拖曳平移」或以右鍵／中鍵／按住空白鍵或 Shift 拖曳即可平移畫面，滾輪縮放；手機單指操作、雙指平移縮放。<br>
       註：教育館一至三樓與主堂、以斯帖區依相對比例繪製，外觀配色參考教育館（林口幼兒園）實景，牆高與窗戶為示意。
     </div>
   </section>
@@ -1196,10 +1201,10 @@ for (const k of ['labels', 'grid', 'facade']) {
   $(k).onchange = () => { state[k] = $(k).checked; draw(); };
 }
 
-$('iso').onclick = () => { state.plan = false; draw(); };
+$('iso').onclick = () => { state.plan = false; setMode('orbit'); draw(); };
 $('plan').onclick = () => {
   if (['all', 'split', 'stack'].includes(state.floor)) state.floor = 'both';
-  state.angle = 0; $('angle').value = 0; state.plan = true; draw();
+  state.angle = 0; $('angle').value = 0; state.plan = true; setMode('pan'); draw();
 };
 
 function scale(f, x, y) {
@@ -1222,12 +1227,32 @@ $('gap').oninput = () => {
 };
 
 let mode = 'orbit';
+let spacePressed = false;
+const viewportEl = document.querySelector('.viewport');
 function setMode(m) {
   mode = m;
   for (const k of ['orbit', 'pan']) $(k).classList.toggle('active', k === m);
+  if (viewportEl) viewportEl.classList.toggle('mode-pan', m === 'pan' || spacePressed);
 }
 $('orbit').onclick = () => setMode('orbit');
 $('pan').onclick = () => setMode('pan');
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName || '')) {
+    e.preventDefault();
+    spacePressed = true;
+    if (viewportEl) viewportEl.classList.add('mode-pan');
+  }
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space') {
+    spacePressed = false;
+    if (viewportEl) viewportEl.classList.toggle('mode-pan', mode === 'pan');
+  }
+});
+window.addEventListener('blur', () => {
+  spacePressed = false;
+  if (viewportEl) viewportEl.classList.toggle('mode-pan', mode === 'pan');
+});
 $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.querySelector('.canvas').requestFullscreen();
 document.onfullscreenchange = () => { $('full').textContent = document.fullscreenElement ? '退出全螢幕' : '全螢幕'; };
 $('plus').onclick = () => scale(1.25);
@@ -1242,6 +1267,12 @@ $('reset').onclick = () => {
 };
 $('clear').onclick = () => select('');
 
+if (viewportEl) {
+  viewportEl.addEventListener('contextmenu', e => e.preventDefault());
+  viewportEl.addEventListener('mousedown', e => {
+    if (e.button === 1 || e.button === 2) e.preventDefault();
+  });
+}
 scene.oncontextmenu = e => e.preventDefault();
 scene.addEventListener('wheel', e => {
   e.preventDefault();
@@ -1253,21 +1284,23 @@ function gesture() {
   const [a, b] = [...pointers.values()];
   return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) } : a;
 }
-scene.onpointerdown = e => {
+function handlePointerDown(e) {
   e.preventDefault();
-  scene.setPointerCapture(e.pointerId);
+  try { scene.setPointerCapture(e.pointerId); } catch (_) {}
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const isPanAction = e.button === 1 || e.button === 2 || e.shiftKey || spacePressed || mode === 'pan' || state.plan;
   drag = {
     ...gesture(),
     angle: state.angle,
     elevation: state.elevation,
     pan: [...pan],
-    move: e.button !== 0 || e.shiftKey || mode === 'pan',
-    id: e.target.closest('[data-room]')?.dataset.room,
+    move: isPanAction,
+    button: e.button,
+    id: e.target && e.target.closest ? e.target.closest('[data-room]')?.dataset.room : '',
     moved: pointers.size > 1
   };
-};
-scene.onpointermove = e => {
+}
+function handlePointerMove(e) {
   if (!drag || !pointers.has(e.pointerId)) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   const g = gesture(), dx = g.x - drag.x, dy = g.y - drag.y;
@@ -1275,7 +1308,8 @@ scene.onpointermove = e => {
   drag.moved = true;
   scene.classList.add('dragging');
   if (drag.move || g.d) {
-    const box = scene.getBoundingClientRect(), s = zoom * Math.min(box.width / 1200, box.height / 620);
+    const box = scene.getBoundingClientRect();
+    const s = zoom * Math.min(box.width / 1200, box.height / 620) || 1;
     pan = [drag.pan[0] - dx / s, drag.pan[1] - dy / s];
     if (g.d) { scale(g.d / drag.d, g.x, g.y); Object.assign(drag, g, { pan: [...pan] }); }
     viewport();
@@ -1285,15 +1319,19 @@ scene.onpointermove = e => {
     state.elevation = Math.max(15, Math.min(80, Math.round(drag.elevation - dy * 0.27)));
     draw();
   }
-};
+}
 function finish(e) {
   if (!pointers.delete(e.pointerId)) return;
+  try { if (scene.hasPointerCapture && scene.hasPointerCapture(e.pointerId)) scene.releasePointerCapture(e.pointerId); } catch (_) {}
   if (pointers.size) { drag = { ...gesture(), pan: [...pan], move: true, moved: true }; return; }
-  if (e.type === 'pointerup' && e.button === 0 && drag && !drag.moved && drag.id) select(drag.id);
+  if (e.type === 'pointerup' && (drag && drag.button === 0) && !drag.moved && drag.id) select(drag.id);
   drag = null;
   scene.classList.remove('dragging');
 }
-scene.onpointerup = scene.onpointercancel = scene.onlostpointercapture = finish;
+scene.addEventListener('pointerdown', handlePointerDown);
+window.addEventListener('pointermove', handlePointerMove);
+window.addEventListener('pointerup', finish);
+window.addEventListener('pointercancel', finish);
 scene.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.room) {
     e.preventDefault();
