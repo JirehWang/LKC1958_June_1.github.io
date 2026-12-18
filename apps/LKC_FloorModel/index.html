@@ -1191,16 +1191,56 @@ const ChurchModel = (() => {
           // Attach interior wall details directly to their host wall so they sort identically!
           if (building === 'main') {
             const nwH = height * 0.82, cabH = nwH * 0.34, winTop = nwH * 0.88;
-            // Nursery south wall (y=4.5)
-            if (!outer && Math.abs(p[1] - 4.5) < 0.1 && Math.abs(q[1] - 4.5) < 0.1 && depth(15, 4.66) > depth(15, 4.34)) {
-              wSvg += poly([[10.2, 4.66, 0], [12.6, 4.66, 0], [12.6, 4.66, winTop], [10.2, 4.66, winTop]], 'fill="#847568" stroke="#574b42" stroke-width=".65" pointer-events="none"');
-              wSvg += poly([[14.0, 4.66, 0], [21.4, 4.66, 0], [21.4, 4.66, cabH], [14.0, 4.66, cabH]], 'fill="#4b5359" stroke="#32383d" stroke-width=".55" pointer-events="none"');
-              wSvg += poly([[14.0, 4.66, cabH], [21.4, 4.66, cabH], [21.4, 4.66, winTop], [14.0, 4.66, winTop]], 'fill="#b8dce8" fill-opacity=".78" stroke="#6f6257" stroke-width=".75" pointer-events="none"');
+            const owH = height * 0.96;
+            // Nursery south wall (y=4.5) — visible from BOTH sanctuary side (4.66) and nursery side (4.34)!
+            if (!outer && Math.abs(p[1] - 4.5) < 0.1 && Math.abs(q[1] - 4.5) < 0.1) {
+              const fy = depth(15, 4.66) > depth(15, 4.34) ? 4.66 : 4.34;
+              wSvg += poly([[10.2, fy, 0], [12.6, fy, 0], [12.6, fy, winTop], [10.2, fy, winTop]], 'fill="#847568" stroke="#574b42" stroke-width=".65" pointer-events="none"');
+              wSvg += poly([[14.0, fy, 0], [21.4, fy, 0], [21.4, fy, cabH], [14.0, fy, cabH]], 'fill="#4b5359" stroke="#32383d" stroke-width=".55" pointer-events="none"');
+              wSvg += poly([[14.0, fy, cabH], [21.4, fy, cabH], [21.4, fy, winTop], [14.0, fy, winTop]], 'fill="#b8dce8" fill-opacity=".78" stroke="#6f6257" stroke-width=".75" pointer-events="none"');
             }
-            // Nursery east wall (x=22.5)
-            if (!outer && Math.abs(p[0] - 22.5) < 0.1 && Math.abs(q[0] - 22.5) < 0.1 && depth(22.66, 2.2) > depth(22.34, 2.2)) {
-              wSvg += poly([[22.66, 0.7, 0], [22.66, 3.8, 0], [22.66, 3.8, cabH], [22.66, 0.7, cabH]], 'fill="#4b5359" stroke="#32383d" stroke-width=".55" pointer-events="none"');
-              wSvg += poly([[22.66, 0.7, cabH], [22.66, 3.8, cabH], [22.66, 3.8, winTop], [22.66, 0.7, winTop]], 'fill="#b8dce8" fill-opacity=".78" stroke="#6f6257" stroke-width=".75" pointer-events="none"');
+            // Nursery east wall (x=22.5) — visible from BOTH sides!
+            if (!outer && Math.abs(p[0] - 22.5) < 0.1 && Math.abs(q[0] - 22.5) < 0.1) {
+              const fx = depth(22.66, 2.2) > depth(22.34, 2.2) ? 22.66 : 22.34;
+              wSvg += poly([[fx, 0.7, 0], [fx, 3.8, 0], [fx, 3.8, cabH], [fx, 0.7, cabH]], 'fill="#4b5359" stroke="#32383d" stroke-width=".55" pointer-events="none"');
+              wSvg += poly([[fx, 0.7, cabH], [fx, 3.8, cabH], [fx, 3.8, winTop], [fx, 0.7, winTop]], 'fill="#b8dce8" fill-opacity=".78" stroke="#6f6257" stroke-width=".75" pointer-events="none"');
+            }
+            // South outer wall inner face (y=13.42): pointed-arch windows + middle black double door + stage side door
+            if (outer && Math.abs(p[1] - 13.6) < 0.1 && Math.abs(q[1] - 13.6) < 0.1 && depth(22, 13.40) > depth(22, 13.78)) {
+              const sy = 13.42;
+              for (const wx of [14.5, 22.5, 30.5]) {
+                const isDoor = wx === 22.5, wh = isDoor ? 2.1 : 1.9;
+                const zB = isDoor ? 0 : owH * 0.22, zM = owH * 0.65, zT = owH * 0.86;
+                if (isDoor) {
+                  wSvg += poly([[wx - wh, sy, 0], [wx + wh, sy, 0], [wx + wh, sy, owH * 0.58], [wx - wh, sy, owH * 0.58]], 'fill="#222a30" stroke="#12171b" stroke-width=".7" pointer-events="none"');
+                  wSvg += poly([[wx - wh, sy, owH * 0.58], [wx + wh, sy, owH * 0.58], [wx + wh, sy, zM], [wx, sy, zT], [wx - wh, sy, zM]], 'fill="#7da6bc" fill-opacity=".85" stroke="#222a30" stroke-width=".7" pointer-events="none"');
+                } else {
+                  wSvg += poly([[wx - wh, sy, zB], [wx + wh, sy, zB], [wx + wh, sy, zM], [wx, sy, zT], [wx - wh, sy, zM]], 'fill="#7da6bc" fill-opacity=".85" stroke="#2d3b44" stroke-width=".7" pointer-events="none"');
+                }
+              }
+              wSvg += poly([[37.2, sy, 0], [39.4, sy, 0], [39.4, sy, owH * 0.72], [37.2, sy, owH * 0.72]], 'fill="#36424a" stroke="#1f282e" stroke-width=".6" pointer-events="none"');
+            }
+            // North outer wall inner face (y=0.18): 3 pointed-arch windows
+            if (outer && Math.abs(p[1] - 0) < 0.1 && Math.abs(q[1] - 0) < 0.1 && depth(22, 0.20) > depth(22, -0.18)) {
+              const ny = 0.18;
+              for (const wx of [14.5, 22.5, 30.5]) {
+                const wh = 1.9, zB = owH * 0.22, zM = owH * 0.65, zT = owH * 0.86;
+                wSvg += poly([[wx - wh, ny, zB], [wx + wh, ny, zB], [wx + wh, ny, zM], [wx, ny, zT], [wx - wh, ny, zM]], 'fill="#7da6bc" fill-opacity=".85" stroke="#2d3b44" stroke-width=".7" pointer-events="none"');
+              }
+            }
+            // West entrance wall inner face (x=9.18): nursery window & black door + main tall glass double entrance & flanking windows
+            if (outer && Math.abs(p[0] - 9) < 0.1 && Math.abs(q[0] - 9) < 0.1 && depth(9.20, 6.8) > depth(8.84, 6.8)) {
+              const wx = 9.18;
+              const zB = owH * 0.22, zM = owH * 0.65, zT = owH * 0.86;
+              // Nursery window (y=1.35) + black door (y=2.7..4.05)
+              wSvg += poly([[wx, 0.55, zB], [wx, 2.15, zB], [wx, 2.15, zM], [wx, 1.35, zT], [wx, 0.55, zM]], 'fill="#7da6bc" fill-opacity=".85" stroke="#2d3b44" stroke-width=".7" pointer-events="none"');
+              wSvg += poly([[wx, 2.7, 0], [wx, 4.05, 0], [wx, 4.05, owH * 0.74], [wx, 2.7, owH * 0.74]], 'fill="#222a30" stroke="#12171b" stroke-width=".7" pointer-events="none"');
+              // Main glass double entrance (y=7.85..10.25) + flanking pointed-arch windows (y=5.7, y=12.4)
+              wSvg += poly([[wx, 7.85, 0], [wx, 10.25, 0], [wx, 10.25, owH * 0.60], [wx, 7.85, owH * 0.60]], 'fill="#263038" stroke="#182026" stroke-width=".7" pointer-events="none"');
+              wSvg += poly([[wx, 7.85, owH * 0.60], [wx, 10.25, owH * 0.60], [wx, 10.25, owH * 0.92], [wx, 7.85, owH * 0.92]], 'fill="#7da6bc" fill-opacity=".85" stroke="#263038" stroke-width=".7" pointer-events="none"');
+              for (const wy of [5.7, 12.4]) {
+                wSvg += poly([[wx, wy - 0.85, zB], [wx, wy + 0.85, zB], [wx, wy + 0.85, zM], [wx, wy, zT], [wx, wy - 0.85, zM]], 'fill="#7da6bc" fill-opacity=".85" stroke="#2d3b44" stroke-width=".7" pointer-events="none"');
+              }
             }
             // Stage back wall (east outer wall x=45, centered on nave axis y=9.05 directly facing front entrance!)
             if (outer && Math.abs(p[0] - 45) < 0.1 && Math.abs(q[0] - 45) < 0.1 && depth(44.80, 9.05) > depth(45.16, 9.05)) {
