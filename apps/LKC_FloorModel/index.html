@@ -1147,8 +1147,12 @@ const ChurchModel = (() => {
           // Covered courtyard apron & 1F rain canopy floor connecting 教育館 (y=15.1) and 以斯帖區 (y=22.5)
           if (facade && isEduLayer) {
             s += poly(eduCourtyard.map(([x, y]) => [x, y, -0.05]), 'fill="#dfe5e7" fill-opacity=".82" stroke="#c3cfd4" stroke-width=".9" pointer-events="none"');
-            const tilesBand = [[52, 17.2], [92, 17.2], [92, 20.4], [52, 20.4]];
-            s += poly(tilesBand.map(([x, y]) => [x, y, -0.02]), 'fill="#e9dcc2" fill-opacity=".72" stroke="none" pointer-events="none"');
+            // Alternating terracotta & cream painted floor stripes right in front of 以斯帖入口 under the 1F rain canopy
+            for (let si = 0; si < 9; si++) {
+              const sx0 = 46 + si * 2.8, sx1 = sx0 + 2.8;
+              const stripeFill = si % 2 === 0 ? '#b68c84' : '#e6dbc2';
+              s += poly([[sx0, 17.0, -0.02], [sx1, 17.0, -0.02], [sx1, 22.3, -0.02], [sx0, 22.3, -0.02]], `fill="${stripeFill}" fill-opacity=".76" stroke="none" pointer-events="none"`);
+            }
           }
         }
       }
@@ -1743,13 +1747,58 @@ const ChurchModel = (() => {
               }
             }
           } else {
-            // Esther Wing 1F clean architectural shell
-            const wallFill = lit ? '#dde6ec' : '#c9d6df';
-            s += poly([[...p, 0], [...q, 0], [...q, shellH], [...p, shellH]], `fill="${wallFill}" stroke="#8ea2b0" stroke-width=".65"`);
-            if (isFrontOrBack && len > 12) {
-              const wp = [p[0] + (q[0] - p[0]) * 0.25, p[1] + (q[1] - p[1]) * 0.25];
-              const wq = [p[0] + (q[0] - p[0]) * 0.75, p[1] + (q[1] - p[1]) * 0.75];
-              s += poly([[...wp, shellH * 0.35], [...wq, shellH * 0.35], [...wq, shellH * 0.72], [...wp, shellH * 0.72]], 'fill="#b8d2e2" fill-opacity=".85" stroke="#7d9ab0" stroke-width=".55"');
+            // Esther Wing 1F exterior shell:
+            // North entrance facade (y=22.5, under 1F rain canopy): white horizontal corrugated siding,
+            // wide aluminum-framed glass sliding double door + shutter box, colorful bulletin boards (east), and dark wood planks (west)!
+            const isEstherNorth = isFrontOrBack && Math.abs(p[1] - 22.5) < 0.15 && Math.abs(q[1] - 22.5) < 0.15;
+            const isEstherWest = !isFrontOrBack && Math.abs(p[0] - 45) < 0.15 && Math.abs(q[0] - 45) < 0.15;
+            if (isEstherNorth) {
+              const ny = 22.5;
+              // White horizontal corrugated siding (x=49.5..72) + dark brown wood-plank cladding (x=45..49.5)
+              s += poly([[49.5, ny, 0], [72, ny, 0], [72, ny, shellH], [49.5, ny, shellH]], `fill="${lit ? '#e6eef1' : '#d5e0e5'}" stroke="#98aab4" stroke-width=".65"`);
+              for (let k = 1; k <= 6; k++) {
+                const lz = (shellH * k) / 7;
+                const [l1x, l1y] = point(49.5, ny, lz), [l2x, l2y] = point(72, ny, lz);
+                s += `<line x1="${l1x.toFixed(1)}" y1="${l1y.toFixed(1)}" x2="${l2x.toFixed(1)}" y2="${l2y.toFixed(1)}" stroke="#b8c7cf" stroke-opacity=".65" stroke-width=".65"/>`;
+              }
+              // Dark brown horizontal wooden plank accent on west corner (x=45..49.5)
+              s += poly([[45, ny, 0], [49.5, ny, 0], [49.5, ny, shellH], [45, ny, shellH]], 'fill="#5c402c" stroke="#3b281a" stroke-width=".65"');
+              for (let k = 1; k <= 6; k++) {
+                const lz = (shellH * k) / 7;
+                const [w1x, w1y] = point(45, ny, lz), [w2x, w2y] = point(49.5, ny, lz);
+                s += `<line x1="${w1x.toFixed(1)}" y1="${w1y.toFixed(1)}" x2="${w2x.toFixed(1)}" y2="${w2y.toFixed(1)}" stroke="#3b281a" stroke-opacity=".65" stroke-width=".65"/>`;
+              }
+              // Wide aluminum-framed glass sliding double entrance (x=52.5..58.5) + metallic roll-up shutter housing box above
+              s += poly([[52.5, ny, 0], [58.5, ny, 0], [58.5, ny, shellH * 0.78], [52.5, ny, shellH * 0.78]], 'fill="#eaf4f7" stroke="#8b9ba3" stroke-width=".85"');
+              s += poly([[52.9, ny, 0.08], [55.4, ny, 0.08], [55.4, ny, shellH * 0.74], [52.9, ny, shellH * 0.74]], 'fill="#f7f2e4" fill-opacity=".85" stroke="#9aaab3" stroke-width=".55"');
+              s += poly([[55.6, ny, 0.08], [58.1, ny, 0.08], [58.1, ny, shellH * 0.74], [55.6, ny, shellH * 0.74]], 'fill="#cde2ea" fill-opacity=".82" stroke="#859aa6" stroke-width=".55"');
+              s += poly([[52.0, ny, shellH * 0.78], [59.0, ny, shellH * 0.78], [59.0, ny, shellH * 0.94], [52.0, ny, shellH * 0.94]], 'fill="#d0dae0" stroke="#8798a2" stroke-width=".7"');
+              // Colorful poster / bulletin boards mounted along the east siding (x=60.4..70.6: green, blue, yellow, red)
+              const boards = [
+                [60.4, 62.5, '#4da364'],
+                [62.9, 65.1, '#4a9ad4'],
+                [65.5, 67.8, '#e8c643'],
+                [68.2, 70.6, '#c94038']
+              ];
+              for (const [bx1, bx2, bCol] of boards) {
+                s += poly([[bx1, ny, shellH * 0.28], [bx2, ny, shellH * 0.28], [bx2, ny, shellH * 0.68], [bx1, ny, shellH * 0.68]], `fill="${bCol}" fill-opacity=".92" stroke="#ffffff" stroke-width=".45"`);
+              }
+            } else {
+              const wallFill = lit ? '#e2eaee' : '#cfdbe2';
+              s += poly([[...p, 0], [...q, 0], [...q, shellH], [...p, shellH]], `fill="${wallFill}" stroke="#8ea2b0" stroke-width=".65"`);
+              if (isEstherWest) {
+                // Dark brown wood-plank cladding continuing along the north end of the west wall (y=22.5..29)
+                s += poly([[45, 22.5, 0], [45, 29.0, 0], [45, 29.0, shellH], [45, 22.5, shellH]], 'fill="#523927" stroke="#362417" stroke-width=".65"');
+                for (let k = 1; k <= 6; k++) {
+                  const lz = (shellH * k) / 7;
+                  const [w1x, w1y] = point(45, 22.5, lz), [w2x, w2y] = point(45, 29.0, lz);
+                  s += `<line x1="${w1x.toFixed(1)}" y1="${w1y.toFixed(1)}" x2="${w2x.toFixed(1)}" y2="${w2y.toFixed(1)}" stroke="#362417" stroke-opacity=".65" stroke-width=".65"/>`;
+                }
+              } else if (isFrontOrBack && len > 12) {
+                const wp = [p[0] + (q[0] - p[0]) * 0.25, p[1] + (q[1] - p[1]) * 0.25];
+                const wq = [p[0] + (q[0] - p[0]) * 0.75, p[1] + (q[1] - p[1]) * 0.75];
+                s += poly([[...wp, shellH * 0.35], [...wq, shellH * 0.35], [...wq, shellH * 0.72], [...wp, shellH * 0.72]], 'fill="#b8d2e2" fill-opacity=".85" stroke="#7d9ab0" stroke-width=".55"');
+              }
             }
           }
         }
