@@ -220,7 +220,7 @@ function renderTable(isAdmin) {
         return `
             <tr>
                 <td style="font-weight: bold; font-size: 16px;">${g.name}${groupTypeBadge}</td>
-                <td><span style="background: #eee; padding: 4px 10px; border-radius: 12px; font-family: monospace;">${g.code}</span></td>
+                <td><span style="background: #eee; padding: 4px 10px; border-radius: 12px; font-family: monospace;">${g.code ? g.code : '•••• (已隱藏)'}</span></td>
                 <td>${statusBadge}</td>
                 ${districtCell}
                 ${clusterCell}
@@ -246,7 +246,9 @@ function openEditModal(index) {
     
     document.getElementById('editOldName').value = group.name;
     document.getElementById('editNewName').value = group.name;
-    document.getElementById('editNewCode').value = group.code;
+    const editCodeInput = document.getElementById('editNewCode');
+    editCodeInput.value = group.code || '';
+    editCodeInput.placeholder = group.code ? '' : '留空表示不修改代碼';
     
     const statusSelect = document.getElementById('editNewStatus');
     // 先移除之前動態補上的結案選項
@@ -312,11 +314,12 @@ async function saveGroupEdit() {
     const editClusterVal = globalIsAdmin ? document.getElementById('editCluster').value : (currentEditingGroup.clusterName || '');
 
     if (!newName) return userNotification.warning("名稱不可為空！");
-    if (newCode.length < 4) return userNotification.warning("代碼至少需要 4 碼！");
+    if ((newCode || currentEditingGroup.code) && newCode.length < 4) return userNotification.warning("代碼至少需要 4 碼！");
 
+    const codeChanged = Boolean(newCode) && newCode !== (currentEditingGroup.code || '');
     const hasChanges =
         newName !== currentEditingGroup.name ||
-        newCode !== currentEditingGroup.code ||
+        codeChanged ||
         newStatus !== currentEditingGroup.status ||
         editDistrictVal !== (currentEditingGroup.districtName || '') ||
         editClusterVal !== (currentEditingGroup.clusterName || '');
@@ -344,7 +347,7 @@ async function saveGroupEdit() {
         if (res.success) {
             userNotification.success('✅ 修改成功！分頁名稱已同步更新。');
             closeEditModal();
-            if (newCode !== currentEditingGroup.code) {
+            if (codeChanged) {
                 verifiedAdminCode = newCode;
             }
             await loadGroups();

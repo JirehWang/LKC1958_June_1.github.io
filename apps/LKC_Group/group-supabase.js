@@ -290,27 +290,23 @@
         return { success: true, groupName: "ADMIN", isAdmin: true, encryptedCode: encryptId(ADMIN_CODE) };
       }
 
-      const { data, error } = await sb
-        .from('groups')
-        .select('*');
+      if (!sb.functions || typeof sb.functions.invoke !== 'function') {
+        return { success: false, message: '小組驗證服務不可用' };
+      }
 
-      if (error) throw error;
+      const { data, error } = await sb.functions.invoke('lkc-group-write', {
+        body: { action: 'findGroupByCode', groupCode: code }
+      });
 
-      const match = (data || []).find(g => 
-        (g.code && g.code.toUpperCase() === code) || 
-        (g.encrypted_code && g.encrypted_code === rawCode) ||
-        (g.code && g.code.toUpperCase() === rawCode.toUpperCase())
-      );
-
-      if (!match) {
-        return { success: false, message: '查無此小組代碼' };
+      if (error || !data || !data.success || !data.groupName) {
+        return { success: false, message: (data && data.message) || '查無此小組代碼' };
       }
 
       return {
         success: true,
-        groupName: match.name,
-        encryptedCode: match.encrypted_code || encryptId(match.code),
-        groupType: match.group_type || '一般小組'
+        groupName: data.groupName,
+        encryptedCode: encryptId(code),
+        groupType: data.groupType || '一般小組'
       };
     },
 
@@ -353,13 +349,26 @@
       const code = decryptId(rawCode).trim().toUpperCase();
       const isAdmin = (code === ADMIN_CODE);
 
-      const { data, error } = await sb.from('groups').select('*').order('name');
+      let authorizedGroupName = '';
+      if (!isAdmin) {
+        const authRes = await this.findGroupByCode({ groupCode: code });
+        if (!authRes || !authRes.success || !authRes.groupName) {
+          return { success: false, message: '權限不足或輸入代碼錯誤' };
+        }
+        authorizedGroupName = authRes.groupName;
+      }
+
+      const publicCols = 'uuid,name,status,group_type,associated_group,district_uuid,cluster_uuid,date';
+      let query = sb.from('groups').select(publicCols).order('name');
+      if (!isAdmin) {
+        query = query.eq('name', authorizedGroupName);
+      }
+      const { data, error } = await query;
       if (error) throw error;
 
-      let groups = (data || []).map(g => ({
+      const groups = (data || []).map(g => ({
         uuid: g.uuid,
         name: g.name,
-        code: g.code,
         status: g.status || '顯示',
         type: g.group_type || '一般小組',
         associatedGroup: g.associated_group || '',
@@ -368,11 +377,8 @@
         date: g.date || ''
       }));
 
-      if (!isAdmin) {
-        groups = groups.filter(g => (g.code && g.code.toUpperCase() === code));
-        if (groups.length === 0) {
-          return { success: false, message: '權限不足或輸入代碼錯誤' };
-        }
+      if (!isAdmin && groups.length === 0) {
+        return { success: false, message: '權限不足或輸入代碼錯誤' };
       }
 
       return {
@@ -867,7 +873,7 @@
     if (typeof window.churchAPI === 'function' && !window.churchAPI_original) {
       window.churchAPI_original = window.churchAPI;
       window.churchAPI = async function(action, data = {}) {
-        const canonicalAction = ['checkGroupStatus', 'getAllGroupMembers', 'getMemberSuggestions', 'submitAttendance', 'updateAttendanceRecord', 'updateMemberList', 'initGroup', 'verifyGroup'].includes(action);
+        const canonicalAction = ['checkGroupStatus', 'getAllGroupMembers', 'getMemberSuggestions', 'submitAttendance', 'updateAttendanceRecord', 'updateMemberList', 'initGroup', 'verifyGroup', 'findGroupByCode', 'getAdminGroupsList'].includes(action);
         if (GroupSupabaseService[action] && typeof GroupSupabaseService[action] === 'function') {
           try {
             const res = await GroupSupabaseService[action](data);

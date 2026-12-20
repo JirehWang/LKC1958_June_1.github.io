@@ -261,3 +261,59 @@ test('verifyGroup calls lkc-group-write instead of reading groups table codes', 
   assert.equal(sent.groupCode, 'AB12');
   assert.ok(result.encryptedCode);
 });
+
+test('findGroupByCode calls lkc-group-write instead of reading groups table codes', async () => {
+  let sent;
+  const sb = {
+    from() {
+      throw new Error('must not query groups table for code lookup');
+    },
+    functions: {
+      async invoke(name, options) {
+        sent = {name, ...options.body};
+        return {data:{success:true, groupName:'A組', groupType:'一般小組'}, error:null};
+      }
+    }
+  };
+  const result = await loadGroupService(sb).findGroupByCode({groupCode:'ab12'});
+  assert.equal(result.success, true);
+  assert.equal(result.groupName, 'A組');
+  assert.equal(result.groupType, '一般小組');
+  assert.equal(sent.name, 'lkc-group-write');
+  assert.equal(sent.action, 'findGroupByCode');
+  assert.equal(sent.groupCode, 'AB12');
+  assert.ok(result.encryptedCode);
+});
+
+test('getAdminGroupsList queries only public columns for non-admin and verifies via lkc-group-write', async () => {
+  let selectedCols = null;
+  let invoked = null;
+  const sb = {
+    from(table) {
+      assert.equal(table, 'groups');
+      return {
+        select(cols) { selectedCols = cols; return this; },
+        order() { return this; },
+        eq(col, val) {
+          assert.equal(col, 'name');
+          assert.equal(val, 'A組');
+          return Promise.resolve({data:[{uuid:'u1', name:'A組', status:'顯示', group_type:'一般小組'}], error:null});
+        }
+      };
+    },
+    functions: {
+      async invoke(name, options) {
+        invoked = {name, ...options.body};
+        return {data:{success:true, groupName:'A組', groupType:'一般小組'}, error:null};
+      }
+    }
+  };
+  const result = await loadGroupService(sb).getAdminGroupsList({authCode:'ab12'});
+  assert.equal(result.success, true);
+  assert.equal(result.isAdmin, false);
+  assert.equal(invoked.name, 'lkc-group-write');
+  assert.equal(invoked.action, 'findGroupByCode');
+  assert.ok(!selectedCols.includes('code'), `must not select code columns: ${selectedCols}`);
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.groups[0].code, undefined);
+});
