@@ -282,22 +282,22 @@ function renderMemberList(members) {
     }).join('');
 }
 
-async function toggleEditMode() {
+function toggleEditMode() {
     const modal = document.getElementById('edit-modal');
     if (modal.style.display === 'block') {
         closeMemberManagerModal();
     } else {
         isInitializingMemberList = false;
         editingMembers = currentMembers.map(m => ({...m}));
-        await prepareMemberManagerModal();
+        prepareMemberManagerModal();
         modal.style.display = 'block';
     }
 }
 
-async function openInitMemberManager() {
+function openInitMemberManager() {
     isInitializingMemberList = true;
     editingMembers = [];
-    await prepareMemberManagerModal();
+    prepareMemberManagerModal();
     document.getElementById('edit-modal').style.display = 'block';
 }
 
@@ -324,12 +324,16 @@ function escapeGroupRoleHtml(value) {
     }[ch]));
 }
 
-async function loadGroupRoleCatalogForEditor() {
+async function loadGroupRoleCatalogForEditor(forceRefresh = false) {
     const type = String(groupType || '一般小組');
+    const cache = getGroupRoleCatalogCache();
+    if (!forceRefresh && Array.isArray(cache[type]) && cache[type].length) {
+        return;
+    }
     try {
         const res = await callAPI('getGroupRoleCatalog', { groupType: type });
         if (res && res.success && Array.isArray(res.roles) && res.roles.length) {
-            getGroupRoleCatalogCache()[type] = res.roles.map(role => String(role).trim()).filter(Boolean);
+            cache[type] = res.roles.map(role => String(role).trim()).filter(Boolean);
         }
     } catch (e) {
         console.warn('[GroupRoleCatalog] 載入失敗，先使用預設身分清單：', e);
@@ -480,7 +484,7 @@ function applyGroupRoleCatalogToEditor() {
     renderEditList();
 }
 
-async function prepareMemberManagerModal() {
+function prepareMemberManagerModal() {
     const title = document.getElementById('editModalTitle');
     const saveBtn = document.getElementById('saveMemberListBtn');
     if (title) {
@@ -492,8 +496,7 @@ async function prepareMemberManagerModal() {
     const input = document.getElementById('newMemberInput');
     const roleSelect = document.getElementById('newMemberRole');
     if (input) input.value = "";
-    
-    await loadGroupRoleCatalogForEditor();
+
     if (roleSelect) {
         const roles = getCurrentGroupRoleCatalog();
         roleSelect.innerHTML = roles.map(role => `<option value="${escapeGroupRoleHtml(role)}">${escapeGroupRoleHtml(role)}</option>`).join('');
@@ -502,6 +505,14 @@ async function prepareMemberManagerModal() {
     ensureGroupRoleCatalogSettingsPanel();
     renderEditList();
     loadMemberSuggestions();    // 載入主日所有會友到 datalist
+
+    // 背景載入自訂身分清單，不阻塞視窗開啟
+    const beforeRoles = getCurrentGroupRoleCatalog().join('\0');
+    loadGroupRoleCatalogForEditor().then(() => {
+        if (getCurrentGroupRoleCatalog().join('\0') !== beforeRoles) {
+            applyGroupRoleCatalogToEditor();
+        }
+    });
 }
 
 function closeMemberManagerModal() {
