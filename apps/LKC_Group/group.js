@@ -35,14 +35,17 @@ window.onload = async () => {
 };
 
 async function callAPI(action, data = {}) {
+    const requiresSupabase = ['checkGroupStatus', 'getAllGroupMembers', 'getMemberSuggestions', 'submitAttendance', 'updateAttendanceRecord', 'updateMemberList'].includes(action);
     if (window.GroupSupabaseService && typeof window.GroupSupabaseService[action] === 'function') {
         try {
             const res = await window.GroupSupabaseService[action](data);
             if (res !== null && typeof res === 'object') return res;
         } catch (e) {
+            if (requiresSupabase) throw e;
             console.warn('[GroupSupabase] Direct call error, fallback:', e);
         }
     }
+    if (requiresSupabase) throw new Error('Supabase 寫入服務目前無法使用，請稍後再試。');
     if (typeof window.churchAPI !== 'function') throw new Error("安全路由尚未載入");
     return await window.churchAPI(action, data);
 }
@@ -170,13 +173,16 @@ async function loadGroupProgress() {
     }
 }
 
-// 💡 更新：歷史紀錄修改時，同樣照常顯示所有人
+// 歷史編輯只使用該次點名所保存的名冊，不用目前名單重建。
 function openEditAttendanceModal(index) {
     const row = recentRecordsData[index];
     const originalDate = row.fullDateStr;
     const splitRegex = /[^\u4e00-\u9fa5a-zA-Z0-9\s]+/; 
     const presentUidArr = row[1] ? row[1].toString().split(splitRegex).map(s=>s.trim()).filter(n=>n) : [];
     const presentUidSet = new Set(presentUidArr.map(s => s.toUpperCase()));
+    const absentUidArr = row[2] ? row[2].toString().split(splitRegex).map(s=>s.trim()).filter(n=>n) : [];
+    const historicalIds = [...new Map([...presentUidArr, ...absentUidArr].map(s => [s.toUpperCase(), s])).values()];
+    const currentById = new Map(currentMembers.map(m => [String(m.uid || m.name || '').trim().toUpperCase(), m]));
     const newFriendsStr = row[3] ? row[3].toString().split(splitRegex).map(s=>s.trim()).filter(n=>n).join(',') : '';
 
     document.getElementById('editOriginalDate').value = originalDate;
@@ -185,20 +191,21 @@ function openEditAttendanceModal(index) {
 
     const listDiv = document.getElementById('editAttendanceMemberList');
 
-    // checkbox value 用 UID 或姓名 (對於 BEST)；顯示「姓名 (暱稱)」
-    listDiv.innerHTML = currentMembers.map(m => {
-        const uid = m.uid || '';
-        const isChecked = (uid && presentUidSet.has(uid.toUpperCase())) || (!uid && presentUidSet.has(m.name.toUpperCase())) ? 'checked' : '';
-        const roleClass = getRoleClass(m.role);
-        const nickname = (m.nickname || '').trim();
+    listDiv.innerHTML = historicalIds.map(id => {
+        const m = currentById.get(id.toUpperCase());
+        const name = m ? m.name : resolveDisplayName(id);
+        const isChecked = presentUidSet.has(id.toUpperCase()) ? 'checked' : '';
+        const disabled = m ? '' : 'disabled';
+        const roleClass = getRoleClass(m ? m.role : '');
+        const nickname = m ? (m.nickname || '').trim() : '';
         const nicknameTag = nickname
-            ? ` <small style="color:#999; font-weight:normal; margin-left:2px;">(${nickname})</small>`
+            ? ` <small style="color:#999; font-weight:normal; margin-left:2px;">(${escapeGroupRoleHtml(nickname)})</small>`
             : '';
         return `
             <div class="member-item">
-                <input type="checkbox" class="edit-attendance-check" value="${uid || m.name}" data-name="${m.name}" ${isChecked}>
-                <span class="role-badge ${roleClass}">${m.role}</span>
-                <span style="font-size: 16px; font-weight: bold; color: #333;">${m.name}${nicknameTag}</span>
+                <input type="checkbox" class="edit-attendance-check" value="${escapeGroupRoleHtml(id)}" data-name="${escapeGroupRoleHtml(name)}" ${isChecked} ${disabled}>
+                <span class="role-badge ${roleClass}">${m ? escapeGroupRoleHtml(m.role || '') : '已不在目前名單'}</span>
+                <span style="font-size: 16px; font-weight: bold; color: #333;">${escapeGroupRoleHtml(name)}${nicknameTag}</span>
             </div>
         `;
     }).join('');
@@ -231,7 +238,7 @@ async function submitAttendanceEdit() {
             closeEditAttendanceModal();
             if (groupCode) await loadGroupProgress();
         } else { userNotification.error('修改失敗：' + res.message); }
-    } finally { hideLoading(); }
+    } catch (e) { userNotification.error('修改失敗：' + (e.message || '請稍後再試')); } finally { hideLoading(); }
 }
 
 async function deleteAttendanceRecord() {
@@ -515,15 +522,8 @@ async function initGroupWithMembers() {
 
     showLoading("正在建立雲端分頁，這可能需要幾秒鐘...");
     try {
-        const res = await callAPI('initGroup', { groupName, members: editingMembers });
+        const res = await callAPI('updateMemberList', { groupName, groupCode, members: editingMembers });
         if (res.success) {
-            const syncRes = await callAPI('updateMemberList', { groupName, members: editingMembers });
-            if (!syncRes.success) {
-                userNotification.warning('名單分頁已建立，但同步主日名單失敗：' + syncRes.message);
-                closeMemberManagerModal();
-                await checkGroupStatus();
-                return;
-            }
             userNotification.success('名單建立成功！');
             closeMemberManagerModal();
             await checkGroupStatus();
@@ -724,7 +724,7 @@ async function saveUpdatedList() {
     }
     showLoading("正在更新雲端名單...");
     try {
-        const res = await callAPI('updateMemberList', { groupName, members: editingMembers });
+        const res = await callAPI('updateMemberList', { groupName, groupCode, members: editingMembers, allowEmpty: editingMembers.length === 0 });
         if (res.success) {
             userNotification.success('名單更新成功！');
             currentMembers = [...editingMembers];
@@ -757,7 +757,7 @@ async function submitAttendance() {
             if (groupCode) await loadGroupProgress();
         }
         else { userNotification.error('失敗：' + res.message); }
-    } finally { hideLoading(); }
+    } catch (e) { userNotification.error('點名失敗：' + (e.message || '請稍後再試')); } finally { hideLoading(); }
 }
 
 // ── 幸福小組結案封存功能 ──────────────────────────

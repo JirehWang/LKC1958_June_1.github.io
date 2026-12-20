@@ -52,8 +52,20 @@ test('超過一年的出席統計查詢自動導向線上資料庫 (GAS)', async
 
 test('getMemberManagementData 從線上資料庫 (GAS) 判定狀態以維護歷史出席防刪保護', async () => {
   let gasActionCalled = null;
+  let usageReadyEvent = null;
+
+  global.CustomEvent = class CustomEvent {
+    constructor(type, init) {
+      this.type = type;
+      this.detail = init && init.detail;
+    }
+  };
 
   global.window = {
+    dispatchEvent: (event) => {
+      usageReadyEvent = event;
+      return true;
+    },
     churchAPI_original: async (action) => {
       gasActionCalled = action;
       return {
@@ -81,17 +93,29 @@ test('getMemberManagementData 從線上資料庫 (GAS) 判定狀態以維護歷�
       };
     },
     _SUPABASE_CONFIG: { url: 'https://fake.supabase.co', anonKey: 'fake' },
+    _RESET_SUPABASE_FOR_TEST: true,
     supabase: {
       createClient: () => ({
         from: (table) => {
           if (table === 'church_members') {
             return {
               select: () => ({
-                order: () => Promise.resolve({
-                  data: [
-                    { uid: 'LK00390', name: '郭懷智', is_excluded: true, group_name: '' },
-                    { uid: 'LK00001', name: '一般會友', is_excluded: false, group_name: '' }
-                  ]
+                order: () => ({
+                  range: (start, end) => Promise.resolve({
+                    data: [
+                      { uid: 'LK00390', name: '郭懷智', is_excluded: true, group_name: '' },
+                      { uid: 'LK00001', name: '一般會友', is_excluded: false, group_name: '' }
+                    ].slice(start, end + 1)
+                  })
+                })
+              })
+            };
+          }
+          if (table === 'group_members') {
+            return {
+              select: () => ({
+                order: () => ({
+                  range: () => Promise.resolve({ data: [] })
                 })
               })
             };
@@ -103,10 +127,13 @@ test('getMemberManagementData 從線上資料庫 (GAS) 判定狀態以維護歷�
   };
 
   const result = await AttendanceSupabaseService.getMemberManagementData();
+  await new Promise(resolve => setImmediate(resolve));
 
   assert.equal(gasActionCalled, 'getMemberManagementData', '必須調用線上資料庫判定狀態');
-  assert.equal(result.usageByUid.LK00390.effective, true, '郭懷智在線上資料庫具備歷史出席紀錄，狀態應為 effective: true');
-  assert.equal(result.usageByUid.LK00001.effective, false);
+  assert.equal(result.usageByUid.LK00390.effective, false, '初始回傳不阻塞於 GAS');
+  assert.ok(usageReadyEvent && usageReadyEvent.type === 'lkc:member-usage-ready', '背景讀取 GAS 後必須派發 lkc:member-usage-ready');
+  assert.equal(usageReadyEvent.detail.usageByUid.LK00390.effective, true, '郭懷智在線上資料庫具備歷史出席紀錄，背景合併後應為 effective: true');
+  assert.equal(usageReadyEvent.detail.usageByUid.LK00001.effective, false);
 });
 
 test('deleteMember 檢查線上資料庫狀態，拒絕刪除線上曾有點名紀錄之有效會友', async () => {

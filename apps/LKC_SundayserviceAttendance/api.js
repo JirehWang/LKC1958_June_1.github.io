@@ -86,6 +86,7 @@ window.google = {
             // 否則視為 API 函式名稱，回傳一個可以呼叫的函式
             return async function(...args) {
               const argPayload = args.length === 1 ? args[0] : args;
+              const canonicalMemberRead = ['getAllMembers', 'getMemberManagementData', 'getSmartAttendanceList'].includes(String(functionName));
 
               // ⚡ 優先嘗試 Supabase 熱響應服務 (<50ms)
               if (window.AttendanceSupabaseService && typeof window.AttendanceSupabaseService[functionName] === 'function') {
@@ -96,8 +97,17 @@ window.google = {
                   }
                   return;
                 } catch (sbErr) {
+                  if (canonicalMemberRead) {
+                    if (failureHandler) failureHandler(sbErr);
+                    return;
+                  }
                   console.warn(`[Supabase Service] ${functionName} 執行失敗，切換至 GAS:`, sbErr.message);
                 }
+              }
+
+              if (canonicalMemberRead) {
+                if (failureHandler) failureHandler(new Error('Supabase 會友名單服務不可用'));
+                return;
               }
 
               const apiUrl = window.GAS_CONFIG && window.GAS_CONFIG.apiUrl;

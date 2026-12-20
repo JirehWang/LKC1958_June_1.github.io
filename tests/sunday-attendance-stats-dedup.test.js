@@ -13,7 +13,18 @@ global.window = {
         if (table === 'church_members') {
           return {
             select: () => ({
-              order: () => Promise.resolve({ data: mockState.members })
+              order: () => ({
+                range: (start, end) => Promise.resolve({ data: mockState.members.slice(start, end + 1) })
+              })
+            })
+          };
+        }
+        if (table === 'group_members') {
+          return {
+            select: () => ({
+              order: () => ({
+                range: () => Promise.resolve({ data: [] })
+              })
             })
           };
         }

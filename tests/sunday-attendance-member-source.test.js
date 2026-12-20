@@ -12,7 +12,8 @@ const memberPagePath = path.join(
   'members.html'
 );
 const memberPage = fs.readFileSync(memberPagePath, 'utf8');
-const inlineScript = memberPage.split('<script').slice(1)[0]
+const inlineScript = memberPage.split('<script').slice(1)
+  .find(part => part.includes('function normalizeOfficialMember'))
   .split('</script>')[0]
   .replace(/^[^>]*>/, '');
 

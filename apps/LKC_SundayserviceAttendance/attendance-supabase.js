@@ -77,6 +77,43 @@
     return dStr;
   }
 
+  async function readAllRows(sb, table, columns, orderColumn) {
+    const rows = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await sb.from(table)
+        .select(columns).order(orderColumn, { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw new Error(error.message || '無法讀取名單');
+      const page = data || [];
+      rows.push(...page);
+      if (page.length < pageSize) break;
+    }
+    return rows;
+  }
+
+  // 會友基本資料不再決定小組；小組與角色以 group_members 當前名單為準。
+  async function attachCurrentGroups(sb, members) {
+    const memberships = await readAllRows(sb, 'group_members', 'id,uid,group_name,role', 'id');
+    const groupsByUid = new Map();
+    for (const row of memberships) {
+      const uid = String(row.uid || '').trim().toUpperCase();
+      const group = String(row.group_name || '').trim();
+      if (!uid || !group) continue;
+      if (!groupsByUid.has(uid)) groupsByUid.set(uid, new Map());
+      const groups = groupsByUid.get(uid);
+      if (groups.has(group)) throw new Error('小組名單存在重複成員，無法確定身分');
+      groups.set(group, String(row.role || '小羊').trim());
+    }
+    return members.map(member => {
+      const groups = groupsByUid.get(String(member.uid || '').trim().toUpperCase()) || new Map();
+      const names = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+      return { ...member, group_name: names.join('、'), role: names.length === 1
+        ? groups.get(names[0])
+        : names.map(name => `${groups.get(name)}(${name})`).join('、') };
+    });
+  }
+
   function syncToGasBackup(action, payload) {
     setTimeout(async () => {
       try {
@@ -237,7 +274,7 @@
     // ── 2. 智慧點名名單 (getSmartAttendanceList & getQuickSyncData) ─
     async getSmartAttendanceList(payload) {
       const sb = getSupabase();
-      if (!sb) return await window.churchAPI('getSmartAttendanceList', payload);
+      if (!sb) throw new Error('Supabase 無法使用，無法讀取目前小組名單');
 
       let type = '華語';
       let dateVal = '';
@@ -262,13 +299,11 @@
         countQuery = sb.from('view_attendance_90days_by_service').select('uid, count_90d').eq('service_type', type);
       }
 
-      const [membersRes, countsRes, todayRes] = await Promise.all([
-        sb.from('church_members').select('*').order('name', { ascending: true }),
+      const [members, countsRes, todayRes] = await Promise.all([
+        this.getCurrentMemberProjection(),
         countQuery,
         sb.from('attendance_records').select('*').eq('service_type', type).eq('date', todayYMD).maybeSingle()
       ]);
-
-      if (membersRes.error) throw membersRes.error;
 
       // 建立該場次專屬的 90 天計數字典
       const countMap = {};
@@ -285,7 +320,7 @@
       const activeList = [];
       const excludedNames = [];
 
-      (membersRes.data || []).forEach(m => {
+      members.forEach(m => {
         if (m.is_excluded) {
           excludedNames.push(m.name);
           return;
@@ -496,8 +531,8 @@
         }
       }
 
-      const [membersRes, recsRes] = await Promise.all([
-        sb.from('church_members').select('*').order('name', { ascending: true }),
+      const [members, recsRes] = await Promise.all([
+        this.getCurrentMemberProjection(),
         (async () => {
           let query = sb.from('attendance_records').select('*');
           if (type.includes('合計')) {
@@ -518,7 +553,6 @@
         })()
       ]);
 
-      const members = membersRes.data || [];
       const records = recsRes.data || [];
       const memberMap = new Map();
       members.forEach(m => memberMap.set(m.uid, m));
@@ -762,18 +796,16 @@
     },
 
     // ── 4. 會友名冊維護 (getAllMembers & getMemberManagementData) ─
-    async getAllMembers() {
+    async getCurrentMemberProjection() {
       const sb = getSupabase();
-      if (!sb) return await window.churchAPI('getAllMembers');
+      if (!sb) throw new Error('Supabase 無法使用，無法讀取目前會友名單');
+      const data = await readAllRows(sb, 'church_members', '*', 'uid');
+      return attachCurrentGroups(sb, data);
+    },
 
-      const { data, error } = await sb
-        .from('church_members')
-        .select('*')
-        .order('uid', { ascending: true });
-
-      if (error) throw error;
-
-      return (data || []).map(m => [
+    async getAllMembers() {
+      const currentMembers = await this.getCurrentMemberProjection();
+      return currentMembers.map(m => [
         m.name,
         m.gender || '',
         m.created_at ? new Date(m.created_at).toISOString().slice(0, 10).replace(/-/g, '/') : '',
@@ -792,9 +824,9 @@
       const usageByUid = {};
 
       if (sb) {
-        const sbRes = await sb.from('church_members').select('*').order('uid', { ascending: true });
-        if (!sbRes.error && sbRes.data && sbRes.data.length > 0) {
-          const rows = sbRes.data.map(m => {
+        const currentMembers = await this.getCurrentMemberProjection();
+        if (Array.isArray(currentMembers)) {
+          const rows = currentMembers.map(m => {
             const uid = String(m.uid || '').trim().toUpperCase();
             const isEffective = Boolean(m.group_name) || Boolean(m.is_official_member);
             usageByUid[uid] = { effective: isEffective };
@@ -815,8 +847,9 @@
 
           // 背景向 GAS 補齊歷史使用狀態（防刪除保護），不阻塞名單首次顯示
           callGas('getMemberManagementData').then(gasData => {
+            const win = getWin();
             const gasUsage = gasData && gasData.usageByUid;
-            if (!gasUsage || typeof root.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') return;
+            if (!gasUsage || typeof win.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') return;
             const merged = { ...usageByUid };
             Object.keys(gasUsage).forEach(k => {
               const uid = String(k || '').trim().toUpperCase();
@@ -824,7 +857,7 @@
                 merged[uid] = { effective: true };
               }
             });
-            root.dispatchEvent(new CustomEvent('lkc:member-usage-ready', { detail: { usageByUid: merged } }));
+            win.dispatchEvent(new CustomEvent('lkc:member-usage-ready', { detail: { usageByUid: merged } }));
           }).catch(err => {
             console.warn('[MemberManagement] 背景讀取 GAS 使用狀態失敗:', err.message);
           });
@@ -836,16 +869,7 @@
         }
       }
 
-      // Supabase 不可用或無資料時，退回 GAS 完整讀取
-      const gasData = await callGas('getMemberManagementData');
-      if (gasData && gasData.members) {
-        return {
-          members: gasData.members,
-          usageByUid: gasData.usageByUid || {}
-        };
-      }
-
-      throw new Error('無法從線上資料庫或 Supabase 取得會友資料');
+      throw new Error('Supabase 無法使用，無法讀取目前會友名單');
     },
 
     async addMember(payload) {

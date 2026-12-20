@@ -409,11 +409,7 @@
     // ── 6. 檢查小組狀態與名單 (checkGroupStatus) ──────────────────
     async checkGroupStatus(payload) {
       const sb = getSupabase();
-      if (!sb) {
-        const gasFn = window.churchAPI_original || window.churchAPI;
-        if (typeof gasFn === 'function') return await gasFn('checkGroupStatus', payload);
-        return null;
-      }
+      if (!sb) return null;
 
       const groupName = String(payload.groupName || '').trim();
 
@@ -422,60 +418,16 @@
         sb.from('group_members').select('*').eq('group_name', groupName).order('sort_order', { ascending: true })
       ]);
 
+      if (groupRes.error) throw groupRes.error;
+      if (membersRes.error) throw membersRes.error;
       const group = groupRes.data || {};
-      let members = (membersRes.data || []).map(m => ({
+      const members = (membersRes.data || []).map(m => ({
         name: m.name,
         uid: m.uid || '',
         role: m.role || '小羊',
         nickname: m.nickname || '',
         sortOrder: m.sort_order || 0
       }));
-
-      // 若 group_members 尚未建立該組，從主日會友大名單 (church_members) 依 group_name 撈取
-      if (members.length === 0) {
-        const { data: churchMems } = await sb.from('church_members').select('*').order('name', { ascending: true });
-        if (churchMems && churchMems.length > 0) {
-          members = churchMems
-            .filter(cm => {
-              const grpStr = cm.group_name || '';
-              return grpStr.split(/[、,，/ ]/).map(s => s.trim()).some(s => s.includes(groupName));
-            })
-            .map(cm => {
-              let role = cm.role || '小羊';
-              const grpStr = cm.group_name || '';
-              const parts = grpStr.split(/[、,，]/);
-              for (const part of parts) {
-                const match = part.trim().match(/^(.+?)\((.+?)\)$/);
-                if (match && match[2].trim() === groupName) {
-                  role = match[1].trim();
-                  break;
-                }
-              }
-              return {
-                name: cm.name,
-                uid: cm.uid || '',
-                role: role,
-                nickname: (cm.metadata && cm.metadata.nickname) || '',
-                sortOrder: 0
-              };
-            });
-        }
-      }
-
-      // 若 Supabase 兩張表皆完全無名單資料，回退至 GAS 讀取歷史試算表
-      if (members.length === 0) {
-        const gasFn = window.churchAPI_original || window.churchAPI;
-        if (typeof gasFn === 'function') {
-          try {
-            const gasRes = await gasFn('checkGroupStatus', payload);
-            if (gasRes && (gasRes.isInitialized || (gasRes.members && gasRes.members.length > 0))) {
-              return gasRes;
-            }
-          } catch (e) {
-            console.warn('[GroupSupabase] checkGroupStatus GAS fallback:', e);
-          }
-        }
-      }
 
       const isHappy = (group.group_type === '幸福小組');
       const isInitialized = members.length > 0 || Boolean(group.name);
@@ -512,8 +464,18 @@
 
       // 建立會友 UID -> 姓名反查表（5分鐘快取加速）
       const now = Date.now();
-      if (!_cachedNameDirectory || !_cachedMembersList || (now - _cachedNameDirectoryTime > 300000)) {
-        const { data: churchMems } = await sb.from('church_members').select('uid, name, group_name, role');
+      if (!isRawMode) {
+        const source = window.AttendanceSupabaseService;
+        if (!source || typeof source.getCurrentMemberProjection !== 'function') throw new Error('目前小組名單服務不可用');
+        const churchMems = await source.getCurrentMemberProjection();
+        const dir = {};
+        churchMems.forEach(m => { if (m.uid) dir[m.uid.toUpperCase()] = m.name; });
+        _cachedNameDirectory = dir;
+        _cachedMembersList = churchMems;
+        _cachedNameDirectoryTime = now;
+      } else if (!_cachedNameDirectory || !_cachedMembersList || (now - _cachedNameDirectoryTime > 300000)) {
+        const { data: churchMems, error: memberError } = await sb.from('church_members').select('uid, name');
+        if (memberError) throw memberError;
         const dir = {};
         (churchMems || []).forEach(m => {
           if (m.uid) dir[m.uid.toUpperCase()] = m.name;
@@ -535,7 +497,7 @@
             return [
               r.date ? String(r.date).slice(0, 10).replace(/-/g, '/') : '',
               Array.isArray(uids) ? uids.join(', ') : String(uids || ''),
-              r.offering || 0,
+              Array.isArray(r.absent_uids) ? r.absent_uids.join(', ') : String(r.absent_uids || ''),
               Array.isArray(r.new_friends) ? r.new_friends.join(', ') : String(r.new_friends || '')
             ];
           }),
@@ -550,7 +512,7 @@
 
       const groupMembers = (mems || []).filter(m => {
         if (isAll) return Boolean(m.group_name);
-        return String(m.group_name || '').includes(groupName);
+        return String(m.group_name || '').split(/[、,，]/).map(s => s.trim()).includes(groupName);
       });
 
       const filteredRecords = (records || []).filter(r => {
@@ -624,18 +586,12 @@
 
     async getAllGroupMembers(payload = {}) {
       const sb = getSupabase();
-      if (!sb) {
-        const gasFn = window.churchAPI_original || window.churchAPI;
-        if (typeof gasFn === 'function') return await gasFn('getAllGroupMembers', payload);
-        return null;
+      if (!sb) return null;
+      const source = window.AttendanceSupabaseService;
+      if (!source || typeof source.getCurrentMemberProjection !== 'function') {
+        throw new Error('目前小組名單服務不可用');
       }
-
-      const { data: mems, error } = await sb
-        .from('church_members')
-        .select('uid, name, gender, group_name, role')
-        .order('uid', { ascending: true });
-
-      if (error) throw error;
+      const mems = await source.getCurrentMemberProjection();
 
       const filtered = (mems || []).filter(m => Boolean(m.group_name));
 
@@ -652,7 +608,7 @@
     },
 
     // ── 8. 儲存小組點名 (submitAttendance) ───────────────────────
-    async submitAttendance(payload) {
+    async submitAttendance(payload, options = {}) {
       const sb = getSupabase();
       if (!sb) return null;
 
@@ -685,11 +641,19 @@
         updated_at: new Date().toISOString()
       };
 
-      const { error } = await sb.from('group_attendance_records').upsert(record, {
-        onConflict: 'group_name,date'
-      });
-
-      if (error) throw error;
+      if (options.editing) {
+        const { error } = await sb.from('group_attendance_records').upsert(record, {
+          onConflict: 'group_name,date'
+        });
+        if (error) throw error;
+      } else {
+        // The database unique constraint decides the winner, including concurrent submissions.
+        const { data, error } = await sb.from('group_attendance_records').upsert(record, {
+          onConflict: 'group_name,date', ignoreDuplicates: true
+        }).select('id').maybeSingle();
+        if (error) throw error;
+        if (!data) return { success: false, message: '此小組當天已有點名紀錄，請使用「修改紀錄」。' };
+      }
 
       syncToGasBackup('submitAttendance', payload);
 
@@ -706,10 +670,10 @@
       const newDate = String(payload.newDate || payload.date || originalDate).slice(0, 10);
 
       if (originalDate && newDate && originalDate !== newDate) {
-        await sb.from('group_attendance_records').delete().eq('group_name', groupName).eq('date', originalDate);
+        return { success: false, message: '暫時無法修改點名日期，請保留原日期以免遺失紀錄。' };
       }
 
-      return this.submitAttendance({ ...payload, date: newDate });
+      return this.submitAttendance({ ...payload, date: newDate }, { editing: true });
     },
 
     // ── 10. 刪除點名紀錄 (deleteAttendanceRecord) ────────────────
@@ -744,28 +708,17 @@
 
       const groupName = String(payload.groupName || '').trim();
       const members = Array.isArray(payload.members) ? payload.members : [];
+      const groupCode = decryptId(String(payload.groupCode || '').trim());
 
       if (!groupName) return { success: false, message: '小組名稱不可為空' };
-
-      await sb.from('group_members').delete().eq('group_name', groupName);
-
-      if (members.length > 0) {
-        const rows = members.map((m, idx) => ({
-          group_name: groupName,
-          uid: (typeof m === 'object' && m.uid) ? m.uid : '',
-          name: typeof m === 'string' ? m : m.name,
-          role: (typeof m === 'object' && m.role) ? m.role : '小羊',
-          nickname: (typeof m === 'object' && m.nickname) ? m.nickname : '',
-          sort_order: idx + 1,
-          updated_at: new Date().toISOString()
-        }));
-
-        const { error } = await sb.from('group_members').insert(rows);
-        if (error) throw error;
-      }
-
-      syncToGasBackup('updateMemberList', payload);
-
+      if (!groupCode) return { success: false, message: '請重新登入小組後再儲存名單' };
+      if (!sb.functions || typeof sb.functions.invoke !== 'function') throw new Error('小組寫入服務不可用');
+      const { data, error } = await sb.functions.invoke('lkc-group-write', {body:{
+        action:'replaceMembers', groupName, groupCode, members,
+        allowEmpty:payload.allowEmpty === true
+      }});
+      if (error) throw new Error(error.message || '小組名單儲存失敗');
+      if (!data || !data.success) return { success:false, message:(data && data.message) || '小組名單儲存失敗' };
       return { success: true, message: '名冊已成功更新！' };
     },
 
@@ -792,22 +745,16 @@
         }]);
       }
 
-      // 若有傳入初始成員名單，寫入 group_members
+      // 若有傳入初始成員名單，透過授權原子交易寫入 group_members
       if (members.length > 0) {
-        await sb.from('group_members').delete().eq('group_name', groupName);
-        const rows = members.map((m, idx) => ({
-          group_name: groupName,
-          uid: (typeof m === 'object' && m.uid) ? m.uid : '',
-          name: typeof m === 'string' ? m : m.name,
-          role: (typeof m === 'object' && m.role) ? m.role : '小羊',
-          nickname: (typeof m === 'object' && m.nickname) ? m.nickname : '',
-          sort_order: idx + 1,
-          updated_at: new Date().toISOString()
-        }));
-        await sb.from('group_members').insert(rows);
+        const rosterRes = await this.updateMemberList({
+          groupName,
+          groupCode: payload.groupCode,
+          members,
+          allowEmpty: false
+        });
+        if (!rosterRes || !rosterRes.success) return rosterRes || { success: false, message: '小組名單初始化失敗' };
       }
-
-      syncToGasBackup('initGroup', payload);
 
       return { success: true, message: '小組與名冊已成功初始化！' };
     },
@@ -815,27 +762,12 @@
     // ── 13. 會友名冊建議 (getMemberSuggestions) ──────────────────
     async getMemberSuggestions(payload = {}) {
       const sb = getSupabase();
-      if (!sb) {
-        const gasFn = window.churchAPI_original || window.churchAPI;
-        if (typeof gasFn === 'function') return await gasFn('getMemberSuggestions', payload);
-        return null;
+      if (!sb) return null;
+      const source = window.AttendanceSupabaseService;
+      if (!source || typeof source.getCurrentMemberProjection !== 'function') {
+        throw new Error('目前小組名單服務不可用');
       }
-
-      const { data, error } = await sb
-        .from('church_members')
-        .select('uid, name, phone, group_name, role')
-        .order('name');
-
-      if (error || !data || data.length === 0) {
-        const gasFn = window.churchAPI_original || window.churchAPI;
-        if (typeof gasFn === 'function') {
-          try {
-            const gasRes = await gasFn('getMemberSuggestions', payload);
-            if (gasRes && gasRes.success) return gasRes;
-          } catch (e) {}
-        }
-        if (error) throw error;
-      }
+      const data = await source.getCurrentMemberProjection();
 
       const list = (data || []).map(m => ({
         uid: m.uid,
@@ -926,14 +858,17 @@
     if (typeof window.churchAPI === 'function' && !window.churchAPI_original) {
       window.churchAPI_original = window.churchAPI;
       window.churchAPI = async function(action, data = {}) {
+        const canonicalAction = ['checkGroupStatus', 'getAllGroupMembers', 'getMemberSuggestions', 'submitAttendance', 'updateAttendanceRecord', 'updateMemberList', 'initGroup'].includes(action);
         if (GroupSupabaseService[action] && typeof GroupSupabaseService[action] === 'function') {
           try {
             const res = await GroupSupabaseService[action](data);
             if (res !== null) return res;
           } catch (err) {
+            if (canonicalAction) throw err;
             console.warn(`[GroupSupabase] Action ${action} local handling error, falling back to GAS:`, err);
           }
         }
+        if (canonicalAction) throw new Error('Supabase 小組服務目前無法使用');
         return await window.churchAPI_original(action, data);
       };
     }
