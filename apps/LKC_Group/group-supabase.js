@@ -327,12 +327,21 @@
         return { success: true, message: '管理員授權', isAdmin: true, encryptedCode: encryptId(ADMIN_CODE) };
       }
 
-      const res = await this.findGroupByCode(payload);
-      if (res.success && (res.groupName === groupName || res.isAdmin)) {
-        return { success: true, message: '驗證成功', encryptedCode: res.encryptedCode };
+      if (!groupName || !code) {
+        return { success: false, message: '請提供小組名稱與代碼' };
+      }
+      if (!sb.functions || typeof sb.functions.invoke !== 'function') {
+        return { success: false, message: '小組驗證服務不可用' };
       }
 
-      return { success: false, message: res.message || '驗證失敗' };
+      const { data, error } = await sb.functions.invoke('lkc-group-write', {
+        body: { action: 'verifyGroup', groupName, groupCode: code }
+      });
+      if (error || !data || !data.success) {
+        return { success: false, message: (data && data.message) || '小組驗證失敗' };
+      }
+
+      return { success: true, message: '驗證成功', encryptedCode: encryptId(code) };
     },
 
     // ── 4. 後台管理清單 (getAdminGroupsList) ─────────────────────
@@ -858,7 +867,7 @@
     if (typeof window.churchAPI === 'function' && !window.churchAPI_original) {
       window.churchAPI_original = window.churchAPI;
       window.churchAPI = async function(action, data = {}) {
-        const canonicalAction = ['checkGroupStatus', 'getAllGroupMembers', 'getMemberSuggestions', 'submitAttendance', 'updateAttendanceRecord', 'updateMemberList', 'initGroup'].includes(action);
+        const canonicalAction = ['checkGroupStatus', 'getAllGroupMembers', 'getMemberSuggestions', 'submitAttendance', 'updateAttendanceRecord', 'updateMemberList', 'initGroup', 'verifyGroup'].includes(action);
         if (GroupSupabaseService[action] && typeof GroupSupabaseService[action] === 'function') {
           try {
             const res = await GroupSupabaseService[action](data);

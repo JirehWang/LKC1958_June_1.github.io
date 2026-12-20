@@ -239,3 +239,25 @@ test('initGroup routes initial roster writes through the authorized transaction 
   assert.equal(sent.groupCode, 'test-code');
   assert.equal(sent.allowEmpty, false);
 });
+
+test('verifyGroup calls lkc-group-write instead of reading groups table codes', async () => {
+  let sent;
+  const sb = {
+    from() {
+      throw new Error('must not query groups table for verification');
+    },
+    functions: {
+      async invoke(name, options) {
+        sent = {name, ...options.body};
+        return {data:{success:true}, error:null};
+      }
+    }
+  };
+  const result = await loadGroupService(sb).verifyGroup({groupName:'A組', groupCode:'ab12'});
+  assert.equal(result.success, true);
+  assert.equal(sent.name, 'lkc-group-write');
+  assert.equal(sent.action, 'verifyGroup');
+  assert.equal(sent.groupName, 'A組');
+  assert.equal(sent.groupCode, 'AB12');
+  assert.ok(result.encryptedCode);
+});
