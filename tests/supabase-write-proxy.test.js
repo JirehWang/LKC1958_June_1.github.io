@@ -122,7 +122,7 @@ test('falls back to direct write only on 404 (not deployed yet), never on 403', 
   assert.equal(calls.directCalls.length, 1);
 });
 
-test('Edge Function allowlist and RLS tightening SQL cover all 22 application tables', () => {
+test('Edge Function allowlist excludes group_members and RLS tightening SQL covers all 22 application tables', () => {
   const edgeSrc = fs.readFileSync(
     path.join(__dirname, '..', 'supabase', 'functions', 'lkc-write-proxy', 'index.ts'),
     'utf8'
@@ -132,8 +132,8 @@ test('Edge Function allowlist and RLS tightening SQL cover all 22 application ta
     'utf8'
   );
 
-  const expectedTables = [
-    'groups', 'group_members', 'group_attendance_records',
+  const proxyTables = [
+    'groups', 'group_attendance_records',
     'calendar_types', 'calendar_fields', 'calendar_events', 'calendar_event_values',
     'ministry_pages', 'ministry_fields', 'ministry_schedules',
     'new_family_cases', 'attendance_records', 'church_members',
@@ -142,9 +142,11 @@ test('Edge Function allowlist and RLS tightening SQL cover all 22 application ta
     'sunday_bulletins', 'sunday_bulletin_reports', 'sunday_bulletin_praise', 'sunday_bulletin_praise_titles'
   ];
 
-  for (const tbl of expectedTables) {
+  for (const tbl of proxyTables) {
     assert.match(edgeSrc, new RegExp(`\\b${tbl}:\\s*new Set\\(`), `Edge Function missing ${tbl}`);
     assert.match(sqlSrc, new RegExp(`'${tbl}'`), `RLS SQL missing ${tbl}`);
   }
+  assert.doesNotMatch(edgeSrc, /\bgroup_members:\s*new Set\(/, 'group_members writes must go through lkc-group-write');
+  assert.match(sqlSrc, /'group_members'/, 'RLS SQL missing group_members');
   assert.match(sqlSrc, /REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public\.%I FROM anon/);
 });

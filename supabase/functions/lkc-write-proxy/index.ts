@@ -7,9 +7,8 @@ const ALLOWED_ORIGINS = [
 ];
 
 const TABLE_ALLOWLIST: Record<string, Set<string>> = {
-  // LKC_Group
+  // LKC_Group (group_members writes moved to authorized lkc-group-write Edge Function)
   groups: new Set(['insert', 'update']),
-  group_members: new Set(['insert', 'delete']),
   group_attendance_records: new Set(['upsert', 'delete']),
 
   // LKC_MasterSchedule
