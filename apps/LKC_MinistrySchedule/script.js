@@ -168,6 +168,10 @@ function getFieldMemberListId(fieldName, templateName = currentTemplate) {
   if (!isFieldMemberListEnabled(fieldName)) return "";
 
   if (isMeetingTemplate(templateName)) {
+    const coreOnlyCols = ["話語", "領會", "主領", "帶領", "司會"];
+    if (coreOnlyCols.some(col => fieldName.includes(col))) {
+      return "coreMembersList";
+    }
     return "generalMembersList";
   }
   if (templateName === "新家人服事表模板" && fieldName.includes("小家長")) {
@@ -1124,6 +1128,7 @@ function rerenderWithMatrix(matrix) {
     matrix,
     members: currentGroupMembers,
     coreMembers: currentCoreMembers,
+    generalMembers: currentGeneralMembers,
     customMembers: localCustomMembers,
     groupPrompt: currentGroupPrompt,
     autoRoleRules: currentAutoRoleRules,

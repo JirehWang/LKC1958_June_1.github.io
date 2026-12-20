@@ -208,8 +208,43 @@
       });
 
       const groupMembers = membersRes.data || [];
-      const coreMembers = groupMembers.filter(m => m.role === '核心同工' || m.role === '福長').map(m => m.name);
-      const generalMembers = groupMembers.map(m => m.name);
+      const members = [];
+      const coreWorkers = [];
+      const generalWorkers = [];
+      const companionWorkers = [];
+      const coreOnlyList = [];
+
+      groupMembers.forEach(m => {
+        const name = String(m.name || '').trim();
+        const role = String(m.role || '').trim();
+        if (!name || role === '小羊') return;
+
+        if (role === '陪伴同工') {
+          if (!companionWorkers.includes(name)) companionWorkers.push(name);
+          if (!coreOnlyList.includes(name)) coreOnlyList.push(name);
+          return;
+        }
+
+        if (!members.includes(name)) members.push(name);
+        if (role === '核心同工' || role === '福長') {
+          if (!coreWorkers.includes(name)) coreWorkers.push(name);
+          if (!coreOnlyList.includes(name)) coreOnlyList.push(name);
+        } else if (role === '一般同工') {
+          if (!generalWorkers.includes(name)) generalWorkers.push(name);
+        }
+      });
+
+      let autoRoleRules = '【系統自動判斷之名單權限】：\n';
+      if (coreWorkers.length > 0) {
+        autoRoleRules += `- 核心同工 (${coreWorkers.join(', ')})：可排「破冰、敬拜、話語分享」。\n`;
+      }
+      if (generalWorkers.length > 0) {
+        autoRoleRules += `- 一般同工 (${generalWorkers.join(', ')})：僅可排「破冰、敬拜」。\n`;
+      }
+      if (companionWorkers.length > 0) {
+        autoRoleRules += `- 陪伴同工 (${companionWorkers.join(', ')})：具核心同工權限，不列入自動排班。\n`;
+      }
+      autoRoleRules += '- 小羊：不可列入排班。\n';
 
       let templateName = page.template_type || '聚會型模板';
       if (templateName === 'gathering' || templateName === '小組聚會表模板' || templateName === '團契聚會表模板') {
@@ -229,6 +264,7 @@
           status: page.status || '顯示',
           prompt: page.prompt || '',
           groupPrompt: page.prompt || '',
+          autoRoleRules: autoRoleRules,
           scheduleTarget: page.schedule_target || 'members',
           customMembers: page.custom_members || [],
           pageFieldConfig: {
@@ -243,9 +279,9 @@
             useSermon: true,
             sermonType: "華語/聯合"
           },
-          members: generalMembers,
-          coreMembers: coreMembers,
-          generalMembers: generalMembers
+          members: members,
+          coreMembers: coreOnlyList,
+          generalMembers: members
         }
       };
     },

@@ -79,17 +79,26 @@ test('meeting templates retain the backend role lists for AI permissions', () =>
   );
 });
 
-test('meeting fields use the general coworker list only when field settings enable it', () => {
+test('meeting fields use core list for leadership fields and general list for others when enabled', () => {
   const context = createContext(null);
   context.currentPageFieldConfig = {
     fields: [
-      { name: '破冰/司會', enabled: true, useMemberList: true },
+      { name: '話語分享', enabled: true, useMemberList: true },
+      { name: '破冰', enabled: true, useMemberList: true },
       { name: '敬拜', enabled: true, useMemberList: false }
     ]
   };
 
   assert.equal(
-    context.getFieldMemberListId('破冰/司會', '團契聚會表模板'),
+    context.getFieldMemberListId('話語分享', '小組聚會表模板'),
+    'coreMembersList'
+  );
+  assert.equal(
+    context.getFieldMemberListId('司會', '團契聚會表模板'),
+    'coreMembersList'
+  );
+  assert.equal(
+    context.getFieldMemberListId('破冰', '團契聚會表模板'),
     'generalMembersList'
   );
   assert.equal(
