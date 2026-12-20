@@ -179,9 +179,10 @@
       const sb = getSupabase();
       if (!sb) return null;
 
+      const PUBLIC_GROUP_COLUMNS = 'uuid,name,status,group_type,associated_group,district_uuid,cluster_uuid,date';
       const { data, error } = await sb
         .from('groups')
-        .select('*')
+        .select(PUBLIC_GROUP_COLUMNS)
         .order('name');
 
       if (error) throw error;
@@ -189,8 +190,6 @@
       const groups = (data || []).map(g => ({
         uuid: g.uuid,
         name: g.name,
-        code: g.code,
-        encryptedCode: g.encrypted_code || encryptId(g.code),
         status: g.status || '顯示',
         type: g.group_type || '一般小組',
         groupType: g.group_type || '一般小組',
@@ -222,7 +221,7 @@
       }
 
       // 檢查是否重名
-      const { data: exist } = await sb.from('groups').select('*').eq('name', groupName).maybeSingle();
+      const { data: exist } = await sb.from('groups').select('uuid,name').eq('name', groupName).maybeSingle();
       if (exist) {
         return { success: false, message: '此小組名稱已存在！' };
       }
@@ -429,7 +428,7 @@
       const groupName = String(payload.groupName || '').trim();
 
       const [groupRes, membersRes] = await Promise.all([
-        sb.from('groups').select('*').eq('name', groupName).maybeSingle(),
+        sb.from('groups').select('uuid,name,status,group_type,associated_group,district_uuid,cluster_uuid,date').eq('name', groupName).maybeSingle(),
         sb.from('group_members').select('*').eq('group_name', groupName).order('sort_order', { ascending: true })
       ]);
 
@@ -748,7 +747,7 @@
       const members = Array.isArray(payload.members) ? payload.members : [];
 
       // 檢查小組是否存在，不存在則建立
-      const { data: existingGroup } = await sb.from('groups').select('*').eq('name', groupName).maybeSingle();
+      const { data: existingGroup } = await sb.from('groups').select('uuid,name').eq('name', groupName).maybeSingle();
       if (!existingGroup) {
         await sb.from('groups').insert([{
           name: groupName,
@@ -820,7 +819,7 @@
       const dateRangeStr = `${monStr} ~ ${sunStr}`;
 
       const [groupsRes, recordsRes] = await Promise.all([
-        sb.from('groups').select('*').eq('status', '顯示').order('name'),
+        sb.from('groups').select('uuid,name,status,group_type,associated_group,district_uuid,cluster_uuid,date').eq('status', '顯示').order('name'),
         sb.from('group_attendance_records').select('*').gte('date', monStr).lte('date', sunStr)
       ]);
 

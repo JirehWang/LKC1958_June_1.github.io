@@ -124,18 +124,18 @@
 
       let page = (pageList && pageList.length > 0) ? pageList[0] : null;
 
-      // 若未找到但有指定 pageName 或 pageId，檢查 groups 表
+      // 若未找到但有指定 pageName 或 pageId，檢查 groups 表（不讀取私密代碼欄位）
       if (!page && (pageName || pageId)) {
         const { data: group } = await sb.from('groups')
-          .select('*')
-          .or(`code.eq.${pageId},name.eq.${pageName || pageId},uuid.eq.${pageId}`)
+          .select('uuid,name,status,group_type,associated_group')
+          .or(`name.eq.${pageName || pageId},uuid.eq.${pageId}`)
           .maybeSingle();
 
         if (group) {
           page = {
             uuid: group.uuid,
             page_name: group.name,
-            page_id: group.code,
+            page_id: group.uuid,
             template_type: group.group_type === '事工' ? 'ministry' : 'gathering',
             status: group.status || '顯示',
             schedule_target: '',
