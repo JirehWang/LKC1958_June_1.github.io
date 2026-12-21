@@ -650,43 +650,35 @@ async function loadAdminData() {
     let html = "";
     const catKeys = ["聚會型分頁", "事工型分頁"];
     const catMeta = {
-      "聚會型分頁": "小組與團契每週聚會排班",
-      "事工型分頁": "教會各項服事輪值與名單"
+      "聚會型分頁": "小組與團契每週聚會",
+      "事工型分頁": "教會各項服事輪值"
     };
     catKeys.forEach(cat => {
       if (!grouped[cat]) return;
       html += `<section class="category-section" data-cat="${cat}">`;
-      html += `<div class="category-header"><span class="category-header-left"><span>${cat}</span><span class="category-badge">${grouped[cat].length}</span></span><span class="admin-category-meta">${catMeta[cat] || ""}</span></div>`;
-      html += `<div class="group-grid">`;
+      html += `<div class="ledger-section-head"><h2 class="ledger-section-title"><span>${cat}</span><span class="ledger-section-count">${grouped[cat].length}</span></h2><span class="ledger-section-note">${catMeta[cat] || ""}</span></div>`;
+      html += `<div class="ledger-list">`;
 
       html += grouped[cat].map(g => {
         const isEnabled = g.status !== "停用";
         const cardKey = g.uuid || g.id;
         const shareUrl = `${base}?id=${encodeURIComponent(cardKey)}`;
         const revealedCode = (window._revealedMinistryPageCodes && window._revealedMinistryPageCodes.get(cardKey)) || '';
-        const statusLabel = isEnabled ? '啟用中' : '已停用';
 
         return `
-          <article class="group-item group-card-v2 ${isEnabled ? '' : 'is-disabled'}" data-cat="${cat}" data-search="${g.name} ${g.template} ${cat}">
-            <div>
-              <div class="group-card-top">
-                <a href="${isEnabled ? shareUrl : 'javascript:void(0)'}" class="group-link m-0" style="${isEnabled ? '' : 'pointer-events: none; cursor: default;'}">
-                  <h2 class="group-card-title">${g.name}</h2>
-                </a>
-                <div class="form-check form-switch m-0">
-                  <input class="form-check-input" type="checkbox" role="switch" aria-label="切換 ${g.name} 啟用狀態" ${isEnabled ? 'checked' : ''} onchange="toggleStatus('${cardKey}', '${g.status}')">
-                </div>
-              </div>
-              <div class="group-card-meta">
-                <span class="group-status-tag ${isEnabled ? 'is-on' : 'is-off'}">${statusLabel}</span>
-              </div>
-              <div class="ministry-page-code-row" data-uuid="${cardKey}" style="display: ${revealedCode ? '' : 'none'};">代碼: <code class="ministry-page-code" data-uuid="${cardKey}">${revealedCode}</code></div>
+          <article class="group-item ledger-row ${isEnabled ? '' : 'is-disabled'}" data-cat="${cat}" data-search="${g.name} ${g.template} ${cat}">
+            <div class="ledger-row-main">
+              <span class="ledger-status-dot" aria-hidden="true"></span>
+              <a href="${isEnabled ? shareUrl : 'javascript:void(0)'}" class="ledger-row-link" style="${isEnabled ? '' : 'pointer-events: none; cursor: default;'}">
+                <span class="ledger-row-name">${g.name}</span>
+                ${!isEnabled ? '<span class="ledger-off-label">已停用</span>' : ''}
+              </a>
+              <span class="ministry-page-code-row" data-uuid="${cardKey}" style="display: ${revealedCode ? '' : 'none'};"><code class="ministry-page-code" data-uuid="${cardKey}">${revealedCode}</code></span>
             </div>
-            ${(isEnabled || cat === "事工型分頁") ? `
-            <div class="group-card-actions">
-              ${isEnabled ? `<button type="button" class="btn-card-action is-copy" onclick="copyShareLink('${shareUrl}')">複製連結</button>` : ''}
-              ${cat === "事工型分頁" ? `<button type="button" class="btn-card-action is-edit" onclick="openEditPageModal('${cardKey}', '${g.name}')">編輯設定</button>` : ''}
-            </div>` : ''}
+            <div class="ledger-row-actions">${isEnabled ? `<button type="button" class="ledger-act-btn" onclick="copyShareLink('${shareUrl}')">複製連結</button>` : ''}${cat === "事工型分頁" ? `<button type="button" class="ledger-act-btn" onclick="openEditPageModal('${cardKey}', '${g.name}')">編輯</button>` : ''}</div>
+            <div class="ledger-row-switch">
+              <input class="form-check-input" type="checkbox" role="switch" aria-label="切換 ${g.name} 啟用狀態" ${isEnabled ? 'checked' : ''} onchange="toggleStatus('${cardKey}', '${g.status}')">
+            </div>
           </article>
         `;
       }).join('');
