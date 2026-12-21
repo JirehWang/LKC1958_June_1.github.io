@@ -940,9 +940,10 @@
    * Lightweight host-only Presence lobby for auto-assigning DEFAULT_ROOMS (room-1..room-10)
    * with zero database. Viewers never connect to this channel.
    */
-  function createRoomLobbyClient({ onUpdate } = {}) {
+  function createRoomLobbyClient({ onUpdate, onConflict } = {}) {
     const hostId = 'lobby-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     let joinedAt = Date.now();
+    let liveSince = 0;
     let currentRoom = '';
     let currentStatus = 'standby';
     let lastTrackedSig = '';
@@ -968,6 +969,21 @@
       realtime: { params: { eventsPerSecond: 5 } }
     });
 
+    function isBetterWinner(candidate, current) {
+      // A host already actively syncing ('live') beats a 'standby' host.
+      const cLive = candidate.status === 'live';
+      const curLive = current.status === 'live';
+      if (cLive !== curLive) return cLive;
+      // If both are live, earlier liveSince wins; tie-break by hostId.
+      if (cLive && curLive) {
+        if (candidate.liveSince !== current.liveSince) return candidate.liveSince < current.liveSince;
+        return candidate.key < current.key;
+      }
+      // If both are standby, earlier joinedAt wins; tie-break by hostId.
+      if (candidate.joinedAt !== current.joinedAt) return candidate.joinedAt < current.joinedAt;
+      return candidate.key < current.key;
+    }
+
     function buildRoomMap() {
       const map = new Map();
       if (!channel) return map;
@@ -979,29 +995,36 @@
           const r = sanitizeRoom(meta.room);
           if (!r) return;
           const isMe = key === hostId;
+          const cand = {
+            key,
+            status: meta.status === 'live' ? 'live' : 'standby',
+            joinedAt: Number(meta.joinedAt) || 0,
+            liveSince: Number(meta.liveSince) || Number(meta.joinedAt) || 0
+          };
           const prev = map.get(r) || {
             room: r,
             count: 0,
             otherCount: 0,
             isMine: false,
             status: 'standby',
-            winnerId: key,
-            winnerJoinedAt: Number(meta.joinedAt) || 0
+            winnerId: cand.key,
+            winnerMeta: cand
           };
           prev.count += 1;
           if (!isMe) prev.otherCount += 1;
           if (isMe) prev.isMine = true;
-          if (meta.status === 'live') prev.status = 'live';
-          const mTime = Number(meta.joinedAt) || 0;
-          if (mTime < prev.winnerJoinedAt || (mTime === prev.winnerJoinedAt && key < prev.winnerId)) {
-            prev.winnerId = key;
-            prev.winnerJoinedAt = mTime;
+          if (cand.status === 'live') prev.status = 'live';
+          if (isBetterWinner(cand, prev.winnerMeta)) {
+            prev.winnerId = cand.key;
+            prev.winnerMeta = cand;
           }
           map.set(r, prev);
         });
       });
       return map;
     }
+
+    let lastConflictSig = '';
 
     function notify() {
       const map = buildRoomMap();
@@ -1010,15 +1033,37 @@
         const list = syncResolvers.splice(0, syncResolvers.length);
         list.forEach((fn) => fn(map));
       }
+      if (currentRoom && onConflict) {
+        const info = map.get(currentRoom);
+        if (info && info.otherCount > 0 && info.winnerId !== hostId) {
+          const sig = currentRoom + ':' + info.winnerId;
+          if (sig !== lastConflictSig) {
+            lastConflictSig = sig;
+            onConflict({
+              room: currentRoom,
+              winnerId: info.winnerId,
+              nextFreeRoom: pickNextFreeRoom(map)
+            });
+          }
+        } else {
+          lastConflictSig = '';
+        }
+      }
     }
 
     async function pushTrack(force) {
       if (!channel || !isSubscribed || !currentRoom) return;
-      const sig = currentRoom + ':' + currentStatus;
+      const sig = currentRoom + ':' + currentStatus + ':' + liveSince;
       if (!force && sig === lastTrackedSig) return;
       lastTrackedSig = sig;
       try {
-        await channel.track({ role: 'host', room: currentRoom, status: currentStatus, joinedAt });
+        await channel.track({
+          role: 'host',
+          room: currentRoom,
+          status: currentStatus,
+          joinedAt,
+          liveSince
+        });
       } catch (_) {}
     }
 
@@ -1031,7 +1076,6 @@
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
           isSubscribed = true;
-          // Give Presence sync a brief tick to populate before resolving waiters.
           setTimeout(() => {
             if (!isDestroyed) notify();
           }, 350);
@@ -1063,7 +1107,13 @@
         const info = map.get(r);
         if (!info || info.otherCount === 0) return r;
       }
-      return null;
+      // Overflow fallback if all 10 default rooms are occupied simultaneously.
+      for (let i = 11; i <= 99; i += 1) {
+        const candidate = 'room-' + i;
+        const info = map.get(candidate);
+        if (!info || info.otherCount === 0) return candidate;
+      }
+      return 'room-' + Math.random().toString(36).slice(2, 7);
     }
 
     function hasConflict(roomName) {
@@ -1074,9 +1124,22 @@
     }
 
     function claimRoom(roomName, status) {
-      currentRoom = sanitizeRoom(roomName);
-      if (status) currentStatus = status;
-      joinedAt = Date.now();
+      const nextRoom = sanitizeRoom(roomName);
+      const changedRoom = nextRoom !== currentRoom;
+      currentRoom = nextRoom;
+      if (changedRoom) {
+        joinedAt = Date.now();
+        lastConflictSig = '';
+      }
+      if (status) {
+        const nextStatus = status === 'live' ? 'live' : 'standby';
+        if (nextStatus === 'live' && (currentStatus !== 'live' || changedRoom || !liveSince)) {
+          liveSince = Date.now();
+        } else if (nextStatus === 'standby') {
+          liveSince = 0;
+        }
+        currentStatus = nextStatus;
+      }
       pushTrack(true);
     }
 
@@ -1084,6 +1147,7 @@
       const next = status === 'live' ? 'live' : 'standby';
       if (next === currentStatus) return;
       currentStatus = next;
+      liveSince = next === 'live' ? Date.now() : 0;
       pushTrack(false);
     }
 
