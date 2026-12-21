@@ -108,35 +108,62 @@
     [hidden] { display: none !important; }
     :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
-    .page {
-      width: min(100% - 24px, 960px);
-      margin: 0 auto;
-      padding-bottom: calc(48px + env(safe-area-inset-bottom));
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
 
+    .page {
+      width: min(100% - 24px, 940px);
+      margin: 0 auto;
+      padding-bottom: calc(40px + env(safe-area-inset-bottom));
+    }
+
+    /* Single compact sticky top bar */
     .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      padding: 14px 0 12px;
+      gap: 8px 12px;
+      margin: 0 -12px 14px;
+      padding: 10px 12px;
+      background: var(--bar-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      min-width: 0;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 9px;
-      font-size: 16px;
+      gap: 8px;
+      font-size: 15px;
       font-weight: 800;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.01em;
       white-space: nowrap;
       color: var(--ink);
     }
     .brand-mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 9px;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
       background: var(--brand-tint);
       border: 1px solid rgba(15, 118, 110, 0.28);
       color: var(--brand);
@@ -149,14 +176,17 @@
       border-color: rgba(45, 212, 191, 0.35);
     }
     .host-badge {
-      padding: 2px 9px;
+      padding: 2px 8px;
       border-radius: 999px;
-      background: var(--brand);
-      color: var(--btn-primary-fg);
+      background: var(--brand-tint);
+      border: 1px solid rgba(15, 118, 110, 0.3);
+      color: var(--brand-strong);
       font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.03em;
+      font-weight: 700;
       white-space: nowrap;
+    }
+    html[data-theme="dark"] .host-badge {
+      border-color: rgba(45, 212, 191, 0.34);
     }
 
     .header-actions {
@@ -170,85 +200,71 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      min-height: 34px;
-      padding: 4px 12px;
-      border: 1px solid var(--border-strong);
+      min-height: 32px;
+      padding: 3px 11px;
+      border: 1px solid var(--border);
       border-radius: 999px;
-      background: var(--btn-secondary-bg);
-      color: var(--btn-secondary-fg);
+      background: var(--surface);
+      color: var(--ink-soft);
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       text-decoration: none;
       cursor: pointer;
       white-space: nowrap;
       transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
-    .pill-btn:hover { background: var(--btn-secondary-hover); border-color: var(--brand); }
+    .pill-btn:hover { background: var(--btn-secondary-hover); border-color: var(--brand); color: var(--ink); }
     .pill-btn[aria-pressed="true"] {
       background: var(--brand-tint);
       border-color: var(--brand);
       color: var(--brand-strong);
     }
 
-    /* Sticky status bar */
-    .top-sticky {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      margin: 0 -12px 16px;
-      padding: 10px 12px 12px;
-      background: var(--bar-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .status-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
     .live-status {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--ink);
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      white-space: nowrap;
     }
     .live-dot {
-      width: 9px;
-      height: 9px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--accent);
       flex: none;
-      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.2);
+    }
+    .live-status.is-connected {
+      color: var(--live);
+      border-color: rgba(21, 128, 61, 0.3);
+      background: rgba(21, 128, 61, 0.08);
+    }
+    html[data-theme="dark"] .live-status.is-connected {
+      color: #86efac;
+      border-color: rgba(74, 222, 128, 0.32);
+      background: rgba(34, 197, 94, 0.14);
     }
     .live-status.is-connected .live-dot {
       background: var(--live);
-      box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.22);
+      box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.2);
     }
     html[data-theme="dark"] .live-status.is-connected .live-dot {
-      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.24);
-    }
-    .counts {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
+      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.22);
     }
     .count-chip {
-      padding: 3px 11px;
+      padding: 3px 10px;
       border-radius: 999px;
-      background: var(--surface-soft);
+      background: transparent;
       border: 1px solid var(--border);
-      color: var(--ink-soft);
+      color: var(--ink-muted);
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
@@ -263,20 +279,113 @@
       color: #86efac;
     }
 
+    /* Unified compact session & share strip */
+    .session-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .session-left {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+      flex: 1 1 320px;
+    }
+    .session-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      font-size: 12.5px;
+    }
+    .room-current {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .room-mode-badge {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--brand-tint);
+      color: var(--brand-strong);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .meta-sep {
+      color: var(--border-strong);
+      font-size: 11px;
+      user-select: none;
+    }
+    .room-hint,
+    .share-label {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .share-url-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .share-url {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: block;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-inset);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      user-select: all;
+    }
+    .share-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      flex: none;
+    }
+
+    /* Unified workspace card containing tabs + active panel */
+    .workspace-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 18px 18px;
+      box-shadow: var(--shadow);
+    }
     .source-tabs {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 4px;
       padding: 4px;
-      border-radius: 13px;
+      margin-bottom: 16px;
+      border-radius: 12px;
       background: var(--surface-inset);
       border: 1px solid var(--border);
     }
     .source-tab {
-      min-height: 40px;
-      padding: 7px 8px;
+      min-height: 38px;
+      padding: 6px 8px;
       border: 1px solid transparent;
-      border-radius: 9px;
+      border-radius: 8px;
       background: transparent;
       color: var(--ink-muted);
       font-size: 13.5px;
@@ -295,118 +404,18 @@
       background: var(--brand);
       border-color: transparent;
       color: var(--btn-primary-fg);
-      box-shadow: 0 2px 10px rgba(15, 118, 110, 0.28);
+      box-shadow: 0 2px 10px rgba(15, 118, 110, 0.24);
     }
     html[data-theme="dark"] .source-tab[aria-selected="true"] {
-      box-shadow: 0 2px 14px rgba(45, 212, 191, 0.25);
+      box-shadow: 0 2px 12px rgba(45, 212, 191, 0.22);
     }
 
-    /* Cards */
     .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px;
-      box-shadow: var(--shadow);
-      margin-bottom: 16px;
-    }
-    .panel-title {
-      margin: 0 0 6px;
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-      color: var(--ink);
-    }
-    .panel-desc {
-      margin: 0 0 14px;
-      font-size: 13.5px;
-      color: var(--ink-muted);
-      line-height: 1.6;
-    }
-
-    .share-bar {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 14px 16px;
-      margin-bottom: 16px;
-      border-radius: 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow);
-    }
-    .share-info {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-width: 0;
-    }
-    .share-label {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--brand-strong);
-      line-height: 1.45;
-    }
-    .share-url {
-      display: block;
-      padding: 8px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-inset);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--ink-soft);
-      font-weight: 500;
-      line-height: 1.5;
-      word-break: break-all;
-      user-select: all;
-    }
-    .share-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    /* 10-Room Auto Allocator Bar */
-    .room-bar {
-      padding: 11px 16px;
-      margin-bottom: 12px;
-      border-radius: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .room-current {
-      display: inline-flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 13.5px;
-      font-weight: 800;
-      color: var(--ink);
-    }
-    .room-mode-badge {
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: var(--brand-tint);
-      border: 1px solid rgba(15, 118, 110, 0.42);
-      color: var(--brand-strong);
-      font-size: 11px;
-      font-weight: 700;
-    }
-    html[data-theme="dark"] .room-mode-badge {
-      border-color: rgba(45, 212, 191, 0.45);
-    }
-    .room-hint {
-      font-size: 12.5px;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
     }
 
     .conflict-banner {
@@ -497,10 +506,7 @@
       background: var(--btn-danger-hover);
     }
     .action-btn.is-danger:disabled {
-      background: var(--surface-soft);
-      border-color: var(--border);
-      color: var(--ink-muted);
-      opacity: 0.72;
+      display: none;
     }
 
     .stage-wrap {
@@ -563,14 +569,11 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 10px;
-      padding: 9px 14px;
-      border-radius: 11px;
-      background: var(--surface-inset);
-      border: 1px solid var(--border);
-      font-size: 12.5px;
+      margin-top: 8px;
+      padding: 2px 2px 0;
+      font-size: 12px;
       font-weight: 600;
-      color: var(--ink-soft);
+      color: var(--ink-muted);
       font-variant-numeric: tabular-nums;
     }
 
@@ -580,7 +583,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-top: 12px;
+      margin-top: 10px;
       padding-top: 12px;
       border-top: 1px solid var(--border);
     }
@@ -610,16 +613,17 @@
     .dropzone {
       position: relative;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-height: 114px;
-      padding: 20px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      min-height: 54px;
+      padding: 12px 16px;
       border: 1.5px dashed var(--border-strong);
-      border-radius: 14px;
+      border-radius: 12px;
       background: var(--input-bg);
-      text-align: center;
+      text-align: left;
       cursor: pointer;
       transition: border-color 0.15s ease, background-color 0.15s ease;
     }
@@ -635,12 +639,12 @@
       cursor: pointer;
     }
     .dropzone-title {
-      font-size: 15px;
-      font-weight: 800;
+      font-size: 13.5px;
+      font-weight: 700;
       color: var(--ink);
     }
     .dropzone-sub {
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--ink-muted);
     }
 
@@ -851,39 +855,74 @@
     span.fs-chip { cursor: default; pointer-events: none; }
     span.fs-chip:hover { background: rgba(15, 23, 42, 0.78); }
 
-    .notice {
+    .tips-fold {
       margin-top: 14px;
-      padding: 12px 15px;
-      border-radius: 12px;
-      border: 1px solid var(--warn-border);
-      background: var(--warn-bg);
-      color: var(--ink-soft);
-      font-size: 13px;
-      line-height: 1.6;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
     }
-    .notice strong { color: var(--ink); }
-    .notice code {
+    .tips-fold summary {
+      cursor: pointer;
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      user-select: none;
+    }
+    .tips-fold summary::-webkit-details-marker { display: none; }
+    .tips-fold summary::before {
+      content: "▸";
+      font-size: 11px;
+      transition: transform 0.15s ease;
+    }
+    .tips-fold[open] summary::before { transform: rotate(90deg); }
+    .tips-fold summary:hover { color: var(--ink); }
+    .tips-body {
+      margin-top: 10px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-inset);
+      color: var(--ink-soft);
+      font-size: 12.5px;
+      line-height: 1.65;
+    }
+    .tips-body strong { color: var(--ink); }
+    .tips-body code {
       padding: 1px 6px;
       border-radius: 6px;
-      background: var(--surface-inset);
+      background: var(--surface);
       border: 1px solid var(--border);
       color: var(--ink);
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 11.5px;
+    }
+    .tips-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
     }
 
     .feedback-msg {
-      margin: 8px 0 0;
-      font-size: 13px;
+      margin: 6px 0 0;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--brand-strong);
-      min-height: 1.3em;
+      min-height: 0;
     }
+    .feedback-msg:empty { display: none; }
     .feedback-msg.is-error { color: var(--danger); }
 
     @media (max-width: 560px) {
-      .panel { padding: 14px; }
-      .source-tab { font-size: 12.5px; padding: 8px 4px; }
+      .workspace-card { padding: 12px 12px 14px; }
+      .source-tab { font-size: 12.5px; padding: 6px 4px; }
       .input-row .action-btn { width: 100%; }
       .share-actions { width: 100%; }
       .share-actions .action-btn { flex: 1 1 auto; }
@@ -899,16 +938,24 @@
 <body>
   <div class="page">
     <header class="site-header">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="4" width="20" height="13" rx="2.5"></rect>
-            <path d="M8 21h8M12 17v4"></path>
-            <polygon points="10,8 16,10.5 10,13" fill="currentColor" stroke="none"></polygon>
-          </svg>
+      <div class="header-left">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="13" rx="2.5"></rect>
+              <path d="M8 21h8M12 17v4"></path>
+              <polygon points="10,8 16,10.5 10,13" fill="currentColor" stroke="none"></polygon>
+            </svg>
+          </span>
+          <span>同步投影</span>
+          <span class="host-badge">主控</span>
+        </div>
+        <span class="live-status" id="live-status">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="status-text">連線中…</span>
         </span>
-        <span>林口長老教會</span>
-        <span class="host-badge">同步投影主控</span>
+        <span class="count-chip" id="viewer-count">0 台觀看</span>
+        <span class="count-chip" id="peer-count" hidden>P2P 0 / 0</span>
       </div>
       <div class="header-actions">
         <button type="button" class="pill-btn" id="wake-toggle" aria-pressed="false">防休眠</button>
@@ -916,25 +963,6 @@
         <a href="./index.html" target="_blank" rel="noopener noreferrer" class="pill-btn" id="open-viewer-link">觀看頁 ↗</a>
       </div>
     </header>
-
-    <div class="top-sticky">
-      <div class="status-row">
-        <span class="live-status" id="live-status">
-          <span class="live-dot" aria-hidden="true"></span>
-          <span id="status-text">連線同步伺服器中…</span>
-        </span>
-        <div class="counts">
-          <span class="count-chip" id="viewer-count">0 台裝置觀看</span>
-          <span class="count-chip" id="peer-count" hidden>P2P 0 / 0 已連線</span>
-        </div>
-      </div>
-
-      <div class="source-tabs" role="tablist" aria-label="選擇投影來源">
-        <button type="button" role="tab" class="source-tab" id="tab-youtube" aria-selected="true">YouTube 影片</button>
-        <button type="button" role="tab" class="source-tab" id="tab-local" aria-selected="false">本地端影片</button>
-        <button type="button" role="tab" class="source-tab" id="tab-slides" aria-selected="false">投影片同步</button>
-      </div>
-    </div>
 
     <div class="conflict-banner" id="conflict-banner" role="alert" hidden>
       <span id="conflict-text">頻道已被占用，請重新分享新連結。</span>
@@ -952,190 +980,205 @@
       </div>
     </div>
 
-    <div class="room-bar" role="status" aria-live="polite">
-      <span class="room-current">
-        <span id="room-current-text">系統自動掃描空閒場次中…</span>
-        <span class="room-mode-badge" id="room-mode-badge">自動分配</span>
-      </span>
-      <span class="room-hint" id="room-usage-hint">自動偵測並避開使用中頻道（衝突時自動換房）</span>
-    </div>
-
-    <div class="share-bar">
-      <div class="share-info">
-        <span class="share-label" id="share-security-label">觀眾觀看連結（可複製分享給其他裝置；加 ?room=代碼 可分開不同場次）</span>
-        <span class="share-url" id="share-url">./index.html</span>
+    <div class="session-strip" role="status" aria-live="polite">
+      <div class="session-left">
+        <div class="session-meta">
+          <span class="room-current">
+            <span id="room-current-text">掃描場次中…</span>
+            <span class="room-mode-badge" id="room-mode-badge">自動分配</span>
+          </span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="room-hint" id="room-usage-hint">0 組使用中</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="share-label" id="share-security-label" title="每台裝置退出 30 分鐘後自動清除快取金鑰；僅持連結的觀眾可同步">獨立金鑰</span>
+        </div>
+        <div class="share-url-row">
+          <span class="share-url" id="share-url">./index.html</span>
+        </div>
       </div>
       <div class="share-actions">
-        <button type="button" class="action-btn is-secondary" id="copy-link-btn" style="min-height:38px;padding:6px 14px;font-size:13px;">複製連結</button>
-        <button type="button" class="action-btn is-secondary" id="rotate-key-btn" style="min-height:38px;padding:6px 12px;font-size:13px;" title="產生全新金鑰，使先前分享的舊連結失效">更換金鑰</button>
-        <button type="button" class="action-btn is-danger" id="stop-all-btn" style="min-height:38px;padding:6px 14px;font-size:13px;" disabled>停止所有畫面</button>
+        <button type="button" class="action-btn is-secondary" id="copy-link-btn" style="min-height:34px;padding:4px 12px;font-size:12.5px;">複製連結</button>
+        <button type="button" class="action-btn is-secondary" id="rotate-key-btn" style="min-height:34px;padding:4px 11px;font-size:12.5px;" title="產生全新金鑰，使先前分享的舊連結失效">更換金鑰</button>
+        <button type="button" class="action-btn is-danger" id="stop-all-btn" style="min-height:34px;padding:4px 12px;font-size:12.5px;" disabled>停止播放</button>
       </div>
     </div>
 
-    <!-- YouTube Panel -->
-    <section class="panel" id="panel-youtube" role="tabpanel" aria-labelledby="tab-youtube">
-      <h1 class="panel-title">YouTube 多裝置同步播放</h1>
-      <p class="panel-desc">貼上任意 YouTube 影片網址或 ID，載入後即可同步播放／暫停／拉進度給所有打開觀看頁的裝置（單一頻道最多支援 200 台同時觀看）。觀眾端可自由開關自己的聲音。</p>
-
-      <div class="input-row">
-        <input type="text" class="text-input" id="yt-input" placeholder="貼上 YouTube 網址或影片 ID" autocomplete="off">
-        <button type="button" class="action-btn" id="yt-load-btn">載入並同步</button>
+    <div class="workspace-card">
+      <div class="source-tabs" role="tablist" aria-label="選擇投影來源">
+        <button type="button" role="tab" class="source-tab" id="tab-youtube" aria-selected="true">YouTube 影片</button>
+        <button type="button" role="tab" class="source-tab" id="tab-local" aria-selected="false">本地端影片</button>
+        <button type="button" role="tab" class="source-tab" id="tab-slides" aria-selected="false">投影片同步</button>
       </div>
 
-      <p class="feedback-msg" id="yt-feedback" role="status" aria-live="polite"></p>
+      <!-- YouTube Panel -->
+      <section class="panel" id="panel-youtube" role="tabpanel" aria-labelledby="tab-youtube">
+        <h1 class="sr-only">YouTube 多裝置同步播放</h1>
 
-      <div class="stage-wrap">
-        <div class="stage-placeholder" id="yt-placeholder">
-          <span class="stage-icon" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="5" width="20" height="14" rx="3"></rect>
-              <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"></polygon>
-            </svg>
-          </span>
-          <strong>尚未載入 YouTube 影片</strong>
-          <span>請在上方貼上 YouTube 網址或影片 ID 後點「載入並同步」</span>
-        </div>
-        <div id="yt-host-player"></div>
-      </div>
-
-      <div class="readout-bar" id="yt-readout">
-        <span id="yt-state-label">狀態：尚未載入</span>
-        <span id="yt-time-label">進度：0:00 / 0:00</span>
-        <span id="yt-last-sync">最後同步：—</span>
-      </div>
-
-      <div class="ctrl-bar">
-        <div class="ctrl-group">
-          <button type="button" class="action-btn" id="yt-play-btn" disabled>播放</button>
-          <button type="button" class="action-btn is-secondary" id="yt-pause-btn" disabled>暫停</button>
-          <button type="button" class="action-btn is-secondary" id="yt-restart-btn" disabled>重頭開始</button>
-          <button type="button" class="action-btn is-secondary" id="yt-resync-btn" disabled>強制對齊</button>
-        </div>
-        <div class="ctrl-group">
-          <label class="vol-wrap" style="cursor:pointer;" title="按下播放或重頭時，主控先等 450ms 再起播，讓所有觀眾同時收到指令並對齊啟動">
-            <input type="checkbox" id="yt-sync-buffer" checked style="width:auto;margin:0;accent-color:var(--brand);">
-            <span>同步起播緩衝（450ms）</span>
-          </label>
-          <button type="button" class="pill-btn" id="yt-mute-btn" aria-pressed="false">本機靜音</button>
-          <label class="vol-wrap">
-            <span>本機音量</span>
-            <input type="range" id="yt-vol" min="0" max="100" value="100">
-          </label>
-        </div>
-      </div>
-      <div class="notice">
-        <strong>延遲與回音提醒：</strong>
-        已啟用 RTT 網路延遲校時與「同步起播緩衝（450ms）」，可將主控與觀眾的啟動落差大幅縮小。若同一個實體空間內多台手機同時開喇叭外放，仍可能因喇叭緩衝與聲速差產生輕微回音；建議現場<strong>只開主音響、手機靜音觀看畫面，或戴耳機收聽</strong>。
-      </div>
-    </section>
-
-    <!-- Local Video Panel -->
-    <section class="panel" id="panel-local" role="tabpanel" aria-labelledby="tab-local" hidden>
-      <h1 class="panel-title">電腦本地端影片串流投影（WebRTC）</h1>
-      <p class="panel-desc">選擇電腦上的 MP4 / WebM 影片，瀏覽器會直接透過點對點串流把畫面與聲音同步送給觀看端。主控可獨立調整或靜音本機喇叭，不會影響其他人收到的音訊。</p>
-
-      <label class="dropzone" id="dropzone">
-        <input type="file" id="local-file-input" accept="video/*">
-        <span class="dropzone-title" id="dropzone-title">點此選擇影片檔案，或將影片拖曳到這裡</span>
-        <span class="dropzone-sub" id="dropzone-sub">建議格式：MP4（H.264 + AAC）或 WebM，影片不會上傳到伺服器</span>
-      </label>
-
-      <p class="feedback-msg" id="local-feedback" role="status" aria-live="polite"></p>
-
-      <div class="stage-wrap" id="local-stage-wrap">
-        <video id="local-host-video" controls playsinline></video>
-      </div>
-
-      <div class="ctrl-bar">
-        <div class="ctrl-group">
-          <button type="button" class="action-btn" id="local-start-btn" disabled>開始同步投影</button>
-          <button type="button" class="action-btn is-danger" id="local-stop-btn" hidden>停止串流</button>
-          <select class="bitrate-select" id="bitrate-select" aria-label="串流畫質上限">
-            <option value="low">省流（600 kbps / 適合較多手機）</option>
-            <option value="standard" selected>標準（1.5 Mbps / 推薦）</option>
-            <option value="high">高畫質（3 Mbps / 適合少數裝置）</option>
-          </select>
-        </div>
-        <div class="ctrl-group">
-          <button type="button" class="pill-btn" id="local-host-mute-btn" aria-pressed="false">靜音本機喇叭</button>
-          <label class="vol-wrap">
-            <span>本機音量</span>
-            <input type="range" id="local-host-vol" min="0" max="100" value="100">
-          </label>
-        </div>
-      </div>
-
-      <div class="notice">
-        <strong>使用提醒：</strong>
-        本地端影片串流由主控電腦直接上傳給每台觀看裝置，一般 Wi-Fi 約可順暢支援 <strong>3～8 台裝置</strong>。若現場有超過 20 台手機或跨行動網路（4G/5G），建議先將影片上傳到 <strong>YouTube（設為不公開）</strong>，再改用「YouTube 影片」分頁播放，即可流暢支援 200 台同時觀看。<br>
-        <strong>瀏覽器支援：</strong>請使用電腦版 <strong>Chrome、Edge 或 Firefox</strong> 作為本地影片主控端（Safari 不支援 <code>captureStream</code>）。觀看端則 iOS / Android / 電腦皆可收看。
-      </div>
-    </section>
-
-    <!-- Slides Sync Panel -->
-    <section class="panel" id="panel-slides" role="tabpanel" aria-labelledby="tab-slides" hidden>
-      <h1 class="panel-title">投影片多裝置同步投影</h1>
-      <p class="panel-desc">上傳 <strong>PDF 簡報</strong> 或 <strong>多張圖片（PNG / JPG / WebP）</strong>，點選縮圖或按左右鍵，所有打開觀看頁的手機／平板都會即時同步換頁（免資料庫、支援 200 台同時觀看）。</p>
-
-      <label class="dropzone" id="slides-dropzone">
-        <input type="file" id="slides-file-input" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" multiple>
-        <span class="dropzone-title" id="slides-dropzone-title">點此選擇 PDF 或多張投影片圖片，或拖曳到這裡</span>
-        <span class="dropzone-sub" id="slides-dropzone-sub">多張圖片會依檔名自動排序（例：1, 2, ... 10）；PDF 會於瀏覽器本機逐頁轉換</span>
-      </label>
-
-      <div class="ctrl-bar" style="border-top:0;padding-top:10px;margin-top:4px;">
-        <div class="ctrl-group">
-          <select class="bitrate-select" id="slide-quality-select" aria-label="投影片壓縮畫質">
-            <option value="low">省流（800px / 最快同步）</option>
-            <option value="standard" selected>標準（1024px / 推薦）</option>
-            <option value="high">高畫質（1280px / 清晰字體）</option>
-          </select>
-          <button type="button" class="action-btn is-secondary" id="slides-start-btn" disabled style="min-height:38px;padding:6px 14px;font-size:13px;">開始同步投影</button>
-          <button type="button" class="action-btn is-secondary" id="slides-resend-btn" disabled style="min-height:38px;padding:6px 14px;font-size:13px;">重送目前頁</button>
-          <button type="button" class="action-btn is-secondary" id="slides-fs-btn" disabled style="min-height:38px;padding:6px 14px;font-size:13px;">⛶ 全螢幕</button>
-        </div>
-        <span id="slides-count-label" class="count-chip">尚未載入</span>
-      </div>
-
-      <p class="feedback-msg" id="slides-feedback" role="status" aria-live="polite"></p>
-
-      <div class="stage-wrap" id="slides-stage-wrap">
-        <div class="stage-placeholder" id="slides-placeholder" style="cursor:pointer;" title="點擊選擇或直接拖曳 PDF / 圖片至此">
-          <span class="stage-icon" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="12" rx="2"></rect>
-              <path d="M8 20h8M12 16v4M7 12l3-3 3 3 4-4"></path>
-            </svg>
-          </span>
-          <strong>尚未載入投影片</strong>
-          <span>請拖曳或點擊此處選擇 PDF 檔案或多張投影片圖片</span>
-        </div>
-        <img id="slides-preview-img" alt="目前投影片預覽" hidden>
-
-        <div class="slides-fs-top" id="slides-fs-top">
-          <span class="fs-chip" id="slides-fs-progress">0 / 0</span>
-          <button type="button" class="fs-chip" id="slides-fs-exit-btn">✕ 退出全螢幕</button>
+        <div class="input-row">
+          <input type="text" class="text-input" id="yt-input" placeholder="貼上 YouTube 網址或影片 ID" autocomplete="off">
+          <button type="button" class="action-btn" id="yt-load-btn">載入並同步</button>
         </div>
 
-        <button type="button" class="slide-side-arrow slide-side-prev" id="slides-arrow-prev" aria-label="上一頁" hidden>‹</button>
-        <button type="button" class="slide-side-arrow slide-side-next" id="slides-arrow-next" aria-label="下一頁" hidden>›</button>
-        <button type="button" class="slides-fs-fab" id="slides-fs-fab" aria-label="投影片全螢幕" hidden>⛶ 全螢幕</button>
-      </div>
+        <p class="feedback-msg" id="yt-feedback" role="status" aria-live="polite"></p>
 
-      <div class="slide-nav-bar">
-        <button type="button" class="action-btn is-secondary" id="slides-prev-btn" disabled>← 上一頁</button>
-        <span class="slide-progress" id="slides-progress">0 / 0</span>
-        <button type="button" class="action-btn" id="slides-next-btn" disabled>下一頁 →</button>
-      </div>
+        <div class="stage-wrap">
+          <div class="stage-placeholder" id="yt-placeholder">
+            <span class="stage-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+                <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"></polygon>
+              </svg>
+            </span>
+            <strong>尚未載入影片</strong>
+            <span>貼上 YouTube 網址或 ID 後按「載入並同步」</span>
+          </div>
+          <div id="yt-host-player"></div>
+        </div>
 
-      <div class="thumb-grid" id="slides-thumb-grid" aria-label="投影片縮圖列表"></div>
+        <div class="readout-bar" id="yt-readout">
+          <span id="yt-state-label">狀態：尚未載入</span>
+          <span id="yt-time-label">進度：0:00 / 0:00</span>
+          <span id="yt-last-sync">最後同步：—</span>
+        </div>
 
-      <div class="notice">
-        <strong>PowerPoint / Google Slides 提醒：</strong>
-        若您手上只有 <code>.pptx</code> 檔案，請先在 PowerPoint / Keynote / Google Slides 選擇「另存為 PDF」或「匯出 PNG」，再拖曳至此處即可 <strong>100% 保留原本字型、排版與圖片不跑版</strong>。<br>
-        <strong>快速鍵：</strong>切至此分頁時，可直接使用鍵盤 <code>←</code> / <code>→</code> / <code>空白鍵</code> 翻頁。
-      </div>
-    </section>
+        <div class="ctrl-bar">
+          <div class="ctrl-group">
+            <button type="button" class="action-btn" id="yt-play-btn" disabled>播放</button>
+            <button type="button" class="action-btn is-secondary" id="yt-pause-btn" disabled>暫停</button>
+            <button type="button" class="action-btn is-secondary" id="yt-restart-btn" disabled>重頭</button>
+            <button type="button" class="action-btn is-secondary" id="yt-resync-btn" disabled>對齊</button>
+          </div>
+          <div class="ctrl-group">
+            <button type="button" class="pill-btn" id="yt-mute-btn" aria-pressed="false">本機靜音</button>
+            <label class="vol-wrap">
+              <span>音量</span>
+              <input type="range" id="yt-vol" min="0" max="100" value="100">
+            </label>
+          </div>
+        </div>
+
+        <details class="tips-fold">
+          <summary>進階設定與延遲提醒</summary>
+          <div class="tips-body">
+            <label class="tips-option" title="按下播放或重頭時，主控先等 450ms 再起播，讓所有觀眾同時收到指令並對齊啟動">
+              <input type="checkbox" id="yt-sync-buffer" checked style="width:auto;margin:0;accent-color:var(--brand);">
+              <span>同步起播緩衝（450ms）</span>
+            </label><br>
+            已啟用 RTT 網路延遲校時；單一頻道最多支援 <strong>200 台</strong>同時觀看，觀眾端可自由開關自己的聲音。若同一空間多台手機同時外放，建議<strong>只開主音響、手機靜音或戴耳機收聽</strong>。
+          </div>
+        </details>
+      </section>
+
+      <!-- Local Video Panel -->
+      <section class="panel" id="panel-local" role="tabpanel" aria-labelledby="tab-local" hidden>
+        <h1 class="sr-only">電腦本地端影片串流投影（WebRTC）</h1>
+
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="local-file-input" accept="video/*">
+          <span class="dropzone-title" id="dropzone-title">選擇或拖曳 MP4 / WebM 影片檔案</span>
+          <span class="dropzone-sub" id="dropzone-sub">P2P 本機串流，不上傳伺服器</span>
+        </label>
+
+        <p class="feedback-msg" id="local-feedback" role="status" aria-live="polite"></p>
+
+        <div class="stage-wrap" id="local-stage-wrap">
+          <video id="local-host-video" controls playsinline></video>
+        </div>
+
+        <div class="ctrl-bar">
+          <div class="ctrl-group">
+            <button type="button" class="action-btn" id="local-start-btn" disabled>開始同步投影</button>
+            <button type="button" class="action-btn is-danger" id="local-stop-btn" hidden>停止串流</button>
+            <select class="bitrate-select" id="bitrate-select" aria-label="串流畫質上限">
+              <option value="low">省流（600 kbps）</option>
+              <option value="standard" selected>標準（1.5 Mbps）</option>
+              <option value="high">高畫質（3 Mbps）</option>
+            </select>
+          </div>
+          <div class="ctrl-group">
+            <button type="button" class="pill-btn" id="local-host-mute-btn" aria-pressed="false">靜音本機</button>
+            <label class="vol-wrap">
+              <span>音量</span>
+              <input type="range" id="local-host-vol" min="0" max="100" value="100">
+            </label>
+          </div>
+        </div>
+
+        <details class="tips-fold">
+          <summary>連線數與瀏覽器說明</summary>
+          <div class="tips-body">
+            本地端串流由主控電腦直接上傳，一般 Wi-Fi 約可順暢支援 <strong>3～8 台裝置</strong>。超過 20 台或跨行動網路建議先上傳至 <strong>YouTube（不公開）</strong>再切回 YouTube 分頁播放。<br>
+            主控端請使用電腦版 <strong>Chrome、Edge 或 Firefox</strong>（Safari 不支援 <code>captureStream</code>）。
+          </div>
+        </details>
+      </section>
+
+      <!-- Slides Sync Panel -->
+      <section class="panel" id="panel-slides" role="tabpanel" aria-labelledby="tab-slides" hidden>
+        <h1 class="sr-only">投影片多裝置同步投影</h1>
+
+        <label class="dropzone" id="slides-dropzone">
+          <input type="file" id="slides-file-input" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" multiple>
+          <span class="dropzone-title" id="slides-dropzone-title">選擇或拖曳 PDF 簡報／多張圖片</span>
+          <span class="dropzone-sub" id="slides-dropzone-sub">PNG / JPG / WebP 自動依檔名排序</span>
+        </label>
+
+        <div class="ctrl-bar" style="border-top:0;padding-top:10px;margin-top:2px;">
+          <div class="ctrl-group">
+            <select class="bitrate-select" id="slide-quality-select" aria-label="投影片壓縮畫質">
+              <option value="low">省流（800px）</option>
+              <option value="standard" selected>標準（1024px）</option>
+              <option value="high">高畫質（1280px）</option>
+            </select>
+            <button type="button" class="action-btn is-secondary" id="slides-start-btn" disabled style="min-height:36px;padding:4px 12px;font-size:12.5px;">開始同步</button>
+            <button type="button" class="action-btn is-secondary" id="slides-resend-btn" disabled style="min-height:36px;padding:4px 12px;font-size:12.5px;">重送目前頁</button>
+            <button type="button" class="action-btn is-secondary" id="slides-fs-btn" disabled style="min-height:36px;padding:4px 12px;font-size:12.5px;">⛶ 全螢幕</button>
+          </div>
+          <span id="slides-count-label" class="count-chip">尚未載入</span>
+        </div>
+
+        <p class="feedback-msg" id="slides-feedback" role="status" aria-live="polite"></p>
+
+        <div class="stage-wrap" id="slides-stage-wrap">
+          <div class="stage-placeholder" id="slides-placeholder" style="cursor:pointer;" title="點擊選擇或直接拖曳 PDF / 圖片至此">
+            <span class="stage-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="12" rx="2"></rect>
+                <path d="M8 20h8M12 16v4M7 12l3-3 3 3 4-4"></path>
+              </svg>
+            </span>
+            <strong>尚未載入投影片</strong>
+            <span>點擊或拖曳 PDF／圖片至此處</span>
+          </div>
+          <img id="slides-preview-img" alt="目前投影片預覽" hidden>
+
+          <div class="slides-fs-top" id="slides-fs-top">
+            <span class="fs-chip" id="slides-fs-progress">0 / 0</span>
+            <button type="button" class="fs-chip" id="slides-fs-exit-btn">✕ 退出全螢幕</button>
+          </div>
+
+          <button type="button" class="slide-side-arrow slide-side-prev" id="slides-arrow-prev" aria-label="上一頁" hidden>‹</button>
+          <button type="button" class="slide-side-arrow slide-side-next" id="slides-arrow-next" aria-label="下一頁" hidden>›</button>
+          <button type="button" class="slides-fs-fab" id="slides-fs-fab" aria-label="投影片全螢幕" hidden>⛶ 全螢幕</button>
+        </div>
+
+        <div class="slide-nav-bar">
+          <button type="button" class="action-btn is-secondary" id="slides-prev-btn" disabled>← 上一頁</button>
+          <span class="slide-progress" id="slides-progress">0 / 0</span>
+          <button type="button" class="action-btn" id="slides-next-btn" disabled>下一頁 →</button>
+        </div>
+
+        <div class="thumb-grid" id="slides-thumb-grid" aria-label="投影片縮圖列表"></div>
+
+        <details class="tips-fold">
+          <summary>簡報轉檔與快速鍵說明</summary>
+          <div class="tips-body">
+            若使用 <code>.pptx</code>，請先於 PowerPoint / Keynote / Google Slides「另存為 PDF」或「匯出 PNG」再拖曳進來，可 <strong>100% 保留原本字型與排版</strong>。<br>
+            快速鍵：切至此分頁時可直接按 <code>←</code> / <code>→</code> / <code>空白鍵</code> 翻頁。
+          </div>
+        </details>
+      </section>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
@@ -1286,7 +1329,7 @@
         viewerUrl = u.href;
         shareUrlEl.textContent = viewerUrl;
         if (openViewerLink) openViewerLink.href = viewerUrl;
-        roomCurrentText.textContent = '目前場次：' + formatRoomDisplay(activeRoom);
+        roomCurrentText.textContent = formatRoomDisplay(activeRoom);
       }
 
       function renderRoomSlots(roomMap) {
@@ -1296,7 +1339,7 @@
           if (info && info.count > 0) activeCount += 1;
         });
         if (roomUsageHint) {
-          roomUsageHint.textContent = '自動匹配空閒頻道（目前線上 ' + activeCount + ' 組使用中）';
+          roomUsageHint.textContent = activeCount + ' 組使用中';
         }
       }
 
@@ -1311,7 +1354,7 @@
             if (sync) sync.setHostPrivateKey(kp.privateKey);
             if (lobby) lobby.setOwnerKeyParam(kp.publicKeyParam);
             refreshViewerShareUrl();
-            shareSecurityLabel.textContent = '🔒 每台裝置獨立金鑰（退出 30 分鐘後自動清除快取；僅持下方連結的觀眾可同步）';
+            shareSecurityLabel.textContent = '🔒 獨立金鑰 · 30 分鐘清除';
             rotateKeyBtn.hidden = false;
             if (kp.rotatedReason === 'expired') {
               conflictText.textContent = '已離開超過 30 分鐘，舊金鑰已從快取移除並自動配發新金鑰，請重新分享新連結！';
@@ -1323,7 +1366,7 @@
         hostPrivateKey = null;
         hostPublicKeyParam = '';
         rotateKeyBtn.hidden = true;
-        shareSecurityLabel.textContent = '觀眾觀看連結（目前為非 HTTPS 環境，安全簽章將於 GitHub Pages 自動啟用）';
+        shareSecurityLabel.textContent = '非 HTTPS（部署後啟用金鑰）';
         refreshViewerShareUrl();
       }
 
