@@ -731,4 +731,5 @@ flowchart LR
 ```
 
 - 獨立於報佳音專案的通用多裝置同步投影工具（GitHub Pages 相對路徑），支援選填 `?room=代碼` 分隔不同場次。
-- 支援三種模式：**YouTube 同步播放**（`enablejsapi: 1` + `origin` + `forceSeek` + 接收端 `performance.now()` 偏移）、**電腦本地端影片 WebRTC 串流**（Web Audio API 分離本機喇叭音量與串流音訊，觀眾端可自由開關自己的聲音），以及**投影片同步**（PDF／多張圖片本機壓縮，分塊廣播 + 快取 + `request_slide` 去重補傳）。
+- **延遲校正與安全驗證**：採用 NTP 式 `sync_ping` / `sync_pong` 量測 RTT 與時鐘偏移，搭配 YouTube 預設 450ms 同步起播緩衝（`startAtHostMs`）；觀眾頁移除主控台入口，並透過 ECDSA P-256 簽章與 `#pk=<公鑰>` 驗證防止未授權控制或封包偽造。
+- 支援三種模式：**YouTube 同步播放**（`enablejsapi: 1` + `origin` + `forceSeek`）、**電腦本地端影片 WebRTC 串流**（Web Audio API 分離本機喇叭音量與串流音訊，觀眾端可自由開關自己的聲音），以及**投影片同步**（PDF／多張圖片本機壓縮，分塊廣播 + 快取 + `request_slide` 去重補傳）。

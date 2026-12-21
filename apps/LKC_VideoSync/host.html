@@ -582,7 +582,7 @@
       <div class="header-actions">
         <button type="button" class="pill-btn" id="wake-toggle" aria-pressed="false">防休眠</button>
         <button type="button" class="pill-btn" id="theme-toggle" aria-pressed="false">深色</button>
-        <a href="./index.html" target="_blank" rel="noopener noreferrer" class="pill-btn">觀看頁 ↗</a>
+        <a href="./index.html" target="_blank" rel="noopener noreferrer" class="pill-btn" id="open-viewer-link">觀看頁 ↗</a>
       </div>
     </header>
 
@@ -607,11 +607,12 @@
 
     <div class="share-bar">
       <div class="share-info">
-        <span class="share-label">觀眾觀看連結（可複製分享給其他裝置；加 ?room=代碼 可分開不同場次）</span>
+        <span class="share-label" id="share-security-label">觀眾觀看連結（可複製分享給其他裝置；加 ?room=代碼 可分開不同場次）</span>
         <span class="share-url" id="share-url">./index.html</span>
       </div>
       <div class="share-actions">
         <button type="button" class="action-btn is-secondary" id="copy-link-btn" style="min-height:38px;padding:6px 14px;font-size:13px;">複製連結</button>
+        <button type="button" class="action-btn is-secondary" id="rotate-key-btn" style="min-height:38px;padding:6px 12px;font-size:13px;" title="產生全新金鑰，使先前分享的舊連結失效">更換金鑰</button>
         <button type="button" class="action-btn is-danger" id="stop-all-btn" style="min-height:38px;padding:6px 14px;font-size:13px;" disabled>停止所有畫面</button>
       </div>
     </div>
@@ -650,12 +651,20 @@
           <button type="button" class="action-btn is-secondary" id="yt-resync-btn" disabled>強制對齊</button>
         </div>
         <div class="ctrl-group">
+          <label class="vol-wrap" style="cursor:pointer;" title="按下播放或重頭時，主控先等 450ms 再起播，讓所有觀眾同時收到指令並對齊啟動">
+            <input type="checkbox" id="yt-sync-buffer" checked style="width:auto;margin:0;accent-color:var(--brand);">
+            <span>同步起播緩衝（450ms）</span>
+          </label>
           <button type="button" class="pill-btn" id="yt-mute-btn" aria-pressed="false">本機靜音</button>
           <label class="vol-wrap">
             <span>本機音量</span>
             <input type="range" id="yt-vol" min="0" max="100" value="100">
           </label>
         </div>
+      </div>
+      <div class="notice">
+        <strong>延遲與回音提醒：</strong>
+        已啟用 RTT 網路延遲校時與「同步起播緩衝（450ms）」，可將主控與觀眾的啟動落差大幅縮小。若同一個實體空間內多台手機同時開喇叭外放，仍可能因喇叭緩衝與聲速差產生輕微回音；建議現場<strong>只開主音響、手機靜音觀看畫面，或戴耳機收聽</strong>。
       </div>
     </section>
 
@@ -758,6 +767,7 @@
   <script>
     (() => {
       const {
+        loadOrCreateHostKeyPair,
         parseYouTubeId,
         formatTime,
         naturalCompare,
@@ -772,8 +782,11 @@
       const statusText = document.getElementById('status-text');
       const viewerCountEl = document.getElementById('viewer-count');
       const peerCountEl = document.getElementById('peer-count');
+      const openViewerLink = document.getElementById('open-viewer-link');
       const shareUrlEl = document.getElementById('share-url');
+      const shareSecurityLabel = document.getElementById('share-security-label');
       const copyLinkBtn = document.getElementById('copy-link-btn');
+      const rotateKeyBtn = document.getElementById('rotate-key-btn');
       const stopAllBtn = document.getElementById('stop-all-btn');
 
       const tabYoutube = document.getElementById('tab-youtube');
@@ -794,6 +807,7 @@
       const ytPauseBtn = document.getElementById('yt-pause-btn');
       const ytRestartBtn = document.getElementById('yt-restart-btn');
       const ytResyncBtn = document.getElementById('yt-resync-btn');
+      const ytSyncBuffer = document.getElementById('yt-sync-buffer');
       const ytMuteBtn = document.getElementById('yt-mute-btn');
       const ytVol = document.getElementById('yt-vol');
 
@@ -825,12 +839,46 @@
       const slidesProgress = document.getElementById('slides-progress');
       const slidesThumbGrid = document.getElementById('slides-thumb-grid');
 
-      // Viewer URL preserving optional ?room= parameter
+      // Viewer URL preserving optional ?room= parameter + ECDSA public key hash (#pk=...)
       const viewerUrlObj = new URL('./index.html', window.location.href);
       const roomParam = new URLSearchParams(window.location.search).get('room');
       if (roomParam) viewerUrlObj.searchParams.set('room', roomParam);
-      const viewerUrl = viewerUrlObj.href;
+      let viewerUrl = viewerUrlObj.href;
+      let hostPublicKeyParam = '';
       shareUrlEl.textContent = viewerUrl;
+
+      function refreshViewerShareUrl() {
+        const u = new URL(viewerUrlObj.href);
+        if (hostPublicKeyParam) u.hash = 'pk=' + hostPublicKeyParam;
+        viewerUrl = u.href;
+        shareUrlEl.textContent = viewerUrl;
+        if (openViewerLink) openViewerLink.href = viewerUrl;
+      }
+
+      async function initHostKey(forceReset) {
+        try {
+          const kp = await loadOrCreateHostKeyPair(forceReset);
+          if (kp) {
+            hostPublicKeyParam = kp.publicKeyParam;
+            sync.setHostPrivateKey(kp.privateKey);
+            refreshViewerShareUrl();
+            shareSecurityLabel.textContent = '🔒 已啟用主控安全簽章（只有使用下方連結的觀眾才會接受本主控指令）';
+            rotateKeyBtn.hidden = false;
+            return;
+          }
+        } catch (_) {}
+        hostPublicKeyParam = '';
+        rotateKeyBtn.hidden = true;
+        shareSecurityLabel.textContent = '觀眾觀看連結（目前為非 HTTPS 環境，安全簽章將於 GitHub Pages 自動啟用）';
+        refreshViewerShareUrl();
+      }
+
+      rotateKeyBtn.addEventListener('click', async () => {
+        await initHostKey(true);
+        rotateKeyBtn.textContent = '已更換！';
+        setTimeout(() => { rotateKeyBtn.textContent = '更換金鑰'; }, 1600);
+        if (activeSource !== 'none') broadcastCurrentState();
+      });
 
       copyLinkBtn.addEventListener('click', async () => {
         try {
@@ -861,6 +909,7 @@
       let ytPendingId = null;
       let ytHeartbeat = null;
       let ytReadoutTimer = null;
+      let ytScheduledPlayTimer = null;
       let ytHostMuted = false;
 
       // Local video state
@@ -1195,26 +1244,47 @@
         }
       }
 
+      function cancelScheduledPlay() {
+        if (ytScheduledPlayTimer) {
+          clearTimeout(ytScheduledPlayTimer);
+          ytScheduledPlayTimer = null;
+        }
+      }
+
       ytPlayBtn.addEventListener('click', () => {
         if (!ytReady || !ytPlayer) {
           setYtFeedback('YouTube 播放器尚未就緒，請先載入影片。', true);
           return;
         }
         ensureYtSource();
+        cancelScheduledPlay();
         try {
-          ytPlayer.playVideo();
-          const sent = broadcastCurrentState({ playing: true, forceSeek: false });
-          updateYtReadout();
-          setYtFeedback(
-            sent ? '已送出「播放」指令（' + nowClock() + '）' : '本機已開始播放（但目前尚未連上同步伺服器）',
-            !sent
-          );
-          setTimeout(() => {
-            if (activeSource === 'youtube') {
+          const delayMs = (ytSyncBuffer && ytSyncBuffer.checked && sync.isConnected()) ? 450 : 0;
+          const curTime = Number(ytPlayer.getCurrentTime()) || 0;
+          const startAtHostMs = delayMs > 0 ? (Date.now() + delayMs) : 0;
+          const sent = broadcastCurrentState({
+            currentTime: curTime,
+            playing: true,
+            forceSeek: delayMs > 0,
+            startAtHostMs
+          });
+
+          if (delayMs > 0) {
+            setYtFeedback('同步起播緩衝中…（' + delayMs + 'ms 後與所有觀眾同時播放）', false);
+            ytScheduledPlayTimer = setTimeout(() => {
+              ytScheduledPlayTimer = null;
+              try { ytPlayer.playVideo(); } catch (_) {}
               updateYtReadout();
-              broadcastCurrentState({ playing: true, forceSeek: false });
-            }
-          }, 450);
+              setYtFeedback('已同步起播（' + nowClock() + '）', false);
+            }, delayMs);
+          } else {
+            ytPlayer.playVideo();
+            updateYtReadout();
+            setYtFeedback(
+              sent ? '已送出「播放」指令（' + nowClock() + '）' : '本機已開始播放（但目前尚未連上同步伺服器）',
+              !sent
+            );
+          }
         } catch (err) {
           setYtFeedback('呼叫 YouTube 播放失敗：' + (err && err.message ? err.message : err), true);
         }
@@ -1223,9 +1293,10 @@
       ytPauseBtn.addEventListener('click', () => {
         if (!ytReady || !ytPlayer) return;
         ensureYtSource();
+        cancelScheduledPlay();
         try {
           ytPlayer.pauseVideo();
-          const sent = broadcastCurrentState({ playing: false, forceSeek: false });
+          const sent = broadcastCurrentState({ playing: false, forceSeek: false, startAtHostMs: 0 });
           updateYtReadout();
           setYtFeedback(
             sent ? '已送出「暫停」指令（' + nowClock() + '）' : '本機已暫停（但目前尚未連上同步伺服器）',
@@ -1239,15 +1310,34 @@
       ytRestartBtn.addEventListener('click', () => {
         if (!ytReady || !ytPlayer) return;
         ensureYtSource();
+        cancelScheduledPlay();
         try {
           ytPlayer.seekTo(0, true);
-          ytPlayer.playVideo();
-          const sent = broadcastCurrentState({ currentTime: 0, playing: true, forceSeek: true });
-          updateYtReadout();
-          setYtFeedback(
-            sent ? '已重頭播放並同步所有裝置（' + nowClock() + '）' : '本機已重頭播放（尚未連上同步伺服器）',
-            !sent
-          );
+          const delayMs = (ytSyncBuffer && ytSyncBuffer.checked && sync.isConnected()) ? 450 : 0;
+          const startAtHostMs = delayMs > 0 ? (Date.now() + delayMs) : 0;
+          const sent = broadcastCurrentState({
+            currentTime: 0,
+            playing: true,
+            forceSeek: true,
+            startAtHostMs
+          });
+          if (delayMs > 0) {
+            ytPlayer.pauseVideo();
+            setYtFeedback('同步重頭緩衝中…（' + delayMs + 'ms 後同時起播）', false);
+            ytScheduledPlayTimer = setTimeout(() => {
+              ytScheduledPlayTimer = null;
+              try { ytPlayer.playVideo(); } catch (_) {}
+              updateYtReadout();
+              setYtFeedback('已重頭同步起播（' + nowClock() + '）', false);
+            }, delayMs);
+          } else {
+            ytPlayer.playVideo();
+            updateYtReadout();
+            setYtFeedback(
+              sent ? '已重頭播放並同步所有裝置（' + nowClock() + '）' : '本機已重頭播放（尚未連上同步伺服器）',
+              !sent
+            );
+          }
         } catch (err) {
           setYtFeedback('重頭播放失敗：' + (err && err.message ? err.message : err), true);
         }
@@ -1256,7 +1346,8 @@
       ytResyncBtn.addEventListener('click', () => {
         if (!ytReady || !ytPlayer || !currentYtId) return;
         ensureYtSource();
-        const sent = broadcastCurrentState({ forceSeek: true });
+        cancelScheduledPlay();
+        const sent = broadcastCurrentState({ forceSeek: true, startAtHostMs: 0 });
         updateYtReadout();
         setYtFeedback(
           sent ? '已送出強制時間對齊指令（' + nowClock() + '）' : '尚未連上同步伺服器，無法送出對齊指令。',
@@ -1688,6 +1779,7 @@
       });
 
       window.addEventListener('beforeunload', () => {
+        cancelScheduledPlay();
         stopYtTimers();
         broadcaster.stop();
         sync.destroy();
@@ -1695,6 +1787,8 @@
           try { URL.revokeObjectURL(localObjectUrl); } catch (_) {}
         }
       });
+
+      initHostKey(false);
 
       // Theme
       const themeToggle = document.getElementById('theme-toggle');

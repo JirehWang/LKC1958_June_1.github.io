@@ -442,7 +442,6 @@
       <div class="header-actions">
         <button type="button" class="ctrl-btn" id="wake-toggle" aria-pressed="false">防休眠</button>
         <button type="button" class="ctrl-btn" id="theme-toggle" aria-pressed="false">深色</button>
-        <a href="./host.html" class="ctrl-btn">主控台</a>
       </div>
     </header>
 
@@ -517,7 +516,11 @@
   <script src="./video-sync.js"></script>
   <script>
     (() => {
-      const { createVideoSyncClient, createStreamReceiver } = window.LKC_VIDEO_SYNC;
+      const {
+        importPublicKeyFromHash,
+        createVideoSyncClient,
+        createStreamReceiver
+      } = window.LKC_VIDEO_SYNC;
 
       const root = document.documentElement;
       const metaTheme = document.getElementById('meta-theme-color');
@@ -567,6 +570,10 @@
       let ytReady = false;
       let currentYtId = null;
       let pendingYtState = null;
+      let ytScheduledPlayTimer = null;
+      let lastAutoSeekPerf = 0;
+      let securityStatusText = '';
+      let measuredRttMs = null;
 
       // Slides viewer state
       let currentDeckId = '';
@@ -683,11 +690,25 @@
         }
       }
 
+      function updateMetaSource(baseText) {
+        const parts = [];
+        if (baseText) parts.push(baseText);
+        if (measuredRttMs !== null) parts.push('延遲 ~' + Math.round(measuredRttMs / 2) + 'ms');
+        if (securityStatusText) parts.push(securityStatusText);
+        metaSource.textContent = parts.join(' · ');
+      }
+
       function computeExpectedTime(state) {
         const base = Number(state.currentTime) || 0;
         if (!state.playing) return Math.max(0, base);
         const rate = Number(state.playbackRate) || 1;
-        const elapsed = Math.max(0, (performance.now() - stateReceivedAt) / 1000);
+        // Prefer NTP-style clock offset + sentAt to cancel one-way network latency.
+        if (state.sentAt && sync.getSyncStats().hasClockSync) {
+          const elapsed = Math.max(0, (sync.estimateHostNow() - Number(state.sentAt)) / 1000);
+          return Math.max(0, base + elapsed * rate);
+        }
+        const oneWay = (sync.getSyncStats().oneWayMs || 0) / 1000;
+        const elapsed = Math.max(0, (performance.now() - stateReceivedAt) / 1000) + oneWay;
         return Math.max(0, base + elapsed * rate);
       }
 
@@ -759,12 +780,20 @@
         return ytReady;
       }
 
+      function cancelScheduledPlay() {
+        if (ytScheduledPlayTimer) {
+          clearTimeout(ytScheduledPlayTimer);
+          ytScheduledPlayTimer = null;
+        }
+      }
+
       function syncYouTubePlayback(state, forceSeek) {
         if (!state || !state.youtubeId) return;
         const ready = ensureYouTubePlayer(state.youtubeId);
         if (!ready) return;
 
         applyAudioSettings();
+        cancelScheduledPlay();
 
         const targetTime = computeExpectedTime(state);
         const rate = Number(state.playbackRate) || 1;
@@ -786,11 +815,28 @@
             return;
           }
 
+          // Scheduled future start (host & viewers trigger playVideo together)
+          if (state.playing && state.startAtHostMs) {
+            const waitMs = Number(state.startAtHostMs) - sync.estimateHostNow();
+            if (waitMs > 40 && waitMs <= 2500) {
+              ytPlayer.seekTo(Number(state.currentTime) || 0, true);
+              ytPlayer.pauseVideo();
+              ytScheduledPlayTimer = setTimeout(() => {
+                ytScheduledPlayTimer = null;
+                try { ytPlayer.playVideo(); } catch (_) {}
+              }, waitMs);
+              return;
+            }
+          }
+
           const localTime = Number(ytPlayer.getCurrentTime()) || 0;
           const diff = Math.abs(localTime - targetTime);
-          const threshold = state.playing ? 1.2 : 0.4;
-          if (shouldForce || diff > threshold) {
+          const threshold = state.playing ? 0.45 : 0.25;
+          const nowPerf = performance.now();
+          const canAutoSeek = (nowPerf - lastAutoSeekPerf) > 2500;
+          if (shouldForce || (diff > threshold && canAutoSeek)) {
             ytPlayer.seekTo(targetTime, true);
+            lastAutoSeekPerf = nowPerf;
           }
 
           const playerState = ytPlayer.getPlayerState();
@@ -867,12 +913,23 @@
         renderSlideViewer();
       });
 
+      const hasPkHashSync = new URLSearchParams(window.location.hash.replace(/^#/, '')).has('pk');
+
       const sync = createVideoSyncClient({
         role: 'viewer',
+        requireSignature: hasPkHashSync,
         onStatus(status) {
           isConnected = status === 'connected';
           isReconnecting = status === 'reconnecting';
           updateSyncUI();
+        },
+        onClockSync(stats) {
+          measuredRttMs = stats.rttMs;
+          if (activeSource === 'youtube') updateMetaSource('來源：YouTube · 音訊僅影響自己裝置');
+          else if (activeSource === 'local_stream') updateMetaSource('來源：主控電腦即時串流 · 音訊僅影響自己裝置');
+        },
+        onSecurityReject() {
+          // Silently ignore forged/unsigned broadcasts from unauthorized senders.
         },
         onPresence(info) {
           hasHost = info.hasHost;
@@ -931,7 +988,7 @@
             slideResyncBanner.hidden = true;
             ytWrap.hidden = false;
             metaTitle.textContent = state.title || 'YouTube 同步影片';
-            metaSource.textContent = '來源：YouTube · 音訊僅影響自己裝置';
+            updateMetaSource('來源：YouTube · 音訊僅影響自己裝置');
             syncYouTubePlayback(state, false);
             updateAudioUI();
             updateSyncUI();
@@ -955,7 +1012,7 @@
               standbyDesc.textContent = '即將收到主控電腦傳送的畫面與音訊，請稍候片刻。';
             }
             metaTitle.textContent = state.title || '本地端影片串流';
-            metaSource.textContent = '來源：主控電腦即時串流 · 音訊僅影響自己裝置';
+            updateMetaSource('來源：主控電腦即時串流 · 音訊僅影響自己裝置');
             updateAudioUI();
             updateSyncUI();
             return;
@@ -1017,7 +1074,22 @@
         }
       });
 
+      // Enforce ECDSA signature verification whenever viewer link includes #pk=...
+      importPublicKeyFromHash().then((res) => {
+        if (res.hasParam && res.publicKey) {
+          sync.setViewerVerifyKey(res.publicKey, true);
+          securityStatusText = '🔒 已驗證主控';
+          updateMetaSource(activeSource === 'none' ? '音訊設定僅影響你自己的裝置' : '');
+        } else if (res.hasParam && res.invalid) {
+          sync.setViewerVerifyKey(null, true);
+          showError('觀看連結的安全驗證參數無效，請重新向主控取得完整連結。', null);
+        } else {
+          securityStatusText = '';
+        }
+      });
+
       window.addEventListener('beforeunload', () => {
+        cancelScheduledPlay();
         if (slideRetryTimer) clearTimeout(slideRetryTimer);
         receiver.destroy();
         sync.destroy();

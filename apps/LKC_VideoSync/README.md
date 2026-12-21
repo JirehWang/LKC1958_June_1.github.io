@@ -4,13 +4,19 @@
 
 ## 頁面入口
 
-- `./index.html`：觀眾觀看頁（支援手機、平板、電腦；影片模式可自由開關自己的聲音，投影片模式可自行瀏覽並一鍵回到主控同步）
-- `./host.html`：主控台（YouTube 影片、本地端影片串流、投影片同步三合一）
-- 支援選填 `?room=代碼` 分開不同聚會或場次（例如 `host.html?room=youth` 與 `index.html?room=youth`）。
+- `./index.html`：觀眾觀看頁（**無主控台入口**；使用主控複製的 `#pk=` 安全連結後，僅接受該主控簽章的有效指令）
+- `./host.html`：主控台（YouTube 影片、本地端影片串流、投影片同步三合一；可自訂 `?room=代碼` 與一鍵「更換金鑰」作廢舊連結）
 
-## 技術架構
+## 同步延遲與安全性設計
 
+- **延遲校正（NTP-style RTT + 同步起播緩衝）**：
+  - 觀眾連線時發送 `sync_ping` / `sync_pong` 量測 RTT 與主控時鐘偏移（取最低 RTT 樣本），自動扣除單程網路延遲。
+  - YouTube 播放與重頭預設啟用 **450ms 同步起播緩衝**（主控與觀眾依 `startAtHostMs` 同時啟動），並將自動對齊閾值收斂至 0.45 秒（含 2.5 秒防抖冷卻）。
+  - *現場聲學提醒*：同一實體空間多台手機同時開喇叭外放仍可能因喇叭緩衝與聲速差產生回音，建議現場由主音響發聲、手機靜音觀看畫面，或戴耳機收聽。
+- **主控權限防護（ECDSA P-256 數位簽章）**：
+  - 觀眾頁已完全移除「主控台」連結。
+  - 主控瀏覽器本機自動產生 ECDSA P-256 金鑰（私鑰僅存於主控瀏覽器 `localStorage`），每則 `video_state`、`slide_chunk`、`sync_pong` 與 `rtc_signal` 皆附加數位簽章。
+  - 主控複製的觀看連結自動帶入 `#pk=<公鑰>`；觀眾端在密碼學層級驗證簽章，即使他人自行開啟 `host.html` 或偽造 WebSocket 封包也無法控制觀眾畫面。
+  - *(進階說明：若未來需要「特定帳號才能登入打開 `host.html`」，可再接入 Supabase Auth 帳號登入與 Realtime Channel 授權。)*
 - **即時頻道**（`video-sync.js`）：預設 `lkc-video-sync`（有 `?room=` 時為 `lkc-video-sync-<room>`）；Presence 僅於連線成功時註冊一次以避免頻率限制。
-- **YouTube 同步**：`enablejsapi: 1` + `origin` 綁定，主控按鈕直接送出明確狀態與 `forceSeek`（強制對齊／重頭開始），接收端以 `performance.now()` 計算偏移避免手機時鐘誤差。
-- **本地端影片串流（WebRTC）**：透過 `captureStream()` 擷取影像並以 Web Audio API 分離音訊（主控靜音本機喇叭不影響觀眾音訊）。一般 Wi-Fi 約適合 3～8 台裝置；20 台以上建議改用 YouTube 不公開影片。
 - **投影片同步**：瀏覽器本機壓縮圖片（或透過 `pdf.js` 逐頁轉換 PDF），以 32 KB 分塊廣播（`slide_chunk`）並搭配接收端記憶體快取與 `request_slide` 防暴衝去重（2.5 秒冷卻）；`.pptx` 檔案請先另存為 PDF 或匯出 PNG 後拖曳上傳。

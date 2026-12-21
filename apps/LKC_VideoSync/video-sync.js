@@ -2,6 +2,7 @@
   const SUPABASE_URL = 'https://ioxlptzwpmczsxboggct.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_By6SrH7lHFwdOCgw8srvUg_swLAM3cz';
   const DEFAULT_CHANNEL_NAME = 'lkc-video-sync';
+  const HOST_KEY_STORAGE = 'lkc_video_sync_host_jwk_v1';
   const SLIDE_CHUNK_SIZE = 32 * 1024;
   const SLIDE_CHUNK_INTERVAL_MS = 110;
 
@@ -21,6 +22,119 @@
     standard: { label: '標準 1024px', maxWidth: 1024, quality: 0.72 },
     high: { label: '高畫質 1280px', maxWidth: 1280, quality: 0.78 }
   };
+
+  function hasWebCrypto() {
+    return Boolean(window.crypto && window.crypto.subtle);
+  }
+
+  function bytesToBase64Url(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+
+  function base64UrlToBytes(str) {
+    const padded = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
+    const padLen = (4 - (padded.length % 4)) % 4;
+    const bin = atob(padded + '='.repeat(padLen));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function canonicalMessage(event, payload) {
+    const copy = {};
+    Object.keys(payload || {})
+      .filter((k) => k !== 'sig')
+      .sort()
+      .forEach((k) => { copy[k] = payload[k]; });
+    return event + '|' + JSON.stringify(copy);
+  }
+
+  async function loadOrCreateHostKeyPair(forceReset) {
+    if (!hasWebCrypto()) return null;
+    if (!forceReset) {
+      try {
+        const raw = localStorage.getItem(HOST_KEY_STORAGE);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const privateKey = await window.crypto.subtle.importKey(
+            'jwk',
+            parsed.priv,
+            { name: 'ECDSA', namedCurve: 'P-256' },
+            true,
+            ['sign']
+          );
+          const publicKey = await window.crypto.subtle.importKey(
+            'jwk',
+            parsed.pub,
+            { name: 'ECDSA', namedCurve: 'P-256' },
+            true,
+            ['verify']
+          );
+          const spki = await window.crypto.subtle.exportKey('spki', publicKey);
+          return { privateKey, publicKey, publicKeyParam: bytesToBase64Url(new Uint8Array(spki)) };
+        }
+      } catch (_) {}
+    }
+
+    const kp = await window.crypto.subtle.generateKey(
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      true,
+      ['sign', 'verify']
+    );
+    const privJwk = await window.crypto.subtle.exportKey('jwk', kp.privateKey);
+    const pubJwk = await window.crypto.subtle.exportKey('jwk', kp.publicKey);
+    const spki = await window.crypto.subtle.exportKey('spki', kp.publicKey);
+    try {
+      localStorage.setItem(HOST_KEY_STORAGE, JSON.stringify({ priv: privJwk, pub: pubJwk }));
+    } catch (_) {}
+    return {
+      privateKey: kp.privateKey,
+      publicKey: kp.publicKey,
+      publicKeyParam: bytesToBase64Url(new Uint8Array(spki))
+    };
+  }
+
+  async function importPublicKeyFromHash() {
+    if (!hasWebCrypto()) return { publicKey: null, hasParam: false };
+    try {
+      const hash = window.location.hash.replace(/^#/, '');
+      const params = new URLSearchParams(hash);
+      const pk = params.get('pk');
+      if (!pk) return { publicKey: null, hasParam: false };
+      const bytes = base64UrlToBytes(pk);
+      const publicKey = await window.crypto.subtle.importKey(
+        'spki',
+        bytes.buffer,
+        { name: 'ECDSA', namedCurve: 'P-256' },
+        true,
+        ['verify']
+      );
+      return { publicKey, hasParam: true };
+    } catch (_) {
+      return { publicKey: null, hasParam: true, invalid: true };
+    }
+  }
+
+  async function signEventPayload(privateKey, event, payload) {
+    const enc = new TextEncoder();
+    const data = enc.encode(canonicalMessage(event, payload));
+    const sigBuf = await window.crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, privateKey, data);
+    return bytesToBase64Url(new Uint8Array(sigBuf));
+  }
+
+  async function verifyEventPayload(publicKey, event, payload) {
+    if (!payload || typeof payload.sig !== 'string' || !payload.sig) return false;
+    try {
+      const enc = new TextEncoder();
+      const data = enc.encode(canonicalMessage(event, payload));
+      const sigBytes = base64UrlToBytes(payload.sig);
+      return await window.crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, publicKey, sigBytes, data);
+    } catch (_) {
+      return false;
+    }
+  }
 
   function getChannelName() {
     try {
@@ -97,7 +211,6 @@
     }
 
     let dataUrl = encode(preset.maxWidth, preset.quality);
-    // Keep slide images reasonably compact for reliable Realtime broadcast delivery.
     if (dataUrl.length > 180 * 1024) {
       dataUrl = encode(Math.min(preset.maxWidth, 960), Math.min(preset.quality, 0.58));
     }
@@ -109,6 +222,9 @@
 
   function createVideoSyncClient({
     role,
+    hostPrivateKey,
+    viewerVerifyKey,
+    requireSignature,
     onState,
     onPresence,
     onStatus,
@@ -116,21 +232,31 @@
     onViewerJoin,
     onViewerLeave,
     onSlideChunk,
-    onSlideRequest
+    onSlideRequest,
+    onClockSync,
+    onSecurityReject
   }) {
     const channelName = getChannelName();
     const clientId = role + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+
+    let privateKey = hostPrivateKey || null;
+    let verifyKey = viewerVerifyKey || null;
+    let strictSig = Boolean(requireSignature);
 
     if (!window.supabase || typeof window.supabase.createClient !== 'function') {
       if (onStatus) onStatus('offline');
       return {
         clientId,
         channelName,
-        sendState() {},
+        sendState: () => false,
         sendSignal() {},
         sendSlideDataUrl() {},
         requestSlide() {},
         requestState() {},
+        setHostPrivateKey() {},
+        setViewerVerifyKey() {},
+        getSyncStats: () => ({ rttMs: null, oneWayMs: 0, hostClockOffsetMs: 0, hasClockSync: false }),
+        estimateHostNow: () => Date.now(),
         isConnected: () => false,
         destroy() {}
       };
@@ -145,8 +271,28 @@
     let isDestroyed = false;
     let channel = null;
     let reconnectTimer = null;
+    let pingInterval = null;
     let knownViewerIds = new Set();
     const activeSlideSends = new Set();
+
+    // Clock / RTT sync state (NTP-style best minimum RTT sample)
+    const pendingPings = new Map();
+    let bestRttMs = null;
+    let hostClockOffsetMs = 0;
+    let hasClockSync = false;
+
+    function getSyncStats() {
+      return {
+        rttMs: bestRttMs !== null ? Math.round(bestRttMs) : null,
+        oneWayMs: bestRttMs !== null ? Math.round(Math.min(800, bestRttMs / 2)) : 0,
+        hostClockOffsetMs: Math.round(hostClockOffsetMs),
+        hasClockSync
+      };
+    }
+
+    function estimateHostNow() {
+      return Date.now() + hostClockOffsetMs;
+    }
 
     function readPresence() {
       if (!channel) return;
@@ -198,6 +344,45 @@
       return true;
     }
 
+    async function signedSend(event, payload) {
+      if (!channel || !isSubscribed) return false;
+      if (role === 'host' && privateKey) {
+        try {
+          const sig = await signEventPayload(privateKey, event, payload);
+          return rawSend(event, { ...payload, sig });
+        } catch (_) {
+          return false;
+        }
+      }
+      return rawSend(event, payload);
+    }
+
+    async function checkIncoming(event, payload) {
+      if (role !== 'viewer' || !strictSig) return true;
+      if (!verifyKey) return false;
+      const valid = await verifyEventPayload(verifyKey, event, payload);
+      if (!valid && onSecurityReject) onSecurityReject(event);
+      return valid;
+    }
+
+    function sendPing() {
+      if (role !== 'viewer' || !isSubscribed) return;
+      const pingId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      pendingPings.set(pingId, { t0Perf: performance.now(), t0Epoch: Date.now() });
+      rawSend('sync_ping', { pingId, viewerId: clientId });
+      // Cleanup old pings
+      if (pendingPings.size > 12) {
+        const firstKey = pendingPings.keys().next().value;
+        pendingPings.delete(firstKey);
+      }
+    }
+
+    function runInitialPings() {
+      sendPing();
+      setTimeout(sendPing, 450);
+      setTimeout(sendPing, 950);
+    }
+
     function requestState() {
       rawSend('request_video_state', { viewerId: clientId });
     }
@@ -223,7 +408,7 @@
           return;
         }
         const chunk = dataUrl.slice(idx * SLIDE_CHUNK_SIZE, (idx + 1) * SLIDE_CHUNK_SIZE);
-        rawSend('slide_chunk', {
+        signedSend('slide_chunk', {
           deckId,
           sendId,
           slideIndex,
@@ -260,8 +445,9 @@
       });
 
       channel
-        .on('broadcast', { event: 'video_state' }, ({ payload }) => {
+        .on('broadcast', { event: 'video_state' }, async ({ payload }) => {
           if (!payload || typeof payload !== 'object') return;
+          if (!(await checkIncoming('video_state', payload))) return;
           const ts = Number(payload.updatedAt) || Date.now();
           if (ts >= lastUpdatedAt) {
             lastUpdatedAt = ts;
@@ -274,18 +460,44 @@
             onViewerJoin(viewerId);
           }
         })
-        .on('broadcast', { event: 'slide_chunk' }, ({ payload }) => {
-          if (onSlideChunk && payload && typeof payload === 'object') {
-            onSlideChunk(payload);
+        .on('broadcast', { event: 'sync_ping' }, ({ payload }) => {
+          if (role === 'host' && isSubscribed && payload && payload.pingId && payload.viewerId) {
+            signedSend('sync_pong', {
+              to: payload.viewerId,
+              pingId: payload.pingId,
+              hostNow: Date.now()
+            });
           }
+        })
+        .on('broadcast', { event: 'sync_pong' }, async ({ payload }) => {
+          if (role !== 'viewer' || !payload || payload.to !== clientId) return;
+          if (!(await checkIncoming('sync_pong', payload))) return;
+          const info = pendingPings.get(payload.pingId);
+          if (!info) return;
+          pendingPings.delete(payload.pingId);
+          const rtt = Math.max(0, performance.now() - info.t0Perf);
+          const estOffset = Number(payload.hostNow) - (info.t0Epoch + rtt / 2);
+          // Favor lower RTT samples for minimal jitter; gently accept slower samples if never synced.
+          if (bestRttMs === null || rtt <= bestRttMs * 1.15) {
+            bestRttMs = bestRttMs === null ? rtt : Math.min(bestRttMs, rtt);
+            hostClockOffsetMs = estOffset;
+            hasClockSync = true;
+            if (onClockSync) onClockSync(getSyncStats());
+          }
+        })
+        .on('broadcast', { event: 'slide_chunk' }, async ({ payload }) => {
+          if (!payload || typeof payload !== 'object') return;
+          if (!(await checkIncoming('slide_chunk', payload))) return;
+          if (onSlideChunk) onSlideChunk(payload);
         })
         .on('broadcast', { event: 'request_slide' }, ({ payload }) => {
           if (role === 'host' && isSubscribed && onSlideRequest && payload) {
             onSlideRequest(payload);
           }
         })
-        .on('broadcast', { event: 'rtc_signal' }, ({ payload }) => {
+        .on('broadcast', { event: 'rtc_signal' }, async ({ payload }) => {
           if (!payload || payload.to !== clientId) return;
+          if (role === 'viewer' && !(await checkIncoming('rtc_signal', payload))) return;
           if (onSignal) onSignal(payload);
         })
         .on('presence', { event: 'sync' }, readPresence)
@@ -304,7 +516,10 @@
             } catch (_) {}
 
             if (role === 'viewer') {
+              runInitialPings();
               requestState();
+              if (pingInterval) clearInterval(pingInterval);
+              pingInterval = setInterval(sendPing, 20000);
             }
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             isSubscribed = false;
@@ -317,7 +532,10 @@
     function handleVisibility() {
       if (document.visibilityState === 'visible' && !isDestroyed) {
         if (!isSubscribed) connect();
-        else if (role === 'viewer') requestState();
+        else if (role === 'viewer') {
+          runInitialPings();
+          requestState();
+        }
       }
     }
 
@@ -334,14 +552,25 @@
       clientId,
       channelName,
       isConnected: () => isSubscribed,
+      getSyncStats,
+      estimateHostNow,
+      setHostPrivateKey(key) { privateKey = key || null; },
+      setViewerVerifyKey(key, require) {
+        verifyKey = key || null;
+        strictSig = Boolean(require);
+      },
       sendState(state) {
+        if (!isSubscribed) return false;
         const ts = Date.now();
         lastUpdatedAt = Math.max(lastUpdatedAt + 1, ts);
-        return rawSend('video_state', { ...state, hostId: clientId, updatedAt: lastUpdatedAt });
+        signedSend('video_state', { ...state, hostId: clientId, sentAt: ts, updatedAt: lastUpdatedAt });
+        return true;
       },
       sendSignal(to, kind, data) {
         if (!to) return;
-        rawSend('rtc_signal', { to, from: clientId, kind, data });
+        const payload = { to, from: clientId, kind, data };
+        if (role === 'host') signedSend('rtc_signal', payload);
+        else rawSend('rtc_signal', payload);
       },
       sendSlideDataUrl,
       requestSlide,
@@ -351,6 +580,7 @@
         document.removeEventListener('visibilitychange', handleVisibility);
         window.removeEventListener('online', handleOnline);
         if (reconnectTimer) clearTimeout(reconnectTimer);
+        if (pingInterval) clearInterval(pingInterval);
         if (channel) sb.removeChannel(channel);
       }
     };
@@ -695,6 +925,11 @@
   window.LKC_VIDEO_SYNC = {
     BITRATE_PRESETS,
     SLIDE_QUALITY_PRESETS,
+    hasWebCrypto,
+    loadOrCreateHostKeyPair,
+    importPublicKeyFromHash,
+    signEventPayload,
+    verifyEventPayload,
     getChannelName,
     parseYouTubeId,
     formatTime,
