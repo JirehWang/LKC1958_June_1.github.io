@@ -681,7 +681,7 @@
 
       <p class="feedback-msg" id="local-feedback" role="status" aria-live="polite"></p>
 
-      <div class="stage-wrap">
+      <div class="stage-wrap" id="local-stage-wrap">
         <video id="local-host-video" controls playsinline></video>
       </div>
 
@@ -737,10 +737,10 @@
 
       <p class="feedback-msg" id="slides-feedback" role="status" aria-live="polite"></p>
 
-      <div class="stage-wrap">
-        <div class="stage-placeholder" id="slides-placeholder">
+      <div class="stage-wrap" id="slides-stage-wrap">
+        <div class="stage-placeholder" id="slides-placeholder" style="cursor:pointer;" title="點擊選擇或直接拖曳 PDF / 圖片至此">
           <strong>尚未載入投影片</strong>
-          <span>請拖曳或選擇 PDF 檔案或多張投影片圖片</span>
+          <span>請拖曳或點擊此處選擇 PDF 檔案或多張投影片圖片</span>
         </div>
         <img id="slides-preview-img" alt="目前投影片預覽" hidden>
       </div>
@@ -817,6 +817,7 @@
       const localFileInput = document.getElementById('local-file-input');
       const localFeedback = document.getElementById('local-feedback');
       const localVideo = document.getElementById('local-host-video');
+      const localStageWrap = document.getElementById('local-stage-wrap');
       const localStartBtn = document.getElementById('local-start-btn');
       const localStopBtn = document.getElementById('local-stop-btn');
       const bitrateSelect = document.getElementById('bitrate-select');
@@ -832,6 +833,7 @@
       const slidesResendBtn = document.getElementById('slides-resend-btn');
       const slidesCountLabel = document.getElementById('slides-count-label');
       const slidesFeedback = document.getElementById('slides-feedback');
+      const slidesStageWrap = document.getElementById('slides-stage-wrap');
       const slidesPlaceholder = document.getElementById('slides-placeholder');
       const slidesPreviewImg = document.getElementById('slides-preview-img');
       const slidesPrevBtn = document.getElementById('slides-prev-btn');
@@ -1737,6 +1739,53 @@
       });
       slidesDropzone.addEventListener('drop', (e) => {
         handleSlidesFiles(e.dataTransfer && e.dataTransfer.files);
+      });
+
+      // Highlight & accept drops on both the dashed box AND the big preview stage
+      function bindDropTarget(targetEl, highlightEl, onFiles) {
+        if (!targetEl) return;
+        ['dragenter', 'dragover'].forEach((evt) => {
+          targetEl.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (highlightEl) highlightEl.style.outline = '3px dashed var(--brand)';
+          });
+        });
+        ['dragleave', 'drop'].forEach((evt) => {
+          targetEl.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (highlightEl) highlightEl.style.outline = '';
+          });
+        });
+        targetEl.addEventListener('drop', (e) => {
+          const files = e.dataTransfer && e.dataTransfer.files;
+          if (files && files.length) onFiles(files);
+        });
+      }
+
+      bindDropTarget(localStageWrap, localStageWrap, (files) => loadLocalFile(files[0]));
+      bindDropTarget(slidesStageWrap, slidesStageWrap, (files) => handleSlidesFiles(files));
+      slidesPlaceholder.addEventListener('click', () => slidesFileInput.click());
+
+      // Global safety net: never let a dropped file navigate/open in the browser tab!
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (!files || !files.length) return;
+        const first = files[0];
+        if (first.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|ogv)$/i.test(first.name)) {
+          switchTab('local');
+          loadLocalFile(first);
+        } else if (
+          first.type === 'application/pdf' ||
+          first.type.startsWith('image/') ||
+          /\.(pdf|png|jpe?g|webp)$/i.test(first.name)
+        ) {
+          switchTab('slides');
+          handleSlidesFiles(files);
+        }
       });
 
       slidesStartBtn.addEventListener('click', activateSlidesBroadcast);
