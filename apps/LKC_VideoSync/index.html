@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="林口長老教會多裝置同步影片投影：自動跟隨主控播放 YouTube 或電腦本地端影片，並可自由開啟或關閉自己的聲音。">
+  <meta name="description" content="林口長老教會多裝置同步投影：自動跟隨主控播放 YouTube、電腦本地端影片或投影片，並可自由開啟或關閉自己的聲音。">
   <meta name="theme-color" content="#0f172a" id="meta-theme-color">
-  <title>同步影片投影｜林口長老教會</title>
+  <title>多裝置同步投影｜林口長老教會</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -25,8 +25,6 @@
       --ink-muted: #58677d;
       --brand: #0f766e;
       --brand-strong: #0d5c56;
-      --accent: #b45309;
-      --accent-soft: #f59e0b;
       --live: #15803d;
       --wait: #d97706;
       --shadow: 0 18px 42px rgba(15, 23, 42, 0.1);
@@ -48,8 +46,6 @@
       --ink-muted: #94a3b8;
       --brand: #2dd4bf;
       --brand-strong: #5eead4;
-      --accent: #f59e0b;
-      --accent-soft: #fbbf24;
       --live: #4ade80;
       --wait: #fbbf24;
       --shadow: 0 24px 56px rgba(0, 0, 0, 0.5);
@@ -109,9 +105,7 @@
       font-weight: 700;
       white-space: nowrap;
     }
-    html[data-theme="dark"] .badge {
-      background: rgba(45, 212, 191, 0.12);
-    }
+    html[data-theme="dark"] .badge { background: rgba(45, 212, 191, 0.12); }
 
     .header-actions {
       display: flex;
@@ -136,14 +130,14 @@
       cursor: pointer;
       white-space: nowrap;
     }
-    .ctrl-btn:hover { border-color: var(--brand); color: var(--brand); }
+    .ctrl-btn:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
+    .ctrl-btn:disabled { opacity: 0.4; cursor: default; }
     .ctrl-btn[aria-pressed="true"] {
       background: rgba(15, 118, 110, 0.12);
       border-color: var(--brand);
       color: var(--brand-strong);
     }
 
-    /* Sticky toolbar */
     .toolbar {
       position: sticky;
       top: 0;
@@ -232,18 +226,41 @@
       font-size: 12px;
       color: var(--ink-muted);
     }
-    .vol-box input[type="range"] {
-      width: 78px;
-      accent-color: var(--brand);
-    }
+    .vol-box input[type="range"] { width: 78px; accent-color: var(--brand); }
 
-    /* Main Stage */
+    .resync-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--brand);
+      background: rgba(15, 118, 110, 0.1);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .resync-btn {
+      min-height: 32px;
+      padding: 4px 13px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--brand);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    html[data-theme="dark"] .resync-btn { color: #06211e; }
+
     .stage-main {
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 14px;
+      gap: 12px;
     }
     .stage-frame {
       position: relative;
@@ -258,16 +275,35 @@
     .stage-frame iframe,
     .stage-frame video,
     .standby-card,
-    #yt-container {
+    #yt-container,
+    #slide-stage {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       border: 0;
     }
-    .stage-frame video {
+    .stage-frame video { object-fit: contain; background: #0b1120; }
+    #slide-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+    }
+    #slide-image {
+      width: 100%;
+      height: 100%;
       object-fit: contain;
-      background: #0b1120;
+      display: block;
+    }
+    .slide-loading {
+      position: absolute;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #f1f5f9;
+      font-size: 13px;
+      font-weight: 700;
     }
 
     .standby-card {
@@ -319,6 +355,21 @@
     }
     .unmute-overlay:hover { background: var(--brand); color: #ffffff; }
 
+    .slide-viewer-nav {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+    .slide-viewer-progress {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      min-width: 68px;
+    }
+
     .error-banner {
       padding: 12px 16px;
       border-radius: 12px;
@@ -354,10 +405,7 @@
       font-size: 13px;
       color: var(--ink-muted);
     }
-    .meta-title {
-      font-weight: 700;
-      color: var(--ink);
-    }
+    .meta-title { font-weight: 700; color: var(--ink); }
 
     .site-footer {
       display: flex;
@@ -389,7 +437,7 @@
     <header class="site-header">
       <div class="brand">
         <span>林口長老教會</span>
-        <span class="badge">同步影片投影</span>
+        <span class="badge">多裝置同步投影</span>
       </div>
       <div class="header-actions">
         <button type="button" class="ctrl-btn" id="wake-toggle" aria-pressed="false">防休眠</button>
@@ -406,7 +454,7 @@
 
       <div class="audio-controls">
         <button type="button" class="audio-btn" id="audio-toggle" aria-pressed="false">🔇 開啟聲音</button>
-        <label class="vol-box" aria-label="本機音量">
+        <label class="vol-box" id="vol-box" aria-label="本機音量">
           <span>音量</span>
           <input type="range" id="vol-slider" min="0" max="100" value="100">
         </label>
@@ -415,10 +463,15 @@
     </div>
 
     <main class="stage-main">
+      <div class="resync-banner" id="slide-resync-banner" hidden>
+        <span>你目前在自行瀏覽投影片</span>
+        <button type="button" class="resync-btn" id="slide-resync-btn">回到主控同步</button>
+      </div>
+
       <div class="stage-frame" id="stage-frame">
         <div class="standby-card" id="standby-card">
           <h1 class="standby-title" id="standby-title">等待主控開始投影</h1>
-          <p class="standby-desc" id="standby-desc">當主控端開始播放 YouTube 影片或電腦本地端影片時，畫面會自動同步出現。您可隨時點上方按鈕自由開啟或關閉自己的聲音。</p>
+          <p class="standby-desc" id="standby-desc">當主控端開始播放 YouTube 影片、電腦本地端影片或投影片時，畫面會自動同步出現。影片播放時您可隨時點上方按鈕自由開啟或關閉自己的聲音。</p>
         </div>
 
         <div id="yt-container" hidden>
@@ -426,9 +479,20 @@
         </div>
         <video id="local-viewer-video" playsinline autoplay muted hidden></video>
 
+        <div id="slide-stage" hidden>
+          <img id="slide-image" alt="同步投影片畫面" hidden>
+          <span class="slide-loading" id="slide-loading" hidden>載入投影片中…</span>
+        </div>
+
         <button type="button" class="unmute-overlay" id="unmute-overlay" hidden>
           <span>🔇 目前為靜音（點此開啟聲音）</span>
         </button>
+      </div>
+
+      <div class="slide-viewer-nav" id="slide-viewer-nav" hidden>
+        <button type="button" class="ctrl-btn" id="slide-prev-btn" style="min-height:42px;">← 上一頁</button>
+        <span class="slide-viewer-progress" id="slide-viewer-progress">1 / 1</span>
+        <button type="button" class="ctrl-btn" id="slide-next-btn" style="min-height:42px;">下一頁 →</button>
       </div>
 
       <div class="error-banner" id="error-banner" hidden>
@@ -437,13 +501,13 @@
       </div>
 
       <div class="meta-bar">
-        <span class="meta-title" id="meta-title">目前無播放中影片</span>
+        <span class="meta-title" id="meta-title">目前無播放中內容</span>
         <span id="meta-source">音訊設定僅影響你自己的裝置</span>
       </div>
     </main>
 
     <footer class="site-footer">
-      <span>林口長老教會 · 多裝置同步影片投影</span>
+      <span>林口長老教會 · 多裝置同步投影</span>
       <span id="room-label">預設頻道</span>
     </footer>
   </div>
@@ -460,6 +524,7 @@
       const syncPill = document.getElementById('sync-pill');
       const syncText = document.getElementById('sync-text');
       const audioToggle = document.getElementById('audio-toggle');
+      const volBox = document.getElementById('vol-box');
       const volSlider = document.getElementById('vol-slider');
       const fullscreenBtn = document.getElementById('fullscreen-btn');
       const stageFrame = document.getElementById('stage-frame');
@@ -468,6 +533,15 @@
       const standbyDesc = document.getElementById('standby-desc');
       const ytWrap = document.getElementById('yt-container');
       const localVideo = document.getElementById('local-viewer-video');
+      const slideStage = document.getElementById('slide-stage');
+      const slideImage = document.getElementById('slide-image');
+      const slideLoading = document.getElementById('slide-loading');
+      const slideViewerNav = document.getElementById('slide-viewer-nav');
+      const slidePrevBtn = document.getElementById('slide-prev-btn');
+      const slideNextBtn = document.getElementById('slide-next-btn');
+      const slideViewerProgress = document.getElementById('slide-viewer-progress');
+      const slideResyncBanner = document.getElementById('slide-resync-banner');
+      const slideResyncBtn = document.getElementById('slide-resync-btn');
       const unmuteOverlay = document.getElementById('unmute-overlay');
       const errorBanner = document.getElementById('error-banner');
       const errorText = document.getElementById('error-text');
@@ -479,7 +553,7 @@
       let isConnected = false;
       let isReconnecting = false;
       let hasHost = false;
-      let activeSource = 'none';
+      let activeSource = 'none'; // 'none' | 'youtube' | 'local_stream' | 'slides'
       let latestState = null;
       let stateReceivedAt = 0;
 
@@ -487,11 +561,22 @@
       let viewerMuted = true;
       let viewerVolume = 100;
 
+      // YouTube state
       let ytApiReady = Boolean(window.YT && window.YT.Player);
       let ytPlayer = null;
       let ytReady = false;
       let currentYtId = null;
       let pendingYtState = null;
+
+      // Slides viewer state
+      let currentDeckId = '';
+      let hostSlideIndex = 0;
+      let viewSlideIndex = 0;
+      let totalSlides = 0;
+      let followHostSlide = true;
+      const slideCache = new Map(); // slideIndex -> dataUrl
+      const chunkBuffers = new Map(); // sendId -> { deckId, slideIndex, totalChunks, parts }
+      let slideRetryTimer = null;
 
       function hideError() {
         errorBanner.hidden = true;
@@ -510,19 +595,25 @@
       }
 
       function updateAudioUI() {
+        const isVideoMode = activeSource === 'youtube' || activeSource === 'local_stream';
+        audioToggle.hidden = activeSource === 'slides';
+        volBox.hidden = activeSource === 'slides';
+
         const unmuted = !viewerMuted;
         audioToggle.classList.toggle('is-unmuted', unmuted);
         audioToggle.setAttribute('aria-pressed', String(unmuted));
         audioToggle.textContent = unmuted ? '🔊 聲音開啟（點此靜音）' : '🔇 開啟聲音';
 
-        unmuteOverlay.hidden = !(viewerMuted && activeSource !== 'none');
+        unmuteOverlay.hidden = !(viewerMuted && isVideoMode);
       }
 
       function applyAudioSettings() {
         if (ytReady && ytPlayer) {
-          ytPlayer.setVolume(viewerVolume);
-          if (viewerMuted) ytPlayer.mute();
-          else ytPlayer.unMute();
+          try {
+            ytPlayer.setVolume(viewerVolume);
+            if (viewerMuted) ytPlayer.mute();
+            else ytPlayer.unMute();
+          } catch (_) {}
         }
         localVideo.volume = viewerVolume / 100;
         localVideo.muted = viewerMuted;
@@ -579,6 +670,11 @@
         } else if (activeSource === 'local_stream') {
           syncPill.classList.add('is-live');
           syncText.textContent = '本地影片串流投影中';
+        } else if (activeSource === 'slides') {
+          syncPill.classList.add('is-live');
+          syncText.textContent = followHostSlide
+            ? ('投影片同步中（' + (hostSlideIndex + 1) + '/' + totalSlides + '）')
+            : '自行瀏覽投影片中';
         } else if (hasHost) {
           syncPill.classList.add('is-live');
           syncText.textContent = '已連線主控（待命中）';
@@ -599,15 +695,18 @@
         activeSource = 'none';
         hideError();
         standbyTitle.textContent = title || '等待主控開始投影';
-        standbyDesc.textContent = desc || '當主控端開始播放 YouTube 影片或電腦本地端影片時，畫面會自動同步出現。您可隨時點上方按鈕自由開啟或關閉自己的聲音。';
+        standbyDesc.textContent = desc || '當主控端開始播放 YouTube 影片、電腦本地端影片或投影片時，畫面會自動同步出現。影片播放時您可隨時點上方按鈕自由開啟或關閉自己的聲音。';
         standbyCard.hidden = false;
         ytWrap.hidden = true;
         localVideo.hidden = true;
+        slideStage.hidden = true;
+        slideViewerNav.hidden = true;
+        slideResyncBanner.hidden = true;
         if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
-          ytPlayer.pauseVideo();
+          try { ytPlayer.pauseVideo(); } catch (_) {}
         }
         receiver.reset();
-        metaTitle.textContent = '目前無播放中影片';
+        metaTitle.textContent = '目前無播放中內容';
         metaSource.textContent = '音訊設定僅影響你自己的裝置';
         updateAudioUI();
         updateSyncUI();
@@ -619,17 +718,24 @@
           return false;
         }
         if (!ytPlayer) {
+          // Track videoId right away to avoid a duplicate cue/load inside onReady().
+          currentYtId = videoId;
+          const playerVars = {
+            autoplay: 1,
+            controls: 0,
+            disablekb: 1,
+            enablejsapi: 1,
+            fs: 1,
+            rel: 0,
+            playsinline: 1,
+            modestbranding: 1
+          };
+          if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+            playerVars.origin = window.location.origin;
+          }
           ytPlayer = new window.YT.Player('yt-viewer-player', {
             videoId,
-            playerVars: {
-              autoplay: 1,
-              controls: 0,
-              disablekb: 1,
-              fs: 1,
-              rel: 0,
-              playsinline: 1,
-              modestbranding: 1
-            },
+            playerVars,
             events: {
               onReady() {
                 ytReady = true;
@@ -666,32 +772,36 @@
           try { ytPlayer.setPlaybackRate(rate); } catch (_) {}
         }
 
-        if (currentYtId !== state.youtubeId) {
-          currentYtId = state.youtubeId;
-          hideError();
+        const shouldForce = Boolean(forceSeek || state.forceSeek);
+
+        try {
+          if (currentYtId !== state.youtubeId) {
+            currentYtId = state.youtubeId;
+            hideError();
+            if (state.playing) {
+              ytPlayer.loadVideoById({ videoId: state.youtubeId, startSeconds: targetTime });
+            } else {
+              ytPlayer.cueVideoById({ videoId: state.youtubeId, startSeconds: targetTime });
+            }
+            return;
+          }
+
+          const localTime = Number(ytPlayer.getCurrentTime()) || 0;
+          const diff = Math.abs(localTime - targetTime);
+          const threshold = state.playing ? 1.2 : 0.4;
+          if (shouldForce || diff > threshold) {
+            ytPlayer.seekTo(targetTime, true);
+          }
+
+          const playerState = ytPlayer.getPlayerState();
           if (state.playing) {
-            ytPlayer.loadVideoById({ videoId: state.youtubeId, startSeconds: targetTime });
-          } else {
-            ytPlayer.cueVideoById({ videoId: state.youtubeId, startSeconds: targetTime });
+            if (playerState !== window.YT.PlayerState.PLAYING && playerState !== window.YT.PlayerState.BUFFERING) {
+              ytPlayer.playVideo();
+            }
+          } else if (playerState === window.YT.PlayerState.PLAYING || playerState === window.YT.PlayerState.BUFFERING) {
+            ytPlayer.pauseVideo();
           }
-          return;
-        }
-
-        const localTime = Number(ytPlayer.getCurrentTime()) || 0;
-        const diff = Math.abs(localTime - targetTime);
-        const threshold = state.playing ? 1.3 : 0.45;
-        if (forceSeek || diff > threshold) {
-          ytPlayer.seekTo(targetTime, true);
-        }
-
-        const playerState = ytPlayer.getPlayerState();
-        if (state.playing) {
-          if (playerState !== window.YT.PlayerState.PLAYING && playerState !== window.YT.PlayerState.BUFFERING) {
-            ytPlayer.playVideo();
-          }
-        } else if (playerState === window.YT.PlayerState.PLAYING || playerState === window.YT.PlayerState.BUFFERING) {
-          ytPlayer.pauseVideo();
-        }
+        } catch (_) {}
       }
 
       const prevOnYtReady = window.onYouTubeIframeAPIReady;
@@ -704,6 +814,58 @@
           syncYouTubePlayback(st, true);
         }
       };
+
+      // ===================== Slides Viewer =====================
+      function renderSlideViewer() {
+        if (activeSource !== 'slides') return;
+        const cached = slideCache.get(viewSlideIndex);
+        if (cached) {
+          slideImage.src = cached;
+          slideImage.hidden = false;
+          slideLoading.hidden = true;
+        } else {
+          slideImage.hidden = true;
+          slideLoading.hidden = false;
+          slideLoading.textContent = '載入第 ' + (viewSlideIndex + 1) + ' 頁投影片中…';
+          requestMissingSlide(viewSlideIndex);
+        }
+        slideViewerProgress.textContent = (viewSlideIndex + 1) + ' / ' + Math.max(1, totalSlides);
+        slidePrevBtn.disabled = viewSlideIndex <= 0;
+        slideNextBtn.disabled = viewSlideIndex >= totalSlides - 1;
+        slideResyncBanner.hidden = followHostSlide;
+        updateSyncUI();
+      }
+
+      function requestMissingSlide(idx) {
+        if (!currentDeckId) return;
+        sync.requestSlide(currentDeckId, idx);
+        if (slideRetryTimer) clearTimeout(slideRetryTimer);
+        slideRetryTimer = setTimeout(() => {
+          if (activeSource === 'slides' && !slideCache.has(idx) && currentDeckId) {
+            sync.requestSlide(currentDeckId, idx);
+          }
+        }, 2500);
+      }
+
+      slidePrevBtn.addEventListener('click', () => {
+        if (viewSlideIndex > 0) {
+          viewSlideIndex -= 1;
+          followHostSlide = viewSlideIndex === hostSlideIndex;
+          renderSlideViewer();
+        }
+      });
+      slideNextBtn.addEventListener('click', () => {
+        if (viewSlideIndex < totalSlides - 1) {
+          viewSlideIndex += 1;
+          followHostSlide = viewSlideIndex === hostSlideIndex;
+          renderSlideViewer();
+        }
+      });
+      slideResyncBtn.addEventListener('click', () => {
+        followHostSlide = true;
+        viewSlideIndex = hostSlideIndex;
+        renderSlideViewer();
+      });
 
       const sync = createVideoSyncClient({
         role: 'viewer',
@@ -718,6 +880,35 @@
         },
         onSignal(payload) {
           receiver.handleSignal(payload);
+        },
+        onSlideChunk(payload) {
+          if (!payload || !payload.sendId || !payload.deckId) return;
+          if (currentDeckId && payload.deckId !== currentDeckId) return;
+
+          let entry = chunkBuffers.get(payload.sendId);
+          if (!entry) {
+            entry = {
+              deckId: payload.deckId,
+              slideIndex: payload.slideIndex,
+              totalChunks: payload.totalChunks,
+              parts: new Array(payload.totalChunks).fill(null),
+              received: 0
+            };
+            chunkBuffers.set(payload.sendId, entry);
+          }
+          if (entry.parts[payload.chunkIndex] === null) {
+            entry.parts[payload.chunkIndex] = payload.data || '';
+            entry.received += 1;
+          }
+          if (entry.received >= entry.totalChunks) {
+            const fullDataUrl = entry.parts.join('');
+            chunkBuffers.delete(payload.sendId);
+            if (!currentDeckId) currentDeckId = payload.deckId;
+            slideCache.set(entry.slideIndex, fullDataUrl);
+            if (activeSource === 'slides' && viewSlideIndex === entry.slideIndex) {
+              renderSlideViewer();
+            }
+          }
         },
         onState(state, recvPerfNow) {
           latestState = state;
@@ -735,6 +926,9 @@
             activeSource = 'youtube';
             standbyCard.hidden = true;
             localVideo.hidden = true;
+            slideStage.hidden = true;
+            slideViewerNav.hidden = true;
+            slideResyncBanner.hidden = true;
             ytWrap.hidden = false;
             metaTitle.textContent = state.title || 'YouTube 同步影片';
             metaSource.textContent = '來源：YouTube · 音訊僅影響自己裝置';
@@ -747,10 +941,13 @@
           if (state.sourceType === 'local_stream') {
             hideError();
             if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
-              ytPlayer.pauseVideo();
+              try { ytPlayer.pauseVideo(); } catch (_) {}
             }
             activeSource = 'local_stream';
             ytWrap.hidden = true;
+            slideStage.hidden = true;
+            slideViewerNav.hidden = true;
+            slideResyncBanner.hidden = true;
             localVideo.hidden = false;
             standbyCard.hidden = Boolean(localVideo.srcObject);
             if (!localVideo.srcObject) {
@@ -761,6 +958,35 @@
             metaSource.textContent = '來源：主控電腦即時串流 · 音訊僅影響自己裝置';
             updateAudioUI();
             updateSyncUI();
+            return;
+          }
+
+          if (state.sourceType === 'slides' && state.deckId) {
+            receiver.reset();
+            hideError();
+            if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
+              try { ytPlayer.pauseVideo(); } catch (_) {}
+            }
+            if (currentDeckId !== state.deckId) {
+              currentDeckId = state.deckId;
+              slideCache.clear();
+              chunkBuffers.clear();
+              followHostSlide = true;
+            }
+            activeSource = 'slides';
+            totalSlides = Number(state.totalSlides) || 1;
+            hostSlideIndex = Math.max(0, Math.min(totalSlides - 1, Number(state.slideIndex) || 0));
+            if (followHostSlide) viewSlideIndex = hostSlideIndex;
+
+            standbyCard.hidden = true;
+            ytWrap.hidden = true;
+            localVideo.hidden = true;
+            slideStage.hidden = false;
+            slideViewerNav.hidden = false;
+            metaTitle.textContent = (state.title || '同步投影片') + (state.slideLabel ? (' · ' + state.slideLabel) : '');
+            metaSource.textContent = '來源：同步投影片（可自行翻閱或回到主控同步）';
+            updateAudioUI();
+            renderSlideViewer();
           }
         }
       });
@@ -792,6 +1018,7 @@
       });
 
       window.addEventListener('beforeunload', () => {
+        if (slideRetryTimer) clearTimeout(slideRetryTimer);
         receiver.destroy();
         sync.destroy();
       });

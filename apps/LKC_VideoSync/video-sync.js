@@ -2,6 +2,8 @@
   const SUPABASE_URL = 'https://ioxlptzwpmczsxboggct.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_By6SrH7lHFwdOCgw8srvUg_swLAM3cz';
   const DEFAULT_CHANNEL_NAME = 'lkc-video-sync';
+  const SLIDE_CHUNK_SIZE = 32 * 1024;
+  const SLIDE_CHUNK_INTERVAL_MS = 110;
 
   const ICE_SERVERS = [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -12,6 +14,12 @@
     low: { label: '省流 600k', maxBitrate: 600_000 },
     standard: { label: '標準 1.5M', maxBitrate: 1_500_000 },
     high: { label: '高畫質 3M', maxBitrate: 3_000_000 }
+  };
+
+  const SLIDE_QUALITY_PRESETS = {
+    low: { label: '省流 800px', maxWidth: 800, quality: 0.65 },
+    standard: { label: '標準 1024px', maxWidth: 1024, quality: 0.72 },
+    high: { label: '高畫質 1280px', maxWidth: 1280, quality: 0.78 }
   };
 
   function getChannelName() {
@@ -65,7 +73,51 @@
     return h > 0 ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s);
   }
 
-  function createVideoSyncClient({ role, onState, onPresence, onStatus, onSignal, onViewerJoin, onViewerLeave }) {
+  function naturalCompare(a, b) {
+    return String(a || '').localeCompare(String(b || ''), undefined, { numeric: true, sensitivity: 'base' });
+  }
+
+  function compressCanvasToDataUrl(sourceCanvas, presetKey) {
+    const preset = SLIDE_QUALITY_PRESETS[presetKey] || SLIDE_QUALITY_PRESETS.standard;
+    const srcW = sourceCanvas.width || 1;
+    const srcH = sourceCanvas.height || 1;
+
+    function encode(maxW, q) {
+      const scale = Math.min(1, maxW / srcW);
+      const w = Math.max(1, Math.round(srcW * scale));
+      const h = Math.max(1, Math.round(srcH * scale));
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(sourceCanvas, 0, 0, w, h);
+      return out.toDataURL('image/jpeg', q);
+    }
+
+    let dataUrl = encode(preset.maxWidth, preset.quality);
+    // Keep slide images reasonably compact for reliable Realtime broadcast delivery.
+    if (dataUrl.length > 180 * 1024) {
+      dataUrl = encode(Math.min(preset.maxWidth, 960), Math.min(preset.quality, 0.58));
+    }
+    if (dataUrl.length > 240 * 1024) {
+      dataUrl = encode(800, 0.48);
+    }
+    return dataUrl;
+  }
+
+  function createVideoSyncClient({
+    role,
+    onState,
+    onPresence,
+    onStatus,
+    onSignal,
+    onViewerJoin,
+    onViewerLeave,
+    onSlideChunk,
+    onSlideRequest
+  }) {
     const channelName = getChannelName();
     const clientId = role + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 
@@ -76,6 +128,8 @@
         channelName,
         sendState() {},
         sendSignal() {},
+        sendSlideDataUrl() {},
+        requestSlide() {},
         requestState() {},
         isConnected: () => false,
         destroy() {}
@@ -92,6 +146,7 @@
     let channel = null;
     let reconnectTimer = null;
     let knownViewerIds = new Set();
+    const activeSlideSends = new Set();
 
     function readPresence() {
       if (!channel) return;
@@ -138,12 +193,55 @@
     }
 
     function rawSend(event, payload) {
-      if (!channel || !isSubscribed) return;
+      if (!channel || !isSubscribed) return false;
       channel.send({ type: 'broadcast', event, payload });
+      return true;
     }
 
     function requestState() {
       rawSend('request_video_state', { viewerId: clientId });
+    }
+
+    function requestSlide(deckId, slideIndex) {
+      if (!deckId || !Number.isInteger(slideIndex)) return;
+      rawSend('request_slide', { deckId, slideIndex, viewerId: clientId });
+    }
+
+    function sendSlideDataUrl({ deckId, slideIndex, totalSlides, label, dataUrl }) {
+      if (!channel || !isSubscribed || !deckId || !dataUrl) return;
+      const key = deckId + ':' + slideIndex;
+      if (activeSlideSends.has(key)) return;
+      activeSlideSends.add(key);
+
+      const totalChunks = Math.ceil(dataUrl.length / SLIDE_CHUNK_SIZE);
+      const sendId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      let idx = 0;
+
+      function sendNext() {
+        if (isDestroyed || !channel || !isSubscribed || idx >= totalChunks) {
+          activeSlideSends.delete(key);
+          return;
+        }
+        const chunk = dataUrl.slice(idx * SLIDE_CHUNK_SIZE, (idx + 1) * SLIDE_CHUNK_SIZE);
+        rawSend('slide_chunk', {
+          deckId,
+          sendId,
+          slideIndex,
+          totalSlides,
+          label: label || '',
+          chunkIndex: idx,
+          totalChunks,
+          data: chunk
+        });
+        idx += 1;
+        if (idx < totalChunks) {
+          setTimeout(sendNext, SLIDE_CHUNK_INTERVAL_MS);
+        } else {
+          activeSlideSends.delete(key);
+        }
+      }
+
+      sendNext();
     }
 
     function connect() {
@@ -174,6 +272,16 @@
           if (role === 'host' && isSubscribed && onViewerJoin) {
             const viewerId = payload && payload.viewerId ? String(payload.viewerId) : null;
             onViewerJoin(viewerId);
+          }
+        })
+        .on('broadcast', { event: 'slide_chunk' }, ({ payload }) => {
+          if (onSlideChunk && payload && typeof payload === 'object') {
+            onSlideChunk(payload);
+          }
+        })
+        .on('broadcast', { event: 'request_slide' }, ({ payload }) => {
+          if (role === 'host' && isSubscribed && onSlideRequest && payload) {
+            onSlideRequest(payload);
           }
         })
         .on('broadcast', { event: 'rtc_signal' }, ({ payload }) => {
@@ -229,12 +337,14 @@
       sendState(state) {
         const ts = Date.now();
         lastUpdatedAt = Math.max(lastUpdatedAt + 1, ts);
-        rawSend('video_state', { ...state, hostId: clientId, updatedAt: lastUpdatedAt });
+        return rawSend('video_state', { ...state, hostId: clientId, updatedAt: lastUpdatedAt });
       },
       sendSignal(to, kind, data) {
         if (!to) return;
         rawSend('rtc_signal', { to, from: clientId, kind, data });
       },
+      sendSlideDataUrl,
+      requestSlide,
       requestState,
       destroy() {
         isDestroyed = true;
@@ -246,11 +356,6 @@
     };
   }
 
-  /**
-   * Captures video from an HTMLVideoElement and routes audio through Web Audio
-   * API so the host can mute or adjust local speakers independently while
-   * continuing to broadcast full audio to viewers.
-   */
   function createLocalBroadcaster({ videoEl, syncClient, onPeerCountChange, onError }) {
     let audioCtx = null;
     let sourceNode = null;
@@ -326,7 +431,6 @@
         throw new Error('此瀏覽器不支援本地影片串流擷取（captureStream）。請使用電腦版 Chrome、Edge 或 Firefox 作為主控端。');
       }
 
-      // Keep the media element unmuted; Chrome silences captureStream() audio when muted.
       videoEl.muted = false;
       videoEl.volume = 1;
 
@@ -494,9 +598,6 @@
     };
   }
 
-  /**
-   * Receives a live WebRTC MediaStream from the broadcasting host.
-   */
   function createStreamReceiver({ videoEl, syncClient, onConnectionState, onStreamReady }) {
     let pc = null;
     let currentHostId = null;
@@ -593,9 +694,12 @@
 
   window.LKC_VIDEO_SYNC = {
     BITRATE_PRESETS,
+    SLIDE_QUALITY_PRESETS,
     getChannelName,
     parseYouTubeId,
     formatTime,
+    naturalCompare,
+    compressCanvasToDataUrl,
     createVideoSyncClient,
     createLocalBroadcaster,
     createStreamReceiver
