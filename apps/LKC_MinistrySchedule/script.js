@@ -655,29 +655,45 @@ async function loadAdminData() {
     };
     catKeys.forEach(cat => {
       if (!grouped[cat]) return;
+      const isMinistryCat = cat === "事工型分頁";
       html += `<section class="category-section" data-cat="${cat}">`;
-      html += `<div class="ledger-section-head"><h2 class="ledger-section-title"><span>${cat}</span><span class="ledger-section-count">${grouped[cat].length}</span></h2><span class="ledger-section-note">${catMeta[cat] || ""}</span></div>`;
-      html += `<div class="ledger-list">`;
+      html += `<div class="s-section-head"><div class="s-section-title-wrap"><span class="s-section-swatch" aria-hidden="true"></span><h2 class="s-section-title">${cat}</h2><span class="s-section-count">${String(grouped[cat].length).padStart(2, "0")}</span></div><span class="s-section-note">${catMeta[cat] || ""}</span></div>`;
+      html += `<div class="s-card-grid">`;
 
-      html += grouped[cat].map(g => {
+      html += grouped[cat].map((g, idx) => {
         const isEnabled = g.status !== "停用";
         const cardKey = g.uuid || g.id;
         const shareUrl = `${base}?id=${encodeURIComponent(cardKey)}`;
         const revealedCode = (window._revealedMinistryPageCodes && window._revealedMinistryPageCodes.get(cardKey)) || '';
+        const numLabel = String(idx + 1).padStart(2, "0");
+        const delayMs = Math.min(idx * 32, 240);
+        const kindLabel = isMinistryCat ? "服事輪值" : "聚會排班";
 
         return `
-          <article class="group-item ledger-row ${isEnabled ? '' : 'is-disabled'}" data-cat="${cat}" data-search="${g.name} ${g.template} ${cat}">
-            <div class="ledger-row-main">
-              <span class="ledger-status-dot" aria-hidden="true"></span>
-              <a href="${isEnabled ? shareUrl : 'javascript:void(0)'}" class="ledger-row-link" style="${isEnabled ? '' : 'pointer-events: none; cursor: default;'}">
-                <span class="ledger-row-name">${g.name}</span>
-                ${!isEnabled ? '<span class="ledger-off-label">已停用</span>' : ''}
+          <article class="group-item s-card ${isMinistryCat ? 'is-ministry' : ''} ${isEnabled ? '' : 'is-disabled'}" data-cat="${cat}" data-search="${g.name} ${g.template} ${cat}" style="animation-delay: ${delayMs}ms;">
+            <div>
+              <div class="s-card-meta-row">
+                <div class="s-card-meta-left">
+                  <span class="s-card-index">${numLabel}</span>
+                  <span class="s-card-kind">${kindLabel}</span>
+                  <span class="ministry-page-code-row" data-uuid="${cardKey}" style="display: ${revealedCode ? '' : 'none'};"><code class="ministry-page-code" data-uuid="${cardKey}">${revealedCode}</code></span>
+                </div>
+                <div class="s-switch">
+                  <input class="form-check-input" type="checkbox" role="switch" aria-label="切換 ${g.name} 啟用狀態" ${isEnabled ? 'checked' : ''} onchange="toggleStatus('${cardKey}', '${g.status}')">
+                </div>
+              </div>
+              <a href="${isEnabled ? shareUrl : 'javascript:void(0)'}" class="s-card-title-link" style="${isEnabled ? '' : 'pointer-events: none; cursor: default;'}">
+                <h3 class="s-card-title">${g.name}</h3>
               </a>
-              <span class="ministry-page-code-row" data-uuid="${cardKey}" style="display: ${revealedCode ? '' : 'none'};"><code class="ministry-page-code" data-uuid="${cardKey}">${revealedCode}</code></span>
             </div>
-            <div class="ledger-row-actions">${isEnabled ? `<button type="button" class="ledger-act-btn" onclick="copyShareLink('${shareUrl}')">複製連結</button>` : ''}${cat === "事工型分頁" ? `<button type="button" class="ledger-act-btn" onclick="openEditPageModal('${cardKey}', '${g.name}')">編輯</button>` : ''}</div>
-            <div class="ledger-row-switch">
-              <input class="form-check-input" type="checkbox" role="switch" aria-label="切換 ${g.name} 啟用狀態" ${isEnabled ? 'checked' : ''} onchange="toggleStatus('${cardKey}', '${g.status}')">
+            <div class="s-card-footer">
+              ${isEnabled
+                ? `<a href="${shareUrl}" class="s-card-enter"><span>進入排班</span><span class="s-enter-arrow" aria-hidden="true">→</span></a>`
+                : `<span class="s-card-off-stamp">已停用</span>`}
+              <div class="s-card-tools">
+                ${isEnabled ? `<button type="button" class="s-tool-btn" onclick="copyShareLink('${shareUrl}')">複製連結</button>` : ''}
+                ${isMinistryCat ? `<button type="button" class="s-tool-btn" onclick="openEditPageModal('${cardKey}', '${g.name}')">編輯</button>` : ''}
+              </div>
             </div>
           </article>
         `;

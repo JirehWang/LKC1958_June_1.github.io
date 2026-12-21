@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="style.css?v=20261221_editorial_v2">
+  <link rel="stylesheet" href="style.css?v=20261221_sanctuary_v3">
   <link rel="stylesheet" href="../../modern-web-enhancements.css">
   <script src="../../modern-dialog.js" defer></script>
 </head>
@@ -26,50 +26,85 @@
 
   <div class="container-fluid">
     
-    <div id="adminMain" class="admin-ledger hidden">
-      <header class="ledger-header">
-        <div class="ledger-meta-bar">
-          <span class="ledger-origin">LKC · 服事排班目錄</span>
-          <span class="ledger-summary" aria-live="polite"><span id="adminTotalCount">–</span> 個分頁 · <span id="adminActiveCount">–</span> 啟用 · <span id="adminDisabledCount">–</span> 停用</span>
+    <div id="adminMain" class="sanctuary-shell hidden">
+      <header class="sanctuary-hero">
+        <div class="sanctuary-hero-art" aria-hidden="true">
+          <svg viewBox="0 0 600 280" fill="none" preserveAspectRatio="xMaxYMid slice">
+            <path d="M360 280C360 155 460 55 585 55" stroke="rgba(217,184,120,0.22)" stroke-width="1"/>
+            <path d="M405 280C405 180 485 100 585 100" stroke="rgba(255,255,255,0.11)" stroke-width="1"/>
+            <path d="M450 280C450 205 510 145 585 145" stroke="rgba(217,184,120,0.16)" stroke-width="1"/>
+            <circle cx="515" cy="92" r="108" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+            <line x1="515" y1="0" x2="515" y2="280" stroke="rgba(217,184,120,0.12)" stroke-width="1"/>
+            <circle cx="520" cy="188" r="3" fill="rgba(217,184,120,0.42)"/>
+          </svg>
         </div>
-        <div class="ledger-title-row">
-          <h1 class="ledger-title">教會服事管理系統</h1>
-          <button type="button" class="ledger-btn-create" onclick="showSection('createSection')">＋ 建立新分頁</button>
+        <div class="sanctuary-hero-inner">
+          <div class="sanctuary-hero-top">
+            <div class="sanctuary-brand">
+              <span class="sanctuary-monogram" aria-hidden="true">L</span>
+              <span class="sanctuary-brand-text">LKC · 服事排班目錄</span>
+            </div>
+            <div class="sanctuary-hero-actions">
+              <button type="button" class="s-btn s-btn-glass" onclick="window.open('groupboard.html', '_blank')">
+                <span>小組佈告欄</span><span class="s-btn-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button type="button" class="s-btn s-btn-glass" onclick="showAggregatedReport('smallGroup')">聚會總表</button>
+              <button type="button" class="s-btn s-btn-glass" onclick="showAggregatedReport('others')">服事總表</button>
+              <button type="button" class="s-btn s-btn-brass" onclick="showSection('createSection')">＋ 建立新分頁</button>
+            </div>
+          </div>
+          <div class="sanctuary-hero-main">
+            <div>
+              <h1 class="sanctuary-title">教會服事管理系統</h1>
+              <p class="sanctuary-subtitle">統整小組聚會與教會各項服事輪值，一處掌握所有排班表單。</p>
+            </div>
+            <dl class="sanctuary-metrics" aria-live="polite">
+              <div class="sanctuary-metric">
+                <dt>總分頁</dt>
+                <dd id="adminTotalCount">–</dd>
+              </div>
+              <div class="sanctuary-metric is-active">
+                <dt>啟用中</dt>
+                <dd id="adminActiveCount">–</dd>
+              </div>
+              <div class="sanctuary-metric is-muted">
+                <dt>已停用</dt>
+                <dd id="adminDisabledCount">–</dd>
+              </div>
+            </dl>
+          </div>
         </div>
-        <nav class="ledger-links" aria-label="快捷入口">
-          <button type="button" class="ledger-link-btn" onclick="window.open('groupboard.html', '_blank')">小組聚會佈告欄 <span class="ledger-arrow" aria-hidden="true">↗</span></button>
-          <span class="ledger-sep" aria-hidden="true">/</span>
-          <button type="button" class="ledger-link-btn" onclick="showAggregatedReport('smallGroup')">小組聚會總表</button>
-          <span class="ledger-sep" aria-hidden="true">/</span>
-          <button type="button" class="ledger-link-btn" onclick="showAggregatedReport('others')">各項服事總表</button>
-        </nav>
       </header>
 
-      <div class="ledger-controls">
-        <div class="ledger-tabs" role="tablist" aria-label="分頁分類篩選">
-          <button type="button" class="admin-chip ledger-tab is-selected" data-cat-filter="all" role="tab" aria-selected="true" onclick="setAdminCategoryFilter('all')">全部</button>
-          <button type="button" class="admin-chip ledger-tab" data-cat-filter="聚會型分頁" role="tab" aria-selected="false" onclick="setAdminCategoryFilter('聚會型分頁')">聚會型</button>
-          <button type="button" class="admin-chip ledger-tab" data-cat-filter="事工型分頁" role="tab" aria-selected="false" onclick="setAdminCategoryFilter('事工型分頁')">事工型</button>
+      <div class="sanctuary-content">
+        <div class="sanctuary-bar">
+          <div class="sanctuary-search">
+            <svg class="sanctuary-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" id="groupSearch" class="sanctuary-search-input"
+                   placeholder="搜尋小組、事工名稱或分類..." onkeyup="filterGroups()" onkeydown="handleGroupSearchKeydown(event)" autocomplete="off">
+          </div>
+          <div class="sanctuary-tabs" role="tablist" aria-label="分頁分類篩選">
+            <button type="button" class="admin-chip s-tab is-selected" data-cat-filter="all" role="tab" aria-selected="true" onclick="setAdminCategoryFilter('all')">全部</button>
+            <button type="button" class="admin-chip s-tab" data-cat-filter="聚會型分頁" role="tab" aria-selected="false" onclick="setAdminCategoryFilter('聚會型分頁')">聚會型</button>
+            <button type="button" class="admin-chip s-tab" data-cat-filter="事工型分頁" role="tab" aria-selected="false" onclick="setAdminCategoryFilter('事工型分頁')">事工型</button>
+          </div>
         </div>
-        <div class="ledger-search-wrap">
-          <svg class="ledger-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
-          <input type="text" id="groupSearch" class="ledger-search-input"
-                 placeholder="搜尋名稱或分類" onkeyup="filterGroups()" onkeydown="handleGroupSearchKeydown(event)" autocomplete="off">
-        </div>
-      </div>
 
-      <div id="groupButtons" class="ledger-body">
-        <div class="ledger-skeleton" aria-hidden="true">
-          <div class="ledger-skeleton-row"></div>
-          <div class="ledger-skeleton-row"></div>
-          <div class="ledger-skeleton-row"></div>
-          <div class="ledger-skeleton-row"></div>
-          <div class="ledger-skeleton-row"></div>
+        <div id="groupButtons" class="sanctuary-body">
+          <div class="s-skeleton-grid" aria-hidden="true">
+            <div class="s-skeleton-card"></div>
+            <div class="s-skeleton-card"></div>
+            <div class="s-skeleton-card"></div>
+            <div class="s-skeleton-card"></div>
+            <div class="s-skeleton-card"></div>
+            <div class="s-skeleton-card"></div>
+          </div>
         </div>
-      </div>
 
-      <div id="adminEmptyState" class="ledger-empty hidden">
-        <p>找不到符合的分頁，請嘗試其他關鍵字。</p>
+        <div id="adminEmptyState" class="sanctuary-empty hidden">
+          <p class="sanctuary-empty-title">找不到符合的分頁</p>
+          <p class="sanctuary-empty-desc">請嘗試其他關鍵字，或切換回「全部」分類。</p>
+        </div>
       </div>
     </div>
 
