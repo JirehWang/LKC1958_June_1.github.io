@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="林口長老教會 2026 聖誕報佳音組曲主控台：點選歌詞段落即時同步投影到所有手機。">
+  <meta name="theme-color" content="#0f271e" id="meta-theme-color">
+  <title>報佳音主控台｜林口長老教會</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      --font-serif: "Cormorant Garamond", "Noto Serif TC", "Songti TC", Georgia, serif;
+      --bg: #102a1f;
+      --bg-scene:
+        radial-gradient(ellipse 75% 55% at 15% 8%, rgba(140, 28, 42, 0.72) 0%, transparent 62%),
+        radial-gradient(ellipse 65% 50% at 88% 82%, rgba(132, 24, 38, 0.65) 0%, transparent 58%),
+        radial-gradient(ellipse 65% 45% at 50% 0%, rgba(219, 184, 112, 0.22) 0%, transparent 64%),
+        linear-gradient(145deg, #2d1218 0%, #143628 48%, #221017 100%);
+      --surface: rgba(252, 249, 242, 0.96);
+      --surface-soft: #f3ede0;
+      --surface-active: #faf2df;
+      --border: rgba(176, 140, 74, 0.24);
+      --border-strong: rgba(176, 140, 74, 0.48);
+      --ink: #1b2822;
+      --ink-soft: #4a5d54;
+      --ink-muted: #708279;
+      --on-bg-ink: #f9f3e5;
+      --on-bg-muted: rgba(240, 232, 214, 0.68);
+      --on-bg-border: rgba(219, 184, 112, 0.22);
+      --brand: #183d2e;
+      --brand-strong: #112d21;
+      --brand-tint: rgba(24, 61, 46, 0.08);
+      --accent: #b08434;
+      --gold-bright: #d4aa58;
+      --live: #2a9155;
+      --shadow: 0 18px 42px rgba(4, 15, 10, 0.28);
+      --bar-bg: rgba(12, 33, 25, 0.84);
+      font-family: var(--font-sans);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #050a14;
+      --bg-scene:
+        radial-gradient(ellipse 75% 50% at 50% -5%, rgba(232, 194, 114, 0.18) 0%, rgba(20, 40, 78, 0.18) 45%, transparent 72%),
+        radial-gradient(1.5px 1.5px at 22px 34px, rgba(255, 250, 232, 0.9), transparent),
+        radial-gradient(2px 2px at 68px 92px, rgba(255, 236, 178, 0.85), transparent),
+        radial-gradient(1.5px 1.5px at 114px 26px, rgba(255, 250, 232, 0.78), transparent),
+        radial-gradient(2.5px 2.5px at 148px 136px, rgba(255, 240, 190, 0.92), transparent),
+        radial-gradient(1.5px 1.5px at 42px 158px, rgba(220, 235, 255, 0.78), transparent),
+        linear-gradient(180deg, #040812 0%, #091326 54%, #0f1d38 100%);
+      --surface: rgba(11, 20, 38, 0.76);
+      --surface-soft: rgba(22, 35, 62, 0.9);
+      --surface-active: rgba(26, 33, 52, 0.92);
+      --border: rgba(228, 187, 108, 0.22);
+      --border-strong: rgba(228, 187, 108, 0.44);
+      --ink: #faf4e6;
+      --ink-soft: #cfd6e3;
+      --ink-muted: #8e9db5;
+      --on-bg-ink: #faf4e6;
+      --on-bg-muted: rgba(210, 220, 238, 0.65);
+      --on-bg-border: rgba(228, 187, 108, 0.18);
+      --brand: #e2b862;
+      --brand-strong: #f4d68c;
+      --brand-tint: rgba(226, 184, 98, 0.12);
+      --accent: #e2b862;
+      --gold-bright: #f4d68c;
+      --live: #58d48c;
+      --shadow: 0 20px 48px rgba(0, 0, 0, 0.52);
+      --bar-bg: rgba(5, 10, 20, 0.84);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      background-image: var(--bg-scene);
+      background-attachment: fixed;
+      color: var(--ink);
+      line-height: 1.55;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+    html[data-theme="dark"] body {
+      background-size: 100% 100%, 180px 180px, 180px 180px, 180px 180px, 180px 180px, 180px 180px, 100% 100%;
+    }
+
+    a { color: inherit; }
+    button { font: inherit; color: inherit; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+    .page {
+      width: min(100% - 24px, 780px);
+      margin: 0 auto;
+      padding-bottom: calc(108px + env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    .site-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px 0 12px;
+      border-bottom: 1px solid var(--on-bg-border);
+      color: var(--on-bg-ink);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .host-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+    html[data-theme="dark"] .host-badge { color: #1a1208; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 34px;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill-btn:hover { background: var(--surface-soft); border-color: var(--border-strong); }
+    .pill-btn[aria-pressed="true"] {
+      background: var(--brand-tint);
+      border-color: var(--brand);
+      color: var(--brand-strong);
+    }
+
+    /* Sticky Top Status + Song Jump */
+    .top-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      margin: 0 -12px 16px;
+      padding: 10px 12px;
+      background: var(--bar-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--on-bg-border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .live-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--on-bg-ink);
+    }
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .live-status.is-connected .live-dot {
+      background: var(--live);
+      box-shadow: 0 0 0 3px rgba(42, 145, 85, 0.25);
+    }
+    .viewer-count {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--brand-tint);
+      color: var(--brand-strong);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .song-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .song-tab {
+      min-height: 38px;
+      padding: 6px 6px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .song-tab.is-active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+    html[data-theme="dark"] .song-tab.is-active { color: #0d1813; }
+
+    .hint-text {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: var(--on-bg-muted);
+    }
+
+    /* Song Groups & Slide Cards */
+    .song-group {
+      margin-bottom: 22px;
+    }
+    .group-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 0 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--on-bg-border);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--on-bg-ink);
+    }
+    .group-title span {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+    }
+
+    .slide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .slide-card {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .slide-card:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-soft);
+    }
+    .slide-card:active {
+      transform: scale(0.99);
+    }
+    .slide-card.is-active {
+      border-color: var(--brand);
+      background: var(--surface-active);
+      box-shadow: var(--shadow);
+    }
+    .slide-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .slide-part {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+    .slide-live-tag {
+      display: none;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    html[data-theme="dark"] .slide-live-tag { color: #0d1813; }
+    .slide-card.is-active .slide-live-tag { display: inline-block; }
+
+    .slide-lines {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.65;
+      color: var(--ink);
+    }
+    .slide-lines span { display: block; }
+
+    /* Fixed Bottom Thumb Bar */
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: var(--bar-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-strong);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    }
+    .bottom-inner {
+      width: min(100%, 780px);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr auto 1.35fr;
+      align-items: center;
+      gap: 10px;
+    }
+    .big-btn {
+      min-height: 54px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .big-prev {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .big-next {
+      border: 1px solid var(--brand);
+      background: var(--brand);
+      color: #fff;
+    }
+    html[data-theme="dark"] .big-next { color: #0d1813; }
+    .big-btn:disabled { opacity: 0.35; cursor: default; }
+
+    .bottom-progress {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--on-bg-ink);
+      font-variant-numeric: tabular-nums;
+      min-width: 54px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="site-header">
+      <div class="brand">
+        <span>林口長老教會</span>
+        <span class="host-badge">主控台</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="pill-btn" id="wake-toggle" aria-pressed="false">防休眠</button>
+        <button type="button" class="pill-btn" id="theme-toggle" aria-pressed="false">夜間</button>
+        <a href="./video-host.html" class="pill-btn">影片同步</a>
+        <a href="https://www.youtube.com/watch_videos?video_ids=FTlC7hzz-qM,ko4fjglK7Sc,jt-F2Wav3ME" target="_blank" rel="noopener noreferrer" class="pill-btn">卡啦OK連播 ↗</a>
+        <a href="./index.html" class="pill-btn">投影頁</a>
+      </div>
+    </header>
+
+    <div class="top-sticky">
+      <div class="status-row">
+        <span class="live-status" id="live-status">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="status-text">連線同步伺服器中…</span>
+        </span>
+        <span class="viewer-count" id="viewer-count">0 台手機跟隨</span>
+      </div>
+
+      <div class="song-tabs" id="song-tabs" role="group" aria-label="快速切換歌曲"></div>
+    </div>
+
+    <p class="hint-text">點選下方任一段歌詞，或按底部「下一段 →」，所有打開主頁的手機就會即時同步切換畫面。</p>
+
+    <main id="host-list"></main>
+  </div>
+
+  <div class="bottom-bar" role="region" aria-label="主控換頁控制">
+    <div class="bottom-inner">
+      <button type="button" class="big-btn big-prev" id="prev-btn">← 上一段</button>
+      <span class="bottom-progress" id="bottom-progress">1 / 10</span>
+      <button type="button" class="big-btn big-next" id="next-btn">下一段 →</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+  <script src="./slides.js"></script>
+  <script>
+    (() => {
+      const { SONGS, SLIDES, createSyncClient } = window.LKC_CAROL;
+      const root = document.documentElement;
+      const metaTheme = document.getElementById('meta-theme-color');
+
+      let currentIndex = 0;
+
+      const liveStatus = document.getElementById('live-status');
+      const statusText = document.getElementById('status-text');
+      const viewerCountEl = document.getElementById('viewer-count');
+      const songTabsEl = document.getElementById('song-tabs');
+      const hostListEl = document.getElementById('host-list');
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const bottomProgress = document.getElementById('bottom-progress');
+
+      // Render song jump tabs
+      const songTabBtns = SONGS.map((song, sIdx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'song-tab';
+        btn.textContent = (sIdx + 1) + '. ' + song.title;
+        btn.addEventListener('click', () => {
+          const firstSlide = SLIDES.find((sl) => sl.songIndex === sIdx);
+          if (firstSlide) goToSlide(firstSlide.index, true);
+        });
+        songTabsEl.appendChild(btn);
+        return btn;
+      });
+
+      // Render grouped slide cards
+      const cardButtons = [];
+      SONGS.forEach((song, sIdx) => {
+        const section = document.createElement('section');
+        section.className = 'song-group';
+
+        const title = document.createElement('h2');
+        title.className = 'group-title';
+        title.innerHTML = song.orderLabel + '・' + song.title + '<span>SONG ' + song.num + '</span>';
+        section.appendChild(title);
+
+        const list = document.createElement('div');
+        list.className = 'slide-list';
+
+        SLIDES.filter((sl) => sl.songIndex === sIdx).forEach((sl) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'slide-card';
+          btn.dataset.slideIndex = String(sl.index);
+
+          const top = document.createElement('div');
+          top.className = 'slide-card-top';
+          top.innerHTML = '<span class="slide-part">' + sl.partLabel + '</span><span class="slide-live-tag">投影中</span>';
+
+          const lines = document.createElement('div');
+          lines.className = 'slide-lines';
+          sl.lines.forEach((line) => {
+            const span = document.createElement('span');
+            span.textContent = line;
+            lines.appendChild(span);
+          });
+
+          btn.appendChild(top);
+          btn.appendChild(lines);
+          btn.addEventListener('click', () => goToSlide(sl.index, false));
+
+          list.appendChild(btn);
+          cardButtons[sl.index] = btn;
+        });
+
+        section.appendChild(list);
+        hostListEl.appendChild(section);
+      });
+
+      const sync = createSyncClient({
+        role: 'host',
+        onStatus(status) {
+          const ok = status === 'connected';
+          liveStatus.classList.toggle('is-connected', ok);
+          statusText.textContent = ok
+            ? '主控即時同步中'
+            : (status === 'reconnecting' ? '自動重新連線中…' : '離線中，自動重試…');
+          if (ok) sync.sendSlide(currentIndex);
+        },
+        onPresence(info) {
+          viewerCountEl.textContent = info.viewerCount + ' 台手機跟隨';
+        },
+        onSlide(slideIndex) {
+          // Keep in sync if a second host device also switches slides
+          currentIndex = slideIndex;
+          renderHostUI(false);
+        }
+      });
+
+      function renderHostUI(shouldScroll) {
+        const activeSlide = SLIDES[currentIndex];
+        cardButtons.forEach((btn, idx) => {
+          const active = idx === currentIndex;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+        songTabBtns.forEach((btn, sIdx) => {
+          btn.classList.toggle('is-active', sIdx === activeSlide.songIndex);
+        });
+        bottomProgress.textContent = (currentIndex + 1) + ' / ' + SLIDES.length;
+        prevBtn.disabled = currentIndex === 0;
+        nextBtn.disabled = currentIndex === SLIDES.length - 1;
+
+        if (shouldScroll && cardButtons[currentIndex]) {
+          cardButtons[currentIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      function goToSlide(idx, shouldScroll) {
+        if (idx < 0 || idx >= SLIDES.length) return;
+        currentIndex = idx;
+        renderHostUI(shouldScroll);
+        sync.sendSlide(currentIndex);
+      }
+
+      prevBtn.addEventListener('click', () => goToSlide(currentIndex - 1, true));
+      nextBtn.addEventListener('click', () => goToSlide(currentIndex + 1, true));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+          e.preventDefault();
+          goToSlide(currentIndex + 1, true);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goToSlide(currentIndex - 1, true);
+        }
+      });
+
+      // Theme
+      const themeToggle = document.getElementById('theme-toggle');
+      let theme = 'light';
+      try {
+        const saved = localStorage.getItem('lkc_carol_theme');
+        if (saved === 'dark' || saved === 'light') theme = saved;
+        else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+      } catch (_) {}
+      function applyTheme() {
+        const isDark = theme === 'dark';
+        root.setAttribute('data-theme', theme);
+        themeToggle.setAttribute('aria-pressed', String(isDark));
+        themeToggle.textContent = isDark ? '日間' : '夜間';
+        if (metaTheme) metaTheme.setAttribute('content', isDark ? '#050a14' : '#0f271e');
+        try { localStorage.setItem('lkc_carol_theme', theme); } catch (_) {}
+      }
+      themeToggle.addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); });
+      applyTheme();
+
+      // Wake Lock
+      const wakeToggle = document.getElementById('wake-toggle');
+      let wakeLock = null;
+      let wakeDesired = false;
+      if (!('wakeLock' in navigator)) {
+        wakeToggle.hidden = true;
+      } else {
+        async function requestWake() {
+          try {
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeToggle.setAttribute('aria-pressed', 'true');
+            wakeToggle.textContent = '恆亮中';
+            wakeLock.addEventListener('release', () => {
+              wakeLock = null;
+              if (!wakeDesired) {
+                wakeToggle.setAttribute('aria-pressed', 'false');
+                wakeToggle.textContent = '防休眠';
+              }
+            });
+          } catch (_) {
+            wakeDesired = false;
+            wakeToggle.setAttribute('aria-pressed', 'false');
+            wakeToggle.textContent = '防休眠';
+          }
+        }
+        async function releaseWake() {
+          wakeDesired = false;
+          if (wakeLock) { try { await wakeLock.release(); } catch (_) {} wakeLock = null; }
+          wakeToggle.setAttribute('aria-pressed', 'false');
+          wakeToggle.textContent = '防休眠';
+        }
+        wakeToggle.addEventListener('click', () => {
+          if (wakeDesired) releaseWake();
+          else { wakeDesired = true; requestWake(); }
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && wakeDesired && !wakeLock) requestWake();
+        });
+      }
+
+      renderHostUI(false);
+    })();
+  </script>
+</body>
+</html>
