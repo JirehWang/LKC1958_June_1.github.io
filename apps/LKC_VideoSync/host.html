@@ -678,6 +678,14 @@
       </div>
     </div>
 
+    <div class="conflict-banner" id="resume-room-banner" role="region" aria-label="是否回到原始房間" hidden style="border-color:var(--brand);background:var(--brand-tint);">
+      <span id="resume-room-text">偵測到您於 30 分鐘內曾使用其他房間，是否要回到原始房間繼續同步？</span>
+      <div class="conflict-actions">
+        <button type="button" class="action-btn" id="resume-room-yes-btn" style="min-height:34px;padding:4px 12px;font-size:12.5px;">回到原始房間</button>
+        <button type="button" class="action-btn is-secondary" id="resume-room-no-btn" style="min-height:34px;padding:4px 10px;font-size:12.5px;">留在目前新房間</button>
+      </div>
+    </div>
+
     <div class="room-bar" role="status" aria-live="polite">
       <span class="room-current">
         <span id="room-current-text">系統自動掃描空閒場次中…</span>
@@ -888,6 +896,11 @@
       const conflictText = document.getElementById('conflict-text');
       const conflictCopyBtn = document.getElementById('conflict-copy-btn');
       const conflictCloseBtn = document.getElementById('conflict-close-btn');
+      const resumeRoomBanner = document.getElementById('resume-room-banner');
+      const resumeRoomText = document.getElementById('resume-room-text');
+      const resumeRoomYesBtn = document.getElementById('resume-room-yes-btn');
+      const resumeRoomNoBtn = document.getElementById('resume-room-no-btn');
+      let pendingOriginalRoom = '';
 
       conflictCopyBtn.addEventListener('click', async () => {
         try {
@@ -1020,10 +1033,11 @@
       }
 
       function persistMeta(patch) {
+        const roomToSave = pendingOriginalRoom ? pendingOriginalRoom : activeRoom;
         writeHostSessionMeta({
           currentTab,
           activeSource: activeSource === 'local_stream' ? 'none' : activeSource,
-          activeRoom,
+          activeRoom: roomToSave,
           youtubeId: currentYtId || '',
           currentSlideIndex,
           ...(patch || {})
@@ -2159,19 +2173,61 @@
         }
       });
 
+      function switchToRoomInPlace(targetRoom, badgeLabel) {
+        if (!targetRoom || targetRoom === activeRoom) return;
+        if (broadcaster) { try { broadcaster.stop(); } catch (_) {} }
+        if (sync) { try { sync.destroy(); } catch (_) {} }
+        activeRoom = targetRoom;
+        const desiredStatus = activeSource === 'none' ? 'standby' : 'live';
+        if (lobby) lobby.claimRoom(activeRoom, desiredStatus);
+        try {
+          const updatedUrl = new URL(window.location.href);
+          updatedUrl.searchParams.set('room', activeRoom);
+          window.history.replaceState(null, '', updatedUrl.href);
+        } catch (_) {}
+        if (badgeLabel) roomModeBadge.textContent = badgeLabel;
+        refreshViewerShareUrl();
+        renderRoomSlots();
+        createSyncAndBroadcaster(activeRoom);
+      }
+
+      resumeRoomYesBtn.addEventListener('click', () => {
+        const target = pendingOriginalRoom;
+        pendingOriginalRoom = '';
+        resumeRoomBanner.hidden = true;
+        if (!target) return;
+        const info = lobby ? lobby.getRoomMap().get(target) : null;
+        if (info && info.otherCount > 0) {
+          conflictText.textContent =
+            '原本的「' + formatRoomDisplay(target) + '」剛被其他主控占用，已留在「' +
+            formatRoomDisplay(activeRoom) + '」，請重新分享新連結！';
+          conflictBanner.hidden = false;
+          persistMeta();
+          return;
+        }
+        switchToRoomInPlace(target, '已回到原房間');
+        persistMeta();
+        if (activeSource === 'slides' && slidesList.length > 0) {
+          setSlidesFeedback('已回到原始房間「' + formatRoomDisplay(target) + '」，投影片第 ' + (currentSlideIndex + 1) + ' / ' + slidesList.length + ' 頁繼續同步！', false);
+        }
+      });
+
+      resumeRoomNoBtn.addEventListener('click', () => {
+        pendingOriginalRoom = '';
+        resumeRoomBanner.hidden = true;
+        persistMeta();
+      });
+
       async function restoreSessionAndBoot() {
         let restored = null;
         try {
           restored = await restoreHostSession();
         } catch (_) {}
 
+        const savedRoom = (restored && restored.meta && restored.meta.activeRoom) ? restored.meta.activeRoom : '';
         const restoredParts = [];
         if (restored && restored.meta) {
           const m = restored.meta;
-          // Restore saved room only if URL didn't explicitly pick a different room.
-          if (!activeRoom && m.activeRoom) {
-            activeRoom = m.activeRoom;
-          }
           if (m.currentTab && ['youtube', 'local', 'slides'].includes(m.currentTab)) {
             currentTab = m.currentTab;
             switchTab(currentTab, true);
@@ -2200,8 +2256,32 @@
           restoredParts.push('投影片「' + slidesDeckName + '」第 ' + (currentSlideIndex + 1) + ' / ' + slidesList.length + ' 頁');
         }
 
+        // Preserve savedRoom in cache until the user chooses whether to return or stay.
+        if (savedRoom && savedRoom !== activeRoom) {
+          pendingOriginalRoom = savedRoom;
+        }
+
         await initHostKey(false);
         await initLobbyAndSync();
+
+        // Ask whether to return to the original room if it is still free within 30 minutes.
+        if (savedRoom && savedRoom !== activeRoom) {
+          const info = lobby ? lobby.getRoomMap().get(savedRoom) : null;
+          if (!info || info.otherCount === 0) {
+            resumeRoomText.textContent =
+              '偵測到您於 30 分鐘內曾使用「' + formatRoomDisplay(savedRoom) +
+              '」，目前該房間空閒中。是否要回到原始房間繼續同步？（觀眾無需更換連結）';
+            resumeRoomBanner.hidden = false;
+          } else {
+            pendingOriginalRoom = '';
+            conflictText.textContent =
+              '原本的「' + formatRoomDisplay(savedRoom) + '」目前已由其他主控使用中，系統已自動為您分配「' +
+              formatRoomDisplay(activeRoom) + '」，請重新分享新連結！';
+            conflictBanner.hidden = false;
+          }
+        } else {
+          pendingOriginalRoom = '';
+        }
 
         if (restoredParts.length > 0) {
           const msg = '已還原退出前 30 分鐘內的狀態：' + restoredParts.join('、') + '。';
