@@ -637,48 +637,64 @@ async function loadAdminData() {
       return acc;
     }, {});
 
+    const totalCount = groups.length;
+    const disabledCount = groups.filter(g => g.status === "停用").length;
+    const activeCount = totalCount - disabledCount;
+    const totalEl = document.getElementById('adminTotalCount');
+    const activeEl = document.getElementById('adminActiveCount');
+    const disabledEl = document.getElementById('adminDisabledCount');
+    if (totalEl) totalEl.textContent = String(totalCount);
+    if (activeEl) activeEl.textContent = String(activeCount);
+    if (disabledEl) disabledEl.textContent = String(disabledCount);
+
     let html = "";
     const catKeys = ["聚會型分頁", "事工型分頁"];
+    const catMeta = {
+      "聚會型分頁": "小組與團契每週聚會排班",
+      "事工型分頁": "教會各項服事輪值與名單"
+    };
     catKeys.forEach(cat => {
       if (!grouped[cat]) return;
-      html += `<div class="col-12 category-section" data-cat="${cat}"><div class="category-header">📦 ${cat} <span class="category-badge">${grouped[cat].length}</span></div></div>`;
+      html += `<section class="category-section" data-cat="${cat}">`;
+      html += `<div class="category-header"><span class="category-header-left"><span>${cat}</span><span class="category-badge">${grouped[cat].length}</span></span><span class="admin-category-meta">${catMeta[cat] || ""}</span></div>`;
+      html += `<div class="group-grid">`;
 
       html += grouped[cat].map(g => {
         const isEnabled = g.status !== "停用";
         const cardKey = g.uuid || g.id;
         const shareUrl = `${base}?id=${encodeURIComponent(cardKey)}`;
         const revealedCode = (window._revealedMinistryPageCodes && window._revealedMinistryPageCodes.get(cardKey)) || '';
+        const statusLabel = isEnabled ? '啟用中' : '已停用';
 
         return `
-          <div class="col-12 col-md-4 group-item" data-search="${g.name} ${g.template}">
-            <div class="card group-card h-100 shadow-sm d-flex flex-column" style="opacity: ${isEnabled ? '1' : '0.5'}; border-left: 5px solid ${isEnabled ? '#0d6efd' : '#ced4da'};">
-              <div class="card-body p-3 flex-grow-1 d-flex flex-column justify-content-between">
-                <div>
-                  <div class="d-flex align-items-center justify-content-between mb-2">
-                    <a href="${isEnabled ? shareUrl : 'javascript:void(0)'}" class="group-link m-0" style="${isEnabled ? '' : 'pointer-events: none; cursor: default;'}">
-                      <h5 class="card-title ${isEnabled ? 'text-dark' : 'text-muted'} m-0" style="${isEnabled ? '' : 'text-decoration: line-through;'}">${g.name}</h5>
-                    </a>
-                    <div class="form-check form-switch m-0 ms-3">
-                      <input class="form-check-input" type="checkbox" role="switch" ${isEnabled ? 'checked' : ''} onchange="toggleStatus('${cardKey}', '${g.status}')">
-                    </div>
-                  </div>
-                  <div class="text-muted small mb-2 ministry-page-code-row" data-uuid="${cardKey}" style="display: ${revealedCode ? '' : 'none'};">代碼: <code class="ministry-page-code" data-uuid="${cardKey}">${revealedCode}</code></div>
-                </div>
-                <div>
-                  <div class="d-flex gap-1 flex-wrap mt-2">
-                    ${isEnabled ? `<button class="btn btn-sm btn-outline-success flex-grow-1 fw-bold" onclick="copyShareLink('${shareUrl}')">🔗 複製連結</button>` : ''}
-                    ${cat === "事工型分頁" ? `<button class="btn btn-sm btn-outline-primary flex-grow-1 fw-bold" onclick="openEditPageModal('${g.id}', '${g.name}')">✏️ 編輯</button>` : ''}
-                  </div>
-                  ${!isEnabled ? '<p class="text-muted small mt-2 m-0 text-center">已停用</p>' : ''}
+          <article class="group-item group-card-v2 ${isEnabled ? '' : 'is-disabled'}" data-cat="${cat}" data-search="${g.name} ${g.template} ${cat}">
+            <div>
+              <div class="group-card-top">
+                <a href="${isEnabled ? shareUrl : 'javascript:void(0)'}" class="group-link m-0" style="${isEnabled ? '' : 'pointer-events: none; cursor: default;'}">
+                  <h2 class="group-card-title">${g.name}</h2>
+                </a>
+                <div class="form-check form-switch m-0">
+                  <input class="form-check-input" type="checkbox" role="switch" aria-label="切換 ${g.name} 啟用狀態" ${isEnabled ? 'checked' : ''} onchange="toggleStatus('${cardKey}', '${g.status}')">
                 </div>
               </div>
+              <div class="group-card-meta">
+                <span class="group-status-tag ${isEnabled ? 'is-on' : 'is-off'}">${statusLabel}</span>
+              </div>
+              <div class="ministry-page-code-row" data-uuid="${cardKey}" style="display: ${revealedCode ? '' : 'none'};">代碼: <code class="ministry-page-code" data-uuid="${cardKey}">${revealedCode}</code></div>
             </div>
-          </div>
+            ${(isEnabled || cat === "事工型分頁") ? `
+            <div class="group-card-actions">
+              ${isEnabled ? `<button type="button" class="btn-card-action is-copy" onclick="copyShareLink('${shareUrl}')">複製連結</button>` : ''}
+              ${cat === "事工型分頁" ? `<button type="button" class="btn-card-action is-edit" onclick="openEditPageModal('${cardKey}', '${g.name}')">編輯設定</button>` : ''}
+            </div>` : ''}
+          </article>
         `;
       }).join('');
+
+      html += `</div></section>`;
     });
 
-    div.innerHTML = html || '<p class="text-center text-muted">目前尚無資料</p>';
+        div.innerHTML = html || '<p class="text-center text-muted">目前尚無資料</p>';
     document.getElementById('templateSelect').innerHTML = `
       <option value="" disabled selected>選擇表格類型</option>
       <option value="聚會型模板">聚會型模板</option>
@@ -710,20 +726,41 @@ function copyShareLink(url) {
 // ============================================================
 //  🔍 搜尋小組
 // ============================================================
+let _adminCategoryFilter = 'all';
+
+function setAdminCategoryFilter(cat) {
+  _adminCategoryFilter = cat || 'all';
+  document.querySelectorAll('.admin-chip[data-cat-filter]').forEach(btn => {
+    const selected = btn.getAttribute('data-cat-filter') === _adminCategoryFilter;
+    btn.classList.toggle('is-selected', selected);
+    btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+  });
+  filterGroups();
+}
+window.setAdminCategoryFilter = setAdminCategoryFilter;
+
 function filterGroups() {
-  const val = document.getElementById('groupSearch').value.toLowerCase();
+  const searchEl = document.getElementById('groupSearch');
+  const val = (searchEl ? searchEl.value : '').toLowerCase().trim();
+  let visibleTotal = 0;
+
   document.querySelectorAll('.group-item').forEach(el => {
-    el.style.display = el.dataset.search.toLowerCase().includes(val) ? "" : "none";
+    const matchText = (el.dataset.search || '').toLowerCase().includes(val);
+    const matchCat = _adminCategoryFilter === 'all' || el.dataset.cat === _adminCategoryFilter;
+    const show = matchText && matchCat;
+    el.style.display = show ? '' : 'none';
+    if (show) visibleTotal++;
   });
-  document.querySelectorAll('.category-section').forEach(header => {
-    let hasVisible = false;
-    let next = header.nextElementSibling;
-    while (next && next.classList.contains('group-item')) {
-      if (next.style.display !== "none") hasVisible = true;
-      next = next.nextElementSibling;
-    }
-    header.style.display = hasVisible ? "" : "none";
+
+  document.querySelectorAll('.category-section').forEach(section => {
+    const hasVisible = Array.from(section.querySelectorAll('.group-item')).some(el => el.style.display !== 'none');
+    section.style.display = hasVisible ? '' : 'none';
   });
+
+  const emptyState = document.getElementById('adminEmptyState');
+  if (emptyState) {
+    emptyState.classList.toggle('hidden', visibleTotal > 0 || document.querySelectorAll('.group-item').length === 0);
+  }
 }
 
 function remapRowToCurrentHeaders(row, sourceHeaders) {
