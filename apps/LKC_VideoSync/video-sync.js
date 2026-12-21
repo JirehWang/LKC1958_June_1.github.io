@@ -9,6 +9,7 @@
   const HOST_SLIDES_DB_NAME = 'lkc_video_sync_cache';
   const HOST_SLIDES_STORE_NAME = 'slides';
   const HOST_KEY_TTL_MS = 30 * 60 * 1000; // Remove cached key & session 30 minutes after page exit.
+  const ROOM_HOLD_MS = 3 * 60 * 1000; // Keep exited room marked occupied for 3 minutes.
   const SLIDE_CHUNK_SIZE = 32 * 1024;
   const SLIDE_CHUNK_INTERVAL_MS = 110;
 
@@ -1157,8 +1158,9 @@
    * Lightweight host-only Presence lobby for auto-assigning DEFAULT_ROOMS (room-1..room-10)
    * with zero database. Viewers never connect to this channel.
    */
-  function createRoomLobbyClient({ onUpdate, onConflict } = {}) {
+  function createRoomLobbyClient({ ownerKeyParam, onUpdate, onConflict } = {}) {
     const hostId = 'lobby-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    let myOwnerKey = ownerKeyParam || hostId;
     let joinedAt = Date.now();
     let liveSince = 0;
     let currentRoom = '';
@@ -1168,6 +1170,7 @@
     let isDestroyed = false;
     let channel = null;
     let syncResolvers = [];
+    const heldRooms = new Map(); // room -> { ownerKeyParam, holdUntil }
 
     if (!window.supabase || typeof window.supabase.createClient !== 'function') {
       return {
@@ -1176,6 +1179,9 @@
         getRoomMap: () => new Map(),
         pickNextFreeRoom: () => DEFAULT_ROOMS[0],
         hasConflict: () => false,
+        setOwnerKeyParam() {},
+        holdCurrentRoom() {},
+        releaseRoom() {},
         claimRoom() {},
         setStatus() {},
         destroy() {}
@@ -1185,6 +1191,20 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
       realtime: { params: { eventsPerSecond: 5 } }
     });
+
+    function pruneHolds(nowOverride) {
+      const now = typeof nowOverride === 'number' ? nowOverride : Date.now();
+      heldRooms.forEach((entry, room) => {
+        if (!entry || entry.holdUntil <= now) heldRooms.delete(room);
+      });
+    }
+
+    function sendLobbyBroadcast(event, payload) {
+      if (!channel || !isSubscribed) return;
+      try {
+        channel.send({ type: 'broadcast', event, payload });
+      } catch (_) {}
+    }
 
     function isBetterWinner(candidate, current) {
       // A host already actively syncing ('live') beats a 'standby' host.
@@ -1201,7 +1221,9 @@
       return candidate.key < current.key;
     }
 
-    function buildRoomMap() {
+    function buildRoomMap(nowOverride) {
+      const now = typeof nowOverride === 'number' ? nowOverride : Date.now();
+      pruneHolds(now);
       const map = new Map();
       if (!channel) return map;
       const state = channel.presenceState();
@@ -1238,6 +1260,30 @@
           map.set(r, prev);
         });
       });
+
+      // Keep exited rooms marked occupied for 3 minutes for other hosts.
+      heldRooms.forEach((entry, r) => {
+        if (!entry || entry.holdUntil <= now) return;
+        if (entry.ownerKeyParam && entry.ownerKeyParam === myOwnerKey) return;
+        const existing = map.get(r);
+        if (!existing) {
+          map.set(r, {
+            room: r,
+            count: 1,
+            otherCount: 1,
+            isMine: false,
+            status: 'held',
+            holdUntil: entry.holdUntil,
+            winnerId: 'hold:' + r,
+            winnerMeta: { key: 'hold:' + r, status: 'live', joinedAt: 0, liveSince: 0 }
+          });
+        } else {
+          existing.otherCount += 1;
+          existing.holdUntil = Math.max(existing.holdUntil || 0, entry.holdUntil);
+          if (!existing.isMine && existing.status === 'standby') existing.status = 'held';
+        }
+      });
+
       return map;
     }
 
@@ -1285,20 +1331,91 @@
     }
 
     channel = sb.channel(LOBBY_CHANNEL_NAME, {
-      config: { presence: { key: hostId } }
+      config: {
+        broadcast: { self: false },
+        presence: { key: hostId }
+      }
     });
 
     channel
       .on('presence', { event: 'sync' }, notify)
+      .on('broadcast', { event: 'room_hold' }, ({ payload }) => {
+        if (!payload || !payload.room) return;
+        const r = sanitizeRoom(payload.room);
+        const holdUntil = Number(payload.holdUntil) || 0;
+        if (r && holdUntil > Date.now()) {
+          heldRooms.set(r, { ownerKeyParam: payload.ownerKeyParam || '', holdUntil });
+          notify();
+        }
+      })
+      .on('broadcast', { event: 'room_release' }, ({ payload }) => {
+        if (!payload || !payload.room) return;
+        const r = sanitizeRoom(payload.room);
+        const existing = heldRooms.get(r);
+        if (existing && (!payload.ownerKeyParam || existing.ownerKeyParam === payload.ownerKeyParam)) {
+          heldRooms.delete(r);
+          notify();
+        }
+      })
+      .on('broadcast', { event: 'request_holds' }, ({ payload }) => {
+        if (!payload || !payload.requesterId || payload.requesterId === hostId) return;
+        pruneHolds();
+        if (heldRooms.size === 0) return;
+        const holds = [];
+        heldRooms.forEach((v, k) => holds.push({ room: k, ownerKeyParam: v.ownerKeyParam, holdUntil: v.holdUntil }));
+        sendLobbyBroadcast('holds_snapshot', { to: payload.requesterId, holds });
+      })
+      .on('broadcast', { event: 'holds_snapshot' }, ({ payload }) => {
+        if (!payload || payload.to !== hostId || !Array.isArray(payload.holds)) return;
+        let changed = false;
+        const now = Date.now();
+        payload.holds.forEach((h) => {
+          const r = sanitizeRoom(h && h.room);
+          const holdUntil = Number(h && h.holdUntil) || 0;
+          if (!r || holdUntil <= now) return;
+          const prev = heldRooms.get(r);
+          if (!prev || holdUntil > prev.holdUntil) {
+            heldRooms.set(r, { ownerKeyParam: h.ownerKeyParam || '', holdUntil });
+            changed = true;
+          }
+        });
+        if (changed) notify();
+      })
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
           isSubscribed = true;
+          sendLobbyBroadcast('request_holds', { requesterId: hostId });
           setTimeout(() => {
             if (!isDestroyed) notify();
           }, 350);
           if (currentRoom) await pushTrack(true);
         }
       });
+
+    function setOwnerKeyParam(pk) {
+      myOwnerKey = pk || hostId;
+    }
+
+    function holdCurrentRoom(nowOverride) {
+      if (!currentRoom) return;
+      const now = typeof nowOverride === 'number' ? nowOverride : Date.now();
+      const holdUntil = now + ROOM_HOLD_MS;
+      sendLobbyBroadcast('room_hold', {
+        room: currentRoom,
+        ownerKeyParam: myOwnerKey,
+        holdUntil
+      });
+    }
+
+    function releaseRoom(roomName) {
+      const r = sanitizeRoom(roomName);
+      if (!r) return;
+      heldRooms.delete(r);
+      sendLobbyBroadcast('room_release', {
+        room: r,
+        ownerKeyParam: myOwnerKey
+      });
+    }
 
     function waitForInitialSync(timeoutMs = 1500) {
       return new Promise((resolve) => {
@@ -1344,6 +1461,7 @@
       const nextRoom = sanitizeRoom(roomName);
       const changedRoom = nextRoom !== currentRoom;
       currentRoom = nextRoom;
+      heldRooms.delete(nextRoom);
       if (changedRoom) {
         joinedAt = Date.now();
         lastConflictSig = '';
@@ -1357,6 +1475,7 @@
         }
         currentStatus = nextStatus;
       }
+      releaseRoom(nextRoom);
       pushTrack(true);
     }
 
@@ -1374,6 +1493,9 @@
       getRoomMap: buildRoomMap,
       pickNextFreeRoom,
       hasConflict,
+      setOwnerKeyParam,
+      holdCurrentRoom,
+      releaseRoom,
       claimRoom,
       setStatus,
       destroy() {
@@ -1389,6 +1511,7 @@
   window.LKC_VIDEO_SYNC = {
     DEFAULT_ROOMS,
     HOST_KEY_TTL_MS,
+    ROOM_HOLD_MS,
     BITRATE_PRESETS,
     SLIDE_QUALITY_PRESETS,
     hasWebCrypto,

@@ -1148,6 +1148,7 @@
             hostPrivateKey = kp.privateKey;
             hostPublicKeyParam = kp.publicKeyParam;
             if (sync) sync.setHostPrivateKey(kp.privateKey);
+            if (lobby) lobby.setOwnerKeyParam(kp.publicKeyParam);
             refreshViewerShareUrl();
             shareSecurityLabel.textContent = '🔒 每台裝置獨立金鑰（退出 30 分鐘後自動清除快取；僅持下方連結的觀眾可同步）';
             rotateKeyBtn.hidden = false;
@@ -1206,6 +1207,7 @@
       window.addEventListener('pagehide', () => {
         markHostKeyExit();
         markHostSessionExit();
+        if (lobby) lobby.holdCurrentRoom();
       });
 
       // Keep active session timestamp fresh while tab stays open & visible.
@@ -1419,6 +1421,7 @@
 
       async function initLobbyAndSync() {
         lobby = createRoomLobbyClient({
+          ownerKeyParam: hostPublicKeyParam,
           onUpdate: (map) => renderRoomSlots(map),
           onConflict: ({ room, nextFreeRoom }) => {
             if (room === activeRoom) {
@@ -2401,6 +2404,7 @@
       window.addEventListener('beforeunload', () => {
         markHostKeyExit();
         markHostSessionExit();
+        if (lobby) lobby.holdCurrentRoom();
         clearInterval(hostKeyKeepAlive);
         if (hostKeyExpiryTimer) clearTimeout(hostKeyExpiryTimer);
         cancelScheduledPlay();
@@ -2453,6 +2457,7 @@
       });
 
       resumeRoomNoBtn.addEventListener('click', () => {
+        if (pendingOriginalRoom && lobby) lobby.releaseRoom(pendingOriginalRoom);
         pendingOriginalRoom = '';
         resumeRoomBanner.hidden = true;
         persistMeta();
