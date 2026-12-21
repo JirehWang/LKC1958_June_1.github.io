@@ -854,6 +854,11 @@
         markHostKeyExit,
         touchHostKeyActive,
         loadOrCreateHostKeyPair,
+        saveCachedSlidesDeck,
+        writeHostSessionMeta,
+        markHostSessionExit,
+        clearHostSessionIfExpired,
+        restoreHostSession,
         getRoomFromUrl,
         parseYouTubeId,
         formatTime,
@@ -1014,35 +1019,54 @@
         refreshViewerShareUrl();
       }
 
-      // Track exit timestamp for 30-minute cached host key expiration.
+      function persistMeta(patch) {
+        writeHostSessionMeta({
+          currentTab,
+          activeSource: activeSource === 'local_stream' ? 'none' : activeSource,
+          activeRoom,
+          youtubeId: currentYtId || '',
+          currentSlideIndex,
+          ...(patch || {})
+        });
+      }
+
+      // Track exit timestamp for 30-minute cached host key & slides session expiration.
       document.addEventListener('visibilitychange', async () => {
         if (document.visibilityState === 'hidden') {
           markHostKeyExit();
+          markHostSessionExit();
           if (hostKeyExpiryTimer) clearTimeout(hostKeyExpiryTimer);
           hostKeyExpiryTimer = setTimeout(() => {
             clearHostKeyIfExpired();
+            clearHostSessionIfExpired();
           }, HOST_KEY_TTL_MS);
         } else if (document.visibilityState === 'visible') {
           if (hostKeyExpiryTimer) {
             clearTimeout(hostKeyExpiryTimer);
             hostKeyExpiryTimer = null;
           }
+          clearHostSessionIfExpired();
           if (clearHostKeyIfExpired()) {
             await initHostKey(false);
             if (activeSource !== 'none') broadcastCurrentState();
           } else {
             touchHostKeyActive();
+            persistMeta();
           }
         }
       });
 
       window.addEventListener('pagehide', () => {
         markHostKeyExit();
+        markHostSessionExit();
       });
 
       // Keep active session timestamp fresh while tab stays open & visible.
       const hostKeyKeepAlive = setInterval(() => {
-        if (document.visibilityState === 'visible') touchHostKeyActive();
+        if (document.visibilityState === 'visible') {
+          touchHostKeyActive();
+          persistMeta();
+        }
       }, 60000);
 
       rotateKeyBtn.addEventListener('click', async () => {
@@ -1114,9 +1138,10 @@
       function updateStopAllBtn() {
         stopAllBtn.disabled = activeSource === 'none';
         if (lobby) lobby.setStatus(activeSource === 'none' ? 'standby' : 'live');
+        persistMeta();
       }
 
-      function switchTab(mode) {
+      function switchTab(mode, skipPersist) {
         currentTab = mode;
         const map = {
           youtube: [tabYoutube, panelYoutube],
@@ -1128,6 +1153,7 @@
           map[k][0].setAttribute('aria-selected', String(active));
           map[k][1].hidden = !active;
         });
+        if (!skipPersist) persistMeta();
       }
       tabYoutube.addEventListener('click', () => switchTab('youtube'));
       tabLocal.addEventListener('click', () => switchTab('local'));
@@ -1909,6 +1935,7 @@
         if (idx < 0 || idx >= slidesList.length) return;
         currentSlideIndex = idx;
         renderSlidesUI();
+        persistMeta();
         if (activeSource === 'slides' || autoStart) {
           activateSlidesBroadcast();
         }
@@ -1995,9 +2022,16 @@
           lastSlideSentAt.clear();
 
           slidesDropzoneTitle.textContent = '已載入：' + deckName;
-          slidesDropzoneSub.textContent = '共 ' + nextSlides.length + ' 頁（點此可重新選擇其他檔案）';
+          slidesDropzoneSub.textContent = '共 ' + nextSlides.length + ' 頁（退出後 30 分鐘內會自動保留，點此可更換）';
           rebuildThumbnails();
           renderSlidesUI();
+          saveCachedSlidesDeck({
+            deckId: slidesDeckId,
+            deckName: slidesDeckName,
+            quality: presetKey,
+            slidesList: nextSlides
+          });
+          persistMeta();
           setSlidesFeedback('轉換完成（共 ' + nextSlides.length + ' 頁），點擊「開始同步投影」或任一縮圖即可同步給所有人。', false);
         } catch (err) {
           setSlidesFeedback('處理投影片失敗：' + (err && err.message ? err.message : err), true);
@@ -2112,6 +2146,7 @@
 
       window.addEventListener('beforeunload', () => {
         markHostKeyExit();
+        markHostSessionExit();
         clearInterval(hostKeyKeepAlive);
         if (hostKeyExpiryTimer) clearTimeout(hostKeyExpiryTimer);
         cancelScheduledPlay();
@@ -2124,7 +2159,59 @@
         }
       });
 
-      initHostKey(false).then(() => initLobbyAndSync());
+      async function restoreSessionAndBoot() {
+        let restored = null;
+        try {
+          restored = await restoreHostSession();
+        } catch (_) {}
+
+        const restoredParts = [];
+        if (restored && restored.meta) {
+          const m = restored.meta;
+          // Restore saved room only if URL didn't explicitly pick a different room.
+          if (!activeRoom && m.activeRoom) {
+            activeRoom = m.activeRoom;
+          }
+          if (m.currentTab && ['youtube', 'local', 'slides'].includes(m.currentTab)) {
+            currentTab = m.currentTab;
+            switchTab(currentTab, true);
+          }
+          if (m.youtubeId) {
+            ytInput.value = 'https://youtu.be/' + m.youtubeId;
+            restoredParts.push('YouTube 影片網址');
+          }
+        }
+
+        if (restored && restored.slidesDeck && Array.isArray(restored.slidesDeck.slidesList) && restored.slidesDeck.slidesList.length > 0) {
+          const d = restored.slidesDeck;
+          slidesDeckId = d.deckId;
+          slidesDeckName = d.deckName || '投影片';
+          slidesList = d.slidesList;
+          if (d.quality) slideQualitySelect.value = d.quality;
+          const savedIdx = Number(restored.meta && restored.meta.currentSlideIndex) || 0;
+          currentSlideIndex = Math.max(0, Math.min(slidesList.length - 1, savedIdx));
+          slidesDropzoneTitle.textContent = '已還原：' + slidesDeckName;
+          slidesDropzoneSub.textContent = '共 ' + slidesList.length + ' 頁（退出後 30 分鐘內自動保留，點此可更換）';
+          rebuildThumbnails();
+          renderSlidesUI();
+          if (restored.meta && restored.meta.activeSource === 'slides') {
+            activeSource = 'slides';
+          }
+          restoredParts.push('投影片「' + slidesDeckName + '」第 ' + (currentSlideIndex + 1) + ' / ' + slidesList.length + ' 頁');
+        }
+
+        await initHostKey(false);
+        await initLobbyAndSync();
+
+        if (restoredParts.length > 0) {
+          const msg = '已還原退出前 30 分鐘內的狀態：' + restoredParts.join('、') + '。';
+          if (currentTab === 'slides') setSlidesFeedback(msg, false);
+          else if (currentTab === 'youtube') setYtFeedback(msg + '（請點「載入並同步」重新播放）', false);
+        }
+        updateStopAllBtn();
+      }
+
+      restoreSessionAndBoot();
 
       // Theme
       const themeToggle = document.getElementById('theme-toggle');

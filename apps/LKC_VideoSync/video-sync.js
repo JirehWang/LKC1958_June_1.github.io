@@ -5,7 +5,10 @@
   const LOBBY_CHANNEL_NAME = 'lkc-video-sync-lobby';
   const DEFAULT_ROOMS = Array.from({ length: 10 }, (_, i) => 'room-' + (i + 1));
   const HOST_KEY_STORAGE = 'lkc_video_sync_host_jwk_v1';
-  const HOST_KEY_TTL_MS = 30 * 60 * 1000; // Remove cached key 30 minutes after page exit.
+  const HOST_SESSION_META_STORAGE = 'lkc_video_sync_session_meta_v1';
+  const HOST_SLIDES_DB_NAME = 'lkc_video_sync_cache';
+  const HOST_SLIDES_STORE_NAME = 'slides';
+  const HOST_KEY_TTL_MS = 30 * 60 * 1000; // Remove cached key & session 30 minutes after page exit.
   const SLIDE_CHUNK_SIZE = 32 * 1024;
   const SLIDE_CHUNK_INTERVAL_MS = 110;
 
@@ -52,6 +55,146 @@
       .sort()
       .forEach((k) => { copy[k] = payload[k]; });
     return event + '|' + JSON.stringify(copy);
+  }
+
+  function openSlidesDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      const req = window.indexedDB.open(HOST_SLIDES_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(HOST_SLIDES_STORE_NAME)) {
+          db.createObjectStore(HOST_SLIDES_STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+    });
+  }
+
+  async function saveCachedSlidesDeck(deck) {
+    try {
+      const db = await openSlidesDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(HOST_SLIDES_STORE_NAME, 'readwrite');
+        tx.objectStore(HOST_SLIDES_STORE_NAME).put(deck, 'current');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function loadCachedSlidesDeck() {
+    try {
+      const db = await openSlidesDb();
+      const data = await new Promise((resolve, reject) => {
+        const tx = db.transaction(HOST_SLIDES_STORE_NAME, 'readonly');
+        const req = tx.objectStore(HOST_SLIDES_STORE_NAME).get('current');
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+      db.close();
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function clearCachedSlidesDeck() {
+    try {
+      const db = await openSlidesDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(HOST_SLIDES_STORE_NAME, 'readwrite');
+        tx.objectStore(HOST_SLIDES_STORE_NAME).delete('current');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function isMetaExpired(parsed, now) {
+    if (!parsed || typeof parsed !== 'object') return true;
+    const lastExitAt = Number(parsed.lastExitAt) || 0;
+    const lastActiveAt = Number(parsed.lastActiveAt) || 0;
+    const expiredByExit = lastExitAt > 0 && (now - lastExitAt) >= HOST_KEY_TTL_MS;
+    const expiredByInactivity = !lastExitAt && lastActiveAt > 0 && (now - lastActiveAt) >= HOST_KEY_TTL_MS;
+    return expiredByExit || expiredByInactivity;
+  }
+
+  function readHostSessionMeta() {
+    try {
+      const raw = localStorage.getItem(HOST_SESSION_META_STORAGE);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeHostSessionMeta(patch, nowOverride) {
+    const now = typeof nowOverride === 'number' ? nowOverride : Date.now();
+    try {
+      const prev = readHostSessionMeta() || {};
+      const next = {
+        ...prev,
+        ...patch,
+        lastActiveAt: now,
+        lastExitAt: null
+      };
+      localStorage.setItem(HOST_SESSION_META_STORAGE, JSON.stringify(next));
+      return next;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function markHostSessionExit(nowOverride) {
+    const now = typeof nowOverride === 'number' ? nowOverride : Date.now();
+    try {
+      const prev = readHostSessionMeta();
+      if (!prev) return false;
+      prev.lastExitAt = now;
+      localStorage.setItem(HOST_SESSION_META_STORAGE, JSON.stringify(prev));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function clearHostSessionIfExpired(nowOverride) {
+    const now = typeof nowOverride === 'number' ? nowOverride : Date.now();
+    const meta = readHostSessionMeta();
+    if (!meta) return false;
+    if (isMetaExpired(meta, now)) {
+      try { localStorage.removeItem(HOST_SESSION_META_STORAGE); } catch (_) {}
+      clearCachedSlidesDeck();
+      return true;
+    }
+    return false;
+  }
+
+  async function restoreHostSession(nowOverride) {
+    const now = typeof nowOverride === 'number' ? nowOverride : Date.now();
+    const meta = readHostSessionMeta();
+    if (!meta) return { meta: null, slidesDeck: null, expired: false };
+    if (isMetaExpired(meta, now)) {
+      try { localStorage.removeItem(HOST_SESSION_META_STORAGE); } catch (_) {}
+      await clearCachedSlidesDeck();
+      return { meta: null, slidesDeck: null, expired: true };
+    }
+    const slidesDeck = await loadCachedSlidesDeck();
+    writeHostSessionMeta({}, now);
+    return { meta, slidesDeck, expired: false };
   }
 
   function clearHostKeyIfExpired(nowOverride) {
@@ -1253,6 +1396,13 @@
     markHostKeyExit,
     touchHostKeyActive,
     loadOrCreateHostKeyPair,
+    saveCachedSlidesDeck,
+    loadCachedSlidesDeck,
+    clearCachedSlidesDeck,
+    writeHostSessionMeta,
+    markHostSessionExit,
+    clearHostSessionIfExpired,
+    restoreHostSession,
     importPublicKeyFromHash,
     signEventPayload,
     verifyEventPayload,

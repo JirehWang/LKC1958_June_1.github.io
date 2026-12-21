@@ -16,7 +16,8 @@
 - **主控權限防護（ECDSA P-256 數位簽章）**：
   - 觀眾頁已完全移除「主控台」連結。
   - 每台進入 `host.html` 的裝置皆獨立產生一組專屬 ECDSA P-256 金鑰（私鑰僅存於該裝置 `localStorage`），每則 `video_state`、`slide_chunk`、`sync_pong` 與 `rtc_signal` 皆附加數位簽章。
-  - **退出 30 分鐘自動清除快取**：網頁退出／切至背景（`pagehide`、`beforeunload`、`visibilitychange`）超過 30 分鐘後，金鑰即自動從 `localStorage` 移除；下次開啟或切回時會配發全新金鑰並提示重新分享新連結（開啟使用中每分鐘刷新活躍時間，聚會中不會逾期）。
+  - **退出 30 分鐘自動清除快取**：網頁退出／切至背景（`pagehide`、`beforeunload`、`visibilitychange`）超過 30 分鐘後，金鑰與本機暫存投影片即自動從 `localStorage` / `IndexedDB` 移除；下次開啟或切回時會配發全新金鑰並提示重新分享新連結（開啟使用中每分鐘刷新活躍時間，聚會中不會逾期）。
+  - **30 分鐘內誤關還原**：若主控不小心退出並在 30 分鐘內重新開啟 `host.html`，會自動保留原金鑰、原場次、原分頁、YouTube 網址，以及透過 **`IndexedDB` 暫存的完整 PDF／圖檔投影片與退出前的頁碼**，觀眾端不需重新分享連結即可繼續同步（影片本身不強制回復播放時間軸）。
   - 主控複製的觀看連結自動帶入 `#pk=<公鑰>`；觀眾端在密碼學層級驗證簽章，即使他人自行開啟 `host.html` 或偽造 WebSocket 封包也無法控制觀眾畫面。
   - *(進階說明：若未來需要「特定帳號才能登入打開 `host.html`」，可再接入 Supabase Auth 帳號登入與 Realtime Channel 授權。)*
 - **即時頻道與 10 組自動分配**（`video-sync.js`）：預設提供 `room-1`～`room-10` 共 10 組獨立頻道（`lkc-video-sync-room-N`），並透過僅主控端連線的輕量 Presence 大廳頻道（`lkc-video-sync-lobby`）自動偵測空閒場次；新開 `host.html` 會自動跳到下一個未被使用的 room（並寫入網址避免重整換房），也可手動點擊 01～10 切換或使用自訂 `?room=代碼`。觀眾端只會連到指定 room，不增加額外大廳流量。
