@@ -1,230 +1,770 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-TW" data-season="ordinary">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小組團契近期聚會佈告欄</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap">
     <script>window._GAS_KEY = 'LKC_MinistrySchedule_TEST';</script>
     <script src="../../config.js?v=20261128_gateway_v4"></script>
     <!-- ⚡ Supabase 本地熱響應服務 (<50ms) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../supabase/supabase-config.js?v=20260906_v2_gatheringonly"></script>
     <script src="ministry-supabase.js?v=20261003_full_schedule_history"></script>
+    <link rel="stylesheet" href="../../modern-web-enhancements.css">
+    <script src="../../modern-dialog.js" defer></script>
     <style>
-        /* 佈告欄專屬的 CSS 風格 */
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f7fafc;
-            color: #2d3748;
-            margin: 0;
-            padding: 20px;
+        /* ── 節期視覺變數（與 admin.html 同步 8 大節期） ── */
+        :root,
+        html[data-season="ordinary"] {
+            --bg-canvas: #f2f4f0;
+            --bg-wash: radial-gradient(ellipse 80% 55% at 20% 0%, rgba(31, 92, 67, 0.08), transparent 65%),
+                       radial-gradient(ellipse 70% 50% at 88% 10%, rgba(179, 139, 72, 0.07), transparent 60%);
+            --hero-bg: linear-gradient(140deg, #102a22 0%, #173d31 58%, #204d3e 100%);
+            --hero-border: rgba(217, 184, 120, 0.28);
+            --accent: #1f5c43;
+            --accent-soft: #eaf2ee;
+            --accent-border: #c5d9cf;
+            --accent-ink: #164431;
+            --gold: #c9a660;
+            --halo: rgba(31, 92, 67, 0.09);
+            --fellowship-accent: #9a4a24;
+            --fellowship-soft: #f9eee8;
+            --fellowship-ink: #7c3718;
         }
-        .board-container {
-            max-width: 1000px;
+        html[data-season="christmas"] {
+            --bg-canvas: #f8f3ef;
+            --bg-wash: radial-gradient(ellipse 80% 55% at 15% 0%, rgba(145, 32, 46, 0.08), transparent 65%),
+                       radial-gradient(ellipse 75% 55% at 90% 8%, rgba(20, 74, 52, 0.08), transparent 60%);
+            --hero-bg: linear-gradient(140deg, #2d0d14 0%, #571722 48%, #154030 100%);
+            --hero-border: rgba(219, 186, 114, 0.34);
+            --accent: #8c2330;
+            --accent-soft: #f7ecee;
+            --accent-border: #e1c4c8;
+            --accent-ink: #6a1722;
+            --gold: #d8b56b;
+            --halo: rgba(140, 35, 48, 0.08);
+        }
+        html[data-season="newyear"] {
+            --bg-canvas: #faf3ef;
+            --bg-wash: radial-gradient(ellipse 80% 55% at 14% 0%, rgba(173, 36, 62, 0.08), transparent 65%),
+                       radial-gradient(ellipse 75% 55% at 90% 10%, rgba(196, 125, 29, 0.08), transparent 60%);
+            --hero-bg: linear-gradient(140deg, #3c0a17 0%, #75182f 52%, #8c4119 100%);
+            --hero-border: rgba(235, 193, 108, 0.36);
+            --accent: #a6263d;
+            --accent-soft: #f9ecef;
+            --accent-border: #e5c3ca;
+            --accent-ink: #7d192b;
+            --gold: #e0b354;
+            --halo: rgba(166, 38, 61, 0.08);
+        }
+        html[data-season="lent"] {
+            --bg-canvas: #f2f0f6;
+            --bg-wash: radial-gradient(ellipse 80% 55% at 18% 0%, rgba(76, 46, 122, 0.09), transparent 65%),
+                       radial-gradient(ellipse 70% 50% at 88% 12%, rgba(99, 102, 138, 0.07), transparent 60%);
+            --hero-bg: linear-gradient(140deg, #1a122e 0%, #342158 54%, #25224a 100%);
+            --hero-border: rgba(196, 181, 224, 0.28);
+            --accent: #533682;
+            --accent-soft: #f0ecf6;
+            --accent-border: #d2c7e3;
+            --accent-ink: #3c2463;
+            --gold: #c7b8e6;
+            --halo: rgba(83, 54, 130, 0.08);
+        }
+        html[data-season="easter"] {
+            --bg-canvas: #f7f6ec;
+            --bg-wash: radial-gradient(ellipse 85% 55% at 22% 0%, rgba(202, 162, 48, 0.11), transparent 62%),
+                       radial-gradient(ellipse 70% 50% at 88% 14%, rgba(21, 118, 92, 0.08), transparent 60%);
+            --hero-bg: linear-gradient(140deg, #0d3c30 0%, #155c4e 52%, #7d6319 100%);
+            --hero-border: rgba(235, 209, 122, 0.36);
+            --accent: #186b54;
+            --accent-soft: #ebf4f0;
+            --accent-border: #bfd9ce;
+            --accent-ink: #104e3d;
+            --gold: #dfc264;
+            --halo: rgba(181, 146, 40, 0.1);
+        }
+        html[data-season="pentecost"] {
+            --bg-canvas: #f8f2ec;
+            --bg-wash: radial-gradient(ellipse 80% 55% at 14% 0%, rgba(184, 72, 26, 0.09), transparent 62%),
+                       radial-gradient(ellipse 75% 50% at 90% 10%, rgba(196, 132, 34, 0.08), transparent 60%);
+            --hero-bg: linear-gradient(140deg, #331008 0%, #6b2912 52%, #9a5216 100%);
+            --hero-border: rgba(236, 189, 108, 0.34);
+            --accent: #a64319;
+            --accent-soft: #f8ede7;
+            --accent-border: #e3c4b5;
+            --accent-ink: #7d3010;
+            --gold: #e2b45e;
+            --halo: rgba(166, 67, 25, 0.09);
+        }
+        html[data-season="thanksgiving"] {
+            --bg-canvas: #f6f2ea;
+            --bg-wash: radial-gradient(ellipse 80% 55% at 14% 0%, rgba(146, 78, 22, 0.09), transparent 62%),
+                       radial-gradient(ellipse 75% 55% at 90% 12%, rgba(38, 86, 52, 0.07), transparent 60%);
+            --hero-bg: linear-gradient(140deg, #2b1a09 0%, #5c3814 52%, #24462f 100%);
+            --hero-border: rgba(217, 179, 105, 0.32);
+            --accent: #8c5319;
+            --accent-soft: #f5eee4;
+            --accent-border: #ddc8af;
+            --accent-ink: #663b10;
+            --gold: #d4ab5f;
+            --halo: rgba(140, 83, 25, 0.09);
+        }
+        html[data-season="sukkot"] {
+            --bg-canvas: #f2f4ea;
+            --bg-wash: radial-gradient(ellipse 80% 55% at 15% 0%, rgba(168, 134, 34, 0.09), transparent 62%),
+                       radial-gradient(ellipse 75% 55% at 88% 12%, rgba(28, 92, 52, 0.08), transparent 60%);
+            --hero-bg: linear-gradient(140deg, #10281c 0%, #204932 52%, #634c18 100%);
+            --hero-border: rgba(224, 194, 108, 0.34);
+            --accent: #22663c;
+            --accent-soft: #ebf3ec;
+            --accent-border: #c2d8c5;
+            --accent-ink: #17492a;
+            --gold: #d6b65b;
+            --halo: rgba(34, 102, 60, 0.08);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100dvh;
+            overflow-x: clip;
+        }
+        body {
+            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: var(--bg-canvas);
+            background-image: var(--bg-wash);
+            color: #1f1e1b;
+            position: relative;
+        }
+
+        /* ── 低調互動背景層 ── */
+        #seasonCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        #pointerHalo {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 28%), var(--halo), transparent 68%);
+            transition: background 0.25s ease;
+        }
+
+        /* ── 主視覺頁首 ── */
+        .board-hero {
+            position: relative;
+            z-index: 1;
+            background: var(--hero-bg);
+            color: #f7f4ec;
+            padding: 32px 24px 58px;
+            overflow: hidden;
+            border-bottom: 1px solid var(--hero-border);
+        }
+        .board-hero-arc {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.9;
+        }
+        .board-hero-arc svg { width: 100%; height: 100%; display: block; }
+        .board-hero-inner {
+            position: relative;
+            z-index: 1;
+            max-width: 1080px;
             margin: 0 auto;
         }
-        .header {
+        .board-hero-top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px 16px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(247, 244, 236, 0.14);
+        }
+        .season-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            letter-spacing: 0.06em;
+            color: rgba(247, 244, 236, 0.88);
+        }
+        .season-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--gold);
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+        }
+        .hero-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .season-select {
+            appearance: none;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(247, 244, 236, 0.22);
+            color: #f7f4ec;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 500;
+            padding: 5px 26px 5px 10px;
+            border-radius: 7px;
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23f7f4ec' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+            transition: background-color 0.18s ease, border-color 0.18s ease;
+        }
+        .season-select:hover { background-color: rgba(255, 255, 255, 0.14); border-color: rgba(247, 244, 236, 0.36); }
+        .season-select option { color: #1c1b18; background: #fff; }
+        .header-center {
             text-align: center;
-            margin-bottom: 40px;
+            max-width: 680px;
+            margin: 0 auto;
         }
-        .header h1 {
-            color: #2b6cb0;
-            font-size: 2.5em;
-            margin-bottom: 10px;
+        .board-title {
+            margin: 0;
+            font-family: 'Noto Serif TC', Georgia, serif;
+            font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            line-height: 1.25;
+            color: #fcfaf4;
         }
-        .header p {
-            color: #718096;
-            font-size: 1.1em;
+        .board-greeting {
+            margin: 10px 0 0;
+            font-size: 0.9rem;
+            letter-spacing: 0.08em;
+            color: var(--gold);
+            font-weight: 500;
+        }
+        .board-subtitle {
+            margin: 12px 0 0;
+            font-size: 0.92rem;
+            line-height: 1.7;
+            color: rgba(247, 244, 236, 0.78);
+        }
+        .board-subtitle small {
+            font-size: 0.84rem;
+            color: rgba(247, 244, 236, 0.68);
+        }
+
+        /* ── 主內容與聚會卡片 ── */
+        .board-container {
+            position: relative;
+            z-index: 1;
+            max-width: 1080px;
+            margin: -28px auto 0;
+            padding: 0 24px 64px;
         }
         .event-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 25px;
+            gap: 20px;
         }
         .event-card {
-            background: white;
-            border-radius: 12px;
+            background: rgba(255, 253, 249, 0.92);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(220, 214, 202, 0.9);
+            border-top: 3px solid var(--accent);
+            border-radius: 14px;
             overflow: hidden;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-            border-top: 5px solid #48bb78; /* 小組用綠色系區分 */
+            box-shadow: 0 10px 28px rgba(20, 24, 22, 0.055), 0 1px 2px rgba(20, 24, 22, 0.03);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
         }
         .event-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 15px rgba(0,0,0,0.1);
+            transform: translateY(-4px);
+            box-shadow: 0 18px 36px rgba(20, 24, 22, 0.095);
+            border-color: var(--accent-border);
         }
+        .event-card:has(.group-tag.fellowship) {
+            border-top-color: var(--fellowship-accent);
+        }
+
         .date-badge {
-            background: #f0fff4;
-            color: #2f855a;
-            padding: 15px;
-            text-align: center;
-            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 20px;
+            background: var(--accent-soft);
+            color: var(--accent-ink);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        .event-card:has(.group-tag.fellowship) .date-badge {
+            background: var(--fellowship-soft);
+            color: var(--fellowship-ink);
         }
         .date-badge .day {
-            font-size: 2em;
-            font-weight: bold;
+            font-family: 'Noto Serif TC', Georgia, serif;
+            font-size: 2rem;
+            font-weight: 700;
             line-height: 1;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
         }
         .date-badge .ym {
-            font-size: 0.9em;
-            color: #4a5568;
-            margin-top: 5px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: #4f4b43;
+            letter-spacing: 0.02em;
+        }
+
+        .card-body {
+            padding: 18px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
         }
         .card-header-flex {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 8px;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .group-tag {
+            display: inline-flex;
+            align-items: center;
+            background: var(--accent-soft);
+            color: var(--accent-ink);
+            border: 1px solid var(--accent-border);
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+        .group-tag.fellowship {
+            background: var(--fellowship-soft);
+            color: var(--fellowship-ink);
+            border-color: #e6cbbd;
         }
         .btn-copy-card {
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            background: #f8fafc;
-            color: #475569;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 3px 9px;
+            background: transparent;
+            color: #5a554b;
+            border: 1px solid #dcd6ca;
+            border-radius: 7px;
+            padding: 4px 10px;
+            font-family: inherit;
             font-size: 0.75rem;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-        }
-        .btn-copy-card svg {
-            transition: transform 0.2s;
+            transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
         }
         .btn-copy-card:hover {
-            background: #2f855a;
+            background: var(--accent);
             color: #ffffff;
-            border-color: #2f855a;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(47, 133, 90, 0.2);
+            border-color: var(--accent);
         }
-        .btn-copy-card:active {
-            transform: scale(0.96);
-        }
+        .btn-copy-card:active { transform: scale(0.96); }
         .btn-copy-card.copied {
-            background: #38a169 !important;
+            background: var(--accent) !important;
             color: #ffffff !important;
-            border-color: #38a169 !important;
-            box-shadow: 0 4px 12px rgba(56, 161, 105, 0.25) !important;
+            border-color: var(--accent) !important;
         }
-        .card-body {
-            padding: 20px;
-        }
-        .group-tag {
-            display: inline-block;
-            background: #f0fff4;
-            color: #2f855a;
-            padding: 2px 12px;
-            border-radius: 20px;
-            font-size: 0.8em;
-            font-weight: bold;
-            margin-bottom: 8px;
-        }
-        /* 團契類型用不同色塊區隔 */
-        .group-tag.fellowship {
-            background: #fff5f0;
-            color: #c2410c;
-        }
+
         .event-name {
-            font-size: 1.25em;
-            font-weight: bold;
-            color: #2d3748;
-            margin-bottom: 15px;
-            text-align: center;
+            font-family: 'Noto Serif TC', Georgia, serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #191815;
+            margin: 4px 0 14px;
+            line-height: 1.38;
+            letter-spacing: 0.01em;
         }
         .duty-section {
-            background: #f9fafb;
-            border-radius: 8px;
-            padding: 12px;
+            padding: 6px 0 4px;
             margin-bottom: 10px;
-            border-left: 3px solid #48bb78;
+            border-top: 1px solid #ebe6dc;
+            border-bottom: 1px solid #ebe6dc;
+            flex: 1;
         }
         .info-row {
-            margin-bottom: 6px;
-            font-size: 0.95em;
-            line-height: 1.4;
             display: flex;
             justify-content: space-between;
+            align-items: baseline;
+            gap: 12px;
+            padding: 5px 0;
+            font-size: 0.89rem;
+            line-height: 1.45;
+        }
+        .info-row + .info-row {
+            border-top: 1px dotted #ebe6dc;
         }
         .info-label {
-            color: #718096;
-            font-weight: bold;
-            margin-right: 5px;
+            color: #706a5f;
+            font-weight: 500;
+            flex-shrink: 0;
         }
         .info-value {
-            color: #2d3748;
-            font-weight: 500;
+            color: #1f1e1b;
+            font-weight: 600;
+            text-align: right;
+        }
+        .info-row.small {
+            font-size: 0.84rem;
+            border-top: 0;
+            padding: 3px 0;
+        }
+        .verse-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+            border-bottom: 1px dashed var(--accent);
+            transition: opacity 0.18s ease, border-bottom-style 0.18s ease;
+        }
+        .verse-link:hover {
+            opacity: 0.8;
+            border-bottom-style: solid;
         }
         .no-data {
             text-align: center;
-            color: #a0aec0;
-            font-size: 1.2em;
-            padding: 50px;
+            color: #6f6a60;
+            font-size: 1rem;
+            padding: 56px 24px;
             grid-column: 1 / -1;
+            background: rgba(255, 253, 249, 0.85);
+            border: 1px dashed #d3ccbe;
+            border-radius: 14px;
         }
         .admin-link {
-            display: block;
-            text-align: center;
-            margin-top: 40px;
-            color: #718096;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin: 40px auto 0;
+            padding: 8px 16px;
+            color: #5c574d;
             text-decoration: none;
-            font-size: 0.9em;
+            font-size: 0.85rem;
+            font-weight: 500;
+            border-radius: 999px;
+            border: 1px solid #d8d2c6;
+            background: rgba(255, 253, 249, 0.72);
+            transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
         }
-        .admin-link:hover { color: #2b6cb0; text-decoration: underline; }
-        .verse-link {
-            color: #2b6cb0;
-            text-decoration: none;
-            font-weight: 600;
-            border-bottom: 1px dashed #2b6cb0;
-            transition: all 0.2s ease;
+        .admin-link:hover {
+            color: var(--accent-ink);
+            border-color: var(--accent-border);
+            background: #ffffff;
         }
-        .verse-link:hover {
-            color: #1a365d;
-            border-bottom-style: solid;
-        }
-        
+        .footer-nav { text-align: center; }
+
         .spinner {
-            margin: 100px auto;
-            width: 50px;
-            height: 40px;
+            margin: 72px auto;
+            width: 48px;
+            height: 36px;
             text-align: center;
-            font-size: 10px;
+            grid-column: 1 / -1;
         }
         .spinner > div {
-            background-color: #48bb78;
+            background-color: var(--accent);
             height: 100%;
-            width: 6px;
+            width: 5px;
+            margin: 0 2px;
+            border-radius: 4px;
             display: inline-block;
             animation: sk-stretchdelay 1.2s infinite ease-in-out;
         }
+        .spinner .rect2 { animation-delay: -1.1s; }
+        .spinner .rect3 { animation-delay: -1.0s; }
+        .spinner .rect4 { animation-delay: -0.9s; }
+        .spinner .rect5 { animation-delay: -0.8s; }
         @keyframes sk-stretchdelay {
-            0%, 40%, 100% { transform: scaleY(0.4); }  
-            20% { transform: scaleY(1.0); }
+            0%, 40%, 100% { transform: scaleY(0.38); opacity: 0.45; }
+            20% { transform: scaleY(1.0); opacity: 1; }
+        }
+
+        @media (max-width: 640px) {
+            .board-hero { padding: 20px 16px 46px; }
+            .board-hero-top { margin-bottom: 18px; padding-bottom: 12px; }
+            .board-container { padding: 0 14px 48px; margin-top: -22px; }
+            .event-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+            .date-badge { padding: 12px 16px; }
+            .date-badge .day { font-size: 1.75rem; }
+            .card-body { padding: 15px 16px 16px; }
+            .event-name { font-size: 1.12rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .event-card { transition: none; }
+            #seasonCanvas, #pointerHalo { display: none; }
         }
     </style>
-  <link rel="stylesheet" href="../../modern-web-enhancements.css">
-  <script src="../../modern-dialog.js" defer></script>
 </head>
 <body>
+    <canvas id="seasonCanvas" aria-hidden="true"></canvas>
+    <div id="pointerHalo" aria-hidden="true"></div>
 
-    <div class="board-container">
-        <div class="header">
-            <h1>🌿 小組團契近期聚會佈告欄</h1>
-            <p id="dateRangeText"> 願你們平安，在小組團契裡常存愛的陪伴❤️❤️❤️<br><small>同步小組最新資料中...</small></p>
+    <header class="board-hero">
+        <div class="board-hero-arc" aria-hidden="true">
+            <svg viewBox="0 0 1200 260" fill="none" preserveAspectRatio="xMidYMid slice">
+                <circle cx="1040" cy="40" r="240" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+                <circle cx="1040" cy="40" r="170" stroke="rgba(217,184,120,0.16)" stroke-width="1"/>
+                <path d="M-40 220 Q 320 60 680 180 T 1260 120" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+                <path d="M-40 245 Q 340 105 700 210 T 1260 155" stroke="rgba(217,184,120,0.14)" stroke-width="1"/>
+            </svg>
         </div>
+        <div class="board-hero-inner">
+            <div class="board-hero-top">
+                <span class="season-badge">
+                    <span class="season-dot" aria-hidden="true"></span>
+                    <span id="seasonBadgeText">常年期 · 翡翠聖殿</span>
+                </span>
+                <div class="hero-controls">
+                    <select id="seasonSelect" class="season-select" aria-label="節期主題">
+                        <option value="auto">節期：自動</option>
+                        <option value="ordinary">常年期</option>
+                        <option value="christmas">將臨期 &amp; 聖誕季</option>
+                        <option value="newyear">新年感恩季</option>
+                        <option value="lent">預苦期 / 受難週</option>
+                        <option value="easter">復活節慶典</option>
+                        <option value="pentecost">聖靈降臨節</option>
+                        <option value="thanksgiving">感恩節期</option>
+                        <option value="sukkot">住棚節慶典</option>
+                    </select>
+                </div>
+            </div>
+            <div class="header-center">
+                <h1 class="board-title">小組團契近期聚會佈告欄</h1>
+                <p id="seasonGreeting" class="board-greeting">願主賜福今日的服事</p>
+                <p id="dateRangeText" class="board-subtitle">願你們平安，在小組團契裡常存愛的陪伴<br><small>同步小組最新資料中...</small></p>
+            </div>
+        </div>
+    </header>
 
+    <main class="board-container">
         <div id="boardGrid" class="event-grid">
             <div class="spinner">
                 <div class="rect1"></div><div class="rect2"></div><div class="rect3"></div><div class="rect4"></div><div class="rect5"></div>
             </div>
         </div>
 
-        <a href="index.html" class="admin-link">⚙️ 返回系統管理員介面</a>
-    </div>
+        <div class="footer-nav">
+            <a href="index.html" class="admin-link">← 返回系統管理介面</a>
+        </div>
+    </main>
 
     <script>
+        /* ── 節期主題偵測（與 admin.html 規則完全一致） ── */
+        const SEASON_STORAGE_KEY = 'lkc_admin_season_v1';
+        const BOARD_SEASONS = {
+            ordinary:     { name: '常年期 · 翡翠聖殿', greeting: '願主賜福今日的服事', p1: 'rgba(31, 92, 67, 0.22)',   p2: 'rgba(179, 139, 72, 0.26)', line: 'rgba(31, 92, 67, 0.09)',   mode: 'constellation' },
+            christmas:    { name: '將臨期 & 聖誕季',   greeting: '以馬內利 · 聖誕平安喜樂', p1: 'rgba(140, 35, 48, 0.20)',  p2: 'rgba(202, 162, 72, 0.34)', line: 'rgba(140, 35, 48, 0.07)',  mode: 'snow' },
+            newyear:      { name: '新年感恩季',       greeting: '新年蒙福 · 恩上加恩力上加力', p1: 'rgba(196, 125, 29, 0.26)', p2: 'rgba(166, 38, 61, 0.18)',  line: 'rgba(196, 125, 29, 0.08)', mode: 'rise' },
+            lent:         { name: '預苦期 / 受難週',   greeting: '默想主恩 · 思想基督十架的愛', p1: 'rgba(83, 54, 130, 0.22)',  p2: 'rgba(130, 120, 168, 0.24)', line: 'rgba(83, 54, 130, 0.08)', mode: 'constellation' },
+            easter:       { name: '復活節慶典',       greeting: '基督已經復活 · 哈利路亞', p1: 'rgba(202, 162, 48, 0.28)', p2: 'rgba(24, 107, 84, 0.22)',  line: 'rgba(24, 107, 84, 0.08)',  mode: 'rise' },
+            pentecost:    { name: '聖靈降臨節',       greeting: '領受聖靈能力與火熱更新', p1: 'rgba(196, 94, 34, 0.24)',  p2: 'rgba(218, 160, 56, 0.28)', line: 'rgba(166, 67, 25, 0.08)',  mode: 'rise' },
+            thanksgiving: { name: '感恩節期',         greeting: '凡事謝恩 · 數算主豐盛恩典', p1: 'rgba(168, 102, 34, 0.24)', p2: 'rgba(54, 102, 68, 0.20)',  line: 'rgba(140, 83, 25, 0.08)',  mode: 'snow' },
+            sukkot:       { name: '住棚節慶典',       greeting: '住棚歡慶 · 願主的帳幕遮蔽教會', p1: 'rgba(34, 102, 60, 0.22)', p2: 'rgba(194, 158, 56, 0.28)', line: 'rgba(34, 102, 60, 0.08)',  mode: 'constellation' }
+        };
+
+        function getEasterDate(year) {
+            const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+            const d = Math.floor(b / 4), e = b % 4;
+            const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+            const h = (19 * a + b - d - g + 15) % 30;
+            const i = Math.floor(c / 4), k = c % 4;
+            const l = (32 + 2 * e + 2 * i - h - k) % 7;
+            const m = Math.floor((a + 11 * h + 22 * l) / 451);
+            const month = Math.floor((h + l - 7 * m + 114) / 31);
+            const day = ((h + l - 7 * m + 114) % 31) + 1;
+            return new Date(year, month - 1, day);
+        }
+        function getLunarMonthDay(date) {
+            try {
+                const parts = new Intl.DateTimeFormat('en-u-ca-chinese', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric' }).formatToParts(date);
+                return { month: Number(parts.find(p => p.type === 'month')?.value || 0), day: Number(parts.find(p => p.type === 'day')?.value || 0) };
+            } catch (_) { return { month: 0, day: 0 }; }
+        }
+        function getLanternFestivalDate(year) {
+            for (let m = 0; m < 3; m++) {
+                const daysInMonth = new Date(year, m + 1, 0).getDate();
+                for (let d = 1; d <= daysInMonth; d++) {
+                    if (m === 0 && d < 20) continue;
+                    const lunar = getLunarMonthDay(new Date(year, m, d, 12, 0, 0));
+                    if (lunar.month === 1 && lunar.day === 15) return new Date(year, m, d);
+                }
+            }
+            return new Date(year, 1, 15);
+        }
+        function getHebrewMonthDay(date) {
+            try {
+                const parts = new Intl.DateTimeFormat('en-u-ca-hebrew', { timeZone: 'Asia/Taipei', month: 'long', day: 'numeric' }).formatToParts(date);
+                return { month: (parts.find(p => p.type === 'month')?.value || '').toLowerCase(), day: Number(parts.find(p => p.type === 'day')?.value || 0) };
+            } catch (_) { return { month: '', day: 0 }; }
+        }
+        function detectLiturgicalSeason(date = new Date()) {
+            const year = date.getFullYear();
+            const today = new Date(year, date.getMonth(), date.getDate());
+            const mmdd = (date.getMonth() + 1) * 100 + date.getDate();
+            if (mmdd >= 1128 && mmdd <= 1231) return 'christmas';
+            if (mmdd >= 1115 && mmdd <= 1127) return 'thanksgiving';
+            const hebrew = getHebrewMonthDay(new Date(year, date.getMonth(), date.getDate(), 12, 0, 0));
+            if (hebrew.month.startsWith('tishr') && hebrew.day >= 15 && hebrew.day <= 22) return 'sukkot';
+            const lanternDate = getLanternFestivalDate(year);
+            if (today >= new Date(year, 0, 1) && today <= lanternDate) return 'newyear';
+            const easter = getEasterDate(year);
+            const diffDays = Math.round((today - easter) / 86400000);
+            if (diffDays >= -46 && diffDays <= -1) return 'lent';
+            if (diffDays >= 0 && diffDays <= 14) return 'easter';
+            if (diffDays >= 46 && diffDays <= 52) return 'pentecost';
+            return 'ordinary';
+        }
+
+        let _activeBoardSeason = 'ordinary';
+        function applySeason(choice, persist = false) {
+            const resolved = (choice && choice !== 'auto' && BOARD_SEASONS[choice]) ? choice : detectLiturgicalSeason();
+            _activeBoardSeason = resolved;
+            document.documentElement.setAttribute('data-season', resolved);
+            const meta = BOARD_SEASONS[resolved];
+            const badge = document.getElementById('seasonBadgeText');
+            const greeting = document.getElementById('seasonGreeting');
+            if (badge) badge.textContent = meta.name;
+            if (greeting) greeting.textContent = meta.greeting;
+            if (persist) {
+                try { localStorage.setItem(SEASON_STORAGE_KEY, choice || 'auto'); } catch (_) {}
+            }
+        }
+
+        (function initSeasonAndBackdrop() {
+            let saved = 'auto';
+            try { saved = localStorage.getItem(SEASON_STORAGE_KEY) || 'auto'; } catch (_) {}
+            applySeason(saved, false);
+            const sel = document.getElementById('seasonSelect');
+            if (sel) {
+                sel.value = (saved === 'auto' || BOARD_SEASONS[saved]) ? saved : 'auto';
+                sel.addEventListener('change', () => applySeason(sel.value, true));
+            }
+
+            // 低調滑鼠光暈互動
+            const halo = document.getElementById('pointerHalo');
+            const pointer = { x: -9999, y: -9999, active: false };
+            window.addEventListener('pointermove', (e) => {
+                pointer.x = e.clientX;
+                pointer.y = e.clientY;
+                pointer.active = true;
+                if (halo) {
+                    halo.style.setProperty('--mx', e.clientX + 'px');
+                    halo.style.setProperty('--my', e.clientY + 'px');
+                }
+            }, { passive: true });
+            window.addEventListener('pointerleave', () => { pointer.active = false; });
+
+            // 節期互動微粒背景（低對比、節制不花俏）
+            const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const canvas = document.getElementById('seasonCanvas');
+            if (!canvas || prefersReduced) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            let width = 0, height = 0, particles = [];
+            function resize() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                const count = Math.max(18, Math.min(36, Math.round((width * height) / 38000)));
+                particles = Array.from({ length: count }, (_, idx) => ({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: 1.4 + Math.random() * 2.2,
+                    vx: (Math.random() - 0.5) * 0.24,
+                    vy: (Math.random() - 0.5) * 0.22,
+                    gold: idx % 3 === 0,
+                    phase: Math.random() * Math.PI * 2
+                }));
+            }
+            resize();
+            window.addEventListener('resize', resize, { passive: true });
+
+            function step(ts) {
+                const meta = BOARD_SEASONS[_activeBoardSeason] || BOARD_SEASONS.ordinary;
+                ctx.clearRect(0, 0, width, height);
+                const t = ts * 0.0005;
+
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    if (meta.mode === 'snow') {
+                        p.x += p.vx * 0.7 + Math.sin(t + p.phase) * 0.16;
+                        p.y += 0.22 + (p.r * 0.06);
+                    } else if (meta.mode === 'rise') {
+                        p.x += p.vx * 0.6 + Math.cos(t + p.phase) * 0.14;
+                        p.y -= 0.22 + (p.r * 0.05);
+                    } else {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                    }
+
+                    // 滑鼠靠近時極輕微推開，營造平靜呼吸感
+                    if (pointer.active) {
+                        const dx = p.x - pointer.x;
+                        const dy = p.y - pointer.y;
+                        const distSq = dx * dx + dy * dy;
+                        if (distSq > 1 && distSq < 19600) {
+                            const dist = Math.sqrt(distSq);
+                            const push = (140 - dist) / 140 * 0.55;
+                            p.x += (dx / dist) * push;
+                            p.y += (dy / dist) * push;
+                        }
+                    }
+
+                    if (p.x < -12) p.x = width + 12;
+                    if (p.x > width + 12) p.x = -12;
+                    if (p.y < -12) p.y = height + 12;
+                    if (p.y > height + 12) p.y = -12;
+
+                    if (meta.mode === 'constellation') {
+                        for (let j = i + 1; j < particles.length; j++) {
+                            const q = particles[j];
+                            const dx = p.x - q.x, dy = p.y - q.y;
+                            const d = Math.sqrt(dx * dx + dy * dy);
+                            if (d < 130) {
+                                ctx.strokeStyle = meta.line;
+                                ctx.lineWidth = 1;
+                                ctx.beginPath();
+                                ctx.moveTo(p.x, p.y);
+                                ctx.lineTo(q.x, q.y);
+                                ctx.stroke();
+                            }
+                        }
+                    }
+
+                    ctx.fillStyle = p.gold ? meta.p2 : meta.p1;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        })();
+
+        /* ── 既有佈告欄資料抓取與渲染邏輯（完整保留） ── */
         var _displayedEvents = [];
 
         async function copyTextToClipboard(text) {
@@ -297,7 +837,7 @@
                     const origHtml = btn.innerHTML;
                     btn.innerHTML = `
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                        <span>已複製！</span>
+                        <span>已複製</span>
                     `;
                     btn.classList.add('copied');
                     setTimeout(() => {
@@ -316,32 +856,27 @@
             const dateRangeText = document.getElementById('dateRangeText');
 
             try {
-                // 🌟 修改點 2：加入耐心等待機制，最多等 3 秒讓 config.js 載入完畢
                 let retryCount = 0;
                 while (typeof window.churchAPI !== 'function' && retryCount < 30) {
-                    await new Promise(resolve => setTimeout(resolve, 100)); // 每次等 0.1 秒
+                    await new Promise(resolve => setTimeout(resolve, 100));
                     retryCount++;
                 }
 
-                // 🌟 3. 如果等了 3 秒還是沒有，才拋出錯誤
                 if (typeof window.churchAPI !== 'function') {
                     throw new Error("系統安全設定 (config.js) 連線超時，請檢查網路或強制重新整理 (Ctrl+F5)。");
                 }
 
-                // 處理日期區間：今天 ~ 今天+7天
                 const today = new Date();
                 today.setHours(0, 0, 0, 0);
                 const next7Days = new Date();
                 next7Days.setDate(today.getDate() + 6);
                 next7Days.setHours(23, 59, 59, 999);
 
-                // 講道連動查詢區間（前後各14天）
                 const sermonStart = new Date(today);
                 sermonStart.setDate(sermonStart.getDate() - 14);
                 const sermonEnd = new Date(today);
                 sermonEnd.setDate(sermonEnd.getDate() + 14);
 
-                // 🌟 同步平行載入「小組」、「其他團契」與「行事曆講道資訊」（全走快取機制）
                 const [smRes, othRes, sermonList] = await Promise.all([
                     window.churchAPI('getAggregatedReport', { type: 'smallGroup' }),
                     window.churchAPI('getAggregatedReport', { type: 'others' }),
@@ -357,19 +892,16 @@
                 const othData = (othRes && othRes.status === 'success')
                     ? matrixToObjects(othRes.data).filter(r => r['模板類型'] === '聚會型模板' || r['模板類型'] === 'gathering')
                     : [];
-                // 🛡️ 雙重防護：嚴格限定僅保留小組與團契聚會型模板，杜絕事工服事排班混入
-                const allRawData = [...smData, ...othData].filter(r => 
+                const allRawData = [...smData, ...othData].filter(r =>
                     r['模板類型'] === '小組聚會表模板' || r['模板類型'] === '團契聚會表模板' || r['模板類型'] === '聚會型模板' || r['模板類型'] === 'gathering'
                 );
 
-                // 🌟 針對每筆小組聚會，若設定了「套用講道」且主題/經文為空白或為「待定」，在前端動態連動最新講道資訊
                 allRawData.forEach(event => {
                     resolveSermonForEvent(event, sermonList || []);
                 });
 
-                dateRangeText.innerHTML = `願你們平安，在小組團契裡常存愛的陪伴❤️❤️❤️<br>📅 小組團契聚會預告：${formatDate(today)} ~ ${formatDate(next7Days)}`;
+                dateRangeText.innerHTML = `願你們平安，在小組團契裡常存愛的陪伴<br><small>聚會預告：${formatDate(today)} – ${formatDate(next7Days)}</small>`;
 
-                // 過濾與排序
                 const filteredEvents = allRawData.filter(item => {
                     const itemDate = parseLocalDate(item["日期"]);
                     if (!itemDate) return false;
@@ -379,21 +911,16 @@
                 _displayedEvents = filteredEvents;
 
                 if (filteredEvents.length === 0) {
-                    container.innerHTML = '<div class="no-data">✨ 近期小組尚無已排定的聚會資訊</div>';
+                    container.innerHTML = '<div class="no-data">近期小組尚無已排定的聚會資訊</div>';
                     return;
                 }
 
-                // 渲染
                 container.innerHTML = filteredEvents.map((event, idx) => {
                     const dateObj = parseLocalDate(event["日期"]);
                     const day = String(dateObj.getDate()).padStart(2, '0');
-                    const yearMonth = `${dateObj.getFullYear()}年 ${dateObj.getMonth() + 1}月`;
-                    const weekDay = ['日', '一', '二', '三', '四', '五', '六'][dateObj.getDay()];
+                    const yearMonth = `${dateObj.getFullYear()}年 ${dateObj.getMonth() + 1}月 · 星期${['日', '一', '二', '三', '四', '五', '六'][dateObj.getDay()]}`;
 
-                    // 排除欄位
                     const excludeFields = ["日期", "分頁名稱", "模板類型", "聚會名稱", "聚會類別", "地點", "經文", "主題", "講道連動", "套用講道"];
-                    
-                    // 抓取服事內容
                     const duties = Object.keys(event)
                         .filter(key => !excludeFields.includes(key) && event[key] && event[key] !== "-")
                         .map(key => `
@@ -403,36 +930,35 @@
                             </div>
                         `).join('');
 
+                    const isFellowship = String(event["分頁名稱"] || '').includes('團契');
                     return `
-                        <div class="event-card">
+                        <article class="event-card">
                             <div class="date-badge">
                                 <div class="day">${day}</div>
-                                <div class="ym">${yearMonth} (星期${weekDay})</div>
+                                <div class="ym">${yearMonth}</div>
                             </div>
                             <div class="card-body">
                                 <div class="card-header-flex">
-                                    <span class="group-tag ${String(event["分頁名稱"] || '').includes('團契') ? 'fellowship' : ''}">${event["分頁名稱"]}${String(event["分頁名稱"] || '').includes('團契') ? ' · 團契' : ''}</span>
+                                    <span class="group-tag ${isFellowship ? 'fellowship' : ''}">${event["分頁名稱"]}${isFellowship ? ' · 團契' : ''}</span>
                                     <button type="button" class="btn-copy-card" onclick="copyGroupEvent(${idx}, this)" title="一鍵複製此日聚會資訊">
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                         <span>複製資訊</span>
                                     </button>
                                 </div>
-                                <div class="event-name">${event["主題"] || event["聚會名稱"] || (String(event["分頁名稱"] || '').includes('團契') ? '團契聚會' : '小組聚會')}</div>
-                                
+                                <div class="event-name">${event["主題"] || event["聚會名稱"] || (isFellowship ? '團契聚會' : '小組聚會')}</div>
                                 <div class="duty-section">
-                                    ${duties || '<div class="text-center text-muted small">一般聚會，無需特別服事</div>'}
+                                    ${duties || '<div class="info-row"><span class="info-label">服事</span><span class="info-value" style="color:#8c8578;font-weight:400;">一般聚會</span></div>'}
                                 </div>
-
-                                ${event["地點"] ? `<div class="info-row small mt-2"><span class="info-label">📍 地點:</span> <span>${event["地點"]}</span></div>` : ''}
-                                ${event["經文"] ? `<div class="info-row small"><span class="info-label">📖 經文:</span> <span><a href="verse_view.html?q=${encodeURIComponent(event["經文"])}" target="_blank" rel="noopener noreferrer" class="verse-link">${event["經文"]}</a></span></div>` : ''}
+                                ${event["地點"] ? `<div class="info-row small"><span class="info-label">地點</span><span class="info-value">${event["地點"]}</span></div>` : ''}
+                                ${event["經文"] ? `<div class="info-row small"><span class="info-label">經文</span><span class="info-value"><a href="verse_view.html?q=${encodeURIComponent(event["經文"])}" target="_blank" rel="noopener noreferrer" class="verse-link">${event["經文"]}</a></span></div>` : ''}
                             </div>
-                        </div>
+                        </article>
                     `;
                 }).join('');
 
             } catch (err) {
                 console.error(err);
-                container.innerHTML = `<div class="no-data text-danger">⚠️ 連線失敗：${err.message}</div>`;
+                container.innerHTML = `<div class="no-data">連線失敗：${err.message}</div>`;
             }
         }
 
@@ -440,22 +966,16 @@
             try {
                 const res = await window.churchAPI('cal_getEvents', { startDate: startDateStr, endDate: endDateStr });
                 if (!res || !res.success) return [];
-                
+
                 const dateMap = {};
                 const events = res.data || [];
                 events.forEach(ev => {
                     if (!ev.date) return;
-                    const dateOnly = ev.date.split(' ')[0]; // "2026-06-21"
+                    const dateOnly = ev.date.split(' ')[0];
                     if (!dateMap[dateOnly]) {
-                        dateMap[dateOnly] = {
-                            date: dateOnly,
-                            sermons: []
-                        };
+                        dateMap[dateOnly] = { date: dateOnly, sermons: [] };
                     }
-                    
-                    let title = "";
-                    let scripture = "";
-                    let speaker = "";
+                    let title = "", scripture = "", speaker = "";
                     if (ev.values && Array.isArray(ev.values)) {
                         const titleVal = ev.values.find(v => v.fieldName === "講題" || v.fieldName === "主題");
                         const scriptureVal = ev.values.find(v => v.fieldName === "經文");
@@ -467,7 +987,6 @@
                     if (!title) {
                         title = ev.title ? ev.title.replace(/（.*）|\(.*\)|\s*牧師.*/, '') : "";
                     }
-                    
                     dateMap[dateOnly].sermons.push({
                         title: title.trim(),
                         scripture: scripture.trim(),
@@ -475,7 +994,6 @@
                         speaker: speaker.trim()
                     });
                 });
-                
                 return Object.values(dateMap);
             } catch (e) {
                 console.error("[SermonLink] Failed to fetch sermon data:", e);
@@ -485,7 +1003,7 @@
 
         function getSundayStrForDate(dateObj) {
             const d = new Date(dateObj.getTime());
-            const dayOfWeek = d.getDay(); // 0-6 (0 代表星期日)
+            const dayOfWeek = d.getDay();
             const offset = dayOfWeek === 0 ? 7 : dayOfWeek;
             d.setDate(d.getDate() - offset);
             return formatDate(d);
@@ -495,13 +1013,11 @@
             const rawLinkType = event["套用講道"];
             if (rawLinkType === undefined || rawLinkType === null) return;
             const linkStr = String(rawLinkType).trim();
-            if (!linkStr || linkStr === "N" || linkStr.toUpperCase() === "FALSE" || linkStr === "0") {
-                return;
-            }
-            
+            if (!linkStr || linkStr === "N" || linkStr.toUpperCase() === "FALSE" || linkStr === "0") return;
+
             const itemDate = parseLocalDate(event["日期"]);
             if (!itemDate) return;
-            
+
             const sundayStr = getSundayStrForDate(itemDate);
             const sundayEvents = (sermonList || []).filter(ev => ev.date === sundayStr);
             if (sundayEvents.length === 0) {
@@ -509,20 +1025,15 @@
                 event["經文"] = "";
                 return;
             }
-            
             const sermons = [];
             sundayEvents.forEach(ev => {
-                if (ev.sermons && ev.sermons.length > 0) {
-                    sermons.push(...ev.sermons);
-                }
+                if (ev.sermons && ev.sermons.length > 0) sermons.push(...ev.sermons);
             });
-            
             if (sermons.length === 0) {
                 event["主題"] = "主日講道信息";
                 event["經文"] = "";
                 return;
             }
-            
             const sermonType = (linkStr === "Y" || linkStr.toUpperCase() === "TRUE" || linkStr === "1") ? "華語/聯合" : linkStr;
             const targetTypes = sermonType.split('/');
             let match = null;
@@ -532,7 +1043,6 @@
                 match = sermons.find(s => s.type && s.type.indexOf(trimmed) !== -1);
                 if (match) break;
             }
-            
             if (match) {
                 event["主題"] = (match.title || "").trim() || "主日講道信息";
                 event["經文"] = (match.scripture || "").trim();
@@ -547,7 +1057,7 @@
             if (Array.isArray(matrix)) {
                 if (matrix.length < 2) return [];
                 const headers = matrix[0];
-                if (!Array.isArray(headers)) return matrix; // already array of objects
+                if (!Array.isArray(headers)) return matrix;
                 return matrix.slice(1).map(row => {
                     let obj = {};
                     headers.forEach((h, i) => obj[h] = row[i]);
@@ -572,19 +1082,13 @@
             }
             const parts = String(value || '').match(/\d+/g);
             if (!parts || parts.length < 3) return null;
-
             let year = parseInt(parts[0], 10);
             let month = parseInt(parts[1], 10);
             let day = parseInt(parts[2], 10);
             if (year < 100) year += 2000;
             if (year >= 100 && year <= 200) year += 1911;
-
             const parsed = new Date(year, month - 1, day);
-            if (
-                parsed.getFullYear() !== year ||
-                parsed.getMonth() !== month - 1 ||
-                parsed.getDate() !== day
-            ) return null;
+            if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day) return null;
             return parsed;
         }
     </script>
