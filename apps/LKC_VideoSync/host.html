@@ -601,6 +601,123 @@
     html[data-theme="dark"] .thumb-live { color: #06211e; }
     .thumb-btn.is-active .thumb-live { display: inline-block; }
 
+    /* Host Slides Fullscreen Presenter Mode */
+    .stage-wrap.is-pseudo-fullscreen,
+    .stage-wrap:fullscreen,
+    .stage-wrap:-webkit-full-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      aspect-ratio: auto;
+      border: 0;
+      border-radius: 0;
+      background: #000000;
+      z-index: 9999;
+    }
+    body.is-fs-locked { overflow: hidden; }
+    .slide-side-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 14;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 48px;
+      height: 76px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #ffffff;
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+    .slide-side-arrow:hover:not(:disabled) { background: rgba(15, 118, 110, 0.88); }
+    .slide-side-arrow:disabled { opacity: 0.22; cursor: default; }
+    .slide-side-prev { left: max(10px, env(safe-area-inset-left)); }
+    .slide-side-next { right: max(10px, env(safe-area-inset-right)); }
+    .stage-wrap.is-pseudo-fullscreen .slide-side-arrow,
+    .stage-wrap:fullscreen .slide-side-arrow,
+    .stage-wrap:-webkit-full-screen .slide-side-arrow {
+      width: 56px;
+      height: 92px;
+      font-size: 38px;
+    }
+    .slides-fs-fab {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      z-index: 14;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .slides-fs-fab:hover { background: var(--brand); color: #ffffff; }
+    .slides-fs-top {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 15;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .stage-wrap.is-pseudo-fullscreen .slides-fs-top,
+    .stage-wrap:fullscreen .slides-fs-top,
+    .stage-wrap:-webkit-full-screen .slides-fs-top {
+      display: flex;
+    }
+    .stage-wrap.is-pseudo-fullscreen .slides-fs-fab,
+    .stage-wrap:fullscreen .slides-fs-fab,
+    .stage-wrap:-webkit-full-screen .slides-fs-fab {
+      display: none;
+    }
+    .fs-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .fs-chip:hover { background: var(--brand); color: #ffffff; }
+    span.fs-chip { cursor: default; pointer-events: none; }
+    span.fs-chip:hover { background: rgba(15, 23, 42, 0.78); }
+
     .notice {
       margin-top: 12px;
       padding: 11px 14px;
@@ -820,6 +937,7 @@
           </select>
           <button type="button" class="action-btn is-secondary" id="slides-start-btn" disabled style="min-height:38px;padding:6px 14px;font-size:13px;">開始同步投影</button>
           <button type="button" class="action-btn is-secondary" id="slides-resend-btn" disabled style="min-height:38px;padding:6px 14px;font-size:13px;">重送目前頁</button>
+          <button type="button" class="action-btn is-secondary" id="slides-fs-btn" disabled style="min-height:38px;padding:6px 14px;font-size:13px;">⛶ 全螢幕</button>
         </div>
         <span id="slides-count-label" class="count-chip">尚未載入</span>
       </div>
@@ -832,6 +950,15 @@
           <span>請拖曳或點擊此處選擇 PDF 檔案或多張投影片圖片</span>
         </div>
         <img id="slides-preview-img" alt="目前投影片預覽" hidden>
+
+        <div class="slides-fs-top" id="slides-fs-top">
+          <span class="fs-chip" id="slides-fs-progress">0 / 0</span>
+          <button type="button" class="fs-chip" id="slides-fs-exit-btn">✕ 退出全螢幕</button>
+        </div>
+
+        <button type="button" class="slide-side-arrow slide-side-prev" id="slides-arrow-prev" aria-label="上一頁" hidden>‹</button>
+        <button type="button" class="slide-side-arrow slide-side-next" id="slides-arrow-next" aria-label="下一頁" hidden>›</button>
+        <button type="button" class="slides-fs-fab" id="slides-fs-fab" aria-label="投影片全螢幕" hidden>⛶ 全螢幕</button>
       </div>
 
       <div class="slide-nav-bar">
@@ -958,6 +1085,12 @@
       const slideQualitySelect = document.getElementById('slide-quality-select');
       const slidesStartBtn = document.getElementById('slides-start-btn');
       const slidesResendBtn = document.getElementById('slides-resend-btn');
+      const slidesFsBtn = document.getElementById('slides-fs-btn');
+      const slidesFsFab = document.getElementById('slides-fs-fab');
+      const slidesFsExitBtn = document.getElementById('slides-fs-exit-btn');
+      const slidesFsProgress = document.getElementById('slides-fs-progress');
+      const slidesArrowPrev = document.getElementById('slides-arrow-prev');
+      const slidesArrowNext = document.getElementById('slides-arrow-next');
       const slidesCountLabel = document.getElementById('slides-count-label');
       const slidesFeedback = document.getElementById('slides-feedback');
       const slidesStageWrap = document.getElementById('slides-stage-wrap');
@@ -1876,9 +2009,17 @@
         slidesCountLabel.textContent = count > 0 ? ('已載入 ' + count + ' 頁') : '尚未載入';
         slidesStartBtn.disabled = count === 0;
         slidesResendBtn.disabled = !(count > 0 && activeSource === 'slides');
+        slidesFsBtn.disabled = count === 0;
         slidesPrevBtn.disabled = count === 0 || currentSlideIndex <= 0;
         slidesNextBtn.disabled = count === 0 || currentSlideIndex >= count - 1;
-        slidesProgress.textContent = count > 0 ? ((currentSlideIndex + 1) + ' / ' + count) : '0 / 0';
+        slidesArrowPrev.hidden = count === 0;
+        slidesArrowNext.hidden = count === 0;
+        slidesArrowPrev.disabled = count === 0 || currentSlideIndex <= 0;
+        slidesArrowNext.disabled = count === 0 || currentSlideIndex >= count - 1;
+        slidesFsFab.hidden = count === 0;
+        const progressText = count > 0 ? ((currentSlideIndex + 1) + ' / ' + count) : '0 / 0';
+        slidesProgress.textContent = progressText;
+        slidesFsProgress.textContent = '第 ' + progressText + ' 頁';
 
         if (count > 0 && slidesList[currentSlideIndex]) {
           slidesPlaceholder.hidden = true;
@@ -2129,8 +2270,107 @@
       });
       slidesPrevBtn.addEventListener('click', () => goToSlide(currentSlideIndex - 1, false));
       slidesNextBtn.addEventListener('click', () => goToSlide(currentSlideIndex + 1, false));
+      slidesArrowPrev.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goToSlide(currentSlideIndex - 1, false);
+      });
+      slidesArrowNext.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goToSlide(currentSlideIndex + 1, false);
+      });
+
+      // Host Slides Cross-Platform Fullscreen (Native + iOS Safari pseudo-fullscreen fallback)
+      let isSlidesPseudoFs = false;
+
+      function isSlidesFsActive() {
+        return isSlidesPseudoFs || document.fullscreenElement === slidesStageWrap || document.webkitFullscreenElement === slidesStageWrap;
+      }
+
+      function syncSlidesFsUI() {
+        const active = isSlidesFsActive();
+        slidesFsBtn.textContent = active ? '退出全螢幕' : '⛶ 全螢幕';
+        slidesFsBtn.setAttribute('aria-pressed', String(active));
+        document.body.classList.toggle('is-fs-locked', isSlidesPseudoFs);
+      }
+
+      async function enterSlidesFullscreen() {
+        if (slidesList.length === 0) return;
+        if (slidesStageWrap.requestFullscreen) {
+          try {
+            await slidesStageWrap.requestFullscreen();
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch(() => {});
+            }
+            syncSlidesFsUI();
+            return;
+          } catch (_) {}
+        } else if (slidesStageWrap.webkitRequestFullscreen) {
+          try {
+            slidesStageWrap.webkitRequestFullscreen();
+            syncSlidesFsUI();
+            return;
+          } catch (_) {}
+        }
+        isSlidesPseudoFs = true;
+        slidesStageWrap.classList.add('is-pseudo-fullscreen');
+        syncSlidesFsUI();
+      }
+
+      function exitSlidesFullscreen() {
+        if (isSlidesPseudoFs) {
+          isSlidesPseudoFs = false;
+          slidesStageWrap.classList.remove('is-pseudo-fullscreen');
+        }
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          try {
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } catch (_) {}
+        }
+        try {
+          if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+        } catch (_) {}
+        syncSlidesFsUI();
+      }
+
+      slidesFsBtn.addEventListener('click', () => {
+        if (isSlidesFsActive()) exitSlidesFullscreen();
+        else enterSlidesFullscreen();
+      });
+      slidesFsFab.addEventListener('click', (e) => {
+        e.stopPropagation();
+        enterSlidesFullscreen();
+      });
+      slidesFsExitBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        exitSlidesFullscreen();
+      });
+      document.addEventListener('fullscreenchange', syncSlidesFsUI);
+      document.addEventListener('webkitfullscreenchange', syncSlidesFsUI);
+
+      // Horizontal touch swipe to flip slides on phones & tablets
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      slidesStageWrap.addEventListener('touchstart', (e) => {
+        if (slidesList.length === 0 || !e.touches || !e.touches[0]) return;
+        swipeStartX = e.touches[0].clientX;
+        swipeStartY = e.touches[0].clientY;
+      }, { passive: true });
+      slidesStageWrap.addEventListener('touchend', (e) => {
+        if (slidesList.length === 0 || !e.changedTouches || !e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - swipeStartX;
+        const dy = e.changedTouches[0].clientY - swipeStartY;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) goToSlide(currentSlideIndex + 1, false);
+          else goToSlide(currentSlideIndex - 1, false);
+        }
+      }, { passive: true });
 
       document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isSlidesPseudoFs) {
+          exitSlidesFullscreen();
+          return;
+        }
         if (currentTab !== 'slides' || slidesList.length === 0) return;
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
