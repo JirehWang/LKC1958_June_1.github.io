@@ -1593,7 +1593,7 @@
         </div>
 
         <nav class="filter-pills" aria-label="系統分類">
-            <button type="button" class="filter-pill active" data-filter="all">全部 (19)</button>
+            <button type="button" class="filter-pill active" data-filter="all">全部 (20)</button>
             <button type="button" class="filter-pill" data-filter="worship">崇拜與PPT</button>
             <button type="button" class="filter-pill" data-filter="attendance">出席點名</button>
             <button type="button" class="filter-pill" data-filter="bulletin">週報與行事曆</button>
@@ -1602,7 +1602,7 @@
     </section>
 
     <div class="portal-status-row">
-        <span class="portal-status-count" id="portal-count">顯示全部 19 個系統</span>
+        <span class="portal-status-count" id="portal-count">顯示全部 20 個系統</span>
         <div class="portal-status-actions">
             <span>支援拖曳卡片自訂順序 · 點 ★ 釘選</span>
             <button type="button" id="reset-order-btn" class="lucky-btn" style="display:none;">↺ 重設排序</button>
@@ -1798,6 +1798,24 @@
             <div class="title">教會車牌管理系統</div>
             <div class="card-desc">停車場車牌登記與車主快速查詢</div>
             <div class="card-foot"><span class="card-fun-hint">🚗 找車主超快</span><span class="card-cta-pill">開啟系統 ↗</span></div>
+        </a>
+
+        <a class="card" href="apps/LKC_FloorModel/" target="_blank" rel="noopener noreferrer">
+            <div class="card-top">
+                <div class="icon-wrap" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                </div>
+                <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
+                    <span class="card-tag">行政</span>
+                    <span role="button" tabindex="0" class="card-pin" aria-label="釘選教會空間模型" title="釘選為常用">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    </span>
+                </div>
+            </div>
+            <div class="title">教會空間模型</div>
+            <div class="card-desc">教育館與園區 2.5D 空間導覽，預備串接場地預約使用</div>
+            <div class="card-foot"><span class="card-fun-hint">🏢 場地建模導覽</span><span class="card-cta-pill">開啟系統 ↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_Group/" target="_blank" rel="noopener noreferrer">
@@ -2028,6 +2046,7 @@
         'apps/LKC_VideoSync/host.html': { category: 'worship', colorClass: 'cat-worship', keywords: '影片 同步 投影 youtube 本地 串流 音訊 webrtc' },
         'apps/LKC_CarolSinging/host.html': { category: 'worship', colorClass: 'cat-worship', keywords: '報佳音 歌詞 同步 投影 聖誕 卡啦ok' },
         'apps/LKC_WhosCar/': { category: 'admin', colorClass: 'cat-admin', keywords: '車牌 停車 車輛' },
+        'apps/LKC_FloorModel/': { category: 'admin', colorClass: 'cat-admin', keywords: '空間 模型 建模 場地 預約 教育館 園區 樓層 2.5d 導覽' },
         'apps/LKC_Group/': { category: 'attendance', colorClass: 'cat-attendance', keywords: '小組 點名 牧區 出席' },
         'apps/LKC_SundayserviceAttendance/': { category: 'attendance', colorClass: 'cat-attendance', wide: true, keywords: '主日 出席 點名 簽到' },
         'apps/LKC_ChildrenAttendance/': { category: 'attendance', colorClass: 'cat-attendance', keywords: '兒童 主日 點名 出席' },
