@@ -1,0 +1,10 @@
+{
+  "name": "林口長老教會 多裝置同步投影",
+  "short_name": "同步投影",
+  "description": "YouTube 影片、電腦本地端影片與投影片多裝置即時同步投影",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "orientation": "any"
+}

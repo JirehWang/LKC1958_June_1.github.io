@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="林口長老教會多裝置同步投影主控台：支援 YouTube 影片、電腦本地端影片串流與投影片同步播放。">
   <meta name="theme-color" content="#0f172a" id="meta-theme-color">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.json">
   <title>多裝置同步投影主控台｜林口長老教會</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -685,7 +689,12 @@
       justify-content: space-between;
       gap: 8px;
       pointer-events: none;
+      transition: opacity 0.25s ease;
     }
+    .stage-wrap.is-fs-idle .slides-fs-top,
+    .stage-wrap.is-fs-idle .slide-side-arrow { opacity: 0.22; }
+    .stage-wrap.is-fs-idle:hover .slides-fs-top,
+    .stage-wrap.is-fs-idle:hover .slide-side-arrow { opacity: 1; }
     .stage-wrap.is-pseudo-fullscreen .slides-fs-top,
     .stage-wrap:fullscreen .slides-fs-top,
     .stage-wrap:-webkit-full-screen .slides-fs-top {
@@ -2284,9 +2293,20 @@
 
       // Host Slides Cross-Platform Fullscreen (Native + iOS Safari pseudo-fullscreen fallback)
       let isSlidesPseudoFs = false;
+      let slidesFsIdleTimer = null;
 
       function isSlidesFsActive() {
         return isSlidesPseudoFs || document.fullscreenElement === slidesStageWrap || document.webkitFullscreenElement === slidesStageWrap;
+      }
+
+      function wakeSlidesFsControls() {
+        slidesStageWrap.classList.remove('is-fs-idle');
+        if (slidesFsIdleTimer) clearTimeout(slidesFsIdleTimer);
+        if (isSlidesFsActive()) {
+          slidesFsIdleTimer = setTimeout(() => {
+            if (isSlidesFsActive()) slidesStageWrap.classList.add('is-fs-idle');
+          }, 2600);
+        }
       }
 
       function syncSlidesFsUI() {
@@ -2294,7 +2314,16 @@
         slidesFsBtn.textContent = active ? '退出全螢幕' : '⛶ 全螢幕';
         slidesFsBtn.setAttribute('aria-pressed', String(active));
         document.body.classList.toggle('is-fs-locked', isSlidesPseudoFs);
+        if (active) wakeSlidesFsControls();
+        else {
+          if (slidesFsIdleTimer) clearTimeout(slidesFsIdleTimer);
+          slidesStageWrap.classList.remove('is-fs-idle');
+        }
       }
+
+      slidesStageWrap.addEventListener('pointerdown', () => {
+        if (isSlidesFsActive()) wakeSlidesFsControls();
+      });
 
       async function enterSlidesFullscreen() {
         if (slidesList.length === 0) return;

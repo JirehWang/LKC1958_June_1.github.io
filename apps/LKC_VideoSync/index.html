@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="林口長老教會多裝置同步投影：自動跟隨主控播放 YouTube、電腦本地端影片或投影片，並可自由開啟或關閉自己的聲音。">
   <meta name="theme-color" content="#0f172a" id="meta-theme-color">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.json">
   <title>多裝置同步投影｜林口長老教會</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -324,7 +328,31 @@
       justify-content: space-between;
       gap: 8px;
       pointer-events: none;
+      transition: opacity 0.25s ease;
     }
+    .stage-frame.is-fs-idle .fs-overlay-bar { opacity: 0.22; }
+    .stage-frame.is-fs-idle:hover .fs-overlay-bar { opacity: 1; }
+    .ios-fs-tip {
+      position: absolute;
+      left: 50%;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 16;
+      display: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.86);
+      color: #f8fafc;
+      font-size: 11.5px;
+      white-space: nowrap;
+      max-width: calc(100% - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .stage-frame.is-pseudo-fullscreen .ios-fs-tip.is-visible { display: block; }
+    .stage-frame.is-fs-idle .ios-fs-tip { opacity: 0; }
     .stage-frame.is-pseudo-fullscreen .fs-overlay-bar,
     .stage-frame:fullscreen .fs-overlay-bar,
     .stage-frame:-webkit-full-screen .fs-overlay-bar {
@@ -568,6 +596,7 @@
           <button type="button" class="fs-pill" id="fs-audio-btn" hidden>🔇 開啟聲音</button>
           <button type="button" class="fs-pill" id="fs-exit-btn" style="margin-left:auto;">✕ 退出全螢幕</button>
         </div>
+        <div class="ios-fs-tip" id="ios-fs-tip">iOS 瀏覽器無法隱藏網址列，點「分享 → 加入主畫面」即可真全螢幕</div>
 
         <button type="button" class="unmute-overlay" id="unmute-overlay" hidden>
           <span>🔇 目前為靜音（點此開啟聲音）</span>
@@ -747,7 +776,25 @@
       });
 
       // Cross-platform Fullscreen (Native API + iOS Safari video native + pseudo-fullscreen fallback)
+      const iosFsTip = document.getElementById('ios-fs-tip');
+      const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent || '');
+      const isStandalone = Boolean(
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) ||
+        window.navigator.standalone
+      );
       let isPseudoFullscreen = false;
+      let fsIdleTimer = null;
+
+      function wakeFsControls() {
+        stageFrame.classList.remove('is-fs-idle');
+        if (fsIdleTimer) clearTimeout(fsIdleTimer);
+        if (isAnyFullscreen()) {
+          fsIdleTimer = setTimeout(() => {
+            if (isAnyFullscreen()) stageFrame.classList.add('is-fs-idle');
+          }, 2600);
+        }
+      }
 
       function isAnyFullscreen() {
         return isPseudoFullscreen || Boolean(document.fullscreenElement || document.webkitFullscreenElement);
@@ -758,7 +805,18 @@
         fullscreenBtn.textContent = active ? '退出全螢幕' : '全螢幕';
         fullscreenBtn.setAttribute('aria-pressed', String(active));
         document.body.classList.toggle('is-fs-locked', isPseudoFullscreen);
+        if (iosFsTip) iosFsTip.classList.toggle('is-visible', isPseudoFullscreen && isIOS && !isStandalone);
+        if (active) {
+          wakeFsControls();
+        } else {
+          if (fsIdleTimer) clearTimeout(fsIdleTimer);
+          stageFrame.classList.remove('is-fs-idle');
+        }
       }
+
+      stageFrame.addEventListener('pointerdown', () => {
+        if (isAnyFullscreen()) wakeFsControls();
+      });
 
       function enterPseudoFullscreen() {
         isPseudoFullscreen = true;
