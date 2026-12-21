@@ -377,10 +377,14 @@
       }
     }
 
+    let lastClockSyncAt = 0;
+
     function runInitialPings() {
+      const now = Date.now();
+      if (hasClockSync && now - lastClockSyncAt < 300000) return;
+      lastClockSyncAt = now;
       sendPing();
-      setTimeout(sendPing, 450);
-      setTimeout(sendPing, 950);
+      setTimeout(sendPing, 500);
     }
 
     function requestState() {
@@ -518,8 +522,6 @@
             if (role === 'viewer') {
               runInitialPings();
               requestState();
-              if (pingInterval) clearInterval(pingInterval);
-              pingInterval = setInterval(sendPing, 20000);
             }
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             isSubscribed = false;
