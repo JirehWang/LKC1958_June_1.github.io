@@ -849,6 +849,10 @@
     (() => {
       const {
         DEFAULT_ROOMS,
+        HOST_KEY_TTL_MS,
+        clearHostKeyIfExpired,
+        markHostKeyExit,
+        touchHostKeyActive,
         loadOrCreateHostKeyPair,
         getRoomFromUrl,
         parseYouTubeId,
@@ -984,6 +988,8 @@
         }
       }
 
+      let hostKeyExpiryTimer = null;
+
       async function initHostKey(forceReset) {
         try {
           const kp = await loadOrCreateHostKeyPair(forceReset);
@@ -992,8 +998,12 @@
             hostPublicKeyParam = kp.publicKeyParam;
             if (sync) sync.setHostPrivateKey(kp.privateKey);
             refreshViewerShareUrl();
-            shareSecurityLabel.textContent = '🔒 已啟用主控安全簽章（只有使用下方連結的觀眾才會接受本主控指令）';
+            shareSecurityLabel.textContent = '🔒 每台裝置獨立金鑰（退出 30 分鐘後自動清除快取；僅持下方連結的觀眾可同步）';
             rotateKeyBtn.hidden = false;
+            if (kp.rotatedReason === 'expired') {
+              conflictText.textContent = '已離開超過 30 分鐘，舊金鑰已從快取移除並自動配發新金鑰，請重新分享新連結！';
+              conflictBanner.hidden = false;
+            }
             return;
           }
         } catch (_) {}
@@ -1003,6 +1013,37 @@
         shareSecurityLabel.textContent = '觀眾觀看連結（目前為非 HTTPS 環境，安全簽章將於 GitHub Pages 自動啟用）';
         refreshViewerShareUrl();
       }
+
+      // Track exit timestamp for 30-minute cached host key expiration.
+      document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState === 'hidden') {
+          markHostKeyExit();
+          if (hostKeyExpiryTimer) clearTimeout(hostKeyExpiryTimer);
+          hostKeyExpiryTimer = setTimeout(() => {
+            clearHostKeyIfExpired();
+          }, HOST_KEY_TTL_MS);
+        } else if (document.visibilityState === 'visible') {
+          if (hostKeyExpiryTimer) {
+            clearTimeout(hostKeyExpiryTimer);
+            hostKeyExpiryTimer = null;
+          }
+          if (clearHostKeyIfExpired()) {
+            await initHostKey(false);
+            if (activeSource !== 'none') broadcastCurrentState();
+          } else {
+            touchHostKeyActive();
+          }
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        markHostKeyExit();
+      });
+
+      // Keep active session timestamp fresh while tab stays open & visible.
+      const hostKeyKeepAlive = setInterval(() => {
+        if (document.visibilityState === 'visible') touchHostKeyActive();
+      }, 60000);
 
       rotateKeyBtn.addEventListener('click', async () => {
         await initHostKey(true);
@@ -2070,6 +2111,9 @@
       });
 
       window.addEventListener('beforeunload', () => {
+        markHostKeyExit();
+        clearInterval(hostKeyKeepAlive);
+        if (hostKeyExpiryTimer) clearTimeout(hostKeyExpiryTimer);
         cancelScheduledPlay();
         stopYtTimers();
         if (broadcaster) broadcaster.stop();

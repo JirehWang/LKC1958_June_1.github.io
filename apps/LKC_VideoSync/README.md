@@ -15,7 +15,8 @@
   - *現場聲學提醒*：同一實體空間多台手機同時開喇叭外放仍可能因喇叭緩衝與聲速差產生回音，建議現場由主音響發聲、手機靜音觀看畫面，或戴耳機收聽。
 - **主控權限防護（ECDSA P-256 數位簽章）**：
   - 觀眾頁已完全移除「主控台」連結。
-  - 主控瀏覽器本機自動產生 ECDSA P-256 金鑰（私鑰僅存於主控瀏覽器 `localStorage`），每則 `video_state`、`slide_chunk`、`sync_pong` 與 `rtc_signal` 皆附加數位簽章。
+  - 每台進入 `host.html` 的裝置皆獨立產生一組專屬 ECDSA P-256 金鑰（私鑰僅存於該裝置 `localStorage`），每則 `video_state`、`slide_chunk`、`sync_pong` 與 `rtc_signal` 皆附加數位簽章。
+  - **退出 30 分鐘自動清除快取**：網頁退出／切至背景（`pagehide`、`beforeunload`、`visibilitychange`）超過 30 分鐘後，金鑰即自動從 `localStorage` 移除；下次開啟或切回時會配發全新金鑰並提示重新分享新連結（開啟使用中每分鐘刷新活躍時間，聚會中不會逾期）。
   - 主控複製的觀看連結自動帶入 `#pk=<公鑰>`；觀眾端在密碼學層級驗證簽章，即使他人自行開啟 `host.html` 或偽造 WebSocket 封包也無法控制觀眾畫面。
   - *(進階說明：若未來需要「特定帳號才能登入打開 `host.html`」，可再接入 Supabase Auth 帳號登入與 Realtime Channel 授權。)*
 - **即時頻道與 10 組自動分配**（`video-sync.js`）：預設提供 `room-1`～`room-10` 共 10 組獨立頻道（`lkc-video-sync-room-N`），並透過僅主控端連線的輕量 Presence 大廳頻道（`lkc-video-sync-lobby`）自動偵測空閒場次；新開 `host.html` 會自動跳到下一個未被使用的 room（並寫入網址避免重整換房），也可手動點擊 01～10 切換或使用自訂 `?room=代碼`。觀眾端只會連到指定 room，不增加額外大廳流量。

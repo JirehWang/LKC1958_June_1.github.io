@@ -5,6 +5,7 @@
   const LOBBY_CHANNEL_NAME = 'lkc-video-sync-lobby';
   const DEFAULT_ROOMS = Array.from({ length: 10 }, (_, i) => 'room-' + (i + 1));
   const HOST_KEY_STORAGE = 'lkc_video_sync_host_jwk_v1';
+  const HOST_KEY_TTL_MS = 30 * 60 * 1000; // Remove cached key 30 minutes after page exit.
   const SLIDE_CHUNK_SIZE = 32 * 1024;
   const SLIDE_CHUNK_INTERVAL_MS = 110;
 
@@ -53,31 +54,97 @@
     return event + '|' + JSON.stringify(copy);
   }
 
-  async function loadOrCreateHostKeyPair(forceReset) {
+  function clearHostKeyIfExpired(nowOverride) {
+    const now = typeof nowOverride === 'number' ? nowOverride : Date.now();
+    try {
+      const raw = localStorage.getItem(HOST_KEY_STORAGE);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      const lastExitAt = Number(parsed && parsed.lastExitAt) || 0;
+      const lastActiveAt = Number(parsed && parsed.lastActiveAt) || 0;
+      const expiredByExit = lastExitAt > 0 && (now - lastExitAt) >= HOST_KEY_TTL_MS;
+      const expiredByInactivity = !lastExitAt && lastActiveAt > 0 && (now - lastActiveAt) >= HOST_KEY_TTL_MS;
+      if (expiredByExit || expiredByInactivity || !parsed.priv || !parsed.pub) {
+        localStorage.removeItem(HOST_KEY_STORAGE);
+        return true;
+      }
+      return false;
+    } catch (_) {
+      try { localStorage.removeItem(HOST_KEY_STORAGE); } catch (__) {}
+      return true;
+    }
+  }
+
+  function markHostKeyExit(nowOverride) {
+    const now = typeof nowOverride === 'number' ? nowOverride : Date.now();
+    try {
+      const raw = localStorage.getItem(HOST_KEY_STORAGE);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      parsed.lastExitAt = now;
+      localStorage.setItem(HOST_KEY_STORAGE, JSON.stringify(parsed));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function touchHostKeyActive(nowOverride) {
+    const now = typeof nowOverride === 'number' ? nowOverride : Date.now();
+    try {
+      const raw = localStorage.getItem(HOST_KEY_STORAGE);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      parsed.lastExitAt = null;
+      parsed.lastActiveAt = now;
+      localStorage.setItem(HOST_KEY_STORAGE, JSON.stringify(parsed));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function loadOrCreateHostKeyPair(forceReset, nowOverride) {
     if (!hasWebCrypto()) return null;
+    const now = typeof nowOverride === 'number' ? nowOverride : Date.now();
+    let rotatedReason = forceReset ? 'manual' : null;
+
     if (!forceReset) {
-      try {
-        const raw = localStorage.getItem(HOST_KEY_STORAGE);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          const privateKey = await window.crypto.subtle.importKey(
-            'jwk',
-            parsed.priv,
-            { name: 'ECDSA', namedCurve: 'P-256' },
-            true,
-            ['sign']
-          );
-          const publicKey = await window.crypto.subtle.importKey(
-            'jwk',
-            parsed.pub,
-            { name: 'ECDSA', namedCurve: 'P-256' },
-            true,
-            ['verify']
-          );
-          const spki = await window.crypto.subtle.exportKey('spki', publicKey);
-          return { privateKey, publicKey, publicKeyParam: bytesToBase64Url(new Uint8Array(spki)) };
+      const wasExpired = clearHostKeyIfExpired(now);
+      if (wasExpired) {
+        rotatedReason = 'expired';
+      } else {
+        try {
+          const raw = localStorage.getItem(HOST_KEY_STORAGE);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const privateKey = await window.crypto.subtle.importKey(
+              'jwk',
+              parsed.priv,
+              { name: 'ECDSA', namedCurve: 'P-256' },
+              true,
+              ['sign']
+            );
+            const publicKey = await window.crypto.subtle.importKey(
+              'jwk',
+              parsed.pub,
+              { name: 'ECDSA', namedCurve: 'P-256' },
+              true,
+              ['verify']
+            );
+            const spki = await window.crypto.subtle.exportKey('spki', publicKey);
+            touchHostKeyActive(now);
+            return {
+              privateKey,
+              publicKey,
+              publicKeyParam: bytesToBase64Url(new Uint8Array(spki)),
+              rotatedReason: null
+            };
+          }
+        } catch (_) {
+          rotatedReason = 'expired';
         }
-      } catch (_) {}
+      }
     }
 
     const kp = await window.crypto.subtle.generateKey(
@@ -89,12 +156,19 @@
     const pubJwk = await window.crypto.subtle.exportKey('jwk', kp.publicKey);
     const spki = await window.crypto.subtle.exportKey('spki', kp.publicKey);
     try {
-      localStorage.setItem(HOST_KEY_STORAGE, JSON.stringify({ priv: privJwk, pub: pubJwk }));
+      localStorage.setItem(HOST_KEY_STORAGE, JSON.stringify({
+        priv: privJwk,
+        pub: pubJwk,
+        createdAt: now,
+        lastActiveAt: now,
+        lastExitAt: null
+      }));
     } catch (_) {}
     return {
       privateKey: kp.privateKey,
       publicKey: kp.publicKey,
-      publicKeyParam: bytesToBase64Url(new Uint8Array(spki))
+      publicKeyParam: bytesToBase64Url(new Uint8Array(spki)),
+      rotatedReason
     };
   }
 
@@ -1171,9 +1245,13 @@
 
   window.LKC_VIDEO_SYNC = {
     DEFAULT_ROOMS,
+    HOST_KEY_TTL_MS,
     BITRATE_PRESETS,
     SLIDE_QUALITY_PRESETS,
     hasWebCrypto,
+    clearHostKeyIfExpired,
+    markHostKeyExit,
+    touchHostKeyActive,
     loadOrCreateHostKeyPair,
     importPublicKeyFromHash,
     signEventPayload,
