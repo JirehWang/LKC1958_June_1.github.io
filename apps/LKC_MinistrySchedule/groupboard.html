@@ -6,7 +6,7 @@
     <title>小組團契近期聚會佈告欄</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
     <script>window._GAS_KEY = 'LKC_MinistrySchedule_TEST';</script>
     <script src="../../config.js?v=20261128_gateway_v4"></script>
     <!-- ⚡ Supabase 本地熱響應服務 (<50ms) -->
@@ -16,114 +16,151 @@
     <link rel="stylesheet" href="../../modern-web-enhancements.css">
     <script src="../../modern-dialog.js" defer></script>
     <style>
-        /* ── 節期視覺變數（與 admin.html 同步 8 大節期） ── */
+        /* ── 柔暖可愛 × 8 大節期色票（與 admin.html 同步） ── */
         :root,
         html[data-season="ordinary"] {
-            --bg-canvas: #f2f4f0;
-            --bg-wash: radial-gradient(ellipse 80% 55% at 20% 0%, rgba(31, 92, 67, 0.08), transparent 65%),
-                       radial-gradient(ellipse 70% 50% at 88% 10%, rgba(179, 139, 72, 0.07), transparent 60%);
-            --hero-bg: linear-gradient(140deg, #102a22 0%, #173d31 58%, #204d3e 100%);
-            --hero-border: rgba(217, 184, 120, 0.28);
-            --accent: #1f5c43;
-            --accent-soft: #eaf2ee;
-            --accent-border: #c5d9cf;
-            --accent-ink: #164431;
-            --gold: #c9a660;
-            --halo: rgba(31, 92, 67, 0.09);
-            --fellowship-accent: #9a4a24;
-            --fellowship-soft: #f9eee8;
-            --fellowship-ink: #7c3718;
+            --bg-canvas: #f3f9f5;
+            --bg-glow-1: rgba(72, 187, 120, 0.14);
+            --bg-glow-2: rgba(56, 178, 172, 0.10);
+            --title-color: #236c48;
+            --accent: #38a169;
+            --accent-deep: #276749;
+            --accent-soft: #eefaf2;
+            --accent-border: #c6e9d2;
+            --accent-bar: #5ec285;
+            --pill-bg: #e7f7ec;
+            --pill-ink: #276749;
+            --fellowship-bar: #f29468;
+            --fellowship-soft: #fff4ed;
+            --fellowship-ink: #c2511f;
+            --halo: rgba(72, 187, 120, 0.14);
+            --dot-pattern: rgba(47, 133, 90, 0.08);
         }
         html[data-season="christmas"] {
-            --bg-canvas: #f8f3ef;
-            --bg-wash: radial-gradient(ellipse 80% 55% at 15% 0%, rgba(145, 32, 46, 0.08), transparent 65%),
-                       radial-gradient(ellipse 75% 55% at 90% 8%, rgba(20, 74, 52, 0.08), transparent 60%);
-            --hero-bg: linear-gradient(140deg, #2d0d14 0%, #571722 48%, #154030 100%);
-            --hero-border: rgba(219, 186, 114, 0.34);
-            --accent: #8c2330;
-            --accent-soft: #f7ecee;
-            --accent-border: #e1c4c8;
-            --accent-ink: #6a1722;
-            --gold: #d8b56b;
-            --halo: rgba(140, 35, 48, 0.08);
+            --bg-canvas: #fcf5f3;
+            --bg-glow-1: rgba(220, 76, 86, 0.11);
+            --bg-glow-2: rgba(47, 133, 90, 0.11);
+            --title-color: #9e2a38;
+            --accent: #b83b4a;
+            --accent-deep: #872330;
+            --accent-soft: #fdf0f1;
+            --accent-border: #f0ccd0;
+            --accent-bar: #d45b68;
+            --pill-bg: #fbecee;
+            --pill-ink: #922634;
+            --fellowship-bar: #3d8b65;
+            --fellowship-soft: #edf7f1;
+            --fellowship-ink: #236345;
+            --halo: rgba(212, 91, 104, 0.12);
+            --dot-pattern: rgba(184, 59, 74, 0.07);
         }
         html[data-season="newyear"] {
-            --bg-canvas: #faf3ef;
-            --bg-wash: radial-gradient(ellipse 80% 55% at 14% 0%, rgba(173, 36, 62, 0.08), transparent 65%),
-                       radial-gradient(ellipse 75% 55% at 90% 10%, rgba(196, 125, 29, 0.08), transparent 60%);
-            --hero-bg: linear-gradient(140deg, #3c0a17 0%, #75182f 52%, #8c4119 100%);
-            --hero-border: rgba(235, 193, 108, 0.36);
-            --accent: #a6263d;
-            --accent-soft: #f9ecef;
-            --accent-border: #e5c3ca;
-            --accent-ink: #7d192b;
-            --gold: #e0b354;
-            --halo: rgba(166, 38, 61, 0.08);
+            --bg-canvas: #fff6f2;
+            --bg-glow-1: rgba(235, 94, 114, 0.12);
+            --bg-glow-2: rgba(245, 178, 66, 0.14);
+            --title-color: #b52b45;
+            --accent: #d44760;
+            --accent-deep: #9e223a;
+            --accent-soft: #fff0f2;
+            --accent-border: #f4cbd2;
+            --accent-bar: #e3657a;
+            --pill-bg: #ffedf0;
+            --pill-ink: #a6253e;
+            --fellowship-bar: #e89b38;
+            --fellowship-soft: #fff7e8;
+            --fellowship-ink: #a96312;
+            --halo: rgba(245, 178, 66, 0.16);
+            --dot-pattern: rgba(212, 71, 96, 0.065);
         }
         html[data-season="lent"] {
-            --bg-canvas: #f2f0f6;
-            --bg-wash: radial-gradient(ellipse 80% 55% at 18% 0%, rgba(76, 46, 122, 0.09), transparent 65%),
-                       radial-gradient(ellipse 70% 50% at 88% 12%, rgba(99, 102, 138, 0.07), transparent 60%);
-            --hero-bg: linear-gradient(140deg, #1a122e 0%, #342158 54%, #25224a 100%);
-            --hero-border: rgba(196, 181, 224, 0.28);
-            --accent: #533682;
-            --accent-soft: #f0ecf6;
-            --accent-border: #d2c7e3;
-            --accent-ink: #3c2463;
-            --gold: #c7b8e6;
-            --halo: rgba(83, 54, 130, 0.08);
+            --bg-canvas: #f5f2fa;
+            --bg-glow-1: rgba(124, 92, 191, 0.12);
+            --bg-glow-2: rgba(167, 139, 250, 0.10);
+            --title-color: #553c8b;
+            --accent: #6e52a8;
+            --accent-deep: #49327a;
+            --accent-soft: #f2eef9;
+            --accent-border: #d8cceb;
+            --accent-bar: #8c72c2;
+            --pill-bg: #efeaf7;
+            --pill-ink: #4f3680;
+            --fellowship-bar: #6b88b8;
+            --fellowship-soft: #eef3fa;
+            --fellowship-ink: #3d5a8a;
+            --halo: rgba(124, 92, 191, 0.13);
+            --dot-pattern: rgba(110, 82, 168, 0.07);
         }
         html[data-season="easter"] {
-            --bg-canvas: #f7f6ec;
-            --bg-wash: radial-gradient(ellipse 85% 55% at 22% 0%, rgba(202, 162, 48, 0.11), transparent 62%),
-                       radial-gradient(ellipse 70% 50% at 88% 14%, rgba(21, 118, 92, 0.08), transparent 60%);
-            --hero-bg: linear-gradient(140deg, #0d3c30 0%, #155c4e 52%, #7d6319 100%);
-            --hero-border: rgba(235, 209, 122, 0.36);
-            --accent: #186b54;
-            --accent-soft: #ebf4f0;
-            --accent-border: #bfd9ce;
-            --accent-ink: #104e3d;
-            --gold: #dfc264;
-            --halo: rgba(181, 146, 40, 0.1);
+            --bg-canvas: #faf9ee;
+            --bg-glow-1: rgba(242, 201, 76, 0.17);
+            --bg-glow-2: rgba(52, 185, 138, 0.12);
+            --title-color: #1f7458;
+            --accent: #279470;
+            --accent-deep: #18644b;
+            --accent-soft: #eefaf4;
+            --accent-border: #c5e8d8;
+            --accent-bar: #e3b938;
+            --pill-bg: #fdf6db;
+            --pill-ink: #8a6910;
+            --fellowship-bar: #4db38b;
+            --fellowship-soft: #eefaf4;
+            --fellowship-ink: #1e6e51;
+            --halo: rgba(242, 201, 76, 0.18);
+            --dot-pattern: rgba(39, 148, 112, 0.065);
         }
         html[data-season="pentecost"] {
-            --bg-canvas: #f8f2ec;
-            --bg-wash: radial-gradient(ellipse 80% 55% at 14% 0%, rgba(184, 72, 26, 0.09), transparent 62%),
-                       radial-gradient(ellipse 75% 50% at 90% 10%, rgba(196, 132, 34, 0.08), transparent 60%);
-            --hero-bg: linear-gradient(140deg, #331008 0%, #6b2912 52%, #9a5216 100%);
-            --hero-border: rgba(236, 189, 108, 0.34);
-            --accent: #a64319;
-            --accent-soft: #f8ede7;
-            --accent-border: #e3c4b5;
-            --accent-ink: #7d3010;
-            --gold: #e2b45e;
-            --halo: rgba(166, 67, 25, 0.09);
+            --bg-canvas: #fdf4ee;
+            --bg-glow-1: rgba(235, 115, 58, 0.13);
+            --bg-glow-2: rgba(246, 179, 68, 0.13);
+            --title-color: #b44b1d;
+            --accent: #d4622b;
+            --accent-deep: #963b12;
+            --accent-soft: #fff2ea;
+            --accent-border: #f2d0bc;
+            --accent-bar: #e67c47;
+            --pill-bg: #ffefe5;
+            --pill-ink: #9e3e14;
+            --fellowship-bar: #e5a33a;
+            --fellowship-soft: #fff8e9;
+            --fellowship-ink: #99610f;
+            --halo: rgba(235, 115, 58, 0.14);
+            --dot-pattern: rgba(212, 98, 43, 0.065);
         }
         html[data-season="thanksgiving"] {
-            --bg-canvas: #f6f2ea;
-            --bg-wash: radial-gradient(ellipse 80% 55% at 14% 0%, rgba(146, 78, 22, 0.09), transparent 62%),
-                       radial-gradient(ellipse 75% 55% at 90% 12%, rgba(38, 86, 52, 0.07), transparent 60%);
-            --hero-bg: linear-gradient(140deg, #2b1a09 0%, #5c3814 52%, #24462f 100%);
-            --hero-border: rgba(217, 179, 105, 0.32);
-            --accent: #8c5319;
-            --accent-soft: #f5eee4;
-            --accent-border: #ddc8af;
-            --accent-ink: #663b10;
-            --gold: #d4ab5f;
-            --halo: rgba(140, 83, 25, 0.09);
+            --bg-canvas: #faf4ea;
+            --bg-glow-1: rgba(206, 138, 52, 0.14);
+            --bg-glow-2: rgba(74, 148, 96, 0.10);
+            --title-color: #8c5619;
+            --accent: #b87324;
+            --accent-deep: #7a4912;
+            --accent-soft: #fdf4e7;
+            --accent-border: #ebd4b3;
+            --accent-bar: #d4923f;
+            --pill-bg: #fbf0df;
+            --pill-ink: #824d13;
+            --fellowship-bar: #549668;
+            --fellowship-soft: #eff7f1;
+            --fellowship-ink: #2f6b41;
+            --halo: rgba(206, 138, 52, 0.15);
+            --dot-pattern: rgba(184, 115, 36, 0.07);
         }
         html[data-season="sukkot"] {
-            --bg-canvas: #f2f4ea;
-            --bg-wash: radial-gradient(ellipse 80% 55% at 15% 0%, rgba(168, 134, 34, 0.09), transparent 62%),
-                       radial-gradient(ellipse 75% 55% at 88% 12%, rgba(28, 92, 52, 0.08), transparent 60%);
-            --hero-bg: linear-gradient(140deg, #10281c 0%, #204932 52%, #634c18 100%);
-            --hero-border: rgba(224, 194, 108, 0.34);
-            --accent: #22663c;
-            --accent-soft: #ebf3ec;
-            --accent-border: #c2d8c5;
-            --accent-ink: #17492a;
-            --gold: #d6b65b;
-            --halo: rgba(34, 102, 60, 0.08);
+            --bg-canvas: #f4f7ec;
+            --bg-glow-1: rgba(114, 174, 84, 0.13);
+            --bg-glow-2: rgba(226, 184, 68, 0.13);
+            --title-color: #2f6d3f;
+            --accent: #3d8a50;
+            --accent-deep: #265c34;
+            --accent-soft: #eff7ee;
+            --accent-border: #c8e2c5;
+            --accent-bar: #6cb05e;
+            --pill-bg: #faf5db;
+            --pill-ink: #7d6214;
+            --fellowship-bar: #d4a63b;
+            --fellowship-soft: #fcf6e6;
+            --fellowship-ink: #856213;
+            --halo: rgba(114, 174, 84, 0.14);
+            --dot-pattern: rgba(61, 138, 80, 0.07);
         }
 
         *, *::before, *::after { box-sizing: border-box; }
@@ -134,14 +171,19 @@
             overflow-x: clip;
         }
         body {
-            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             background-color: var(--bg-canvas);
-            background-image: var(--bg-wash);
-            color: #1f1e1b;
+            background-image:
+                radial-gradient(ellipse 65% 45% at 15% 0%, var(--bg-glow-1), transparent 65%),
+                radial-gradient(ellipse 60% 45% at 88% 8%, var(--bg-glow-2), transparent 65%),
+                radial-gradient(var(--dot-pattern) 1.15px, transparent 1.15px);
+            background-size: 100% 100%, 100% 100%, 26px 26px;
+            color: #2d3748;
+            padding: 20px 20px 52px;
             position: relative;
         }
 
-        /* ── 低調互動背景層 ── */
+        /* ── 低調可愛的互動微粒層 ── */
         #seasonCanvas {
             position: fixed;
             inset: 0;
@@ -155,177 +197,151 @@
             inset: 0;
             pointer-events: none;
             z-index: 0;
-            background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 28%), var(--halo), transparent 68%);
-            transition: background 0.25s ease;
+            background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 24%), var(--halo), transparent 68%);
         }
 
-        /* ── 主視覺頁首 ── */
-        .board-hero {
+        .board-container {
             position: relative;
             z-index: 1;
-            background: var(--hero-bg);
-            color: #f7f4ec;
-            padding: 32px 24px 58px;
-            overflow: hidden;
-            border-bottom: 1px solid var(--hero-border);
-        }
-        .board-hero-arc {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            opacity: 0.9;
-        }
-        .board-hero-arc svg { width: 100%; height: 100%; display: block; }
-        .board-hero-inner {
-            position: relative;
-            z-index: 1;
-            max-width: 1080px;
+            max-width: 1020px;
             margin: 0 auto;
         }
-        .board-hero-top {
+
+        /* ── 頂部節期小條（可愛俐落） ── */
+        .top-season-bar {
             display: flex;
-            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 10px 16px;
-            margin-bottom: 24px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid rgba(247, 244, 236, 0.14);
-        }
-        .season-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.78rem;
-            font-weight: 500;
-            letter-spacing: 0.06em;
-            color: rgba(247, 244, 236, 0.88);
-        }
-        .season-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: var(--gold);
-            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
-        }
-        .hero-controls {
-            display: inline-flex;
-            align-items: center;
+            flex-wrap: wrap;
             gap: 10px;
+            margin-bottom: 18px;
+        }
+        .season-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 13px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid var(--accent-border);
+            color: var(--accent-deep);
+            font-size: 0.8rem;
+            font-weight: 700;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
         }
         .season-select {
             appearance: none;
             -webkit-appearance: none;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(247, 244, 236, 0.22);
-            color: #f7f4ec;
+            background: rgba(255, 255, 255, 0.82);
+            border: 1px solid var(--accent-border);
+            color: var(--accent-deep);
             font-family: inherit;
-            font-size: 0.78rem;
-            font-weight: 500;
-            padding: 5px 26px 5px 10px;
-            border-radius: 7px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 5px 28px 5px 12px;
+            border-radius: 999px;
             cursor: pointer;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23f7f4ec' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
             background-repeat: no-repeat;
-            background-position: right 8px center;
-            transition: background-color 0.18s ease, border-color 0.18s ease;
+            background-position: right 10px center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+            transition: background-color 0.18s ease, box-shadow 0.18s ease;
         }
-        .season-select:hover { background-color: rgba(255, 255, 255, 0.14); border-color: rgba(247, 244, 236, 0.36); }
-        .season-select option { color: #1c1b18; background: #fff; }
-        .header-center {
-            text-align: center;
-            max-width: 680px;
-            margin: 0 auto;
-        }
-        .board-title {
-            margin: 0;
-            font-family: 'Noto Serif TC', Georgia, serif;
-            font-size: clamp(1.75rem, 3.6vw, 2.5rem);
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            line-height: 1.25;
-            color: #fcfaf4;
-        }
-        .board-greeting {
-            margin: 10px 0 0;
-            font-size: 0.9rem;
-            letter-spacing: 0.08em;
-            color: var(--gold);
-            font-weight: 500;
-        }
-        .board-subtitle {
-            margin: 12px 0 0;
-            font-size: 0.92rem;
-            line-height: 1.7;
-            color: rgba(247, 244, 236, 0.78);
-        }
-        .board-subtitle small {
-            font-size: 0.84rem;
-            color: rgba(247, 244, 236, 0.68);
+        .season-select:hover {
+            background-color: #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
         }
 
-        /* ── 主內容與聚會卡片 ── */
-        .board-container {
-            position: relative;
-            z-index: 1;
-            max-width: 1080px;
-            margin: -28px auto 0;
-            padding: 0 24px 64px;
+        /* ── 溫暖可愛置中標題 ── */
+        .header {
+            text-align: center;
+            margin: 8px auto 34px;
+            max-width: 680px;
         }
+        .header h1 {
+            margin: 0 0 10px;
+            color: var(--title-color);
+            font-size: clamp(1.65rem, 4vw, 2.35rem);
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            line-height: 1.28;
+        }
+        .header-greeting {
+            display: inline-block;
+            margin: 0 0 10px;
+            padding: 3px 12px;
+            border-radius: 999px;
+            background: var(--pill-bg);
+            color: var(--pill-ink);
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+        .header p {
+            margin: 0;
+            color: #5a6577;
+            font-size: 0.98rem;
+            line-height: 1.65;
+        }
+        .header p small {
+            display: inline-block;
+            margin-top: 4px;
+            font-size: 0.85rem;
+            color: #6b7688;
+        }
+
+        /* ── 卡片格線（保留可愛圓潤手感） ── */
         .event-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 20px;
+            gap: 22px;
         }
         .event-card {
-            background: rgba(255, 253, 249, 0.92);
+            background: rgba(255, 255, 255, 0.92);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
-            border: 1px solid rgba(220, 214, 202, 0.9);
-            border-top: 3px solid var(--accent);
-            border-radius: 14px;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-top: 5px solid var(--accent-bar);
             overflow: hidden;
-            box-shadow: 0 10px 28px rgba(20, 24, 22, 0.055), 0 1px 2px rgba(20, 24, 22, 0.03);
+            box-shadow: 0 8px 24px rgba(30, 41, 59, 0.055), 0 2px 6px rgba(30, 41, 59, 0.03);
             display: flex;
             flex-direction: column;
-            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
         }
         .event-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 18px 36px rgba(20, 24, 22, 0.095);
-            border-color: var(--accent-border);
+            transform: translateY(-5px);
+            box-shadow: 0 16px 32px rgba(30, 41, 59, 0.095);
         }
         .event-card:has(.group-tag.fellowship) {
-            border-top-color: var(--fellowship-accent);
+            border-top-color: var(--fellowship-bar);
         }
 
         .date-badge {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 14px 20px;
             background: var(--accent-soft);
-            color: var(--accent-ink);
-            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            color: var(--accent-deep);
+            padding: 15px 16px 13px;
+            text-align: center;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.045);
         }
         .event-card:has(.group-tag.fellowship) .date-badge {
             background: var(--fellowship-soft);
             color: var(--fellowship-ink);
         }
         .date-badge .day {
-            font-family: 'Noto Serif TC', Georgia, serif;
-            font-size: 2rem;
-            font-weight: 700;
+            font-size: 2.05em;
+            font-weight: 800;
             line-height: 1;
             font-variant-numeric: tabular-nums;
-            letter-spacing: -0.02em;
         }
         .date-badge .ym {
-            font-size: 0.82rem;
+            font-size: 0.85em;
+            color: #4f5b6b;
+            margin-top: 5px;
             font-weight: 500;
-            color: #4f4b43;
-            letter-spacing: 0.02em;
         }
 
         .card-body {
@@ -342,43 +358,42 @@
             margin-bottom: 10px;
         }
         .group-tag {
-            display: inline-flex;
-            align-items: center;
+            display: inline-block;
             background: var(--accent-soft);
-            color: var(--accent-ink);
+            color: var(--accent-deep);
             border: 1px solid var(--accent-border);
-            padding: 2px 10px;
+            padding: 3px 12px;
             border-radius: 999px;
-            font-size: 0.76rem;
-            font-weight: 600;
-            letter-spacing: 0.02em;
+            font-size: 0.78em;
+            font-weight: 700;
         }
         .group-tag.fellowship {
             background: var(--fellowship-soft);
             color: var(--fellowship-ink);
-            border-color: #e6cbbd;
+            border-color: rgba(194, 81, 31, 0.18);
         }
         .btn-copy-card {
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            background: transparent;
-            color: #5a554b;
-            border: 1px solid #dcd6ca;
-            border-radius: 7px;
+            background: #f8fafc;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+            border-radius: 999px;
             padding: 4px 10px;
             font-family: inherit;
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             font-weight: 600;
             cursor: pointer;
-            transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .btn-copy-card:hover {
             background: var(--accent);
             color: #ffffff;
             border-color: var(--accent);
+            transform: translateY(-1px);
         }
-        .btn-copy-card:active { transform: scale(0.96); }
+        .btn-copy-card:active { transform: scale(0.95); }
         .btn-copy-card.copied {
             background: var(--accent) !important;
             color: #ffffff !important;
@@ -386,103 +401,105 @@
         }
 
         .event-name {
-            font-family: 'Noto Serif TC', Georgia, serif;
-            font-size: 1.2rem;
+            font-size: 1.18em;
             font-weight: 700;
-            color: #191815;
-            margin: 4px 0 14px;
-            line-height: 1.38;
-            letter-spacing: 0.01em;
+            color: #1f2937;
+            margin: 2px 0 14px;
+            text-align: center;
+            line-height: 1.4;
         }
         .duty-section {
-            padding: 6px 0 4px;
-            margin-bottom: 10px;
-            border-top: 1px solid #ebe6dc;
-            border-bottom: 1px solid #ebe6dc;
+            background: rgba(248, 250, 252, 0.85);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            border-left: 3.5px solid var(--accent-bar);
             flex: 1;
         }
+        .event-card:has(.group-tag.fellowship) .duty-section {
+            border-left-color: var(--fellowship-bar);
+        }
         .info-row {
+            margin-bottom: 6px;
+            font-size: 0.92em;
+            line-height: 1.45;
             display: flex;
             justify-content: space-between;
             align-items: baseline;
-            gap: 12px;
-            padding: 5px 0;
-            font-size: 0.89rem;
-            line-height: 1.45;
+            gap: 10px;
         }
-        .info-row + .info-row {
-            border-top: 1px dotted #ebe6dc;
-        }
+        .info-row:last-child { margin-bottom: 0; }
         .info-label {
-            color: #706a5f;
-            font-weight: 500;
+            color: #64748b;
+            font-weight: 600;
             flex-shrink: 0;
         }
         .info-value {
-            color: #1f1e1b;
+            color: #1f2937;
             font-weight: 600;
             text-align: right;
         }
         .info-row.small {
-            font-size: 0.84rem;
-            border-top: 0;
-            padding: 3px 0;
+            font-size: 0.86em;
+            margin-top: 4px;
+            margin-bottom: 2px;
         }
         .verse-link {
-            color: var(--accent);
+            color: var(--accent-deep);
             text-decoration: none;
             font-weight: 600;
-            border-bottom: 1px dashed var(--accent);
+            border-bottom: 1.5px dashed var(--accent);
             transition: opacity 0.18s ease, border-bottom-style 0.18s ease;
         }
         .verse-link:hover {
             opacity: 0.8;
             border-bottom-style: solid;
         }
+
         .no-data {
             text-align: center;
-            color: #6f6a60;
-            font-size: 1rem;
-            padding: 56px 24px;
+            color: #64748b;
+            font-size: 1.05em;
+            padding: 50px 20px;
             grid-column: 1 / -1;
-            background: rgba(255, 253, 249, 0.85);
-            border: 1px dashed #d3ccbe;
-            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1.5px dashed var(--accent-border);
+            border-radius: 18px;
         }
         .admin-link {
             display: inline-flex;
             align-items: center;
-            justify-content: center;
             gap: 6px;
-            margin: 40px auto 0;
-            padding: 8px 16px;
-            color: #5c574d;
+            margin: 38px auto 0;
+            padding: 8px 18px;
+            color: #556070;
             text-decoration: none;
-            font-size: 0.85rem;
-            font-weight: 500;
+            font-size: 0.88em;
+            font-weight: 600;
             border-radius: 999px;
-            border: 1px solid #d8d2c6;
-            background: rgba(255, 253, 249, 0.72);
-            transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+            background: rgba(255, 255, 255, 0.76);
+            border: 1px solid rgba(203, 213, 225, 0.8);
+            transition: all 0.18s ease;
         }
         .admin-link:hover {
-            color: var(--accent-ink);
+            color: var(--accent-deep);
             border-color: var(--accent-border);
             background: #ffffff;
+            transform: translateY(-1px);
         }
         .footer-nav { text-align: center; }
 
         .spinner {
-            margin: 72px auto;
-            width: 48px;
-            height: 36px;
+            margin: 80px auto;
+            width: 50px;
+            height: 40px;
             text-align: center;
             grid-column: 1 / -1;
         }
         .spinner > div {
-            background-color: var(--accent);
+            background-color: var(--accent-bar);
             height: 100%;
-            width: 5px;
+            width: 6px;
             margin: 0 2px;
             border-radius: 4px;
             display: inline-block;
@@ -493,19 +510,15 @@
         .spinner .rect4 { animation-delay: -0.9s; }
         .spinner .rect5 { animation-delay: -0.8s; }
         @keyframes sk-stretchdelay {
-            0%, 40%, 100% { transform: scaleY(0.38); opacity: 0.45; }
-            20% { transform: scaleY(1.0); opacity: 1; }
+            0%, 40%, 100% { transform: scaleY(0.4); }
+            20% { transform: scaleY(1.0); }
         }
 
         @media (max-width: 640px) {
-            .board-hero { padding: 20px 16px 46px; }
-            .board-hero-top { margin-bottom: 18px; padding-bottom: 12px; }
-            .board-container { padding: 0 14px 48px; margin-top: -22px; }
-            .event-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-            .date-badge { padding: 12px 16px; }
-            .date-badge .day { font-size: 1.75rem; }
-            .card-body { padding: 15px 16px 16px; }
-            .event-name { font-size: 1.12rem; }
+            body { padding: 14px 14px 44px; }
+            .header { margin: 4px auto 26px; }
+            .header p { font-size: 0.86rem; }
+            .event-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
         }
         @media (prefers-reduced-motion: reduce) {
             .event-card { transition: none; }
@@ -517,44 +530,31 @@
     <canvas id="seasonCanvas" aria-hidden="true"></canvas>
     <div id="pointerHalo" aria-hidden="true"></div>
 
-    <header class="board-hero">
-        <div class="board-hero-arc" aria-hidden="true">
-            <svg viewBox="0 0 1200 260" fill="none" preserveAspectRatio="xMidYMid slice">
-                <circle cx="1040" cy="40" r="240" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
-                <circle cx="1040" cy="40" r="170" stroke="rgba(217,184,120,0.16)" stroke-width="1"/>
-                <path d="M-40 220 Q 320 60 680 180 T 1260 120" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
-                <path d="M-40 245 Q 340 105 700 210 T 1260 155" stroke="rgba(217,184,120,0.14)" stroke-width="1"/>
-            </svg>
+    <div class="board-container">
+        <div class="top-season-bar">
+            <span class="season-pill">
+                <span id="seasonIcon">🌿</span>
+                <span id="seasonBadgeText">常年期 · 翡翠聖殿</span>
+            </span>
+            <select id="seasonSelect" class="season-select" aria-label="切換節期主題">
+                <option value="auto">節期：自動</option>
+                <option value="ordinary">🌿 常年期</option>
+                <option value="christmas">🎄 將臨期 &amp; 聖誕季</option>
+                <option value="newyear">🧧 新年感恩季</option>
+                <option value="lent">✝️ 預苦期 / 受難週</option>
+                <option value="easter">🌅 復活節慶典</option>
+                <option value="pentecost">🔥 聖靈降臨節</option>
+                <option value="thanksgiving">🌾 感恩節期</option>
+                <option value="sukkot">⛺ 住棚節慶典</option>
+            </select>
         </div>
-        <div class="board-hero-inner">
-            <div class="board-hero-top">
-                <span class="season-badge">
-                    <span class="season-dot" aria-hidden="true"></span>
-                    <span id="seasonBadgeText">常年期 · 翡翠聖殿</span>
-                </span>
-                <div class="hero-controls">
-                    <select id="seasonSelect" class="season-select" aria-label="節期主題">
-                        <option value="auto">節期：自動</option>
-                        <option value="ordinary">常年期</option>
-                        <option value="christmas">將臨期 &amp; 聖誕季</option>
-                        <option value="newyear">新年感恩季</option>
-                        <option value="lent">預苦期 / 受難週</option>
-                        <option value="easter">復活節慶典</option>
-                        <option value="pentecost">聖靈降臨節</option>
-                        <option value="thanksgiving">感恩節期</option>
-                        <option value="sukkot">住棚節慶典</option>
-                    </select>
-                </div>
-            </div>
-            <div class="header-center">
-                <h1 class="board-title">小組團契近期聚會佈告欄</h1>
-                <p id="seasonGreeting" class="board-greeting">願主賜福今日的服事</p>
-                <p id="dateRangeText" class="board-subtitle">願你們平安，在小組團契裡常存愛的陪伴<br><small>同步小組最新資料中...</small></p>
-            </div>
-        </div>
-    </header>
 
-    <main class="board-container">
+        <div class="header">
+            <h1 id="boardTitle">🌿 小組團契近期聚會佈告欄</h1>
+            <div id="seasonGreeting" class="header-greeting">願主賜福今日的服事</div>
+            <p id="dateRangeText">願你們平安，在小組團契裡常存愛的陪伴❤️❤️❤️<br><small>同步小組最新資料中...</small></p>
+        </div>
+
         <div id="boardGrid" class="event-grid">
             <div class="spinner">
                 <div class="rect1"></div><div class="rect2"></div><div class="rect3"></div><div class="rect4"></div><div class="rect5"></div>
@@ -562,22 +562,22 @@
         </div>
 
         <div class="footer-nav">
-            <a href="index.html" class="admin-link">← 返回系統管理介面</a>
+            <a href="index.html" class="admin-link">⚙️ 返回系統管理員介面</a>
         </div>
-    </main>
+    </div>
 
     <script>
         /* ── 節期主題偵測（與 admin.html 規則完全一致） ── */
         const SEASON_STORAGE_KEY = 'lkc_admin_season_v1';
         const BOARD_SEASONS = {
-            ordinary:     { name: '常年期 · 翡翠聖殿', greeting: '願主賜福今日的服事', p1: 'rgba(31, 92, 67, 0.22)',   p2: 'rgba(179, 139, 72, 0.26)', line: 'rgba(31, 92, 67, 0.09)',   mode: 'constellation' },
-            christmas:    { name: '將臨期 & 聖誕季',   greeting: '以馬內利 · 聖誕平安喜樂', p1: 'rgba(140, 35, 48, 0.20)',  p2: 'rgba(202, 162, 72, 0.34)', line: 'rgba(140, 35, 48, 0.07)',  mode: 'snow' },
-            newyear:      { name: '新年感恩季',       greeting: '新年蒙福 · 恩上加恩力上加力', p1: 'rgba(196, 125, 29, 0.26)', p2: 'rgba(166, 38, 61, 0.18)',  line: 'rgba(196, 125, 29, 0.08)', mode: 'rise' },
-            lent:         { name: '預苦期 / 受難週',   greeting: '默想主恩 · 思想基督十架的愛', p1: 'rgba(83, 54, 130, 0.22)',  p2: 'rgba(130, 120, 168, 0.24)', line: 'rgba(83, 54, 130, 0.08)', mode: 'constellation' },
-            easter:       { name: '復活節慶典',       greeting: '基督已經復活 · 哈利路亞', p1: 'rgba(202, 162, 48, 0.28)', p2: 'rgba(24, 107, 84, 0.22)',  line: 'rgba(24, 107, 84, 0.08)',  mode: 'rise' },
-            pentecost:    { name: '聖靈降臨節',       greeting: '領受聖靈能力與火熱更新', p1: 'rgba(196, 94, 34, 0.24)',  p2: 'rgba(218, 160, 56, 0.28)', line: 'rgba(166, 67, 25, 0.08)',  mode: 'rise' },
-            thanksgiving: { name: '感恩節期',         greeting: '凡事謝恩 · 數算主豐盛恩典', p1: 'rgba(168, 102, 34, 0.24)', p2: 'rgba(54, 102, 68, 0.20)',  line: 'rgba(140, 83, 25, 0.08)',  mode: 'snow' },
-            sukkot:       { name: '住棚節慶典',       greeting: '住棚歡慶 · 願主的帳幕遮蔽教會', p1: 'rgba(34, 102, 60, 0.22)', p2: 'rgba(194, 158, 56, 0.28)', line: 'rgba(34, 102, 60, 0.08)',  mode: 'constellation' }
+            ordinary:     { icon: '🌿', name: '常年期 · 翡翠聖殿', greeting: '願主賜福今日的服事', p1: 'rgba(56, 161, 105, 0.28)', p2: 'rgba(246, 173, 85, 0.30)', line: 'rgba(56, 161, 105, 0.10)', mode: 'constellation' },
+            christmas:    { icon: '🎄', name: '將臨期 & 聖誕季',   greeting: '以馬內利 · 聖誕平安喜樂 ✨', p1: 'rgba(255, 255, 255, 0.85)', p2: 'rgba(234, 179, 8, 0.40)', line: 'rgba(184, 59, 74, 0.08)', mode: 'snow' },
+            newyear:      { icon: '🧧', name: '新年感恩季',       greeting: '新年蒙福 · 恩上加恩力上加力', p1: 'rgba(245, 158, 11, 0.34)', p2: 'rgba(225, 29, 72, 0.22)', line: 'rgba(212, 71, 96, 0.08)', mode: 'rise' },
+            lent:         { icon: '✝️', name: '預苦期 / 受難週',   greeting: '默想主恩 · 思想基督十架的愛', p1: 'rgba(124, 92, 191, 0.26)', p2: 'rgba(196, 181, 253, 0.35)', line: 'rgba(110, 82, 168, 0.09)', mode: 'constellation' },
+            easter:       { icon: '🌅', name: '復活節慶典',       greeting: '基督已經復活 · 哈利路亞！', p1: 'rgba(234, 179, 8, 0.34)', p2: 'rgba(52, 211, 153, 0.30)', line: 'rgba(39, 148, 112, 0.09)', mode: 'rise' },
+            pentecost:    { icon: '🔥', name: '聖靈降臨節',       greeting: '領受聖靈能力與火熱更新', p1: 'rgba(234, 88, 12, 0.28)', p2: 'rgba(251, 191, 36, 0.35)', line: 'rgba(212, 98, 43, 0.08)', mode: 'rise' },
+            thanksgiving: { icon: '🌾', name: '感恩節期',         greeting: '凡事謝恩 · 數算主豐盛恩典', p1: 'rgba(217, 119, 6, 0.28)', p2: 'rgba(72, 187, 120, 0.25)', line: 'rgba(184, 115, 36, 0.08)', mode: 'snow' },
+            sukkot:       { icon: '⛺', name: '住棚節慶典',       greeting: '住棚歡慶 · 願主的帳幕遮蔽教會', p1: 'rgba(72, 187, 120, 0.28)', p2: 'rgba(234, 179, 8, 0.34)', line: 'rgba(61, 138, 80, 0.09)', mode: 'constellation' }
         };
 
         function getEasterDate(year) {
@@ -639,9 +639,13 @@
             _activeBoardSeason = resolved;
             document.documentElement.setAttribute('data-season', resolved);
             const meta = BOARD_SEASONS[resolved];
+            const icon = document.getElementById('seasonIcon');
             const badge = document.getElementById('seasonBadgeText');
+            const title = document.getElementById('boardTitle');
             const greeting = document.getElementById('seasonGreeting');
+            if (icon) icon.textContent = meta.icon;
             if (badge) badge.textContent = meta.name;
+            if (title) title.textContent = `${meta.icon} 小組團契近期聚會佈告欄`;
             if (greeting) greeting.textContent = meta.greeting;
             if (persist) {
                 try { localStorage.setItem(SEASON_STORAGE_KEY, choice || 'auto'); } catch (_) {}
@@ -658,7 +662,6 @@
                 sel.addEventListener('change', () => applySeason(sel.value, true));
             }
 
-            // 低調滑鼠光暈互動
             const halo = document.getElementById('pointerHalo');
             const pointer = { x: -9999, y: -9999, active: false };
             window.addEventListener('pointermove', (e) => {
@@ -672,7 +675,6 @@
             }, { passive: true });
             window.addEventListener('pointerleave', () => { pointer.active = false; });
 
-            // 節期互動微粒背景（低對比、節制不花俏）
             const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const canvas = document.getElementById('seasonCanvas');
             if (!canvas || prefersReduced) return;
@@ -687,13 +689,13 @@
                 canvas.width = Math.floor(width * dpr);
                 canvas.height = Math.floor(height * dpr);
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                const count = Math.max(18, Math.min(36, Math.round((width * height) / 38000)));
+                const count = Math.max(20, Math.min(40, Math.round((width * height) / 34000)));
                 particles = Array.from({ length: count }, (_, idx) => ({
                     x: Math.random() * width,
                     y: Math.random() * height,
-                    r: 1.4 + Math.random() * 2.2,
-                    vx: (Math.random() - 0.5) * 0.24,
-                    vy: (Math.random() - 0.5) * 0.22,
+                    r: 2 + Math.random() * 3.2,
+                    vx: (Math.random() - 0.5) * 0.28,
+                    vy: (Math.random() - 0.5) * 0.24,
                     gold: idx % 3 === 0,
                     phase: Math.random() * Math.PI * 2
                 }));
@@ -704,38 +706,37 @@
             function step(ts) {
                 const meta = BOARD_SEASONS[_activeBoardSeason] || BOARD_SEASONS.ordinary;
                 ctx.clearRect(0, 0, width, height);
-                const t = ts * 0.0005;
+                const t = ts * 0.0006;
 
                 for (let i = 0; i < particles.length; i++) {
                     const p = particles[i];
                     if (meta.mode === 'snow') {
-                        p.x += p.vx * 0.7 + Math.sin(t + p.phase) * 0.16;
-                        p.y += 0.22 + (p.r * 0.06);
+                        p.x += p.vx * 0.7 + Math.sin(t + p.phase) * 0.22;
+                        p.y += 0.28 + (p.r * 0.06);
                     } else if (meta.mode === 'rise') {
-                        p.x += p.vx * 0.6 + Math.cos(t + p.phase) * 0.14;
-                        p.y -= 0.22 + (p.r * 0.05);
+                        p.x += p.vx * 0.6 + Math.cos(t + p.phase) * 0.18;
+                        p.y -= 0.24 + (p.r * 0.05);
                     } else {
                         p.x += p.vx;
                         p.y += p.vy;
                     }
 
-                    // 滑鼠靠近時極輕微推開，營造平靜呼吸感
                     if (pointer.active) {
                         const dx = p.x - pointer.x;
                         const dy = p.y - pointer.y;
                         const distSq = dx * dx + dy * dy;
-                        if (distSq > 1 && distSq < 19600) {
+                        if (distSq > 1 && distSq < 21000) {
                             const dist = Math.sqrt(distSq);
-                            const push = (140 - dist) / 140 * 0.55;
+                            const push = (145 - dist) / 145 * 0.65;
                             p.x += (dx / dist) * push;
                             p.y += (dy / dist) * push;
                         }
                     }
 
-                    if (p.x < -12) p.x = width + 12;
-                    if (p.x > width + 12) p.x = -12;
-                    if (p.y < -12) p.y = height + 12;
-                    if (p.y > height + 12) p.y = -12;
+                    if (p.x < -14) p.x = width + 14;
+                    if (p.x > width + 14) p.x = -14;
+                    if (p.y < -14) p.y = height + 14;
+                    if (p.y > height + 14) p.y = -14;
 
                     if (meta.mode === 'constellation') {
                         for (let j = i + 1; j < particles.length; j++) {
@@ -837,7 +838,7 @@
                     const origHtml = btn.innerHTML;
                     btn.innerHTML = `
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                        <span>已複製</span>
+                        <span>已複製！</span>
                     `;
                     btn.classList.add('copied');
                     setTimeout(() => {
@@ -900,7 +901,7 @@
                     resolveSermonForEvent(event, sermonList || []);
                 });
 
-                dateRangeText.innerHTML = `願你們平安，在小組團契裡常存愛的陪伴<br><small>聚會預告：${formatDate(today)} – ${formatDate(next7Days)}</small>`;
+                dateRangeText.innerHTML = `願你們平安，在小組團契裡常存愛的陪伴❤️❤️❤️<br><small>📅 小組團契聚會預告：${formatDate(today)} ~ ${formatDate(next7Days)}</small>`;
 
                 const filteredEvents = allRawData.filter(item => {
                     const itemDate = parseLocalDate(item["日期"]);
@@ -911,14 +912,15 @@
                 _displayedEvents = filteredEvents;
 
                 if (filteredEvents.length === 0) {
-                    container.innerHTML = '<div class="no-data">近期小組尚無已排定的聚會資訊</div>';
+                    container.innerHTML = '<div class="no-data">✨ 近期小組尚無已排定的聚會資訊</div>';
                     return;
                 }
 
                 container.innerHTML = filteredEvents.map((event, idx) => {
                     const dateObj = parseLocalDate(event["日期"]);
                     const day = String(dateObj.getDate()).padStart(2, '0');
-                    const yearMonth = `${dateObj.getFullYear()}年 ${dateObj.getMonth() + 1}月 · 星期${['日', '一', '二', '三', '四', '五', '六'][dateObj.getDay()]}`;
+                    const yearMonth = `${dateObj.getFullYear()}年 ${dateObj.getMonth() + 1}月`;
+                    const weekDay = ['日', '一', '二', '三', '四', '五', '六'][dateObj.getDay()];
 
                     const excludeFields = ["日期", "分頁名稱", "模板類型", "聚會名稱", "聚會類別", "地點", "經文", "主題", "講道連動", "套用講道"];
                     const duties = Object.keys(event)
@@ -932,10 +934,10 @@
 
                     const isFellowship = String(event["分頁名稱"] || '').includes('團契');
                     return `
-                        <article class="event-card">
+                        <div class="event-card">
                             <div class="date-badge">
                                 <div class="day">${day}</div>
-                                <div class="ym">${yearMonth}</div>
+                                <div class="ym">${yearMonth} (星期${weekDay})</div>
                             </div>
                             <div class="card-body">
                                 <div class="card-header-flex">
@@ -947,18 +949,18 @@
                                 </div>
                                 <div class="event-name">${event["主題"] || event["聚會名稱"] || (isFellowship ? '團契聚會' : '小組聚會')}</div>
                                 <div class="duty-section">
-                                    ${duties || '<div class="info-row"><span class="info-label">服事</span><span class="info-value" style="color:#8c8578;font-weight:400;">一般聚會</span></div>'}
+                                    ${duties || '<div style="text-align:center;color:#94a3b8;font-size:0.86rem;">一般聚會，無需特別服事</div>'}
                                 </div>
-                                ${event["地點"] ? `<div class="info-row small"><span class="info-label">地點</span><span class="info-value">${event["地點"]}</span></div>` : ''}
-                                ${event["經文"] ? `<div class="info-row small"><span class="info-label">經文</span><span class="info-value"><a href="verse_view.html?q=${encodeURIComponent(event["經文"])}" target="_blank" rel="noopener noreferrer" class="verse-link">${event["經文"]}</a></span></div>` : ''}
+                                ${event["地點"] ? `<div class="info-row small"><span class="info-label">📍 地點:</span><span class="info-value">${event["地點"]}</span></div>` : ''}
+                                ${event["經文"] ? `<div class="info-row small"><span class="info-label">📖 經文:</span><span class="info-value"><a href="verse_view.html?q=${encodeURIComponent(event["經文"])}" target="_blank" rel="noopener noreferrer" class="verse-link">${event["經文"]}</a></span></div>` : ''}
                             </div>
-                        </article>
+                        </div>
                     `;
                 }).join('');
 
             } catch (err) {
                 console.error(err);
-                container.innerHTML = `<div class="no-data">連線失敗：${err.message}</div>`;
+                container.innerHTML = `<div class="no-data" style="color:#b91c1c;">⚠️ 連線失敗：${err.message}</div>`;
             }
         }
 
