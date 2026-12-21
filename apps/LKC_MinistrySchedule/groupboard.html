@@ -514,6 +514,90 @@
             20% { transform: scaleY(1.0); }
         }
 
+        /* ── 節期簍空圖騰互動層（低調可愛、不干擾閱讀） ── */
+        #motifLayer {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .bg-motif {
+            position: absolute;
+            width: var(--m-size, 64px);
+            height: var(--m-size, 64px);
+            left: var(--m-x, 10%);
+            top: var(--m-y, 20%);
+            transform: translate(-50%, -50%) translate3d(var(--px, 0px), var(--py, 0px), 0) rotate(var(--m-rot, 0deg)) scale(var(--m-scale, 1));
+            color: var(--accent);
+            opacity: var(--m-op, 0.2);
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, color 0.3s ease, filter 0.35s ease;
+            will-change: transform, opacity;
+        }
+        .bg-motif svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            overflow: visible;
+        }
+        .bg-motif.is-alt {
+            color: var(--fellowship-bar);
+        }
+        .bg-motif.is-near {
+            opacity: 0.52;
+            --m-scale: 1.18;
+            filter: drop-shadow(0 0 10px var(--halo));
+        }
+        .bg-motif.is-pop {
+            animation: motifPop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes motifPop {
+            0%   { opacity: 0.55; --m-scale: 1.05; }
+            35%  { opacity: 0.82; --m-scale: 1.42; }
+            100% { opacity: 0.26; --m-scale: 1; }
+        }
+        .motif-ripple {
+            position: fixed;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 1.5px solid var(--accent);
+            pointer-events: none;
+            z-index: 0;
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 0.55;
+            animation: motifRipple 0.78s ease-out forwards;
+        }
+        @keyframes motifRipple {
+            to { transform: translate(-50%, -50%) scale(4.8); opacity: 0; }
+        }
+        .motif-spark {
+            position: fixed;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            transform: translate(-50%, -50%);
+            animation: motifSpark 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes motifSpark {
+            0%   { opacity: 0.9; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, 0px))) scale(0.25); }
+        }
+        #motifLayer .bg-motif .motif-drift {
+            animation: motifFloat var(--m-dur, 9s) ease-in-out var(--m-delay, 0s) infinite alternate;
+            width: 100%;
+            height: 100%;
+        }
+        @keyframes motifFloat {
+            from { transform: translateY(-5px) rotate(-4deg); }
+            to   { transform: translateY(6px) rotate(5deg); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #motifLayer .bg-motif .motif-drift { animation: none; }
+            .bg-motif.is-pop { animation: none; }
+        }
         @media (max-width: 640px) {
             body { padding: 14px 14px 44px; }
             .header { margin: 4px auto 26px; }
@@ -529,6 +613,7 @@
 <body>
     <canvas id="seasonCanvas" aria-hidden="true"></canvas>
     <div id="pointerHalo" aria-hidden="true"></div>
+    <div id="motifLayer" aria-hidden="true"></div>
 
     <div class="board-container">
         <div class="top-season-bar">
@@ -650,6 +735,7 @@
             if (persist) {
                 try { localStorage.setItem(SEASON_STORAGE_KEY, choice || 'auto'); } catch (_) {}
             }
+            if (typeof window._renderSeasonMotifs === 'function') window._renderSeasonMotifs(resolved);
         }
 
         (function initSeasonAndBackdrop() {
@@ -763,6 +849,140 @@
                 requestAnimationFrame(step);
             }
             requestAnimationFrame(step);
+        })();
+
+        /* ── 節期簍空圖騰互動系統（純線條 SVG，隨 8 大節期切換） ── */
+        (function initInteractiveMotifs() {
+            const layer = document.getElementById('motifLayer');
+            if (!layer) return;
+            const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            // 精緻簍空線條圖騰（fill="none"，currentColor 跟隨節期變色）
+            const ICONS = {
+                star: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M32 6L38 25L57 32L38 39L32 58L26 39L7 32L26 25Z"/><circle cx="32" cy="32" r="5" stroke-dasharray="2 3"/></svg>',
+                snowflake: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M32 6v52M6 32h52M14 14l36 36M50 14L14 50"/><path d="M32 14l-5-5m5 5l5-5M32 50l-5 5m5-5l5 5M14 32l-5-5m5 5l-5 5M50 32l5-5m-5 5l5 5"/></svg>',
+                tree: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8l13 18h-6l11 16H40l8 12H16l8-12H14l11-16h-6Z"/><path d="M29 54v6h6v-6"/><circle cx="32" cy="5" r="2.2"/></svg>',
+                bell: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 44c0-14 4-24 12-24s12 10 12 24l4 5H16l4-5Z"/><path d="M27 49a5 5 0 0 0 10 0"/><path d="M27 17c2-5 8-5 10 0"/><path d="M22 14c3-2 7-1 10 3 3-4 7-5 10-3"/></svg>',
+                leaf: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 52C12 26 28 12 52 12C52 36 38 52 12 52Z"/><path d="M12 52L42 22"/><path d="M28 36l-1-10M28 36l10 1M36 28l-1-8"/></svg>',
+                sprout: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M32 56V26"/><path d="M32 34C22 34 14 26 14 16c10 0 18 8 18 18Z"/><path d="M32 28c0-10 8-18 18-18 0 10-8 18-18 18Z"/><path d="M22 56h20"/></svg>',
+                flower: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="6"/><circle cx="32" cy="18" r="8"/><circle cx="32" cy="46" r="8"/><circle cx="18" cy="32" r="8"/><circle cx="46" cy="32" r="8"/></svg>',
+                heart: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M32 52C16 40 9 30 9 21a11.5 11.5 0 0 1 23-3 11.5 11.5 0 0 1 23 3c0 9-7 19-23 31Z"/></svg>',
+                cross: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M27 8h10v17h15v10H37v21H27V35H12V25h15Z"/></svg>',
+                lantern: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="10" width="16" height="5" rx="2"/><ellipse cx="32" cy="31" rx="16" ry="16"/><path d="M32 15v32M22 17c5 8 5 20 0 28M42 17c-5 8-5 20 0 28"/><rect x="24" y="47" width="16" height="5" rx="2"/><path d="M32 52v7"/></svg>',
+                spark: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M32 6v14M32 44v14M6 32h14M44 32h14M13 13l9 9M42 42l9 9M51 13l-9 9M22 42l-9 9"/><circle cx="32" cy="32" r="6"/></svg>',
+                flame: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8c12 14 17 24 17 32a17 17 0 0 1-34 0c0-8 5-18 17-32Z"/><path d="M32 28c5 6 7 11 7 15a7 7 0 0 1-14 0c0-4 2-9 7-15Z"/></svg>',
+                wheat: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 54C26 38 36 26 48 10"/><ellipse cx="36" cy="18" rx="4" ry="8" transform="rotate(-35 36 18)"/><ellipse cx="44" cy="24" rx="4" ry="8" transform="rotate(20 44 24)"/><ellipse cx="29" cy="27" rx="4" ry="8" transform="rotate(-35 29 27)"/><ellipse cx="37" cy="34" rx="4" ry="8" transform="rotate(20 37 34)"/></svg>',
+                tent: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M32 12L8 50h48L32 12Z"/><path d="M32 30l-9 20h18L32 30Z"/><path d="M27 12l5-5 5 5"/></svg>',
+                sun: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="32" cy="32" r="12"/><path d="M32 7v8M32 49v8M7 32h8M49 32h8M14 14l6 6M44 44l6 6M50 14l-6 6M20 44l-6 6"/></svg>',
+                diamond: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8L54 32L32 56L10 32Z"/><path d="M32 19L43 32L32 45L21 32Z"/></svg>'
+            };
+
+            const SEASON_ICONS = {
+                ordinary:     ['leaf', 'sprout', 'flower', 'heart'],
+                christmas:    ['snowflake', 'star', 'tree', 'bell'],
+                newyear:      ['lantern', 'spark', 'diamond', 'flower'],
+                lent:         ['cross', 'leaf', 'star', 'heart'],
+                easter:       ['sun', 'flower', 'sprout', 'star'],
+                pentecost:    ['flame', 'spark', 'heart', 'star'],
+                thanksgiving: ['wheat', 'leaf', 'heart', 'star'],
+                sukkot:       ['tent', 'leaf', 'star', 'wheat']
+            };
+
+            // 刻意避開中央標題區，分布在畫布四周與留白處（手機也會自然留邊呼吸）
+            const SLOTS = [
+                { x: 6,  y: 16, size: 78, rot: -14, depth: 0.9,  alt: false, op: 0.23 },
+                { x: 14, y: 40, size: 54, rot: 12,  depth: 0.6,  alt: true,  op: 0.18 },
+                { x: 5,  y: 66, size: 84, rot: 8,   depth: 1.0,  alt: false, op: 0.22 },
+                { x: 13, y: 88, size: 60, rot: -10, depth: 0.7,  alt: true,  op: 0.20 },
+                { x: 93, y: 15, size: 82, rot: 15,  depth: 0.95, alt: true,  op: 0.23 },
+                { x: 86, y: 38, size: 52, rot: -12, depth: 0.6,  alt: false, op: 0.18 },
+                { x: 94, y: 64, size: 88, rot: -8,  depth: 1.05, alt: true,  op: 0.22 },
+                { x: 87, y: 87, size: 62, rot: 11,  depth: 0.75, alt: false, op: 0.20 },
+                { x: 30, y: 8,  size: 46, rot: -18, depth: 0.5,  alt: false, op: 0.16 },
+                { x: 70, y: 9,  size: 48, rot: 16,  depth: 0.55, alt: true,  op: 0.16 },
+                { x: 38, y: 92, size: 56, rot: 6,   depth: 0.65, alt: false, op: 0.18 },
+                { x: 64, y: 90, size: 50, rot: -9,  depth: 0.6,  alt: true,  op: 0.17 }
+            ];
+
+            let motifEls = [];
+            function renderSeasonMotifs(seasonId) {
+                const pool = SEASON_ICONS[seasonId] || SEASON_ICONS.ordinary;
+                layer.innerHTML = SLOTS.map((slot, i) => {
+                    const key = pool[i % pool.length];
+                    const dur = 7.5 + (i % 5) * 1.4;
+                    const delay = -(i * 0.9);
+                    return `<div class="bg-motif ${slot.alt ? 'is-alt' : ''}" data-depth="${slot.depth}" style="--m-x:${slot.x}%;--m-y:${slot.y}%;--m-size:${slot.size}px;--m-rot:${slot.rot}deg;--m-op:${slot.op};--m-dur:${dur}s;--m-delay:${delay}s;"><div class="motif-drift">${ICONS[key]}</div></div>`;
+                }).join('');
+                motifEls = Array.from(layer.querySelectorAll('.bg-motif'));
+            }
+            window._renderSeasonMotifs = renderSeasonMotifs;
+            renderSeasonMotifs(_activeBoardSeason);
+
+            function spawnBurst(cx, cy, color) {
+                if (prefersReduced) return;
+                const ripple = document.createElement('span');
+                ripple.className = 'motif-ripple';
+                ripple.style.left = cx + 'px';
+                ripple.style.top = cy + 'px';
+                ripple.style.borderColor = color;
+                document.body.appendChild(ripple);
+                setTimeout(() => ripple.remove(), 800);
+
+                const count = 8;
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+                    const dist = 34 + Math.random() * 28;
+                    const spark = document.createElement('span');
+                    spark.className = 'motif-spark';
+                    spark.style.left = cx + 'px';
+                    spark.style.top = cy + 'px';
+                    spark.style.background = color;
+                    spark.style.setProperty('--sx', Math.round(Math.cos(angle) * dist) + 'px');
+                    spark.style.setProperty('--sy', Math.round(Math.sin(angle) * dist) + 'px');
+                    document.body.appendChild(spark);
+                    setTimeout(() => spark.remove(), 750);
+                }
+            }
+
+            // 滑鼠移動時：圖騰視差微動 + 靠近自動亮起放大
+            window.addEventListener('pointermove', (e) => {
+                if (prefersReduced) return;
+                const nx = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
+                const ny = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
+                for (const el of motifEls) {
+                    const depth = parseFloat(el.dataset.depth || '0.7');
+                    el.style.setProperty('--px', (nx * depth * -14).toFixed(1) + 'px');
+                    el.style.setProperty('--py', (ny * depth * -12).toFixed(1) + 'px');
+                    const rect = el.getBoundingClientRect();
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+                    const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+                    el.classList.toggle('is-near', dist < Math.max(76, rect.width * 0.95));
+                }
+            }, { passive: true });
+
+            // 點擊背景空白處（或靠近任一圖騰）觸發彈跳＋漣漪＋星點散開
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('.event-card, button, a, select, input, .season-pill')) return;
+                let hit = null;
+                let bestDist = 110;
+                for (const el of motifEls) {
+                    const rect = el.getBoundingClientRect();
+                    const d = Math.hypot(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+                    if (d < bestDist) { bestDist = d; hit = el; }
+                }
+                if (hit) {
+                    const rect = hit.getBoundingClientRect();
+                    const color = getComputedStyle(hit).color;
+                    hit.classList.remove('is-pop');
+                    void hit.offsetWidth;
+                    hit.classList.add('is-pop');
+                    spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, color);
+                } else {
+                    const style = getComputedStyle(document.documentElement);
+                    spawnBurst(e.clientX, e.clientY, style.getPropertyValue('--accent').trim() || '#38a169');
+                }
+            });
         })();
 
         /* ── 既有佈告欄資料抓取與渲染邏輯（完整保留） ── */
