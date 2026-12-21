@@ -662,7 +662,7 @@ async function loadAdminData() {
                       <input class="form-check-input" type="checkbox" role="switch" ${isEnabled ? 'checked' : ''} onchange="toggleStatus('${cardKey}', '${g.status}')">
                     </div>
                   </div>
-                  <div class="text-muted small mb-2">代碼: <code class="ministry-page-code" data-uuid="${cardKey}">${revealedCode || '••••（需最高權限）'}</code></div>
+                  <div class="text-muted small mb-2 ministry-page-code-row" data-uuid="${cardKey}" style="display: ${revealedCode ? '' : 'none'};">代碼: <code class="ministry-page-code" data-uuid="${cardKey}">${revealedCode}</code></div>
                 </div>
                 <div>
                   <div class="d-flex gap-1 flex-wrap mt-2">
@@ -2898,7 +2898,10 @@ async function handleGroupSearchKeydown(event) {
     if (window._revealedMinistryPageCodes && window._revealedMinistryPageCodes.size > 0) {
       window._revealedMinistryPageCodes = new Map();
       document.querySelectorAll('.ministry-page-code').forEach(el => {
-        el.textContent = '••••（需最高權限）';
+        el.textContent = '';
+      });
+      document.querySelectorAll('.ministry-page-code-row').forEach(row => {
+        row.style.display = 'none';
       });
       getNotifier().info('已隱藏各分頁代碼');
     }
@@ -2914,7 +2917,10 @@ async function handleGroupSearchKeydown(event) {
     window._revealedMinistryPageCodes = map;
     document.querySelectorAll('.ministry-page-code').forEach(el => {
       const uuid = el.getAttribute('data-uuid');
-      el.textContent = (uuid && map.get(uuid)) || '（未設定）';
+      el.textContent = (uuid && map.get(uuid)) || '';
+    });
+    document.querySelectorAll('.ministry-page-code-row').forEach(row => {
+      row.style.display = '';
     });
     if (input) input.value = '';
     if (typeof filterGroups === 'function') filterGroups();
