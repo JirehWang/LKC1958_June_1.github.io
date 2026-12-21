@@ -272,6 +272,87 @@
       border: 1px solid var(--border-strong);
       box-shadow: var(--shadow);
     }
+    .stage-frame.is-pseudo-fullscreen,
+    .stage-frame:fullscreen,
+    .stage-frame:-webkit-full-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      aspect-ratio: auto;
+      border: 0;
+      border-radius: 0;
+      background: #000000;
+      box-shadow: none;
+      z-index: 9999;
+    }
+    body.is-fs-locked {
+      overflow: hidden;
+    }
+    .stage-fs-fab {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      z-index: 12;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .stage-fs-fab:hover { background: var(--brand); color: #ffffff; }
+    .fs-overlay-bar {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 15;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .stage-frame.is-pseudo-fullscreen .fs-overlay-bar,
+    .stage-frame:fullscreen .fs-overlay-bar,
+    .stage-frame:-webkit-full-screen .fs-overlay-bar {
+      display: flex;
+    }
+    .stage-frame.is-pseudo-fullscreen .stage-fs-fab,
+    .stage-frame:fullscreen .stage-fs-fab,
+    .stage-frame:-webkit-full-screen .stage-fs-fab {
+      display: none;
+    }
+    .fs-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 6px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fs-pill:hover { background: var(--brand); color: #ffffff; }
     .stage-frame iframe,
     .stage-frame video,
     .standby-card,
@@ -483,9 +564,16 @@
           <span class="slide-loading" id="slide-loading" hidden>載入投影片中…</span>
         </div>
 
+        <div class="fs-overlay-bar" id="fs-overlay-bar">
+          <button type="button" class="fs-pill" id="fs-audio-btn" hidden>🔇 開啟聲音</button>
+          <button type="button" class="fs-pill" id="fs-exit-btn" style="margin-left:auto;">✕ 退出全螢幕</button>
+        </div>
+
         <button type="button" class="unmute-overlay" id="unmute-overlay" hidden>
           <span>🔇 目前為靜音（點此開啟聲音）</span>
         </button>
+
+        <button type="button" class="stage-fs-fab" id="stage-fs-fab" aria-label="全螢幕觀看" hidden>⛶ 全螢幕</button>
       </div>
 
       <div class="slide-viewer-nav" id="slide-viewer-nav" hidden>
@@ -530,6 +618,9 @@
       const volBox = document.getElementById('vol-box');
       const volSlider = document.getElementById('vol-slider');
       const fullscreenBtn = document.getElementById('fullscreen-btn');
+      const stageFsFab = document.getElementById('stage-fs-fab');
+      const fsExitBtn = document.getElementById('fs-exit-btn');
+      const fsAudioBtn = document.getElementById('fs-audio-btn');
       const stageFrame = document.getElementById('stage-frame');
       const standbyCard = document.getElementById('standby-card');
       const standbyTitle = document.getElementById('standby-title');
@@ -605,13 +696,16 @@
         const isVideoMode = activeSource === 'youtube' || activeSource === 'local_stream';
         audioToggle.hidden = activeSource === 'slides';
         volBox.hidden = activeSource === 'slides';
+        fsAudioBtn.hidden = !isVideoMode;
 
         const unmuted = !viewerMuted;
         audioToggle.classList.toggle('is-unmuted', unmuted);
         audioToggle.setAttribute('aria-pressed', String(unmuted));
         audioToggle.textContent = unmuted ? '🔊 聲音開啟（點此靜音）' : '🔇 開啟聲音';
+        fsAudioBtn.textContent = unmuted ? '🔊 靜音' : '🔇 開啟聲音';
 
         unmuteOverlay.hidden = !(viewerMuted && isVideoMode);
+        stageFsFab.hidden = activeSource === 'none';
       }
 
       function applyAudioSettings() {
@@ -641,6 +735,7 @@
       }
 
       audioToggle.addEventListener('click', toggleAudio);
+      fsAudioBtn.addEventListener('click', toggleAudio);
       unmuteOverlay.addEventListener('click', () => {
         if (viewerMuted) toggleAudio();
       });
@@ -651,18 +746,95 @@
         applyAudioSettings();
       });
 
-      fullscreenBtn.addEventListener('click', () => {
-        const doc = document;
-        if (doc.fullscreenElement || doc.webkitFullscreenElement) {
-          if (doc.exitFullscreen) doc.exitFullscreen().catch(() => {});
-          else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
-          return;
-        }
-        if (activeSource === 'local_stream' && localVideo.webkitEnterFullscreen) {
+      // Cross-platform Fullscreen (Native API + iOS Safari video native + pseudo-fullscreen fallback)
+      let isPseudoFullscreen = false;
+
+      function isAnyFullscreen() {
+        return isPseudoFullscreen || Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      function syncFullscreenUI() {
+        const active = isAnyFullscreen();
+        fullscreenBtn.textContent = active ? '退出全螢幕' : '全螢幕';
+        fullscreenBtn.setAttribute('aria-pressed', String(active));
+        document.body.classList.toggle('is-fs-locked', isPseudoFullscreen);
+      }
+
+      function enterPseudoFullscreen() {
+        isPseudoFullscreen = true;
+        stageFrame.classList.add('is-pseudo-fullscreen');
+        syncFullscreenUI();
+      }
+
+      function exitPseudoFullscreen() {
+        isPseudoFullscreen = false;
+        stageFrame.classList.remove('is-pseudo-fullscreen');
+        syncFullscreenUI();
+      }
+
+      async function enterFullscreen() {
+        // iPhone Safari does not support Element.requestFullscreen on <div>,
+        // but supports native fullscreen directly on <video>.
+        if (
+          activeSource === 'local_stream' &&
+          !stageFrame.requestFullscreen &&
+          !stageFrame.webkitRequestFullscreen &&
+          localVideo.webkitEnterFullscreen
+        ) {
           try { localVideo.webkitEnterFullscreen(); return; } catch (_) {}
         }
-        if (stageFrame.requestFullscreen) stageFrame.requestFullscreen().catch(() => {});
-        else if (stageFrame.webkitRequestFullscreen) stageFrame.webkitRequestFullscreen();
+
+        if (stageFrame.requestFullscreen) {
+          try {
+            await stageFrame.requestFullscreen();
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch(() => {});
+            }
+            syncFullscreenUI();
+            return;
+          } catch (_) {
+            // Fall through to pseudo-fullscreen
+          }
+        } else if (stageFrame.webkitRequestFullscreen) {
+          try {
+            stageFrame.webkitRequestFullscreen();
+            syncFullscreenUI();
+            return;
+          } catch (_) {}
+        }
+
+        // Universal fallback (iPhone Safari YouTube / Slides / restricted webviews)
+        enterPseudoFullscreen();
+      }
+
+      function exitFullscreen() {
+        if (isPseudoFullscreen) {
+          exitPseudoFullscreen();
+        }
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          try {
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } catch (_) {}
+        }
+        try {
+          if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+        } catch (_) {}
+        syncFullscreenUI();
+      }
+
+      function toggleFullscreen() {
+        if (isAnyFullscreen()) exitFullscreen();
+        else enterFullscreen();
+      }
+
+      fullscreenBtn.addEventListener('click', toggleFullscreen);
+      stageFsFab.addEventListener('click', enterFullscreen);
+      fsExitBtn.addEventListener('click', exitFullscreen);
+      document.addEventListener('fullscreenchange', syncFullscreenUI);
+      document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isPseudoFullscreen) exitFullscreen();
       });
 
       function updateSyncUI() {
@@ -760,6 +932,13 @@
             events: {
               onReady() {
                 ytReady = true;
+                try {
+                  const iframe = ytPlayer.getIframe && ytPlayer.getIframe();
+                  if (iframe) {
+                    iframe.setAttribute('allowfullscreen', '');
+                    iframe.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
+                  }
+                } catch (_) {}
                 applyAudioSettings();
                 if (activeSource === 'youtube' && latestState) {
                   syncYouTubePlayback(latestState, true);
