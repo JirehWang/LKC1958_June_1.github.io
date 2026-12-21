@@ -2890,30 +2890,25 @@ async function submitUnlockVerifyCode() {
 
 window.submitUnlockVerifyCode = submitUnlockVerifyCode;
 
-async function promptRevealPageCodes() {
-  const btn = document.getElementById('revealPageCodesBtn');
-  if (window._revealedMinistryPageCodes && window._revealedMinistryPageCodes.size > 0) {
-    window._revealedMinistryPageCodes = new Map();
-    document.querySelectorAll('.ministry-page-code').forEach(el => {
-      el.textContent = '••••（需最高權限）';
-    });
-    if (btn) btn.textContent = '🔑 顯示代碼';
-    return;
-  }
-  const masterCode = window.prompt('請輸入最高權限代碼以顯示各分頁代碼：');
-  if (!masterCode || !masterCode.trim()) return;
-  const authSvc = window.MinistrySupabaseService;
-  if (!authSvc || typeof authSvc.getPageCodes !== 'function') {
-    getNotifier().error('驗證服務不可用');
-    return;
-  }
-  getNotifier().showLoading('驗證最高權限中...');
-  try {
-    const res = await authSvc.getPageCodes({ masterCode: masterCode.trim() });
-    if (!res || !res.success || !Array.isArray(res.pages)) {
-      getNotifier().error('❌ ' + ((res && res.message) || '最高權限代碼錯誤'));
-      return;
+async function handleGroupSearchKeydown(event) {
+  if (!event || event.key !== 'Enter') return;
+  const input = event.target;
+  const raw = (input && input.value || '').trim();
+  if (!raw) {
+    if (window._revealedMinistryPageCodes && window._revealedMinistryPageCodes.size > 0) {
+      window._revealedMinistryPageCodes = new Map();
+      document.querySelectorAll('.ministry-page-code').forEach(el => {
+        el.textContent = '••••（需最高權限）';
+      });
+      getNotifier().info('已隱藏各分頁代碼');
     }
+    return;
+  }
+  const authSvc = window.MinistrySupabaseService;
+  if (!authSvc || typeof authSvc.getPageCodes !== 'function') return;
+  try {
+    const res = await authSvc.getPageCodes({ masterCode: raw });
+    if (!res || !res.success || !Array.isArray(res.pages)) return;
     const map = new Map();
     res.pages.forEach(p => { if (p && p.uuid) map.set(p.uuid, p.pageId || ''); });
     window._revealedMinistryPageCodes = map;
@@ -2921,15 +2916,14 @@ async function promptRevealPageCodes() {
       const uuid = el.getAttribute('data-uuid');
       el.textContent = (uuid && map.get(uuid)) || '（未設定）';
     });
-    if (btn) btn.textContent = '🙈 隱藏代碼';
+    if (input) input.value = '';
+    if (typeof filterGroups === 'function') filterGroups();
     getNotifier().success('✅ 已顯示各分頁代碼');
-  } catch (err) {
-    getNotifier().error('❌ 驗證失敗，請稍後再試');
-  } finally {
-    getNotifier().hideLoading();
+  } catch (_) {
+    // 普通搜尋按 Enter 時靜默忽略
   }
 }
-window.promptRevealPageCodes = promptRevealPageCodes;
+window.handleGroupSearchKeydown = handleGroupSearchKeydown;
 
 
 // ============================================================
