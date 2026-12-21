@@ -294,20 +294,17 @@
 
     /* 10-Room Auto Allocator Bar */
     .room-bar {
-      padding: 12px 16px;
+      padding: 10px 16px;
       margin-bottom: 12px;
       border-radius: 14px;
       background: var(--surface);
       border: 1px solid var(--border);
       box-shadow: var(--shadow);
-    }
-    .room-bar-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 9px;
     }
     .room-current {
       display: inline-flex;
@@ -330,49 +327,8 @@
     .room-hint {
       font-size: 12px;
       color: var(--ink-muted);
-    }
-    .room-grid {
-      display: grid;
-      grid-template-columns: repeat(10, minmax(0, 1fr));
-      gap: 6px;
-    }
-    .room-slot {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      min-height: 36px;
-      padding: 4px 6px;
-      border: 1px solid var(--border-strong);
-      border-radius: 9px;
-      background: var(--surface-soft);
-      color: var(--ink-soft);
-      font-size: 12px;
-      font-weight: 700;
       font-variant-numeric: tabular-nums;
-      cursor: pointer;
-      white-space: nowrap;
     }
-    .room-slot:hover { border-color: var(--brand); color: var(--ink); }
-    .room-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #94a3b8;
-      flex: none;
-    }
-    .room-slot.is-mine {
-      background: var(--brand);
-      border-color: var(--brand);
-      color: #ffffff;
-    }
-    html[data-theme="dark"] .room-slot.is-mine { color: #06211e; }
-    .room-slot.is-mine .room-dot { background: #ffffff; }
-    html[data-theme="dark"] .room-slot.is-mine .room-dot { background: #06211e; }
-    .room-slot.is-standby { border-color: rgba(217, 119, 6, 0.55); }
-    .room-slot.is-standby .room-dot { background: #f59e0b; }
-    .room-slot.is-live-other { border-color: rgba(185, 28, 28, 0.55); }
-    .room-slot.is-live-other .room-dot { background: #ef4444; }
 
     .conflict-banner {
       display: flex;
@@ -678,7 +634,6 @@
       .vol-wrap { flex: 1 1 auto; justify-content: space-between; }
       .vol-wrap input[type="range"] { width: 96px; }
       .thumb-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
-      .room-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     }
   </style>
 </head>
@@ -723,15 +678,12 @@
       </div>
     </div>
 
-    <div class="room-bar" role="region" aria-label="預設 10 組場次管理">
-      <div class="room-bar-head">
-        <span class="room-current">
-          <span id="room-current-text">場次偵測中…</span>
-          <span class="room-mode-badge" id="room-mode-badge">自動分配</span>
-        </span>
-        <span class="room-hint">新開主控台會自動跳到下一個空閒場次 · 綠=目前 · 黃=他人待命 · 紅=他人投影中</span>
-      </div>
-      <div class="room-grid" id="room-grid"></div>
+    <div class="room-bar" role="status" aria-live="polite">
+      <span class="room-current">
+        <span id="room-current-text">系統自動掃描空閒場次中…</span>
+        <span class="room-mode-badge" id="room-mode-badge">自動分配</span>
+      </span>
+      <span class="room-hint" id="room-usage-hint">自動偵測並避開使用中頻道（衝突時自動換房）</span>
     </div>
 
     <div class="share-bar">
@@ -922,7 +874,7 @@
       const stopAllBtn = document.getElementById('stop-all-btn');
       const roomCurrentText = document.getElementById('room-current-text');
       const roomModeBadge = document.getElementById('room-mode-badge');
-      const roomGridEl = document.getElementById('room-grid');
+      const roomUsageHint = document.getElementById('room-usage-hint');
       const conflictBanner = document.getElementById('conflict-banner');
       const conflictText = document.getElementById('conflict-text');
       const conflictCopyBtn = document.getElementById('conflict-copy-btn');
@@ -1023,41 +975,14 @@
 
       function renderRoomSlots(roomMap) {
         const map = roomMap || (lobby ? lobby.getRoomMap() : new Map());
-        const btns = roomGridEl.querySelectorAll('.room-slot');
-        btns.forEach((btn) => {
-          const r = btn.dataset.room;
-          const info = map.get(r);
-          const isMine = r === activeRoom;
-          btn.classList.toggle('is-mine', isMine);
-          btn.classList.toggle('is-standby', !isMine && Boolean(info && info.otherCount > 0 && info.status !== 'live'));
-          btn.classList.toggle('is-live-other', !isMine && Boolean(info && info.otherCount > 0 && info.status === 'live'));
-          btn.setAttribute('aria-pressed', String(isMine));
-          if (isMine) btn.title = r + '（你目前使用中）';
-          else if (info && info.otherCount > 0) btn.title = r + (info.status === 'live' ? '（其他主控投影中）' : '（其他主控待命中）');
-          else btn.title = r + '（空閒，點擊切換）';
+        let activeCount = 0;
+        map.forEach((info) => {
+          if (info && info.count > 0) activeCount += 1;
         });
+        if (roomUsageHint) {
+          roomUsageHint.textContent = '自動匹配空閒頻道（目前線上 ' + activeCount + ' 組使用中）';
+        }
       }
-
-      DEFAULT_ROOMS.forEach((r, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'room-slot';
-        btn.dataset.room = r;
-        const dot = document.createElement('span');
-        dot.className = 'room-dot';
-        dot.setAttribute('aria-hidden', 'true');
-        const label = document.createElement('span');
-        label.textContent = String(idx + 1).padStart(2, '0');
-        btn.appendChild(dot);
-        btn.appendChild(label);
-        btn.addEventListener('click', () => {
-          if (r === activeRoom) return;
-          const nextUrl = new URL(window.location.href);
-          nextUrl.searchParams.set('room', r);
-          window.location.href = nextUrl.href;
-        });
-        roomGridEl.appendChild(btn);
-      });
 
       async function initHostKey(forceReset) {
         try {
