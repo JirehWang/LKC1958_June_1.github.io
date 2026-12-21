@@ -2,6 +2,8 @@
   const SUPABASE_URL = 'https://ioxlptzwpmczsxboggct.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_By6SrH7lHFwdOCgw8srvUg_swLAM3cz';
   const DEFAULT_CHANNEL_NAME = 'lkc-video-sync';
+  const LOBBY_CHANNEL_NAME = 'lkc-video-sync-lobby';
+  const DEFAULT_ROOMS = Array.from({ length: 10 }, (_, i) => 'room-' + (i + 1));
   const HOST_KEY_STORAGE = 'lkc_video_sync_host_jwk_v1';
   const SLIDE_CHUNK_SIZE = 32 * 1024;
   const SLIDE_CHUNK_INTERVAL_MS = 110;
@@ -136,13 +138,22 @@
     }
   }
 
-  function getChannelName() {
+  function sanitizeRoom(raw) {
+    return String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+  }
+
+  function getRoomFromUrl() {
     try {
       const params = new URLSearchParams(window.location.search);
-      const room = (params.get('room') || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
-      if (room) return DEFAULT_CHANNEL_NAME + '-' + room.slice(0, 32);
-    } catch (_) {}
-    return DEFAULT_CHANNEL_NAME;
+      return sanitizeRoom(params.get('room') || '');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function getChannelName(roomOverride) {
+    const room = roomOverride !== undefined ? sanitizeRoom(roomOverride) : getRoomFromUrl();
+    return room ? (DEFAULT_CHANNEL_NAME + '-' + room) : DEFAULT_CHANNEL_NAME;
   }
 
   function parseYouTubeId(input) {
@@ -222,6 +233,7 @@
 
   function createVideoSyncClient({
     role,
+    roomName,
     hostPrivateKey,
     viewerVerifyKey,
     requireSignature,
@@ -236,7 +248,7 @@
     onClockSync,
     onSecurityReject
   }) {
-    const channelName = getChannelName();
+    const channelName = getChannelName(roomName);
     const clientId = role + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 
     let privateKey = hostPrivateKey || null;
@@ -924,7 +936,177 @@
     };
   }
 
+  /**
+   * Lightweight host-only Presence lobby for auto-assigning DEFAULT_ROOMS (room-1..room-10)
+   * with zero database. Viewers never connect to this channel.
+   */
+  function createRoomLobbyClient({ onUpdate } = {}) {
+    const hostId = 'lobby-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    let joinedAt = Date.now();
+    let currentRoom = '';
+    let currentStatus = 'standby';
+    let lastTrackedSig = '';
+    let isSubscribed = false;
+    let isDestroyed = false;
+    let channel = null;
+    let syncResolvers = [];
+
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      return {
+        hostId,
+        waitForInitialSync: () => Promise.resolve(new Map()),
+        getRoomMap: () => new Map(),
+        pickNextFreeRoom: () => DEFAULT_ROOMS[0],
+        hasConflict: () => false,
+        claimRoom() {},
+        setStatus() {},
+        destroy() {}
+      };
+    }
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      realtime: { params: { eventsPerSecond: 5 } }
+    });
+
+    function buildRoomMap() {
+      const map = new Map();
+      if (!channel) return map;
+      const state = channel.presenceState();
+      Object.keys(state).forEach((key) => {
+        const metas = state[key] || [];
+        metas.forEach((meta) => {
+          if (!meta || meta.role !== 'host' || !meta.room) return;
+          const r = sanitizeRoom(meta.room);
+          if (!r) return;
+          const isMe = key === hostId;
+          const prev = map.get(r) || {
+            room: r,
+            count: 0,
+            otherCount: 0,
+            isMine: false,
+            status: 'standby',
+            winnerId: key,
+            winnerJoinedAt: Number(meta.joinedAt) || 0
+          };
+          prev.count += 1;
+          if (!isMe) prev.otherCount += 1;
+          if (isMe) prev.isMine = true;
+          if (meta.status === 'live') prev.status = 'live';
+          const mTime = Number(meta.joinedAt) || 0;
+          if (mTime < prev.winnerJoinedAt || (mTime === prev.winnerJoinedAt && key < prev.winnerId)) {
+            prev.winnerId = key;
+            prev.winnerJoinedAt = mTime;
+          }
+          map.set(r, prev);
+        });
+      });
+      return map;
+    }
+
+    function notify() {
+      const map = buildRoomMap();
+      if (onUpdate) onUpdate(map);
+      if (syncResolvers.length) {
+        const list = syncResolvers.splice(0, syncResolvers.length);
+        list.forEach((fn) => fn(map));
+      }
+    }
+
+    async function pushTrack(force) {
+      if (!channel || !isSubscribed || !currentRoom) return;
+      const sig = currentRoom + ':' + currentStatus;
+      if (!force && sig === lastTrackedSig) return;
+      lastTrackedSig = sig;
+      try {
+        await channel.track({ role: 'host', room: currentRoom, status: currentStatus, joinedAt });
+      } catch (_) {}
+    }
+
+    channel = sb.channel(LOBBY_CHANNEL_NAME, {
+      config: { presence: { key: hostId } }
+    });
+
+    channel
+      .on('presence', { event: 'sync' }, notify)
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          isSubscribed = true;
+          // Give Presence sync a brief tick to populate before resolving waiters.
+          setTimeout(() => {
+            if (!isDestroyed) notify();
+          }, 350);
+          if (currentRoom) await pushTrack(true);
+        }
+      });
+
+    function waitForInitialSync(timeoutMs = 1500) {
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = (map) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(map || buildRoomMap());
+        };
+        const timer = setTimeout(() => finish(buildRoomMap()), timeoutMs);
+        if (isSubscribed) {
+          setTimeout(() => finish(buildRoomMap()), 250);
+        } else {
+          syncResolvers.push(finish);
+        }
+      });
+    }
+
+    function pickNextFreeRoom(mapOverride) {
+      const map = mapOverride || buildRoomMap();
+      for (const r of DEFAULT_ROOMS) {
+        const info = map.get(r);
+        if (!info || info.otherCount === 0) return r;
+      }
+      return null;
+    }
+
+    function hasConflict(roomName) {
+      const r = sanitizeRoom(roomName);
+      const info = buildRoomMap().get(r);
+      if (!info || info.otherCount === 0) return false;
+      return info.winnerId !== hostId;
+    }
+
+    function claimRoom(roomName, status) {
+      currentRoom = sanitizeRoom(roomName);
+      if (status) currentStatus = status;
+      joinedAt = Date.now();
+      pushTrack(true);
+    }
+
+    function setStatus(status) {
+      const next = status === 'live' ? 'live' : 'standby';
+      if (next === currentStatus) return;
+      currentStatus = next;
+      pushTrack(false);
+    }
+
+    return {
+      hostId,
+      waitForInitialSync,
+      getRoomMap: buildRoomMap,
+      pickNextFreeRoom,
+      hasConflict,
+      claimRoom,
+      setStatus,
+      destroy() {
+        isDestroyed = true;
+        if (channel) {
+          try { sb.removeChannel(channel); } catch (_) {}
+          channel = null;
+        }
+      }
+    };
+  }
+
   window.LKC_VIDEO_SYNC = {
+    DEFAULT_ROOMS,
     BITRATE_PRESETS,
     SLIDE_QUALITY_PRESETS,
     hasWebCrypto,
@@ -932,12 +1114,15 @@
     importPublicKeyFromHash,
     signEventPayload,
     verifyEventPayload,
+    sanitizeRoom,
+    getRoomFromUrl,
     getChannelName,
     parseYouTubeId,
     formatTime,
     naturalCompare,
     compressCanvasToDataUrl,
     createVideoSyncClient,
+    createRoomLobbyClient,
     createLocalBroadcaster,
     createStreamReceiver
   };

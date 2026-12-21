@@ -18,5 +18,5 @@
   - 主控瀏覽器本機自動產生 ECDSA P-256 金鑰（私鑰僅存於主控瀏覽器 `localStorage`），每則 `video_state`、`slide_chunk`、`sync_pong` 與 `rtc_signal` 皆附加數位簽章。
   - 主控複製的觀看連結自動帶入 `#pk=<公鑰>`；觀眾端在密碼學層級驗證簽章，即使他人自行開啟 `host.html` 或偽造 WebSocket 封包也無法控制觀眾畫面。
   - *(進階說明：若未來需要「特定帳號才能登入打開 `host.html`」，可再接入 Supabase Auth 帳號登入與 Realtime Channel 授權。)*
-- **即時頻道**（`video-sync.js`）：預設 `lkc-video-sync`（有 `?room=` 時為 `lkc-video-sync-<room>`）；Presence 僅於連線成功時註冊一次以避免頻率限制。
+- **即時頻道與 10 組自動分配**（`video-sync.js`）：預設提供 `room-1`～`room-10` 共 10 組獨立頻道（`lkc-video-sync-room-N`），並透過僅主控端連線的輕量 Presence 大廳頻道（`lkc-video-sync-lobby`）自動偵測空閒場次；新開 `host.html` 會自動跳到下一個未被使用的 room（並寫入網址避免重整換房），也可手動點擊 01～10 切換或使用自訂 `?room=代碼`。觀眾端只會連到指定 room，不增加額外大廳流量。
 - **投影片同步**：瀏覽器本機壓縮圖片（或透過 `pdf.js` 逐頁轉換 PDF），以 32 KB 分塊廣播（`slide_chunk`）並搭配接收端記憶體快取與 `request_slide` 防暴衝去重（2.5 秒冷卻）；`.pptx` 檔案請先另存為 PDF 或匯出 PNG 後拖曳上傳。

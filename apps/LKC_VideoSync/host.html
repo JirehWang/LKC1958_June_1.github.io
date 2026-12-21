@@ -292,6 +292,88 @@
       flex-wrap: wrap;
     }
 
+    /* 10-Room Auto Allocator Bar */
+    .room-bar {
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .room-bar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+    .room-current {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .room-mode-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--brand-tint);
+      border: 1px solid var(--brand);
+      color: var(--brand-strong);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .room-hint {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .room-grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .room-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 4px 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: var(--surface-soft);
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .room-slot:hover { border-color: var(--brand); color: var(--ink); }
+    .room-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex: none;
+    }
+    .room-slot.is-mine {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+    html[data-theme="dark"] .room-slot.is-mine { color: #06211e; }
+    .room-slot.is-mine .room-dot { background: #ffffff; }
+    html[data-theme="dark"] .room-slot.is-mine .room-dot { background: #06211e; }
+    .room-slot.is-standby { border-color: rgba(217, 119, 6, 0.55); }
+    .room-slot.is-standby .room-dot { background: #f59e0b; }
+    .room-slot.is-live-other { border-color: rgba(185, 28, 28, 0.55); }
+    .room-slot.is-live-other .room-dot { background: #ef4444; }
+
     .input-row {
       display: flex;
       gap: 8px;
@@ -569,6 +651,7 @@
       .vol-wrap { flex: 1 1 auto; justify-content: space-between; }
       .vol-wrap input[type="range"] { width: 96px; }
       .thumb-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+      .room-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     }
   </style>
 </head>
@@ -603,6 +686,17 @@
         <button type="button" role="tab" class="source-tab" id="tab-local" aria-selected="false">本地端影片</button>
         <button type="button" role="tab" class="source-tab" id="tab-slides" aria-selected="false">投影片同步</button>
       </div>
+    </div>
+
+    <div class="room-bar" role="region" aria-label="預設 10 組場次管理">
+      <div class="room-bar-head">
+        <span class="room-current">
+          <span id="room-current-text">場次偵測中…</span>
+          <span class="room-mode-badge" id="room-mode-badge">自動分配</span>
+        </span>
+        <span class="room-hint">新開主控台會自動跳到下一個空閒場次 · 綠=目前 · 黃=他人待命 · 紅=他人投影中</span>
+      </div>
+      <div class="room-grid" id="room-grid"></div>
     </div>
 
     <div class="share-bar">
@@ -767,12 +861,15 @@
   <script>
     (() => {
       const {
+        DEFAULT_ROOMS,
         loadOrCreateHostKeyPair,
+        getRoomFromUrl,
         parseYouTubeId,
         formatTime,
         naturalCompare,
         compressCanvasToDataUrl,
         createVideoSyncClient,
+        createRoomLobbyClient,
         createLocalBroadcaster
       } = window.LKC_VIDEO_SYNC;
 
@@ -788,6 +885,9 @@
       const copyLinkBtn = document.getElementById('copy-link-btn');
       const rotateKeyBtn = document.getElementById('rotate-key-btn');
       const stopAllBtn = document.getElementById('stop-all-btn');
+      const roomCurrentText = document.getElementById('room-current-text');
+      const roomModeBadge = document.getElementById('room-mode-badge');
+      const roomGridEl = document.getElementById('room-grid');
 
       const tabYoutube = document.getElementById('tab-youtube');
       const tabLocal = document.getElementById('tab-local');
@@ -841,34 +941,85 @@
       const slidesProgress = document.getElementById('slides-progress');
       const slidesThumbGrid = document.getElementById('slides-thumb-grid');
 
-      // Viewer URL preserving optional ?room= parameter + ECDSA public key hash (#pk=...)
-      const viewerUrlObj = new URL('./index.html', window.location.href);
-      const roomParam = new URLSearchParams(window.location.search).get('room');
-      if (roomParam) viewerUrlObj.searchParams.set('room', roomParam);
-      let viewerUrl = viewerUrlObj.href;
+      // Room & Viewer URL preserving ?room= parameter + ECDSA public key hash (#pk=...)
+      let activeRoom = getRoomFromUrl();
+      let isAutoAssignedRoom = !activeRoom;
+      let hostPrivateKey = null;
       let hostPublicKeyParam = '';
+      let viewerUrl = new URL('./index.html', window.location.href).href;
+      let sync = null;
+      let broadcaster = null;
+      let lobby = null;
       shareUrlEl.textContent = viewerUrl;
 
+      function formatRoomDisplay(r) {
+        const idx = DEFAULT_ROOMS.indexOf(r);
+        if (idx >= 0) return '第 ' + (idx + 1) + ' 組（' + r + '）';
+        return r || '預設場次';
+      }
+
       function refreshViewerShareUrl() {
-        const u = new URL(viewerUrlObj.href);
+        const u = new URL('./index.html', window.location.href);
+        if (activeRoom) u.searchParams.set('room', activeRoom);
         if (hostPublicKeyParam) u.hash = 'pk=' + hostPublicKeyParam;
         viewerUrl = u.href;
         shareUrlEl.textContent = viewerUrl;
         if (openViewerLink) openViewerLink.href = viewerUrl;
+        roomCurrentText.textContent = '目前場次：' + formatRoomDisplay(activeRoom);
       }
+
+      function renderRoomSlots(roomMap) {
+        const map = roomMap || (lobby ? lobby.getRoomMap() : new Map());
+        const btns = roomGridEl.querySelectorAll('.room-slot');
+        btns.forEach((btn) => {
+          const r = btn.dataset.room;
+          const info = map.get(r);
+          const isMine = r === activeRoom;
+          btn.classList.toggle('is-mine', isMine);
+          btn.classList.toggle('is-standby', !isMine && Boolean(info && info.otherCount > 0 && info.status !== 'live'));
+          btn.classList.toggle('is-live-other', !isMine && Boolean(info && info.otherCount > 0 && info.status === 'live'));
+          btn.setAttribute('aria-pressed', String(isMine));
+          if (isMine) btn.title = r + '（你目前使用中）';
+          else if (info && info.otherCount > 0) btn.title = r + (info.status === 'live' ? '（其他主控投影中）' : '（其他主控待命中）');
+          else btn.title = r + '（空閒，點擊切換）';
+        });
+      }
+
+      DEFAULT_ROOMS.forEach((r, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'room-slot';
+        btn.dataset.room = r;
+        const dot = document.createElement('span');
+        dot.className = 'room-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.textContent = String(idx + 1).padStart(2, '0');
+        btn.appendChild(dot);
+        btn.appendChild(label);
+        btn.addEventListener('click', () => {
+          if (r === activeRoom) return;
+          const nextUrl = new URL(window.location.href);
+          nextUrl.searchParams.set('room', r);
+          window.location.href = nextUrl.href;
+        });
+        roomGridEl.appendChild(btn);
+      });
 
       async function initHostKey(forceReset) {
         try {
           const kp = await loadOrCreateHostKeyPair(forceReset);
           if (kp) {
+            hostPrivateKey = kp.privateKey;
             hostPublicKeyParam = kp.publicKeyParam;
-            sync.setHostPrivateKey(kp.privateKey);
+            if (sync) sync.setHostPrivateKey(kp.privateKey);
             refreshViewerShareUrl();
             shareSecurityLabel.textContent = '🔒 已啟用主控安全簽章（只有使用下方連結的觀眾才會接受本主控指令）';
             rotateKeyBtn.hidden = false;
             return;
           }
         } catch (_) {}
+        hostPrivateKey = null;
         hostPublicKeyParam = '';
         rotateKeyBtn.hidden = true;
         shareSecurityLabel.textContent = '觀眾觀看連結（目前為非 HTTPS 環境，安全簽章將於 GitHub Pages 自動啟用）';
@@ -943,6 +1094,7 @@
 
       function updateStopAllBtn() {
         stopAllBtn.disabled = activeSource === 'none';
+        if (lobby) lobby.setStatus(activeSource === 'none' ? 'standby' : 'live');
       }
 
       function switchTab(mode) {
@@ -962,64 +1114,117 @@
       tabLocal.addEventListener('click', () => switchTab('local'));
       tabSlides.addEventListener('click', () => switchTab('slides'));
 
-      const sync = createVideoSyncClient({
-        role: 'host',
-        onStatus(status) {
-          const ok = status === 'connected';
-          liveStatus.classList.toggle('is-connected', ok);
-          statusText.textContent = ok
-            ? '即時同步中（' + sync.channelName + '）'
-            : (status === 'reconnecting' ? '自動重新連線中…' : '離線中，自動重試…');
-          if (ok && activeSource !== 'none') {
+      function createSyncAndBroadcaster(roomName) {
+        sync = createVideoSyncClient({
+          role: 'host',
+          roomName,
+          hostPrivateKey,
+          onStatus(status) {
+            const ok = status === 'connected';
+            liveStatus.classList.toggle('is-connected', ok);
+            statusText.textContent = ok
+              ? '即時同步中（' + sync.channelName + '）'
+              : (status === 'reconnecting' ? '自動重新連線中…' : '離線中，自動重試…');
+            if (ok && activeSource !== 'none') {
+              broadcastCurrentState();
+              if (activeSource === 'slides') sendSlideToViewers(currentSlideIndex, true);
+            }
+          },
+          onPresence(info) {
+            currentViewerIds = info.viewerIds || [];
+            viewerCountEl.textContent = info.viewerCount + ' 台裝置觀看';
+            if (activeSource === 'local_stream' && info.viewerCount > 8) {
+              setLocalFeedback('提醒：目前有 ' + info.viewerCount + ' 台觀看裝置，若出現卡頓建議降低畫質或改用 YouTube 不公開影片。', false);
+            }
+          },
+          onViewerJoin(viewerId) {
             broadcastCurrentState();
-            if (activeSource === 'slides') sendSlideToViewers(currentSlideIndex, true);
+            if (activeSource === 'local_stream' && viewerId && broadcaster && broadcaster.isActive()) {
+              broadcaster.connectToViewer(viewerId);
+            } else if (activeSource === 'slides') {
+              sendSlideToViewers(currentSlideIndex, false);
+            }
+          },
+          onViewerLeave(viewerId) {
+            if (broadcaster) broadcaster.removeViewer(viewerId);
+          },
+          onSignal(payload) {
+            if (broadcaster) broadcaster.handleSignal(payload);
+          },
+          onSlideRequest(payload) {
+            if (activeSource !== 'slides' || !slidesDeckId) return;
+            if (payload.deckId !== slidesDeckId) return;
+            const idx = Number(payload.slideIndex);
+            if (!Number.isInteger(idx) || idx < 0 || idx >= slidesList.length) return;
+            sendSlideToViewers(idx, false);
           }
-        },
-        onPresence(info) {
-          currentViewerIds = info.viewerIds || [];
-          viewerCountEl.textContent = info.viewerCount + ' 台裝置觀看';
-          if (activeSource === 'local_stream' && info.viewerCount > 8) {
-            setLocalFeedback('提醒：目前有 ' + info.viewerCount + ' 台觀看裝置，若出現卡頓建議降低畫質或改用 YouTube 不公開影片。', false);
-          }
-        },
-        onViewerJoin(viewerId) {
-          broadcastCurrentState();
-          if (activeSource === 'local_stream' && viewerId && broadcaster.isActive()) {
-            broadcaster.connectToViewer(viewerId);
-          } else if (activeSource === 'slides') {
-            sendSlideToViewers(currentSlideIndex, false);
-          }
-        },
-        onViewerLeave(viewerId) {
-          broadcaster.removeViewer(viewerId);
-        },
-        onSignal(payload) {
-          broadcaster.handleSignal(payload);
-        },
-        onSlideRequest(payload) {
-          if (activeSource !== 'slides' || !slidesDeckId) return;
-          if (payload.deckId !== slidesDeckId) return;
-          const idx = Number(payload.slideIndex);
-          if (!Number.isInteger(idx) || idx < 0 || idx >= slidesList.length) return;
-          sendSlideToViewers(idx, false);
-        }
-      });
+        });
 
-      const broadcaster = createLocalBroadcaster({
-        videoEl: localVideo,
-        syncClient: sync,
-        onPeerCountChange({ total, connected }) {
-          peerCountEl.hidden = activeSource !== 'local_stream' && total === 0;
-          peerCountEl.textContent = 'P2P ' + connected + ' / ' + total + ' 已連線';
-          peerCountEl.classList.toggle('is-live', connected > 0);
-        },
-        onError(msg) {
-          setLocalFeedback(msg, true);
-        }
-      });
+        broadcaster = createLocalBroadcaster({
+          videoEl: localVideo,
+          syncClient: sync,
+          onPeerCountChange({ total, connected }) {
+            peerCountEl.hidden = activeSource !== 'local_stream' && total === 0;
+            peerCountEl.textContent = 'P2P ' + connected + ' / ' + total + ' 已連線';
+            peerCountEl.classList.toggle('is-live', connected > 0);
+          },
+          onError(msg) {
+            setLocalFeedback(msg, true);
+          }
+        });
 
-      if (!broadcaster.isSupported()) {
-        setLocalFeedback('提醒：此瀏覽器不支援 captureStream()，本地影片串流主控請改用電腦版 Chrome、Edge 或 Firefox。', true);
+        if (!broadcaster.isSupported()) {
+          setLocalFeedback('提醒：此瀏覽器不支援 captureStream()，本地影片串流主控請改用電腦版 Chrome、Edge 或 Firefox。', true);
+        }
+      }
+
+      async function initLobbyAndSync() {
+        lobby = createRoomLobbyClient({
+          onUpdate: (map) => renderRoomSlots(map)
+        });
+
+        if (activeRoom) {
+          roomModeBadge.textContent = '指定場次';
+          refreshViewerShareUrl();
+          renderRoomSlots();
+          lobby.claimRoom(activeRoom, 'standby');
+          createSyncAndBroadcaster(activeRoom);
+          return;
+        }
+
+        // Auto-assign the first unused room from room-1..room-10.
+        roomModeBadge.textContent = '自動偵測中…';
+        const map = await lobby.waitForInitialSync(1500);
+        let chosen = lobby.pickNextFreeRoom(map);
+        if (!chosen) {
+          chosen = DEFAULT_ROOMS[0];
+          roomModeBadge.textContent = '10 組已滿';
+        } else {
+          roomModeBadge.textContent = '自動分配';
+        }
+
+        activeRoom = chosen;
+        lobby.claimRoom(activeRoom, 'standby');
+
+        // Brief tie-break check in case two hosts opened at the exact same moment.
+        await new Promise((r) => setTimeout(r, 350));
+        if (lobby.hasConflict(activeRoom)) {
+          const fallback = lobby.pickNextFreeRoom();
+          if (fallback) {
+            activeRoom = fallback;
+            lobby.claimRoom(activeRoom, 'standby');
+          }
+        }
+
+        try {
+          const updatedUrl = new URL(window.location.href);
+          updatedUrl.searchParams.set('room', activeRoom);
+          window.history.replaceState(null, '', updatedUrl.href);
+        } catch (_) {}
+
+        refreshViewerShareUrl();
+        renderRoomSlots();
+        createSyncAndBroadcaster(activeRoom);
       }
 
       function buildCurrentState(overrides) {
@@ -1075,6 +1280,7 @@
       }
 
       function broadcastCurrentState(overrides) {
+        if (!sync) return false;
         const sent = sync.sendState(buildCurrentState(overrides));
         if (activeSource === 'youtube') {
           ytLastSync.textContent = sent ? ('最後同步：' + nowClock()) : '最後同步：未連線';
@@ -1261,7 +1467,7 @@
         ensureYtSource();
         cancelScheduledPlay();
         try {
-          const delayMs = (ytSyncBuffer && ytSyncBuffer.checked && sync.isConnected()) ? 450 : 0;
+          const delayMs = (ytSyncBuffer && ytSyncBuffer.checked && sync && sync.isConnected()) ? 450 : 0;
           const curTime = Number(ytPlayer.getCurrentTime()) || 0;
           const startAtHostMs = delayMs > 0 ? (Date.now() + delayMs) : 0;
           const sent = broadcastCurrentState({
@@ -1315,7 +1521,7 @@
         cancelScheduledPlay();
         try {
           ytPlayer.seekTo(0, true);
-          const delayMs = (ytSyncBuffer && ytSyncBuffer.checked && sync.isConnected()) ? 450 : 0;
+          const delayMs = (ytSyncBuffer && ytSyncBuffer.checked && sync && sync.isConnected()) ? 450 : 0;
           const startAtHostMs = delayMs > 0 ? (Date.now() + delayMs) : 0;
           const sent = broadcastCurrentState({
             currentTime: 0,
@@ -1440,6 +1646,10 @@
       }
 
       async function startLocalBroadcast() {
+        if (!broadcaster) {
+          setLocalFeedback('場次連線初始化中，請稍後 1 秒再試。', true);
+          return;
+        }
         if (!localObjectUrl) {
           setLocalFeedback('請先選擇一個電腦本地端影片檔案。', true);
           return;
@@ -1530,7 +1740,7 @@
       }
 
       function sendSlideToViewers(idx, force) {
-        if (!slidesDeckId || !slidesList[idx]) return;
+        if (!sync || !slidesDeckId || !slidesList[idx]) return;
         const key = slidesDeckId + ':' + idx;
         const now = Date.now();
         const prev = lastSlideSentAt.get(key) || 0;
@@ -1830,14 +2040,15 @@
       window.addEventListener('beforeunload', () => {
         cancelScheduledPlay();
         stopYtTimers();
-        broadcaster.stop();
-        sync.destroy();
+        if (broadcaster) broadcaster.stop();
+        if (sync) sync.destroy();
+        if (lobby) lobby.destroy();
         if (localObjectUrl) {
           try { URL.revokeObjectURL(localObjectUrl); } catch (_) {}
         }
       });
 
-      initHostKey(false);
+      initHostKey(false).then(() => initLobbyAndSync());
 
       // Theme
       const themeToggle = document.getElementById('theme-toggle');
