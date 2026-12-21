@@ -1,7 +1,7 @@
 (() => {
   const SUPABASE_URL = 'https://ioxlptzwpmczsxboggct.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_By6SrH7lHFwdOCgw8srvUg_swLAM3cz';
-  const VIDEO_CHANNEL_NAME = 'lkc-carol-video-2026';
+  const DEFAULT_CHANNEL_NAME = 'lkc-video-sync';
 
   const ICE_SERVERS = [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -13,6 +13,15 @@
     standard: { label: '標準 1.5M', maxBitrate: 1_500_000 },
     high: { label: '高畫質 3M', maxBitrate: 3_000_000 }
   };
+
+  function getChannelName() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const room = (params.get('room') || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      if (room) return DEFAULT_CHANNEL_NAME + '-' + room.slice(0, 32);
+    } catch (_) {}
+    return DEFAULT_CHANNEL_NAME;
+  }
 
   function parseYouTubeId(input) {
     const raw = String(input || '').trim();
@@ -57,12 +66,14 @@
   }
 
   function createVideoSyncClient({ role, onState, onPresence, onStatus, onSignal, onViewerJoin, onViewerLeave }) {
+    const channelName = getChannelName();
     const clientId = role + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 
     if (!window.supabase || typeof window.supabase.createClient !== 'function') {
       if (onStatus) onStatus('offline');
       return {
         clientId,
+        channelName,
         sendState() {},
         sendSignal() {},
         requestState() {},
@@ -143,7 +154,7 @@
       }
 
       isSubscribed = false;
-      channel = sb.channel(VIDEO_CHANNEL_NAME, {
+      channel = sb.channel(channelName, {
         config: {
           broadcast: { self: false },
           presence: { key: clientId }
@@ -213,6 +224,7 @@
 
     return {
       clientId,
+      channelName,
       isConnected: () => isSubscribed,
       sendState(state) {
         const ts = Date.now();
@@ -235,8 +247,8 @@
   }
 
   /**
-   * Captures video from an HTMLVideoElement and audio via Web Audio API so the
-   * host can independently mute/adjust their own local computer speakers while
+   * Captures video from an HTMLVideoElement and routes audio through Web Audio
+   * API so the host can mute or adjust local speakers independently while
    * continuing to broadcast full audio to viewers.
    */
   function createLocalBroadcaster({ videoEl, syncClient, onPeerCountChange, onError }) {
@@ -251,7 +263,7 @@
     let hostVolume = 1;
     let hostMuted = false;
 
-    const peers = new Map(); // viewerId -> { pc, iceQueue }
+    const peers = new Map();
 
     function notifyPeerCount() {
       if (!onPeerCountChange) return;
@@ -314,7 +326,7 @@
         throw new Error('此瀏覽器不支援本地影片串流擷取（captureStream）。請使用電腦版 Chrome、Edge 或 Firefox 作為主控端。');
       }
 
-      // Ensure videoElement itself is NOT muted because Chrome silences media-element capture when muted.
+      // Keep the media element unmuted; Chrome silences captureStream() audio when muted.
       videoEl.muted = false;
       videoEl.volume = 1;
 
@@ -425,7 +437,6 @@
 
     async function start(viewerIds = []) {
       if (isActive) {
-        // Refresh video track if a new file was loaded
         const nextStream = prepareStream();
         const nextV = nextStream.getVideoTracks()[0];
         const nextA = nextStream.getAudioTracks()[0];
@@ -582,6 +593,7 @@
 
   window.LKC_VIDEO_SYNC = {
     BITRATE_PRESETS,
+    getChannelName,
     parseYouTubeId,
     formatTime,
     createVideoSyncClient,

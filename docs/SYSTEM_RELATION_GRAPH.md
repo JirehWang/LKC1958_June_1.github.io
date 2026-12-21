@@ -707,19 +707,27 @@ sequenceDiagram
 - **播放版本隔離**：華語朗讀版本（`audioVer === '0'`）嚴格拒絕載入台語時間軸，切換至動態估算定位。
 - **異步防競爭**：經文與時間軸載入採用最新序號守衛（`requestId`）與 `AbortController`，舊請求回應一律靜默丟棄。
 
-## 報佳音多裝置同步投影（`apps/LKC_CarolSinging`，2026-12）
+## 報佳音歌詞同步投影（`apps/LKC_CarolSinging`，2026-12）
 
 ```mermaid
 flowchart LR
     LyricsHost["host.html<br/>歌詞主控"] -->|Broadcast / Presence| LyricsCh["Supabase Realtime<br/>lkc-carol-sync-2026"]
     LyricsCh --> LyricsView["index.html<br/>歌詞跟隨投影"]
-    VideoHost["video-host.html<br/>影片主控"] -->|Broadcast / Presence| VideoCh["Supabase Realtime<br/>lkc-carol-video-2026"]
-    VideoCh --> VideoView["video.html<br/>影片跟隨投影"]
+```
+
+- 純靜態頁面部署於 GitHub Pages（使用 `./` 相對路徑），不依賴 GAS、Firebase 或 Supabase 資料表。
+- Presence 僅於連線成功（`SUBSCRIBED`）時註冊一次，避免頻率限制。
+
+## 多裝置同步影片投影（`apps/LKC_VideoSync`，2026-12）
+
+```mermaid
+flowchart LR
+    VideoHost["host.html<br/>影片主控"] -->|Broadcast / Presence| VideoCh["Supabase Realtime<br/>lkc-video-sync（或 -room）"]
+    VideoCh --> VideoView["index.html<br/>影片跟隨投影"]
     VideoHost -.->|WebRTC P2P<br/>本地影片 + 音訊| VideoView
     VideoHost -.->|YouTube IFrame API| YT["YouTube"]
     VideoView -.->|YouTube IFrame API| YT
 ```
 
-- 純靜態頁面部署於 GitHub Pages（所有路由與腳本皆使用 `./` 相對路徑），不依賴 GAS、Firebase 或 Supabase 資料表。
-- 歌詞同步與影片同步各自使用獨立 Supabase Realtime 頻道，彼此互不干擾；Presence 僅於連線成功（`SUBSCRIBED`）時註冊一次，避免頻率限制。
-- 影片同步支援 YouTube 同步播放（接收端以 `performance.now()` 計算偏移避免手機時鐘誤差）與電腦本地端影片 WebRTC 串流（Web Audio API 分離本機喇叭音量與串流音訊，觀眾端可自由開關自己的聲音）。
+- 獨立於報佳音專案的通用同步影片投影工具（GitHub Pages 相對路徑），支援選填 `?room=代碼` 分隔不同場次。
+- 支援 YouTube 同步播放（接收端以 `performance.now()` 計算偏移避免手機時鐘誤差）與電腦本地端影片 WebRTC 串流（Web Audio API 分離本機喇叭音量與串流音訊，觀眾端可自由開關自己的聲音）。

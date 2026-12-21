@@ -4,77 +4,64 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="林口長老教會多裝置同步影片投影主控台：支援 YouTube 同步播放與電腦本地端影片串流投影。">
-  <meta name="theme-color" content="#0f271e" id="meta-theme-color">
+  <meta name="theme-color" content="#0f172a" id="meta-theme-color">
   <title>影片同步主控台｜林口長老教會</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;800&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: light;
       --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
-      --font-serif: "Cormorant Garamond", "Noto Serif TC", "Songti TC", Georgia, serif;
-      --bg: #102a1f;
+      --bg: #eef2f6;
       --bg-scene:
-        radial-gradient(ellipse 75% 55% at 15% 8%, rgba(140, 28, 42, 0.72) 0%, transparent 62%),
-        radial-gradient(ellipse 65% 50% at 88% 82%, rgba(132, 24, 38, 0.65) 0%, transparent 58%),
-        radial-gradient(ellipse 65% 45% at 50% 0%, rgba(219, 184, 112, 0.22) 0%, transparent 64%),
-        linear-gradient(145deg, #2d1218 0%, #143628 48%, #221017 100%);
-      --surface: rgba(252, 249, 242, 0.96);
-      --surface-soft: #f3ede0;
-      --border: rgba(176, 140, 74, 0.26);
-      --border-strong: rgba(176, 140, 74, 0.5);
-      --ink: #1b2822;
-      --ink-soft: #4a5d54;
-      --ink-muted: #6c7d74;
-      --on-bg-ink: #f9f3e5;
-      --on-bg-muted: rgba(240, 232, 214, 0.72);
-      --on-bg-border: rgba(219, 184, 112, 0.22);
-      --brand: #183d2e;
-      --brand-strong: #112d21;
-      --brand-tint: rgba(24, 61, 46, 0.08);
-      --accent: #b08434;
-      --gold-bright: #d4aa58;
-      --live: #2a9155;
-      --danger: #a63434;
-      --warn-bg: rgba(176, 132, 52, 0.12);
-      --warn-border: rgba(176, 132, 52, 0.42);
-      --shadow: 0 18px 42px rgba(4, 15, 10, 0.28);
-      --bar-bg: rgba(12, 33, 25, 0.84);
+        radial-gradient(ellipse 80% 50% at 10% 0%, rgba(15, 118, 110, 0.1) 0%, transparent 60%),
+        radial-gradient(ellipse 70% 50% at 92% 100%, rgba(30, 58, 138, 0.08) 0%, transparent 60%),
+        linear-gradient(180deg, #f5f7fa 0%, #e7edf4 100%);
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #d4dde8;
+      --border-strong: #b6c4d4;
+      --ink: #172033;
+      --ink-soft: #3b4a62;
+      --ink-muted: #5d6c82;
+      --brand: #0f766e;
+      --brand-strong: #0d5c56;
+      --brand-tint: rgba(15, 118, 110, 0.09);
+      --accent: #b45309;
+      --live: #15803d;
+      --danger: #b91c1c;
+      --warn-bg: rgba(217, 119, 6, 0.09);
+      --warn-border: rgba(217, 119, 6, 0.36);
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.09);
+      --bar-bg: rgba(255, 255, 255, 0.9);
       font-family: var(--font-sans);
     }
 
     html[data-theme="dark"] {
       color-scheme: dark;
-      --bg: #050a14;
+      --bg: #0b1120;
       --bg-scene:
-        radial-gradient(ellipse 75% 50% at 50% -5%, rgba(232, 194, 114, 0.18) 0%, rgba(20, 40, 78, 0.18) 45%, transparent 72%),
-        radial-gradient(1.5px 1.5px at 22px 34px, rgba(255, 250, 232, 0.9), transparent),
-        radial-gradient(2px 2px at 68px 92px, rgba(255, 236, 178, 0.85), transparent),
-        radial-gradient(1.5px 1.5px at 114px 26px, rgba(255, 250, 232, 0.78), transparent),
-        radial-gradient(2.5px 2.5px at 148px 136px, rgba(255, 240, 190, 0.92), transparent),
-        linear-gradient(180deg, #040812 0%, #091326 54%, #0f1d38 100%);
-      --surface: rgba(11, 20, 38, 0.82);
-      --surface-soft: rgba(22, 35, 62, 0.92);
-      --border: rgba(228, 187, 108, 0.22);
-      --border-strong: rgba(228, 187, 108, 0.44);
-      --ink: #faf4e6;
-      --ink-soft: #cfd6e3;
-      --ink-muted: #93a3bd;
-      --on-bg-ink: #faf4e6;
-      --on-bg-muted: rgba(210, 220, 238, 0.68);
-      --on-bg-border: rgba(228, 187, 108, 0.18);
-      --brand: #e2b862;
-      --brand-strong: #f4d68c;
-      --brand-tint: rgba(226, 184, 98, 0.14);
-      --accent: #e2b862;
-      --gold-bright: #f4d68c;
-      --live: #58d48c;
-      --danger: #e26d6d;
-      --warn-bg: rgba(226, 184, 98, 0.12);
-      --warn-border: rgba(226, 184, 98, 0.36);
-      --shadow: 0 20px 48px rgba(0, 0, 0, 0.52);
-      --bar-bg: rgba(5, 10, 20, 0.86);
+        radial-gradient(ellipse 75% 48% at 18% 0%, rgba(20, 184, 166, 0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 65% 48% at 88% 95%, rgba(56, 189, 248, 0.08) 0%, transparent 60%),
+        linear-gradient(180deg, #090e1a 0%, #0f172a 100%);
+      --surface: #131c31;
+      --surface-soft: #1b2640;
+      --border: rgba(148, 163, 184, 0.2);
+      --border-strong: rgba(148, 163, 184, 0.34);
+      --ink: #f1f5f9;
+      --ink-soft: #cbd5e1;
+      --ink-muted: #94a3b8;
+      --brand: #2dd4bf;
+      --brand-strong: #5eead4;
+      --brand-tint: rgba(45, 212, 191, 0.12);
+      --accent: #fbbf24;
+      --live: #4ade80;
+      --danger: #f87171;
+      --warn-bg: rgba(251, 191, 36, 0.1);
+      --warn-border: rgba(251, 191, 36, 0.32);
+      --shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+      --bar-bg: rgba(11, 17, 32, 0.88);
     }
 
     * { box-sizing: border-box; }
@@ -86,18 +73,15 @@
       background-attachment: fixed;
       color: var(--ink);
       line-height: 1.55;
-      transition: background-color 0.25s ease, color 0.2s ease;
-    }
-    html[data-theme="dark"] body {
-      background-size: 100% 100%, 180px 180px, 180px 180px, 180px 180px, 180px 180px, 100% 100%;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
     a { color: inherit; }
     button, input, select { font: inherit; color: inherit; }
     [hidden] { display: none !important; }
-    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
     .page {
-      width: min(100% - 24px, 900px);
+      width: min(100% - 24px, 920px);
       margin: 0 auto;
       padding-bottom: calc(48px + env(safe-area-inset-bottom));
     }
@@ -109,29 +93,27 @@
       flex-wrap: wrap;
       gap: 10px;
       padding: 14px 0 12px;
-      border-bottom: 1px solid var(--on-bg-border);
-      color: var(--on-bg-ink);
+      border-bottom: 1px solid var(--border);
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
       white-space: nowrap;
     }
     .host-badge {
-      padding: 3px 9px;
+      padding: 2px 9px;
       border-radius: 999px;
-      background: var(--accent);
-      color: #fff;
+      background: var(--brand);
+      color: #ffffff;
       font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.06em;
       white-space: nowrap;
     }
-    html[data-theme="dark"] .host-badge { color: #1a1208; }
+    html[data-theme="dark"] .host-badge { color: #06211e; }
 
     .header-actions {
       display: flex;
@@ -146,7 +128,7 @@
       gap: 5px;
       min-height: 34px;
       padding: 4px 11px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       border-radius: 999px;
       background: var(--surface);
       color: var(--ink);
@@ -156,7 +138,7 @@
       cursor: pointer;
       white-space: nowrap;
     }
-    .pill-btn:hover { background: var(--surface-soft); border-color: var(--border-strong); }
+    .pill-btn:hover { background: var(--surface-soft); border-color: var(--brand); }
     .pill-btn[aria-pressed="true"] {
       background: var(--brand-tint);
       border-color: var(--brand);
@@ -173,7 +155,7 @@
       background: var(--bar-bg);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--on-bg-border);
+      border-bottom: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       gap: 9px;
@@ -191,7 +173,7 @@
       gap: 7px;
       font-size: 13px;
       font-weight: 700;
-      color: var(--on-bg-ink);
+      color: var(--ink);
     }
     .live-dot {
       width: 9px;
@@ -202,7 +184,7 @@
     }
     .live-status.is-connected .live-dot {
       background: var(--live);
-      box-shadow: 0 0 0 3px rgba(42, 145, 85, 0.25);
+      box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.2);
     }
     .counts {
       display: flex;
@@ -213,18 +195,18 @@
     .count-chip {
       padding: 3px 10px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid var(--on-bg-border);
-      color: var(--on-bg-ink);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--ink-soft);
       font-size: 12px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
     .count-chip.is-live {
-      background: rgba(88, 212, 140, 0.16);
-      border-color: rgba(88, 212, 140, 0.45);
-      color: #c8f7dc;
+      background: rgba(21, 128, 61, 0.12);
+      border-color: rgba(21, 128, 61, 0.35);
+      color: var(--live);
     }
 
     .source-tabs {
@@ -235,8 +217,8 @@
     .source-tab {
       min-height: 42px;
       padding: 8px 12px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
       background: var(--surface);
       color: var(--ink-soft);
       font-size: 14px;
@@ -246,15 +228,15 @@
     .source-tab[aria-selected="true"] {
       background: var(--brand);
       border-color: var(--brand);
-      color: #fff;
+      color: #ffffff;
     }
-    html[data-theme="dark"] .source-tab[aria-selected="true"] { color: #0d1813; }
+    html[data-theme="dark"] .source-tab[aria-selected="true"] { color: #06211e; }
 
     /* Cards */
     .panel {
       background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 18px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
       padding: 18px;
       box-shadow: var(--shadow);
       margin-bottom: 16px;
@@ -268,10 +250,9 @@
     .panel-desc {
       margin: 0 0 14px;
       font-size: 13px;
-      color: var(--ink-soft);
+      color: var(--ink-muted);
     }
 
-    /* Viewer share bar */
     .share-bar {
       display: flex;
       align-items: center;
@@ -294,8 +275,7 @@
     .share-label {
       font-size: 12px;
       font-weight: 700;
-      color: var(--accent);
-      letter-spacing: 0.06em;
+      color: var(--brand);
     }
     .share-url {
       font-size: 13px;
@@ -309,7 +289,6 @@
       flex-wrap: wrap;
     }
 
-    /* Form controls */
     .input-row {
       display: flex;
       gap: 8px;
@@ -320,7 +299,7 @@
       min-height: 44px;
       padding: 8px 14px;
       border: 1px solid var(--border-strong);
-      border-radius: 12px;
+      border-radius: 11px;
       background: var(--surface-soft);
       color: var(--ink);
       font-size: 14px;
@@ -333,15 +312,15 @@
       min-height: 44px;
       padding: 8px 16px;
       border: 1px solid var(--brand);
-      border-radius: 12px;
+      border-radius: 11px;
       background: var(--brand);
-      color: #fff;
+      color: #ffffff;
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
     }
-    html[data-theme="dark"] .action-btn { color: #0d1813; }
+    html[data-theme="dark"] .action-btn { color: #06211e; }
     .action-btn:disabled { opacity: 0.42; cursor: default; }
     .action-btn.is-secondary {
       background: var(--surface-soft);
@@ -351,43 +330,17 @@
     .action-btn.is-danger {
       background: var(--danger);
       border-color: var(--danger);
-      color: #fff;
+      color: #ffffff;
     }
 
-    .preset-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      margin-top: 10px;
-    }
-    .preset-label {
-      font-size: 12px;
-      color: var(--ink-muted);
-      font-weight: 700;
-    }
-    .preset-btn {
-      min-height: 32px;
-      padding: 4px 10px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      background: var(--surface-soft);
-      color: var(--ink-soft);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .preset-btn:hover { border-color: var(--accent); color: var(--ink); }
-
-    /* Player stage */
     .stage-wrap {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
       margin-top: 14px;
-      border-radius: 14px;
+      border-radius: 12px;
       overflow: hidden;
-      background: #090d11;
+      background: #0b1120;
       border: 1px solid var(--border-strong);
     }
     .stage-wrap iframe,
@@ -398,7 +351,7 @@
       width: 100%;
       height: 100%;
       border: 0;
-      background: #090d11;
+      background: #0b1120;
     }
     .stage-placeholder {
       display: flex;
@@ -408,7 +361,7 @@
       gap: 6px;
       padding: 20px;
       text-align: center;
-      color: rgba(249, 243, 229, 0.78);
+      color: rgba(241, 245, 249, 0.8);
       font-size: 14px;
     }
 
@@ -442,10 +395,9 @@
     }
     .vol-wrap input[type="range"] {
       width: 88px;
-      accent-color: var(--accent);
+      accent-color: var(--brand);
     }
 
-    /* Dropzone */
     .dropzone {
       position: relative;
       display: flex;
@@ -456,7 +408,7 @@
       min-height: 112px;
       padding: 18px;
       border: 2px dashed var(--border-strong);
-      border-radius: 14px;
+      border-radius: 12px;
       background: var(--surface-soft);
       text-align: center;
       cursor: pointer;
@@ -464,7 +416,7 @@
     }
     .dropzone:hover,
     .dropzone.is-dragover {
-      border-color: var(--accent);
+      border-color: var(--brand);
       background: var(--brand-tint);
     }
     .dropzone input[type="file"] {
@@ -496,19 +448,15 @@
 
     .notice {
       margin-top: 12px;
-      padding: 10px 13px;
+      padding: 11px 14px;
       border-radius: 12px;
       border: 1px solid var(--warn-border);
       background: var(--warn-bg);
-      color: var(--ink);
+      color: var(--ink-soft);
       font-size: 13px;
-      line-height: 1.5;
+      line-height: 1.55;
     }
-    .notice strong { color: var(--brand-strong); }
-    .notice.is-error {
-      border-color: rgba(180, 56, 56, 0.55);
-      background: rgba(180, 56, 56, 0.12);
-    }
+    .notice strong { color: var(--ink); }
 
     .feedback-msg {
       margin: 8px 0 0;
@@ -542,9 +490,8 @@
       </div>
       <div class="header-actions">
         <button type="button" class="pill-btn" id="wake-toggle" aria-pressed="false">防休眠</button>
-        <button type="button" class="pill-btn" id="theme-toggle" aria-pressed="false">夜間</button>
-        <a href="./host.html" class="pill-btn">歌詞主控</a>
-        <a href="./video.html" target="_blank" rel="noopener noreferrer" class="pill-btn">觀看頁 ↗</a>
+        <button type="button" class="pill-btn" id="theme-toggle" aria-pressed="false">深色</button>
+        <a href="./index.html" target="_blank" rel="noopener noreferrer" class="pill-btn">觀看頁 ↗</a>
       </div>
     </header>
 
@@ -568,8 +515,8 @@
 
     <div class="share-bar">
       <div class="share-info">
-        <span class="share-label">觀眾觀看連結（可複製傳到 LINE 群組）</span>
-        <span class="share-url" id="share-url">./video.html</span>
+        <span class="share-label">觀眾觀看連結（可複製分享給其他裝置；加 ?room=代碼 可分開不同場次）</span>
+        <span class="share-url" id="share-url">./index.html</span>
       </div>
       <div class="share-actions">
         <button type="button" class="action-btn is-secondary" id="copy-link-btn" style="min-height:38px;padding:6px 14px;font-size:13px;">複製連結</button>
@@ -580,18 +527,11 @@
     <!-- YouTube Panel -->
     <section class="panel" id="panel-youtube" role="tabpanel" aria-labelledby="tab-youtube">
       <h1 class="panel-title">YouTube 多裝置同步播放</h1>
-      <p class="panel-desc">貼上 YouTube 影片網址或 ID，載入後即可同步播放／暫停／拉進度給所有打開觀看頁的裝置（最多支援 200 台同時觀看）。觀眾端可自由開關自己的聲音。</p>
+      <p class="panel-desc">貼上任意 YouTube 影片網址或 ID，載入後即可同步播放／暫停／拉進度給所有打開觀看頁的裝置（單一頻道最多支援 200 台同時觀看）。觀眾端可自由開關自己的聲音。</p>
 
       <div class="input-row">
         <input type="text" class="text-input" id="yt-input" placeholder="貼上 YouTube 網址，例如 https://youtu.be/... 或影片 ID" autocomplete="off">
         <button type="button" class="action-btn" id="yt-load-btn">載入並同步</button>
-      </div>
-
-      <div class="preset-row">
-        <span class="preset-label">快速帶入：</span>
-        <button type="button" class="preset-btn" data-yt-id="FTlC7hzz-qM" data-yt-title="Feliz Navidad（卡啦OK）">Feliz Navidad</button>
-        <button type="button" class="preset-btn" data-yt-id="ko4fjglK7Sc" data-yt-title="平安夜 bA 伴奏">平安夜（伴奏）</button>
-        <button type="button" class="preset-btn" data-yt-id="jt-F2Wav3ME" data-yt-title="最美的禮物（卡拉OK版）">最美的禮物</button>
       </div>
 
       <p class="feedback-msg" id="yt-feedback" role="status" aria-live="polite"></p>
@@ -599,7 +539,7 @@
       <div class="stage-wrap">
         <div class="stage-placeholder" id="yt-placeholder">
           <strong>尚未載入 YouTube 影片</strong>
-          <span>請在上方貼上網址或點選快速帶入</span>
+          <span>請在上方貼上 YouTube 網址或影片 ID 後點「載入並同步」</span>
         </div>
         <div id="yt-host-player"></div>
       </div>
@@ -691,7 +631,6 @@
       const panelYoutube = document.getElementById('panel-youtube');
       const panelLocal = document.getElementById('panel-local');
 
-      // YouTube elements
       const ytInput = document.getElementById('yt-input');
       const ytLoadBtn = document.getElementById('yt-load-btn');
       const ytFeedback = document.getElementById('yt-feedback');
@@ -703,7 +642,6 @@
       const ytMuteBtn = document.getElementById('yt-mute-btn');
       const ytVol = document.getElementById('yt-vol');
 
-      // Local elements
       const dropzone = document.getElementById('dropzone');
       const dropzoneTitle = document.getElementById('dropzone-title');
       const dropzoneSub = document.getElementById('dropzone-sub');
@@ -716,9 +654,13 @@
       const localHostMuteBtn = document.getElementById('local-host-mute-btn');
       const localHostVol = document.getElementById('local-host-vol');
 
-      // Share URL
-      const viewerUrl = new URL('./video.html', window.location.href).href;
+      // Build viewer URL preserving optional ?room= parameter
+      const viewerUrlObj = new URL('./index.html', window.location.href);
+      const roomParam = new URLSearchParams(window.location.search).get('room');
+      if (roomParam) viewerUrlObj.searchParams.set('room', roomParam);
+      const viewerUrl = viewerUrlObj.href;
       shareUrlEl.textContent = viewerUrl;
+
       copyLinkBtn.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(viewerUrl);
@@ -730,11 +672,9 @@
         }
       });
 
-      // State
-      let activeSource = 'none'; // 'none' | 'youtube' | 'local_stream'
+      let activeSource = 'none';
       let currentViewerIds = [];
       let currentYtId = null;
-      let currentYtTitle = '';
       let ytPlayer = null;
       let ytReady = false;
       let ytApiReady = Boolean(window.YT && window.YT.Player);
@@ -760,7 +700,6 @@
         stopAllBtn.disabled = activeSource === 'none';
       }
 
-      // Tabs
       function switchTab(mode) {
         const isYt = mode === 'youtube';
         tabYoutube.setAttribute('aria-selected', String(isYt));
@@ -771,14 +710,13 @@
       tabYoutube.addEventListener('click', () => switchTab('youtube'));
       tabLocal.addEventListener('click', () => switchTab('local'));
 
-      // Sync client
       const sync = createVideoSyncClient({
         role: 'host',
         onStatus(status) {
           const ok = status === 'connected';
           liveStatus.classList.toggle('is-connected', ok);
           statusText.textContent = ok
-            ? '影片主控即時同步中'
+            ? '即時同步中（' + sync.channelName + '）'
             : (status === 'reconnecting' ? '自動重新連線中…' : '離線中，自動重試…');
           if (ok && activeSource !== 'none') broadcastCurrentState();
         },
@@ -834,7 +772,7 @@
           return {
             sourceType: 'youtube',
             youtubeId: currentYtId,
-            title: currentYtTitle || ('YouTube: ' + currentYtId),
+            title: 'YouTube 影片（' + currentYtId + '）',
             playing,
             currentTime,
             playbackRate
@@ -888,20 +826,18 @@
         ytResyncBtn.disabled = !enabled;
       }
 
-      function createOrLoadYouTube(videoId, label) {
+      function createOrLoadYouTube(videoId) {
         if (!ytApiReady || !window.YT || !window.YT.Player) {
-          ytPendingId = { videoId, label };
+          ytPendingId = videoId;
           setYtFeedback('YouTube 播放器載入中，請稍候…', false);
           return;
         }
 
-        // Stop local stream if active
         if (activeSource === 'local_stream') {
           stopLocalBroadcast(false);
         }
 
         currentYtId = videoId;
-        currentYtTitle = label || '';
         activeSource = 'youtube';
         ytPlaceholder.hidden = true;
         updateStopAllBtn();
@@ -970,9 +906,9 @@
         if (typeof prevOnYtReady === 'function') prevOnYtReady();
         ytApiReady = true;
         if (ytPendingId) {
-          const pending = ytPendingId;
+          const id = ytPendingId;
           ytPendingId = null;
-          createOrLoadYouTube(pending.videoId, pending.label);
+          createOrLoadYouTube(id);
         }
       };
 
@@ -982,21 +918,12 @@
           setYtFeedback('無法辨識 YouTube 網址或影片 ID，請確認格式。', true);
           return;
         }
-        createOrLoadYouTube(videoId, '');
+        createOrLoadYouTube(videoId);
       }
 
       ytLoadBtn.addEventListener('click', handleLoadYtInput);
       ytInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') handleLoadYtInput();
-      });
-
-      document.querySelectorAll('[data-yt-id]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const id = btn.dataset.ytId;
-          const title = btn.dataset.ytTitle || '';
-          ytInput.value = 'https://youtu.be/' + id;
-          createOrLoadYouTube(id, title);
-        });
       });
 
       ytPlayBtn.addEventListener('click', () => {
@@ -1037,7 +964,6 @@
         if (ytReady && ytPlayer) ytPlayer.setVolume(Number(ytVol.value));
       });
 
-      // Local file handling
       function loadLocalFile(file) {
         if (!file) return;
         if (!file.type.startsWith('video/') && !/\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name)) {
@@ -1116,7 +1042,6 @@
 
         try {
           broadcaster.setBitrate(bitrateSelect.value);
-          // Play inside user gesture so AudioContext + video frame decode both start smoothly.
           await localVideo.play();
           await waitForVideoFrame(localVideo);
           await broadcaster.start(currentViewerIds);
@@ -1128,7 +1053,7 @@
           localStopBtn.hidden = false;
           updateStopAllBtn();
           broadcastCurrentState();
-          setLocalFeedback('本地影片串流投影中！觀眾端打開觀看頁（video.html）即可收看與收聽（可自由靜音）。', false);
+          setLocalFeedback('本地影片串流投影中！觀眾端打開觀看頁即可收看與收聽（可自由靜音）。', false);
         } catch (err) {
           setLocalFeedback(err && err.message ? err.message : '啟動本地影片串流失敗。', true);
         }
@@ -1200,7 +1125,7 @@
       const themeToggle = document.getElementById('theme-toggle');
       let theme = 'light';
       try {
-        const saved = localStorage.getItem('lkc_carol_theme');
+        const saved = localStorage.getItem('lkc_video_sync_theme');
         if (saved === 'dark' || saved === 'light') theme = saved;
         else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
       } catch (_) {}
@@ -1208,9 +1133,9 @@
         const isDark = theme === 'dark';
         root.setAttribute('data-theme', theme);
         themeToggle.setAttribute('aria-pressed', String(isDark));
-        themeToggle.textContent = isDark ? '日間' : '夜間';
-        if (metaTheme) metaTheme.setAttribute('content', isDark ? '#050a14' : '#0f271e');
-        try { localStorage.setItem('lkc_carol_theme', theme); } catch (_) {}
+        themeToggle.textContent = isDark ? '淺色' : '深色';
+        if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0b1120' : '#eef2f6');
+        try { localStorage.setItem('lkc_video_sync_theme', theme); } catch (_) {}
       }
       themeToggle.addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); });
       applyTheme();
