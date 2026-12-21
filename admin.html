@@ -1593,7 +1593,7 @@
         </div>
 
         <nav class="filter-pills" aria-label="系統分類">
-            <button type="button" class="filter-pill active" data-filter="all">全部 (17)</button>
+            <button type="button" class="filter-pill active" data-filter="all">全部 (19)</button>
             <button type="button" class="filter-pill" data-filter="worship">崇拜與PPT</button>
             <button type="button" class="filter-pill" data-filter="attendance">出席點名</button>
             <button type="button" class="filter-pill" data-filter="bulletin">週報與行事曆</button>
@@ -1602,7 +1602,7 @@
     </section>
 
     <div class="portal-status-row">
-        <span class="portal-status-count" id="portal-count">顯示全部 17 個系統</span>
+        <span class="portal-status-count" id="portal-count">顯示全部 19 個系統</span>
         <div class="portal-status-actions">
             <span>支援拖曳卡片自訂順序 · 點 ★ 釘選</span>
             <button type="button" id="reset-order-btn" class="lucky-btn" style="display:none;">↺ 重設排序</button>
@@ -1744,6 +1744,42 @@
             <div class="title">台語有聲聖經</div>
             <div class="card-desc">台語聖經朗讀與經文同步播放</div>
             <div class="card-foot"><span class="card-fun-hint">🔊 台語朗讀</span><span class="card-cta-pill">開啟系統 ↗</span></div>
+        </a>
+
+        <a class="card" href="apps/LKC_VideoSync/host.html" target="_blank" rel="noopener noreferrer">
+            <div class="card-top">
+                <div class="icon-wrap" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><polygon points="10 8 15 11 10 14 10 8"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/></svg>
+                </div>
+                <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
+                    <span class="card-tag">投影</span>
+                    <span role="button" tabindex="0" class="card-pin" aria-label="釘選同步影片投影主控台" title="釘選為常用">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    </span>
+                </div>
+            </div>
+            <div class="title">同步影片投影</div>
+            <div class="card-desc">YouTube／本地影片多裝置同步播放與音訊控制（含觀看頁入口）</div>
+            <div class="card-foot"><span class="card-fun-hint">🎬 多裝置同步</span><span class="card-cta-pill">開啟主控 ↗</span></div>
+        </a>
+
+        <a class="card" href="apps/LKC_CarolSinging/host.html" target="_blank" rel="noopener noreferrer">
+            <div class="card-top">
+                <div class="icon-wrap" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                </div>
+                <div class="card-actions">
+                    <span class="card-recent-badge">最近開啟</span>
+                    <span class="card-tag">投影</span>
+                    <span role="button" tabindex="0" class="card-pin" aria-label="釘選報佳音歌詞同步主控台" title="釘選為常用">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    </span>
+                </div>
+            </div>
+            <div class="title">報佳音歌詞同步</div>
+            <div class="card-desc">報佳音組曲歌詞段落多裝置同步投影（含投影頁入口）</div>
+            <div class="card-foot"><span class="card-fun-hint">🎵 歌詞同步</span><span class="card-cta-pill">開啟主控 ↗</span></div>
         </a>
 
         <a class="card" href="apps/LKC_WhosCar/" target="_blank" rel="noopener noreferrer">
@@ -1989,6 +2025,8 @@
         'apps/LKC_WorshipPPT/': { category: 'worship', colorClass: 'cat-worship', keywords: '禮拜 主日 ppt 簡報' },
         'apps/LKC_PrayerPPT/': { category: 'worship', colorClass: 'cat-worship', keywords: '禱告會 ppt 簡報' },
         'apps/LKC_TaiwaneseAudioBible/': { category: 'worship', colorClass: 'cat-worship', keywords: '台語 有聲 聖經 音訊' },
+        'apps/LKC_VideoSync/host.html': { category: 'worship', colorClass: 'cat-worship', keywords: '影片 同步 投影 youtube 本地 串流 音訊 webrtc' },
+        'apps/LKC_CarolSinging/host.html': { category: 'worship', colorClass: 'cat-worship', keywords: '報佳音 歌詞 同步 投影 聖誕 卡啦ok' },
         'apps/LKC_WhosCar/': { category: 'admin', colorClass: 'cat-admin', keywords: '車牌 停車 車輛' },
         'apps/LKC_Group/': { category: 'attendance', colorClass: 'cat-attendance', keywords: '小組 點名 牧區 出席' },
         'apps/LKC_SundayserviceAttendance/': { category: 'attendance', colorClass: 'cat-attendance', wide: true, keywords: '主日 出席 點名 簽到' },
