@@ -110,13 +110,14 @@
       const rawName = String(payload.groupName || payload.name || '').trim();
       const pageName = decryptId(rawName).trim();
 
-      let pageQuery = sb.from('ministry_pages').select('*');
+      const publicPageCols = 'uuid,page_name,template_type,status,schedule_target,prompt,custom_members,created_at,updated_at';
+      let pageQuery = sb.from('ministry_pages').select(publicPageCols);
       if (pageId && pageName) {
-        pageQuery = pageQuery.or(`page_id.eq.${pageId},uuid.eq.${pageId},page_name.eq.${pageName},page_name.eq.${pageId}`);
+        pageQuery = pageQuery.or(`uuid.eq.${pageId},page_name.eq.${pageName},page_name.eq.${pageId}`);
       } else if (pageId) {
-        pageQuery = pageQuery.or(`page_id.eq.${pageId},uuid.eq.${pageId},page_name.eq.${pageId},page_id.eq.${rawId}`);
+        pageQuery = pageQuery.or(`uuid.eq.${pageId},page_name.eq.${pageId}`);
       } else if (pageName) {
-        pageQuery = pageQuery.or(`page_name.eq.${pageName},page_id.eq.${pageName}`);
+        pageQuery = pageQuery.eq('page_name', pageName);
       }
 
       const { data: pageList, error: pageErr } = await pageQuery;
@@ -256,7 +257,7 @@
       return {
         status: 'success',
         data: {
-          id: page.page_id || page.uuid,
+          id: page.uuid,
           groupName: effectivePageName,
           pageName: effectivePageName,
           template: templateName,
@@ -291,13 +292,13 @@
       const sb = getSupabase();
       if (!sb) return null;
 
-      const { data, error } = await sb.from('ministry_pages').select('*').order('page_name');
+      const { data, error } = await sb.from('ministry_pages').select('uuid,page_name,template_type,status,schedule_target').order('page_name');
       if (error) throw error;
 
       const groups = (data || []).map(p => ({
         uuid: p.uuid,
         name: p.page_name,
-        id: p.page_id || p.uuid,
+        id: p.uuid,
         template: p.template_type === 'ministry' ? '事工型模板' : (p.template_type || '聚會型模板'),
         templateType: p.template_type === 'ministry' ? '事工型模板' : '聚會型模板',
         status: p.status || '顯示',
@@ -305,6 +306,41 @@
       }));
 
       return { status: 'success', data: groups, groups: groups };
+    },
+
+    // ── 2.5. 後端驗證最高權限並讀取分頁代碼 (getPageCodes) ───────
+    async getPageCodes(payload) {
+      const sb = getSupabase();
+      if (!sb || !sb.functions || typeof sb.functions.invoke !== 'function') {
+        return { success: false, message: '驗證服務不可用' };
+      }
+      const masterCode = String((payload && payload.masterCode) || '').trim();
+      if (!masterCode) return { success: false, message: '請輸入最高權限代碼' };
+      const { data, error } = await sb.functions.invoke('lkc-ministry-auth', {
+        body: { action: 'getPageCodes', masterCode }
+      });
+      if (error || !data || !data.success) {
+        return { success: false, message: (data && data.message) || '最高權限代碼錯誤' };
+      }
+      return data;
+    },
+
+    // ── 2.6. 後端驗證分頁解鎖代碼 (verifyUnlockCode) ─────────────
+    async verifyUnlockCode(payload) {
+      const sb = getSupabase();
+      if (!sb || !sb.functions || typeof sb.functions.invoke !== 'function') {
+        return { success: false, message: '驗證服務不可用' };
+      }
+      const identifier = String((payload && payload.identifier) || '').trim();
+      const code = String((payload && payload.code) || '').trim();
+      if (!code) return { success: false, message: '請輸入專屬代碼' };
+      const { data, error } = await sb.functions.invoke('lkc-ministry-auth', {
+        body: { action: 'verifyUnlockCode', identifier, code }
+      });
+      if (error || !data || !data.success) {
+        return { success: false, message: (data && data.message) || '代碼錯誤' };
+      }
+      return data;
     },
 
     // ── 3. 取得模板清單 (getTemplates) ───────────────────────────
@@ -409,7 +445,7 @@
 
       const { data: page } = await sb.from('ministry_pages')
         .select('page_name')
-        .or(`page_id.eq.${pageId},uuid.eq.${pageId},page_name.eq.${pageId}`)
+        .or(`uuid.eq.${pageId},page_name.eq.${pageId}`)
         .maybeSingle();
 
       const pageName = page ? page.page_name : pageId;
@@ -451,7 +487,7 @@
       const newStatus = payload.status === '顯示' ? '停用' : '顯示';
       await sb.from('ministry_pages')
         .update({ status: newStatus, updated_at: new Date().toISOString() })
-        .or(`page_id.eq.${id},uuid.eq.${id},page_name.eq.${id}`);
+        .or(`uuid.eq.${id},page_name.eq.${id}`);
       return { status: 'success', data: { status: newStatus } };
     },
 
@@ -464,7 +500,7 @@
       const prompt = payload.prompt || '';
       await sb.from('ministry_pages')
         .update({ prompt: prompt, updated_at: new Date().toISOString() })
-        .or(`page_id.eq.${id},uuid.eq.${id},page_name.eq.${id}`);
+        .or(`uuid.eq.${id},page_name.eq.${id}`);
       return { status: 'success', data: { prompt } };
     },
 

@@ -645,10 +645,12 @@ async function loadAdminData() {
 
       html += grouped[cat].map(g => {
         const isEnabled = g.status !== "停用";
-        const shareUrl = `${base}?id=${encryptGroupCode(g.id)}`;
+        const cardKey = g.uuid || g.id;
+        const shareUrl = `${base}?id=${encodeURIComponent(cardKey)}`;
+        const revealedCode = (window._revealedMinistryPageCodes && window._revealedMinistryPageCodes.get(cardKey)) || '';
 
         return `
-          <div class="col-12 col-md-4 group-item" data-search="${g.name} ${g.template} ${g.id}">
+          <div class="col-12 col-md-4 group-item" data-search="${g.name} ${g.template}">
             <div class="card group-card h-100 shadow-sm d-flex flex-column" style="opacity: ${isEnabled ? '1' : '0.5'}; border-left: 5px solid ${isEnabled ? '#0d6efd' : '#ced4da'};">
               <div class="card-body p-3 flex-grow-1 d-flex flex-column justify-content-between">
                 <div>
@@ -657,10 +659,10 @@ async function loadAdminData() {
                       <h5 class="card-title ${isEnabled ? 'text-dark' : 'text-muted'} m-0" style="${isEnabled ? '' : 'text-decoration: line-through;'}">${g.name}</h5>
                     </a>
                     <div class="form-check form-switch m-0 ms-3">
-                      <input class="form-check-input" type="checkbox" role="switch" ${isEnabled ? 'checked' : ''} onchange="toggleStatus('${g.id}', '${g.status}')">
+                      <input class="form-check-input" type="checkbox" role="switch" ${isEnabled ? 'checked' : ''} onchange="toggleStatus('${cardKey}', '${g.status}')">
                     </div>
                   </div>
-                  <div class="text-muted small mb-2">代碼: <code>${g.id}</code></div>
+                  <div class="text-muted small mb-2">代碼: <code class="ministry-page-code" data-uuid="${cardKey}">${revealedCode || '••••（需最高權限）'}</code></div>
                 </div>
                 <div>
                   <div class="d-flex gap-1 flex-wrap mt-2">
@@ -2854,12 +2856,23 @@ async function submitUnlockVerifyCode() {
   const errorEl = document.getElementById('unlockVerifyError');
   errorEl.classList.add('hidden');
 
-  const decryptedId = decryptGroupCode(currentId);
-  const inputCode = pwd.toUpperCase();
-  const isMaster = (inputCode === "LK31"); // ADMIN_CODE
-  const isMatch = (inputCode === decryptedId.toUpperCase());
+  let isVerified = false;
+  try {
+    const authSvc = window.MinistrySupabaseService;
+    if (!authSvc || typeof authSvc.verifyUnlockCode !== 'function') {
+      throw new Error('驗證服務不可用');
+    }
+    const res = await authSvc.verifyUnlockCode({
+      identifier: activeGroupName || currentId,
+      code: pwd
+    });
+    isVerified = Boolean(res && res.success);
+  } catch (err) {
+    console.warn('[UnlockVerify] 驗證失敗:', err);
+    isVerified = false;
+  }
 
-  if (isMaster || isMatch) {
+  if (isVerified) {
     isEditorUnlocked = true;
     getSessionMgr().setUnlocked(currentId);
     
@@ -2876,6 +2889,47 @@ async function submitUnlockVerifyCode() {
 }
 
 window.submitUnlockVerifyCode = submitUnlockVerifyCode;
+
+async function promptRevealPageCodes() {
+  const btn = document.getElementById('revealPageCodesBtn');
+  if (window._revealedMinistryPageCodes && window._revealedMinistryPageCodes.size > 0) {
+    window._revealedMinistryPageCodes = new Map();
+    document.querySelectorAll('.ministry-page-code').forEach(el => {
+      el.textContent = '••••（需最高權限）';
+    });
+    if (btn) btn.textContent = '🔑 顯示代碼';
+    return;
+  }
+  const masterCode = window.prompt('請輸入最高權限代碼以顯示各分頁代碼：');
+  if (!masterCode || !masterCode.trim()) return;
+  const authSvc = window.MinistrySupabaseService;
+  if (!authSvc || typeof authSvc.getPageCodes !== 'function') {
+    getNotifier().error('驗證服務不可用');
+    return;
+  }
+  getNotifier().showLoading('驗證最高權限中...');
+  try {
+    const res = await authSvc.getPageCodes({ masterCode: masterCode.trim() });
+    if (!res || !res.success || !Array.isArray(res.pages)) {
+      getNotifier().error('❌ ' + ((res && res.message) || '最高權限代碼錯誤'));
+      return;
+    }
+    const map = new Map();
+    res.pages.forEach(p => { if (p && p.uuid) map.set(p.uuid, p.pageId || ''); });
+    window._revealedMinistryPageCodes = map;
+    document.querySelectorAll('.ministry-page-code').forEach(el => {
+      const uuid = el.getAttribute('data-uuid');
+      el.textContent = (uuid && map.get(uuid)) || '（未設定）';
+    });
+    if (btn) btn.textContent = '🙈 隱藏代碼';
+    getNotifier().success('✅ 已顯示各分頁代碼');
+  } catch (err) {
+    getNotifier().error('❌ 驗證失敗，請稍後再試');
+  } finally {
+    getNotifier().hideLoading();
+  }
+}
+window.promptRevealPageCodes = promptRevealPageCodes;
 
 
 // ============================================================
