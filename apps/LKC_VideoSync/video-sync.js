@@ -49,12 +49,30 @@
     return out;
   }
 
+  function canonicalizeValue(val) {
+    if (val === null || val === undefined) return val;
+    if (typeof val === 'object') {
+      if (typeof val.toJSON === 'function') {
+        return canonicalizeValue(val.toJSON());
+      }
+      if (Array.isArray(val)) {
+        return val.map(canonicalizeValue);
+      }
+      const out = {};
+      Object.keys(val).sort().forEach((k) => {
+        if (val[k] !== undefined) out[k] = canonicalizeValue(val[k]);
+      });
+      return out;
+    }
+    return val;
+  }
+
   function canonicalMessage(event, payload) {
     const copy = {};
     Object.keys(payload || {})
-      .filter((k) => k !== 'sig')
+      .filter((k) => k !== 'sig' && payload[k] !== undefined)
       .sort()
-      .forEach((k) => { copy[k] = payload[k]; });
+      .forEach((k) => { copy[k] = canonicalizeValue(payload[k]); });
     return event + '|' + JSON.stringify(copy);
   }
 
@@ -800,7 +818,8 @@
       },
       sendSignal(to, kind, data) {
         if (!to) return;
-        const payload = { to, from: clientId, kind, data };
+        const plainData = (data && typeof data.toJSON === 'function') ? data.toJSON() : data;
+        const payload = { to, from: clientId, kind, data: plainData };
         if (role === 'host') signedSend('rtc_signal', payload);
         else rawSend('rtc_signal', payload);
       },
@@ -1140,6 +1159,7 @@
     let pc = null;
     let currentHostId = null;
     let iceQueue = [];
+    const pendingByHost = new Map(); // hostId -> candidate[] arrived before offer
 
     function reset() {
       if (pc) {
@@ -1158,6 +1178,7 @@
       const { from, kind, data } = payload;
 
       if (kind === 'bye') {
+        pendingByHost.delete(from);
         if (!currentHostId || from === currentHostId) reset();
         return;
       }
@@ -1165,6 +1186,11 @@
       if (kind === 'offer' && data) {
         reset();
         currentHostId = from;
+        const earlyCandidates = pendingByHost.get(from);
+        if (earlyCandidates) {
+          iceQueue = earlyCandidates.slice();
+          pendingByHost.delete(from);
+        }
         pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
 
         pc.ontrack = (event) => {
@@ -1174,7 +1200,7 @@
           if (videoEl.srcObject !== stream) {
             videoEl.srcObject = stream;
           }
-          if (onStreamReady) onStreamReady(stream);
+          if (onStreamReady) onStreamReady(stream, event.track);
         };
 
         pc.onicecandidate = (event) => {
@@ -1205,14 +1231,24 @@
         } catch (_) {
           if (onConnectionState) onConnectionState('failed');
         }
-      } else if (kind === 'ice' && data && pc && from === currentHostId) {
-        try {
-          if (pc.remoteDescription && pc.remoteDescription.type) {
-            await pc.addIceCandidate(new RTCIceCandidate(data));
-          } else {
-            iceQueue.push(data);
+      } else if (kind === 'ice' && data) {
+        if (pc && from === currentHostId) {
+          try {
+            if (pc.remoteDescription && pc.remoteDescription.type) {
+              await pc.addIceCandidate(new RTCIceCandidate(data));
+            } else {
+              iceQueue.push(data);
+            }
+          } catch (_) {}
+        } else {
+          // Buffer candidates that raced ahead of the offer.
+          let list = pendingByHost.get(from);
+          if (!list) {
+            list = [];
+            pendingByHost.set(from, list);
           }
-        } catch (_) {}
+          if (list.length < 40) list.push(data);
+        }
       }
     }
 
@@ -1220,6 +1256,7 @@
       if (currentHostId) {
         syncClient.sendSignal(currentHostId, 'bye', null);
       }
+      pendingByHost.clear();
       reset();
     }
 

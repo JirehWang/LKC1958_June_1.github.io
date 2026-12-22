@@ -1257,8 +1257,10 @@
           if (activeSource === 'youtube') updateMetaSource('來源：YouTube · 音訊僅影響自己裝置');
           else if (activeSource === 'local_stream') updateMetaSource('來源：主控電腦即時串流 · 音訊僅影響自己裝置');
         },
-        onSecurityReject() {
-          // Silently ignore forged/unsigned broadcasts from unauthorized senders.
+        onSecurityReject(event) {
+          if (event === 'rtc_signal') {
+            showError('串流安全驗證未通過，請向主控重新取得最新觀看連結。', null);
+          }
         },
         onPresence(info) {
           hasHost = info.hasHost;
@@ -1334,10 +1336,12 @@
             slideStage.hidden = true;
             slideViewerNav.hidden = true;
             slideResyncBanner.hidden = true;
-            localVideo.hidden = false;
-            standbyCard.hidden = Boolean(localVideo.srcObject);
-            if (!localVideo.srcObject) {
-              standbyTitle.textContent = '正在連線主控端影片串流…';
+            const hasVideoStream = Boolean(localVideo.srcObject && localVideo.srcObject.getVideoTracks && localVideo.srcObject.getVideoTracks().length > 0);
+            // Keep <video> hidden until an actual video track arrives so it never paints a black rectangle over the status card.
+            localVideo.hidden = !hasVideoStream;
+            standbyCard.hidden = hasVideoStream;
+            if (!hasVideoStream) {
+              standbyTitle.textContent = '正在連線主控端畫面串流…';
               standbyDesc.textContent = '即將收到主控電腦傳送的畫面與音訊，請稍候片刻。';
             }
             metaTitle.textContent = state.title || '本地端影片串流';
@@ -1382,9 +1386,15 @@
       const receiver = createStreamReceiver({
         videoEl: localVideo,
         syncClient: sync,
-        onStreamReady() {
-          standbyCard.hidden = true;
-          localVideo.hidden = false;
+        onStreamReady(stream, track) {
+          const hasVideo = Boolean(
+            (stream && stream.getVideoTracks && stream.getVideoTracks().length > 0) ||
+            (track && track.kind === 'video')
+          );
+          if (hasVideo) {
+            standbyCard.hidden = true;
+            localVideo.hidden = false;
+          }
           applyAudioSettings();
           localVideo.play().catch(() => {
             viewerMuted = true;
@@ -1395,8 +1405,13 @@
         },
         onConnectionState(st) {
           if (activeSource !== 'local_stream') return;
-          if (st === 'failed') {
-            showError('點對點串流連線失敗（可能受到行動網路防火牆限制），請嘗試切到同一個 Wi-Fi 或請主控改用 YouTube 播放。', null);
+          if (st === 'connecting') {
+            if (localVideo.hidden) {
+              standbyTitle.textContent = '正在建立 P2P 連線…';
+              standbyDesc.textContent = '正在與主控電腦協商畫面串流，請稍候。';
+            }
+          } else if (st === 'failed') {
+            showError('點對點串流連線失敗（可能受到行動網路或公司防火牆限制），請嘗試切到同一個 Wi-Fi 或改用 YouTube 播放。', null);
           } else if (st === 'connected' || st === 'completed') {
             hideError();
           }
