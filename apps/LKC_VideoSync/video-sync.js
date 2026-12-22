@@ -825,6 +825,9 @@
     let mediaDestNode = null;
     let combinedStream = null;
     let videoTrack = null;
+    let externalStream = null;
+    let externalEndedHandler = null;
+    let sourceKind = 'file'; // 'file' | 'screen'
     let isActive = false;
     let currentBitrate = BITRATE_PRESETS.standard.maxBitrate;
     let hostVolume = 1;
@@ -990,38 +993,107 @@
       notifyPeerCount();
     }
 
+    function cleanupExternalStream() {
+      if (externalStream) {
+        externalStream.getTracks().forEach((t) => {
+          if (externalEndedHandler && t.kind === 'video') {
+            try { t.removeEventListener('ended', externalEndedHandler); } catch (_) {}
+          }
+          try { t.stop(); } catch (_) {}
+        });
+        externalStream = null;
+      }
+      externalEndedHandler = null;
+    }
+
     function stop() {
       isActive = false;
       Array.from(peers.keys()).forEach((id) => closePeer(id, true));
+      cleanupExternalStream();
       if (videoTrack) {
         try { videoTrack.stop(); } catch (_) {}
         videoTrack = null;
       }
       combinedStream = null;
+      sourceKind = 'file';
       notifyPeerCount();
     }
 
+    async function applyStreamToActivePeers(prevAudioCount, nextStream, viewerIds) {
+      const nextV = nextStream.getVideoTracks()[0];
+      const nextA = nextStream.getAudioTracks()[0];
+      const nextAudioCount = nextStream.getAudioTracks().length;
+      const needsReconnect = (prevAudioCount > 0) !== (nextAudioCount > 0);
+
+      if (needsReconnect) {
+        const allIds = Array.from(new Set([...Array.from(peers.keys()), ...viewerIds]));
+        for (const id of allIds) {
+          await connectToViewer(id);
+        }
+        return;
+      }
+
+      peers.forEach(({ pc }) => {
+        pc.getSenders().forEach((sender) => {
+          if (sender.track && sender.track.kind === 'video' && nextV) {
+            sender.replaceTrack(nextV).catch(() => {});
+          } else if (sender.track && sender.track.kind === 'audio' && nextA) {
+            sender.replaceTrack(nextA).catch(() => {});
+          }
+        });
+      });
+      viewerIds.forEach((id) => {
+        if (!peers.has(id)) connectToViewer(id);
+      });
+    }
+
     async function start(viewerIds = []) {
+      const prevAudioCount = combinedStream ? combinedStream.getAudioTracks().length : 0;
+      cleanupExternalStream();
+      sourceKind = 'file';
+
       if (isActive) {
         const nextStream = prepareStream();
-        const nextV = nextStream.getVideoTracks()[0];
-        const nextA = nextStream.getAudioTracks()[0];
-        peers.forEach(({ pc }) => {
-          pc.getSenders().forEach((sender) => {
-            if (sender.track && sender.track.kind === 'video' && nextV) {
-              sender.replaceTrack(nextV).catch(() => {});
-            } else if (sender.track && sender.track.kind === 'audio' && nextA) {
-              sender.replaceTrack(nextA).catch(() => {});
-            }
-          });
-        });
-        viewerIds.forEach((id) => {
-          if (!peers.has(id)) connectToViewer(id);
-        });
+        await applyStreamToActivePeers(prevAudioCount, nextStream, viewerIds);
         return;
       }
 
       prepareStream();
+      isActive = true;
+      for (const id of viewerIds) {
+        await connectToViewer(id);
+      }
+    }
+
+    async function startStream(stream, viewerIds = [], { onEnded } = {}) {
+      if (!stream || !stream.getVideoTracks().length) {
+        throw new Error('未取得可分享的畫面串流。');
+      }
+      const prevAudioCount = combinedStream ? combinedStream.getAudioTracks().length : 0;
+      const wasActive = isActive;
+      cleanupExternalStream();
+      if (videoTrack) {
+        try { videoTrack.stop(); } catch (_) {}
+        videoTrack = null;
+      }
+
+      externalStream = stream;
+      sourceKind = 'screen';
+      const vTracks = stream.getVideoTracks();
+      const aTracks = stream.getAudioTracks();
+      videoTrack = vTracks[0];
+      combinedStream = new MediaStream([...vTracks, ...aTracks]);
+
+      externalEndedHandler = () => {
+        if (onEnded) onEnded();
+      };
+      videoTrack.addEventListener('ended', externalEndedHandler, { once: true });
+
+      if (wasActive) {
+        await applyStreamToActivePeers(prevAudioCount, combinedStream, viewerIds);
+        return;
+      }
+
       isActive = true;
       for (const id of viewerIds) {
         await connectToViewer(id);
@@ -1048,8 +1120,12 @@
 
     return {
       isSupported: () => Boolean(getCaptureFn()),
+      isDisplaySupported: () => Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function'),
       isActive: () => isActive,
+      getSourceKind: () => sourceKind,
+      hasAudioTrack: () => Boolean(combinedStream && combinedStream.getAudioTracks().length > 0),
       start,
+      startStream,
       stop,
       connectToViewer,
       handleSignal,

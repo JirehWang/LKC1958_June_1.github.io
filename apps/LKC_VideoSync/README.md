@@ -1,11 +1,11 @@
 # LKC Video Sync（多裝置同步投影）
 
-通用的多裝置即時同步投影工具，部署於 GitHub Pages（`apps/LKC_VideoSync/`）。不依賴資料庫與後端伺服器，透過 Supabase Realtime WebSocket 頻道即時同步，支援 **YouTube 影片**、**電腦本地端影片串流（WebRTC）** 與 **投影片同步（PDF / 多張圖片）**。
+通用的多裝置即時同步投影工具，部署於 GitHub Pages（`apps/LKC_VideoSync/`）。不依賴資料庫與後端伺服器，透過 Supabase Realtime WebSocket 頻道即時同步，支援 **YouTube 影片**、**本機影片／分頁螢幕分享（WebRTC）** 與 **投影片同步（PDF / 多張圖片）**。
 
 ## 頁面入口
 
 - `./index.html`：觀眾觀看頁（**無主控台入口**；使用主控複製的 `#pk=` 安全連結後，僅接受該主控簽章的有效指令）
-- `./host.html`：主控台（YouTube 影片、本地端影片串流、投影片同步三合一；可自訂 `?room=代碼` 與一鍵「更換金鑰」作廢舊連結）
+- `./host.html`：主控台（YouTube 影片、本機影片／分頁螢幕分享、投影片同步三合一；可自訂 `?room=代碼` 與一鍵「更換金鑰」作廢舊連結；電腦版 Chrome / Edge 可透過 `getDisplayMedia` 直接分享 IG / FB / Threads / Canva 分頁畫面與音訊，預覽區自動靜音避免回音）
 
 ## 同步延遲與安全性設計
 

@@ -610,6 +610,73 @@
       accent-color: var(--brand);
     }
 
+    .local-entry-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .screen-share-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 54px;
+      padding: 10px 16px;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      background: var(--btn-secondary-bg);
+      color: var(--btn-secondary-fg);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .screen-share-btn:hover:not(:disabled) {
+      background: var(--brand-tint);
+      border-color: var(--brand);
+      color: var(--brand-strong);
+    }
+    .screen-share-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .screen-live-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      min-height: 54px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(21, 128, 61, 0.35);
+      background: rgba(21, 128, 61, 0.08);
+    }
+    html[data-theme="dark"] .screen-live-bar {
+      border-color: rgba(74, 222, 128, 0.34);
+      background: rgba(34, 197, 94, 0.12);
+    }
+    .screen-live-info {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--live);
+    }
+    html[data-theme="dark"] .screen-live-info { color: #86efac; }
+    .screen-audio-warn {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
     .dropzone {
       position: relative;
       display: flex;
@@ -922,6 +989,8 @@
 
     @media (max-width: 560px) {
       .workspace-card { padding: 12px 12px 14px; }
+      .local-entry-row { grid-template-columns: 1fr; }
+      .screen-share-btn { width: 100%; min-height: 46px; }
       .source-tab { font-size: 12.5px; padding: 6px 4px; }
       .input-row .action-btn { width: 100%; }
       .share-actions { width: 100%; }
@@ -1006,7 +1075,7 @@
     <div class="workspace-card">
       <div class="source-tabs" role="tablist" aria-label="選擇投影來源">
         <button type="button" role="tab" class="source-tab" id="tab-youtube" aria-selected="true">YouTube 影片</button>
-        <button type="button" role="tab" class="source-tab" id="tab-local" aria-selected="false">本地端影片</button>
+        <button type="button" role="tab" class="source-tab" id="tab-local" aria-selected="false">本機／分頁</button>
         <button type="button" role="tab" class="source-tab" id="tab-slides" aria-selected="false">投影片同步</button>
       </div>
 
@@ -1064,20 +1133,38 @@
               <input type="checkbox" id="yt-sync-buffer" checked style="width:auto;margin:0;accent-color:var(--brand);">
               <span>同步起播緩衝（450ms）</span>
             </label><br>
-            已啟用 RTT 網路延遲校時；單一頻道最多支援 <strong>200 台</strong>同時觀看，觀眾端可自由開關自己的聲音。若同一空間多台手機同時外放，建議<strong>只開主音響、手機靜音或戴耳機收聽</strong>。
+            已啟用 RTT 網路延遲校時；全系統（所有房間加總）同時最多支援 <strong>200 台</strong>裝置，觀眾端可自由開關自己的聲音。若同一空間多台手機同時外放，建議<strong>只開主音響、手機靜音或戴耳機收聽</strong>。
           </div>
         </details>
       </section>
 
-      <!-- Local Video Panel -->
+      <!-- Local Video & Tab/Screen Share Panel -->
       <section class="panel" id="panel-local" role="tabpanel" aria-labelledby="tab-local" hidden>
-        <h1 class="sr-only">電腦本地端影片串流投影（WebRTC）</h1>
+        <h1 class="sr-only">本機影片與分頁／螢幕分享（WebRTC）</h1>
 
-        <label class="dropzone" id="dropzone">
-          <input type="file" id="local-file-input" accept="video/*">
-          <span class="dropzone-title" id="dropzone-title">選擇或拖曳 MP4 / WebM 影片檔案</span>
-          <span class="dropzone-sub" id="dropzone-sub">P2P 本機串流，不上傳伺服器</span>
-        </label>
+        <div class="local-entry-row" id="local-entry-row">
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="local-file-input" accept="video/*">
+            <span class="dropzone-title" id="dropzone-title">選擇或拖曳 MP4 / WebM 影片檔案</span>
+            <span class="dropzone-sub" id="dropzone-sub">P2P 直傳，不上傳伺服器</span>
+          </label>
+          <button type="button" class="screen-share-btn" id="screen-share-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="13" rx="2"></rect>
+              <path d="M8 21h8M12 17v4"></path>
+            </svg>
+            <span id="screen-share-label">分享分頁／螢幕</span>
+          </button>
+        </div>
+
+        <div class="screen-live-bar" id="screen-live-bar" hidden>
+          <span class="screen-live-info">
+            <span class="live-dot" style="background:var(--live);" aria-hidden="true"></span>
+            <span>分享分頁／螢幕中</span>
+            <span class="screen-audio-warn" id="screen-audio-warn" hidden>未含音訊</span>
+          </span>
+          <button type="button" class="pill-btn" id="screen-change-btn">更換分頁</button>
+        </div>
 
         <p class="feedback-msg" id="local-feedback" role="status" aria-live="polite"></p>
 
@@ -1095,7 +1182,7 @@
               <option value="high">高畫質（3 Mbps）</option>
             </select>
           </div>
-          <div class="ctrl-group">
+          <div class="ctrl-group" id="local-host-audio-group">
             <button type="button" class="pill-btn" id="local-host-mute-btn" aria-pressed="false">靜音本機</button>
             <label class="vol-wrap">
               <span>音量</span>
@@ -1105,10 +1192,11 @@
         </div>
 
         <details class="tips-fold">
-          <summary>連線數與瀏覽器說明</summary>
+          <summary>IG / FB 分頁分享、連線數與瀏覽器說明</summary>
           <div class="tips-body">
-            本地端串流由主控電腦直接上傳，一般 Wi-Fi 約可順暢支援 <strong>3～8 台裝置</strong>。超過 20 台或跨行動網路建議先上傳至 <strong>YouTube（不公開）</strong>再切回 YouTube 分頁播放。<br>
-            主控端請使用電腦版 <strong>Chrome、Edge 或 Firefox</strong>（Safari 不支援 <code>captureStream</code>）。
+            <strong>分享 IG / FB / Threads / Canva：</strong>點「分享分頁／螢幕」，選取該分頁並勾選<strong>「同時分享分頁音訊」</strong>即可即時同步推給觀眾；預覽區會自動靜音避免雙重回音，觀眾端可自由開關聲音。<br>
+            <strong>人數限制：</strong>由主控電腦直接上傳，一般 Wi-Fi 約可順暢支援 <strong>3～8 台裝置</strong>（各房間獨立計算頻寬；全系統連線總數上限為 200 台）。<br>
+            <strong>瀏覽器支援：</strong>分享分頁建議使用電腦版 <strong>Chrome / Edge</strong>；本地影片支援電腦版 Chrome / Edge / Firefox（Safari 不支援 <code>captureStream</code>）。
           </div>
         </details>
       </section>
@@ -1269,16 +1357,23 @@
       const ytMuteBtn = document.getElementById('yt-mute-btn');
       const ytVol = document.getElementById('yt-vol');
 
+      const localEntryRow = document.getElementById('local-entry-row');
       const dropzone = document.getElementById('dropzone');
       const dropzoneTitle = document.getElementById('dropzone-title');
       const dropzoneSub = document.getElementById('dropzone-sub');
       const localFileInput = document.getElementById('local-file-input');
+      const screenShareBtn = document.getElementById('screen-share-btn');
+      const screenShareLabel = document.getElementById('screen-share-label');
+      const screenLiveBar = document.getElementById('screen-live-bar');
+      const screenAudioWarn = document.getElementById('screen-audio-warn');
+      const screenChangeBtn = document.getElementById('screen-change-btn');
       const localFeedback = document.getElementById('local-feedback');
       const localVideo = document.getElementById('local-host-video');
       const localStageWrap = document.getElementById('local-stage-wrap');
       const localStartBtn = document.getElementById('local-start-btn');
       const localStopBtn = document.getElementById('local-stop-btn');
       const bitrateSelect = document.getElementById('bitrate-select');
+      const localHostAudioGroup = document.getElementById('local-host-audio-group');
       const localHostMuteBtn = document.getElementById('local-host-mute-btn');
       const localHostVol = document.getElementById('local-host-vol');
 
@@ -1461,10 +1556,11 @@
       let ytScheduledPlayTimer = null;
       let ytHostMuted = false;
 
-      // Local video state
+      // Local video & tab/screen share state
       let localObjectUrl = null;
       let localFileName = '';
       let localHostMuted = false;
+      let localMode = 'file'; // 'file' | 'screen'
 
       // Slides state
       let slidesDeckId = '';
@@ -1703,10 +1799,10 @@
         } else if (activeSource === 'local_stream' && broadcaster.isActive()) {
           base = {
             sourceType: 'local_stream',
-            title: localFileName || '本地端影片串流',
-            playing: !localVideo.paused,
-            currentTime: localVideo.currentTime || 0,
-            playbackRate: localVideo.playbackRate || 1
+            title: localMode === 'screen' ? '分頁／螢幕同步分享' : (localFileName || '本地端影片串流'),
+            playing: localMode === 'screen' ? true : !localVideo.paused,
+            currentTime: localMode === 'screen' ? 0 : (localVideo.currentTime || 0),
+            playbackRate: localMode === 'screen' ? 1 : (localVideo.playbackRate || 1)
           };
         } else if (activeSource === 'slides' && slidesDeckId && slidesList.length > 0) {
           const cur = slidesList[currentSlideIndex] || {};
@@ -2045,6 +2141,8 @@
         }
         localObjectUrl = URL.createObjectURL(file);
         localFileName = file.name;
+        const wasScreen = localMode === 'screen';
+        localVideo.srcObject = null;
         localVideo.src = localObjectUrl;
         localVideo.load();
         dropzoneTitle.textContent = '已選擇：' + file.name;
@@ -2054,9 +2152,11 @@
         setLocalFeedback('檔案已載入，按「開始同步投影」即可串流給所有觀看端。', false);
 
         if (activeSource === 'local_stream' && broadcaster.isActive()) {
+          localMode = 'file';
           localVideo.play().then(() => broadcaster.start(currentViewerIds)).then(() => {
+            updateLocalUI();
             broadcastCurrentState();
-            setLocalFeedback('已切換為新影片並維持串流連線。', false);
+            setLocalFeedback(wasScreen ? '已從分頁分享切換為本地影片串流。' : '已切換為新影片並維持串流連線。', false);
           }).catch((err) => {
             setLocalFeedback(err.message || '切換影片失敗。', true);
           });
@@ -2098,13 +2198,97 @@
         });
       }
 
+      const canDisplayShare = Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function');
+      if (!canDisplayShare && screenShareBtn) {
+        screenShareBtn.disabled = true;
+        if (screenShareLabel) screenShareLabel.textContent = '分享分頁（需電腦版 Chrome / Edge）';
+      }
+
+      function updateLocalUI() {
+        const isScreenLive = activeSource === 'local_stream' && localMode === 'screen';
+        const isFileLive = activeSource === 'local_stream' && localMode === 'file';
+        if (localEntryRow) localEntryRow.hidden = isScreenLive;
+        if (screenLiveBar) screenLiveBar.hidden = !isScreenLive;
+        if (screenAudioWarn) {
+          screenAudioWarn.hidden = !(isScreenLive && broadcaster && !broadcaster.hasAudioTrack());
+        }
+        if (localHostAudioGroup) localHostAudioGroup.hidden = isScreenLive;
+        localStartBtn.hidden = isScreenLive || isFileLive;
+        localStopBtn.hidden = !(isScreenLive || isFileLive);
+        localStopBtn.textContent = isScreenLive ? '停止分享' : '停止串流';
+        localVideo.controls = !isScreenLive;
+        peerCountEl.hidden = !(isScreenLive || isFileLive);
+      }
+
+      async function startScreenShare() {
+        if (!broadcaster) {
+          setLocalFeedback('場次連線初始化中，請稍後 1 秒再試。', true);
+          return;
+        }
+        if (!canDisplayShare) {
+          setLocalFeedback('此瀏覽器不支援分頁／螢幕分享，請使用電腦版 Chrome 或 Edge。', true);
+          return;
+        }
+
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getDisplayMedia({
+            video: { frameRate: { ideal: 30, max: 30 } },
+            audio: true,
+            selfBrowserSurface: 'exclude'
+          });
+        } catch (err) {
+          if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) return;
+          setLocalFeedback('無法啟動分享：' + (err && err.message ? err.message : err), true);
+          return;
+        }
+
+        if (activeSource === 'youtube' && ytReady && ytPlayer) {
+          try { ytPlayer.pauseVideo(); } catch (_) {}
+          stopYtTimers();
+        }
+
+        try {
+          broadcaster.setBitrate(bitrateSelect.value);
+          await broadcaster.startStream(stream, currentViewerIds, {
+            onEnded: () => {
+              if (localMode === 'screen' && activeSource === 'local_stream') {
+                stopLocalBroadcast(true, '已結束分頁／螢幕分享。');
+              }
+            }
+          });
+
+          localMode = 'screen';
+          localVideo.srcObject = stream;
+          localVideo.muted = true; // Mute host preview to prevent duplicate echo from shared tab.
+          localVideo.play().catch(() => {});
+
+          activeSource = 'local_stream';
+          updateLocalUI();
+          updateStopAllBtn();
+          broadcastCurrentState();
+
+          if (broadcaster.hasAudioTrack()) {
+            setLocalFeedback('分頁／螢幕畫面與音訊分享中！預覽區已自動靜音防止回音。', false);
+          } else {
+            setLocalFeedback('分頁畫面分享中（未含音訊；如需聲音請點「更換分頁」並勾選「分享分頁音訊」）。', false);
+          }
+        } catch (err) {
+          try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+          setLocalFeedback(err && err.message ? err.message : '啟動分頁分享失敗。', true);
+        }
+      }
+
+      if (screenShareBtn) screenShareBtn.addEventListener('click', startScreenShare);
+      if (screenChangeBtn) screenChangeBtn.addEventListener('click', startScreenShare);
+
       async function startLocalBroadcast() {
         if (!broadcaster) {
           setLocalFeedback('場次連線初始化中，請稍後 1 秒再試。', true);
           return;
         }
         if (!localObjectUrl) {
-          setLocalFeedback('請先選擇一個電腦本地端影片檔案。', true);
+          setLocalFeedback('請先選擇一個電腦本地端影片檔案，或點「分享分頁／螢幕」。', true);
           return;
         }
         if (activeSource === 'youtube' && ytReady && ytPlayer) {
@@ -2113,6 +2297,9 @@
         }
 
         try {
+          localMode = 'file';
+          localVideo.srcObject = null;
+          if (localVideo.src !== localObjectUrl) localVideo.src = localObjectUrl;
           broadcaster.setBitrate(bitrateSelect.value);
           await localVideo.play();
           await waitForVideoFrame(localVideo);
@@ -2120,9 +2307,7 @@
           broadcaster.resumeAudio();
 
           activeSource = 'local_stream';
-          peerCountEl.hidden = false;
-          localStartBtn.hidden = true;
-          localStopBtn.hidden = false;
+          updateLocalUI();
           updateStopAllBtn();
           broadcastCurrentState();
           setLocalFeedback('本地影片串流投影中！觀眾端打開觀看頁即可收看與收聽（可自由靜音）。', false);
@@ -2131,17 +2316,23 @@
         }
       }
 
-      function stopLocalBroadcast(shouldBroadcastNone) {
+      function stopLocalBroadcast(shouldBroadcastNone, customMsg) {
+        const wasScreen = localMode === 'screen';
         broadcaster.stop();
-        localVideo.pause();
-        localStartBtn.hidden = false;
-        localStopBtn.hidden = true;
-        peerCountEl.hidden = true;
+        if (wasScreen) {
+          localVideo.srcObject = null;
+          if (localObjectUrl) localVideo.src = localObjectUrl;
+          else localVideo.removeAttribute('src');
+        } else {
+          localVideo.pause();
+        }
+        localMode = 'file';
         if (activeSource === 'local_stream') activeSource = 'none';
+        updateLocalUI();
         updateStopAllBtn();
         if (shouldBroadcastNone) {
           broadcastCurrentState();
-          setLocalFeedback('已停止本地影片串流投影。', false);
+          setLocalFeedback(customMsg || (wasScreen ? '已停止分頁／螢幕分享。' : '已停止本地影片串流投影。'), false);
         }
       }
 
@@ -2149,13 +2340,16 @@
       localStopBtn.addEventListener('click', () => stopLocalBroadcast(true));
 
       localVideo.addEventListener('play', () => {
+        if (localMode !== 'file') return;
         broadcaster.resumeAudio();
         if (activeSource === 'local_stream') broadcastCurrentState();
       });
       localVideo.addEventListener('pause', () => {
+        if (localMode !== 'file') return;
         if (activeSource === 'local_stream') broadcastCurrentState();
       });
       localVideo.addEventListener('seeked', () => {
+        if (localMode !== 'file') return;
         if (activeSource === 'local_stream') broadcastCurrentState();
       });
 
