@@ -28,7 +28,7 @@
 
 ### 1. 核心網頁與設定
 * `api-config.js`：定義後端三個 GAS 服務的對接終端網址與授權 Token。
-* `board.html`：獨立的單向唯讀「新家人關懷中」公佈欄頁面。採暖色系歡迎風格設計，僅直接以 Supabase 公開讀取 `new_family_cases` 中 `status='tracking'` 的欄位（`name` / `gender` / `assigned_staff` / `inviter`，其中 `gender` 以圓形徽章顯示於姓名前），不載入 `config.js`、`script.js`、`api-config.js` 或 `new-family-supabase.js`，且不含任何返回管理系統的連結。
+* `board.html`：獨立的單向唯讀「新家人關懷中」公佈欄頁面。採暖色系歡迎風格設計，僅直接以 Supabase 公開讀取 `new_family_cases` 中 `status='tracking'` 的欄位（`name` / `gender` / `first_visit_date` / `assigned_staff` / `inviter`，其中 `gender` 以圓形徽章顯示於姓名前，`first_visit_date` 欄位標題顯示為「來訪日期」），不載入 `config.js`、`script.js`、`api-config.js` 或 `new-family-supabase.js`，且不含任何返回管理系統的連結。
 * `index.html`：整合式單頁應用程式（SPA）。頂部提供單一「新家人關懷中公佈欄 ↗」按鈕（以 `rel="noopener noreferrer"` 開啟新分頁），並包含以下四大頁籤：
   * **新家人留名表單**：提供乾淨的留名卡輸入項（含姓名、性別、手機、聚會場次、年齡層、來訪原因等）。
   * **追蹤中個案**：列表展示未結案個案。支援多人選取「一鍵轉正式會友」、「一鍵結案」，點選單列開啟「詳細資料編輯 Modal」。

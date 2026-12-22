@@ -185,6 +185,8 @@ const settingsColumnsList = document.getElementById('settingsColumnsList');
 
 let meetingOptions = [];
 let settlementOptions = ['請安拜訪', '尚未落戶'];
+let settlementOptionsLoaded = false;
+let settlementOptionsPromise = null;
 let editingCase = null;
 let trackingCases = [];
 let closedCasesBase = []; // Base loaded closed cases list
@@ -238,7 +240,7 @@ setDefaultClosedDateRange();
 dateField.valueAsDate = new Date();
 analysisYear.value = new Date().getFullYear();
 loadMeetingOptions();
-loadSettlementStatusOptions();
+settlementOptionsPromise = loadSettlementStatusOptions();
 getMemberDirectory().catch(err => console.warn('Pre-fetch member directory failed:', err));
 initNameCombobox();
 initCareBoardBanner();
@@ -697,23 +699,33 @@ async function callGroupAttendanceApi(action, data = {}) {
 
   if (action !== 'getDistrictsAndClusters') return loadFromGas();
 
-  let gasCalled = false;
+  // Fast read from the sanitized public clusters cache populated by GAS
+  // (`cache/getPublicClusters/_default`: districts + clusters only, no group codes).
+  const publicClustersUrl = 'https://lkc1958june1-default-rtdb.asia-southeast1.firebasedatabase.app/cache/getPublicClusters/_default.json';
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 2500) : null;
   try {
-    const cache = await getFirebaseCacheModule();
-    return await cache.cacheGetOrFetch(
-      action,
-      '_default',
-      () => {
-        gasCalled = true;
-        return loadFromGas();
-      },
-      newFamilyCacheTtl
-    );
+    const cacheResp = await fetch(publicClustersUrl, controller ? { signal: controller.signal } : undefined);
+    if (cacheResp.ok) {
+      const entry = await cacheResp.json();
+      if (
+        entry &&
+        entry.schemaVersion === 2 &&
+        Number(entry.expiresAt) > Date.now() &&
+        entry.value &&
+        entry.value.success === true &&
+        Array.isArray(entry.value.clusters)
+      ) {
+        return entry.value;
+      }
+    }
   } catch (error) {
-    if (gasCalled) throw error;
-    console.warn('[new-family-cache] Firebase read failed; direct Group GAS once', error);
-    return loadFromGas();
+    console.warn('[new-family-cache] public clusters fast read failed; falling back to GAS', error);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
+
+  return loadFromGas();
 }
 
 async function loadMeetingOptions() {
@@ -757,11 +769,30 @@ async function loadSettlementStatusOptions() {
       .map(cluster => String(cluster.name || '').trim())
       .filter(Boolean);
     settlementOptions = Array.from(new Set([...groupNames, '請安拜訪', '尚未落戶']));
+    settlementOptionsLoaded = groupNames.length > 0;
+    refreshOpenSettlementSelect();
   } catch (error) {
     console.warn('[new-family] failed to load official group clusters', error);
     settlementOptions = ['請安拜訪', '尚未落戶'];
+    settlementOptionsLoaded = false;
     setNotice(formNotice, `小組群清單讀取失敗：${error.message || String(error)}`, 'error');
+  } finally {
+    settlementOptionsPromise = null;
   }
+}
+
+function refreshOpenSettlementSelect() {
+  if (!editModal || editModal.hidden || !editCaseForm) return;
+  const select = editCaseForm.querySelector('select[name="落戶狀態"]');
+  if (!select) return;
+  const currentValue = select.value;
+  const replacement = createSelectControl(
+    settlementOptions.map(name => ({ value: name, text: name })),
+    currentValue
+  );
+  select.textContent = '';
+  Array.from(replacement.options).forEach(opt => select.appendChild(opt));
+  select.value = currentValue;
 }
 
 document.addEventListener('click', event => {
@@ -2451,6 +2482,10 @@ function openEditModal(item, isClosed = false) {
   });
 
   editModal.hidden = false;
+
+  if (!settlementOptionsLoaded && !settlementOptionsPromise) {
+    settlementOptionsPromise = loadSettlementStatusOptions();
+  }
 }
 
 function closeEditModal() {

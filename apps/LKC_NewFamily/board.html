@@ -291,9 +291,25 @@
       box-shadow: 0 2px 8px rgba(120, 82, 50, 0.06);
     }
 
-    .col-name { width: 38%; }
-    .col-caregiver { width: 31%; }
-    .col-inviter { width: 31%; }
+    .col-name { width: 32%; }
+    .col-visit { width: 20%; }
+    .col-caregiver { width: 24%; }
+    .col-inviter { width: 24%; }
+
+    .visit-date {
+      font-size: 14px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .visit-date .date-short {
+      display: none;
+    }
+
+    .visit-date.empty {
+      color: var(--ink-light);
+    }
 
     .th-inner {
       display: inline-flex;
@@ -498,7 +514,7 @@
       }
 
       body {
-        padding: 22px 14px 40px;
+        padding: 20px 10px 36px;
       }
 
       .board-toolbar {
@@ -537,13 +553,13 @@
       }
 
       .board-table thead th {
-        padding: 11px 8px;
-        font-size: 12.5px;
-        letter-spacing: 0.04em;
+        padding: 10px 6px;
+        font-size: 12px;
+        letter-spacing: 0.02em;
       }
 
       .board-table tbody td {
-        padding: 10px 8px;
+        padding: 9px 6px;
       }
 
       .board-table tbody tr:last-child td:first-child {
@@ -554,36 +570,50 @@
         border-bottom-right-radius: 16px;
       }
 
-      .col-name { width: 42%; }
-      .col-caregiver { width: 29%; }
-      .col-inviter { width: 29%; }
+      .col-name { width: 34%; }
+      .col-visit { width: 20%; }
+      .col-caregiver { width: 23%; }
+      .col-inviter { width: 23%; }
+
+      .visit-date {
+        font-size: 12px;
+      }
+
+      .visit-date .date-full {
+        display: none;
+      }
+
+      .visit-date .date-short {
+        display: inline;
+      }
 
       .person-cell {
-        gap: 7px;
+        gap: 5px;
       }
 
       .avatar {
-        width: 26px;
-        height: 26px;
-        font-size: 12px;
+        width: 24px;
+        height: 24px;
+        font-size: 11px;
         box-shadow: 0 2px 6px rgba(120, 82, 50, 0.08);
       }
 
       .person-name {
-        font-size: 14.5px;
+        font-size: 13.5px;
         letter-spacing: 0;
       }
 
       .role-badge {
-        padding: 4px 8px;
-        font-size: 12.5px;
+        padding: 3px 7px;
+        font-size: 12px;
         max-width: 100%;
         line-height: 1.25;
+        white-space: nowrap;
       }
 
       .role-badge.empty {
-        font-size: 12px;
-        padding: 3px 7px;
+        font-size: 11.5px;
+        padding: 3px 6px;
       }
     }
 
@@ -655,6 +685,9 @@
           <tr>
             <th scope="col" class="col-name">
               <span class="th-inner">姓名</span>
+            </th>
+            <th scope="col" class="col-visit">
+              <span class="th-inner">來訪日期</span>
             </th>
             <th scope="col" class="col-caregiver">
               <span class="th-inner">關懷人</span>
@@ -740,6 +773,28 @@
         return wrap;
       }
 
+      function createVisitDateElement(rawDate) {
+        const clean = normalizeText(rawDate).slice(0, 10);
+        const wrap = document.createElement('span');
+        const match = clean.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!match) {
+          wrap.className = 'visit-date empty';
+          wrap.textContent = clean ? clean.replace(/-/g, '/') : '—';
+          return wrap;
+        }
+        wrap.className = 'visit-date';
+        const full = document.createElement('span');
+        full.className = 'date-full';
+        full.textContent = `${match[1]}/${match[2]}/${match[3]}`;
+        const short = document.createElement('span');
+        short.className = 'date-short';
+        short.textContent = `${match[1].slice(2)}/${match[2]}/${match[3]}`;
+        wrap.title = full.textContent;
+        wrap.appendChild(full);
+        wrap.appendChild(short);
+        return wrap;
+      }
+
       function createRoleBadge(value, kind) {
         const text = normalizeText(value);
         const badge = document.createElement('span');
@@ -810,6 +865,9 @@
           const tdName = document.createElement('td');
           tdName.appendChild(createPersonElement(row.name, row.gender));
 
+          const tdVisit = document.createElement('td');
+          tdVisit.appendChild(createVisitDateElement(row.first_visit_date));
+
           const tdCaregiver = document.createElement('td');
           tdCaregiver.appendChild(createRoleBadge(row.assigned_staff, 'caregiver'));
 
@@ -817,6 +875,7 @@
           tdInviter.appendChild(createRoleBadge(row.inviter, 'inviter'));
 
           tr.appendChild(tdName);
+          tr.appendChild(tdVisit);
           tr.appendChild(tdCaregiver);
           tr.appendChild(tdInviter);
           tableFrag.appendChild(tr);
@@ -872,10 +931,10 @@
             throw new Error('暫時無法連線到資料庫，請稍後再試。');
           }
 
-          // 唯讀且最小化欄位：只讀取姓名、性別、關懷人、邀約人
+          // 唯讀且最小化欄位：只讀取姓名、性別、首次來訪日、關懷人、邀約人
           const { data, error } = await sb
             .from('new_family_cases')
-            .select('name, gender, assigned_staff, inviter')
+            .select('name, gender, first_visit_date, assigned_staff, inviter')
             .eq('status', 'tracking')
             .order('form_number', { ascending: false });
 
