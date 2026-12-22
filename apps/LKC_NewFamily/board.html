@@ -49,7 +49,7 @@
 
     html,
     body {
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     body {
@@ -260,40 +260,46 @@
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-card);
-      overflow: hidden;
     }
 
     .board-card-accent {
       height: 6px;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
       background: linear-gradient(90deg, #f0b68a 0%, #f4d399 48%, #98c9a3 100%);
     }
 
-    /* ── Desktop Table ── */
+    /* ── Table (Desktop & Mobile) with Sticky Header ── */
     .board-table {
       width: 100%;
-      border-collapse: collapse;
+      border-collapse: separate;
+      border-spacing: 0;
       table-layout: fixed;
     }
 
     .board-table thead th {
-      padding: 16px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 14px 22px;
       text-align: left;
       font-size: 13px;
       font-weight: 700;
       letter-spacing: 0.08em;
       color: var(--ink-muted);
       background: var(--surface-soft);
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1.5px solid var(--border);
+      box-shadow: 0 2px 8px rgba(120, 82, 50, 0.06);
     }
 
-    .col-name { width: 36%; }
-    .col-caregiver { width: 32%; }
-    .col-inviter { width: 32%; }
+    .col-name { width: 38%; }
+    .col-caregiver { width: 31%; }
+    .col-inviter { width: 31%; }
 
     .th-inner {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
+      white-space: nowrap;
     }
 
     .board-table tbody tr {
@@ -312,16 +318,16 @@
       }
     }
 
-    .board-table tbody tr:nth-child(even) {
+    .board-table tbody tr:nth-child(even) td {
       background: rgba(250, 243, 232, 0.42);
     }
 
-    .board-table tbody tr:hover {
+    .board-table tbody tr:hover td {
       background: #fff5ea;
     }
 
     .board-table tbody td {
-      padding: 16px 24px;
+      padding: 14px 22px;
       border-bottom: 1px solid var(--border-soft);
       vertical-align: middle;
       word-break: break-word;
@@ -329,6 +335,14 @@
 
     .board-table tbody tr:last-child td {
       border-bottom: 0;
+    }
+
+    .board-table tbody tr:last-child td:first-child {
+      border-bottom-left-radius: var(--radius-lg);
+    }
+
+    .board-table tbody tr:last-child td:last-child {
+      border-bottom-right-radius: var(--radius-lg);
     }
 
     /* ── Cell Visuals ── */
@@ -407,57 +421,6 @@
       font-size: 13px;
     }
 
-    /* ── Mobile Cards ── */
-    .mobile-cards {
-      display: none;
-      padding: 14px;
-      gap: 12px;
-      flex-direction: column;
-    }
-
-    .welcome-card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 16px;
-      box-shadow: 0 4px 14px rgba(120, 82, 50, 0.05);
-      animation: fadeUp 0.32s ease both;
-    }
-
-    .welcome-card-head {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding-bottom: 12px;
-      margin-bottom: 12px;
-      border-bottom: 1px dashed var(--border);
-    }
-
-    .welcome-card-meta {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .meta-block {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 5px;
-    }
-
-    .meta-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--ink-muted);
-      letter-spacing: 0.05em;
-    }
-
-    .meta-block .role-badge {
-      max-width: 100%;
-      word-break: break-word;
-    }
-
     /* ── States ── */
     .state-box {
       padding: 58px 24px;
@@ -520,8 +483,20 @@
       letter-spacing: 0.05em;
     }
 
+    .mobile-br {
+      display: none;
+    }
+
     /* ── Responsive ── */
     @media (max-width: 680px) {
+      .mobile-br {
+        display: inline;
+      }
+
+      .board-subtitle {
+        font-size: 14px;
+      }
+
       body {
         padding: 22px 14px 40px;
       }
@@ -553,18 +528,62 @@
         flex: 0 0 auto;
       }
 
-      .board-table {
-        display: none;
+      .board-card {
+        border-radius: 16px;
       }
 
-      .mobile-cards {
-        display: flex;
+      .board-card-accent {
+        border-radius: 16px 16px 0 0;
       }
-    }
 
-    @media (max-width: 310px) {
-      .welcome-card-meta {
-        grid-template-columns: 1fr;
+      .board-table thead th {
+        padding: 11px 8px;
+        font-size: 12.5px;
+        letter-spacing: 0.04em;
+      }
+
+      .board-table tbody td {
+        padding: 10px 8px;
+      }
+
+      .board-table tbody tr:last-child td:first-child {
+        border-bottom-left-radius: 16px;
+      }
+
+      .board-table tbody tr:last-child td:last-child {
+        border-bottom-right-radius: 16px;
+      }
+
+      .col-name { width: 42%; }
+      .col-caregiver { width: 29%; }
+      .col-inviter { width: 29%; }
+
+      .person-cell {
+        gap: 7px;
+      }
+
+      .avatar {
+        width: 26px;
+        height: 26px;
+        font-size: 12px;
+        box-shadow: 0 2px 6px rgba(120, 82, 50, 0.08);
+      }
+
+      .person-name {
+        font-size: 14.5px;
+        letter-spacing: 0;
+      }
+
+      .role-badge {
+        padding: 4px 8px;
+        font-size: 12.5px;
+        max-width: 100%;
+        line-height: 1.25;
+      }
+
+      .role-badge.empty {
+        font-size: 12px;
+        padding: 3px 7px;
       }
     }
 
@@ -592,7 +611,7 @@
       <div class="eyebrow">歡迎回家 · 新家人關懷牆</div>
       <h1>新家人關懷中</h1>
       <p class="board-subtitle">
-        感謝主將每一位新朋友帶到我們當中！以下是目前正在關懷跟進的新家人，邀請大家一同認識、問候，並為他們獻上禱告。
+        感謝主將每一位新朋友帶到我們當中！<br class="mobile-br">以下是目前正在關懷跟進的新家人，<br>邀請大家一同認識、問候，並為他們獻上禱告。
       </p>
     </header>
 
@@ -647,8 +666,6 @@
         </thead>
         <tbody id="boardTableBody"></tbody>
       </table>
-
-      <div id="mobileCards" class="mobile-cards" hidden></div>
     </section>
 
     <div id="updatedLine" class="board-meta-line" hidden></div>
@@ -671,7 +688,6 @@
       const stateContainer = document.getElementById('stateContainer');
       const boardTable = document.getElementById('boardTable');
       const boardTableBody = document.getElementById('boardTableBody');
-      const mobileCards = document.getElementById('mobileCards');
       const updatedLine = document.getElementById('updatedLine');
 
       let allRows = [];
@@ -739,7 +755,6 @@
 
       function showState(icon, title, desc, isLoading) {
         boardTable.hidden = true;
-        mobileCards.hidden = true;
         stateContainer.hidden = false;
         stateContainer.textContent = '';
 
@@ -783,15 +798,12 @@
 
         stateContainer.hidden = true;
         boardTable.hidden = false;
-        mobileCards.hidden = false;
 
         const tableFrag = document.createDocumentFragment();
-        const cardFrag = document.createDocumentFragment();
 
         rows.forEach((row, index) => {
           const delay = Math.min(index * 22, 260) + 'ms';
 
-          // Desktop table row
           const tr = document.createElement('tr');
           tr.style.animationDelay = delay;
 
@@ -808,47 +820,10 @@
           tr.appendChild(tdCaregiver);
           tr.appendChild(tdInviter);
           tableFrag.appendChild(tr);
-
-          // Mobile welcome card
-          const card = document.createElement('article');
-          card.className = 'welcome-card';
-          card.style.animationDelay = delay;
-
-          const head = document.createElement('div');
-          head.className = 'welcome-card-head';
-          head.appendChild(createPersonElement(row.name, row.gender));
-
-          const meta = document.createElement('div');
-          meta.className = 'welcome-card-meta';
-
-          const cgBlock = document.createElement('div');
-          cgBlock.className = 'meta-block';
-          const cgLabel = document.createElement('span');
-          cgLabel.className = 'meta-label';
-          cgLabel.textContent = '關懷人';
-          cgBlock.appendChild(cgLabel);
-          cgBlock.appendChild(createRoleBadge(row.assigned_staff, 'caregiver'));
-
-          const invBlock = document.createElement('div');
-          invBlock.className = 'meta-block';
-          const invLabel = document.createElement('span');
-          invLabel.className = 'meta-label';
-          invLabel.textContent = '邀約人';
-          invBlock.appendChild(invLabel);
-          invBlock.appendChild(createRoleBadge(row.inviter, 'inviter'));
-
-          meta.appendChild(cgBlock);
-          meta.appendChild(invBlock);
-          card.appendChild(head);
-          card.appendChild(meta);
-          cardFrag.appendChild(card);
         });
 
         boardTableBody.textContent = '';
         boardTableBody.appendChild(tableFrag);
-
-        mobileCards.textContent = '';
-        mobileCards.appendChild(cardFrag);
       }
 
       function applyFilter() {
