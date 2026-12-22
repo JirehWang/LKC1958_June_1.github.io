@@ -1002,114 +1002,28 @@ input[type="checkbox"] {
   100% { background-position: -200% 0; }
 }
 
-/* Care Bulletin Board URL Banner */
-.board-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-  padding: 12px 16px;
-  background: linear-gradient(135deg, #fffaf2 0%, #f1f8ef 100%);
-  border: 1px solid #d9e6d0;
-  border-radius: 10px;
-  box-shadow: 0 4px 14px rgba(27, 46, 36, 0.04);
-}
-
-.board-banner-info {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex: 1 1 320px;
-}
-
-.board-banner-title {
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--text);
-  white-space: nowrap;
-}
-
-.board-banner-tag {
+/* Single compact link button to the one-way Care Bulletin Board */
+.board-link-btn {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 14px;
+  min-height: 36px;
   border-radius: 999px;
-  background: #fff0df;
-  border: 1px solid #f0d0ae;
-  color: #9e5b24;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.board-banner-url {
+  border: 1px solid #cce3d0;
+  background: #f1f8ef;
   color: var(--primary-strong);
   font-size: 13px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
   text-decoration: none;
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 3px 9px;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.board-banner-url:hover {
-  text-decoration: underline;
+.board-link-btn:hover {
+  background: #e5f3e2;
   border-color: var(--primary);
-}
-
-.board-banner-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.board-banner-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  padding: 0 12px;
-  font-size: 13px;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-@media (max-width: 720px) {
-  .board-banner {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding: 12px;
-  }
-
-  .board-banner-info {
-    flex: 0 0 auto;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .board-banner-url {
-    display: block;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .board-banner-actions {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .board-banner-btn {
-    flex: 1 1 120px;
-  }
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(67, 160, 71, 0.14);
 }

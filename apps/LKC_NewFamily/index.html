@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>新家人管理系統</title>
-  <link rel="stylesheet" href="style.css?v=20261222_care_board_v2">
+  <link rel="stylesheet" href="style.css?v=20261222_care_board_v3">
   <link rel="stylesheet" href="../../modern-web-enhancements.css">
   <script src="../../modern-dialog.js" defer></script>
 </head>
@@ -16,6 +16,7 @@
       <div class="title-block">
         <h1>新家人管理系統 <span style="font-size: 20px; vertical-align: middle;">🌱</span></h1>
         <p>填寫後列入追蹤中，結案後移到已結案。</p>
+        <a id="careBoardOpenLink" class="board-link-btn" href="board.html" target="_blank" rel="noopener noreferrer">新家人關懷中公佈欄 ↗</a>
       </div>
       <nav class="tabs" aria-label="功能切換">
         <button class="tab active" type="button" data-tab="form">表單填寫</button>
@@ -25,17 +26,7 @@
       </nav>
     </header>
 
-    <div class="board-banner" role="region" aria-label="新家人關懷中公佈欄網址">
-      <div class="board-banner-info">
-        <span class="board-banner-title">新家人關懷中公佈欄</span>
-        <span class="board-banner-tag">單向唯讀</span>
-        <a id="careBoardUrlText" class="board-banner-url" href="board.html" target="_blank" rel="noopener noreferrer">board.html</a>
-      </div>
-      <div class="board-banner-actions">
-        <button id="copyCareBoardUrlBtn" class="btn secondary board-banner-btn" type="button">複製網址</button>
-        <a id="careBoardOpenLink" class="btn primary board-banner-btn" href="board.html" target="_blank" rel="noopener noreferrer">開啟公佈欄 ↗</a>
-      </div>
-    </div>
+
 
     <section id="formPanel" class="panel">
       <form id="newFamilyForm">
@@ -375,6 +366,6 @@
   <script src="../LKC_SundayserviceAttendance/attendance-supabase.js?v=20260901_v8_rowfixed"></script>
   <script src="new-family-supabase.js?v=20260929_v9_group_clusters_only"></script>
   <script src="api-config.js?v=20260901_v8_rowfixed"></script>
-  <script src="script.js?v=20261222_care_board"></script>
+  <script src="script.js?v=20261222_care_board_v3"></script>
 </body>
 </html>

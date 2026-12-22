@@ -351,11 +351,24 @@
       box-shadow: 0 3px 10px rgba(120, 82, 50, 0.1);
     }
 
-    .avatar.tone-0 { background: #fde9da; color: #9c5228; }
-    .avatar.tone-1 { background: #e3f2e7; color: #2f6c43; }
-    .avatar.tone-2 { background: #fcf1d4; color: #8c5f1b; }
-    .avatar.tone-3 { background: #f8e5ea; color: #8f475b; }
-    .avatar.tone-4 { background: #e4eef4; color: #356078; }
+    .avatar.gender-male {
+      background: #e4f0f8;
+      color: #356585;
+      border-color: #c9dfee;
+    }
+
+    .avatar.gender-female {
+      background: #fbe8ee;
+      color: #9c475f;
+      border-color: #f1cdd7;
+    }
+
+    .avatar.gender-unknown {
+      background: #f6f1ea;
+      color: var(--ink-light);
+      border: 1.5px dashed #dfd1be;
+      box-shadow: none;
+    }
 
     .person-name {
       font-size: 17px;
@@ -677,29 +690,30 @@
         return String(value === null || value === undefined ? '' : value).trim();
       }
 
-      function getAvatarChar(name) {
-        const clean = normalizeText(name);
-        if (!clean) return '家';
-        return Array.from(clean)[0];
-      }
-
-      function getAvatarTone(name) {
-        const clean = normalizeText(name);
-        let sum = 0;
-        for (let i = 0; i < clean.length; i++) {
-          sum += clean.charCodeAt(i);
+      function getGenderBadgeInfo(gender) {
+        const clean = normalizeText(gender);
+        if (clean === '男' || clean === '男性') {
+          return { text: '男', className: 'gender-male', label: '性別：男' };
         }
-        return 'tone-' + (sum % 5);
+        if (clean === '女' || clean === '女性') {
+          return { text: '女', className: 'gender-female', label: '性別：女' };
+        }
+        if (clean) {
+          return { text: Array.from(clean)[0], className: 'gender-unknown', label: '性別：' + clean };
+        }
+        return { text: '—', className: 'gender-unknown', label: '性別：未填寫' };
       }
 
-      function createPersonElement(name) {
+      function createPersonElement(name, gender) {
         const wrap = document.createElement('div');
         wrap.className = 'person-cell';
 
+        const info = getGenderBadgeInfo(gender);
         const avatar = document.createElement('span');
-        avatar.className = 'avatar ' + getAvatarTone(name);
-        avatar.setAttribute('aria-hidden', 'true');
-        avatar.textContent = getAvatarChar(name);
+        avatar.className = 'avatar ' + info.className;
+        avatar.setAttribute('aria-label', info.label);
+        avatar.setAttribute('title', info.label);
+        avatar.textContent = info.text;
 
         const label = document.createElement('span');
         label.className = 'person-name';
@@ -782,7 +796,7 @@
           tr.style.animationDelay = delay;
 
           const tdName = document.createElement('td');
-          tdName.appendChild(createPersonElement(row.name));
+          tdName.appendChild(createPersonElement(row.name, row.gender));
 
           const tdCaregiver = document.createElement('td');
           tdCaregiver.appendChild(createRoleBadge(row.assigned_staff, 'caregiver'));
@@ -802,7 +816,7 @@
 
           const head = document.createElement('div');
           head.className = 'welcome-card-head';
-          head.appendChild(createPersonElement(row.name));
+          head.appendChild(createPersonElement(row.name, row.gender));
 
           const meta = document.createElement('div');
           meta.className = 'welcome-card-meta';
@@ -883,10 +897,10 @@
             throw new Error('暫時無法連線到資料庫，請稍後再試。');
           }
 
-          // 唯讀且最小化欄位：只讀取姓名、關懷人、邀約人
+          // 唯讀且最小化欄位：只讀取姓名、性別、關懷人、邀約人
           const { data, error } = await sb
             .from('new_family_cases')
-            .select('name, assigned_staff, inviter')
+            .select('name, gender, assigned_staff, inviter')
             .eq('status', 'tracking')
             .order('form_number', { ascending: false });
 
