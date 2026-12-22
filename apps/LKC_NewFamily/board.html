@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>新家人關懷中｜公佈欄</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-cream: #fdf8f1;
+      --bg-warm-glow: rgba(242, 184, 130, 0.24);
+      --bg-sage-glow: rgba(132, 184, 140, 0.18);
+      --surface: #fffdf9;
+      --surface-soft: #faf3e8;
+      --surface-alt: #f8f2e8;
+      --border: #ecdcc6;
+      --border-soft: #f3e8d8;
+      --ink: #3c2e22;
+      --ink-muted: #7c6756;
+      --ink-light: #a38f7e;
+
+      --accent-peach: #c97240;
+      --accent-peach-bg: #fff0e5;
+      --accent-peach-border: #f5d3bc;
+
+      --accent-sage: #38754b;
+      --accent-sage-bg: #ecf6ee;
+      --accent-sage-border: #cbe4d1;
+
+      --accent-honey: #9a6922;
+      --accent-honey-bg: #fdf4df;
+      --accent-honey-border: #f2dfb1;
+
+      --shadow-card: 0 18px 44px rgba(120, 82, 50, 0.08), 0 4px 12px rgba(120, 82, 50, 0.04);
+      --shadow-soft: 0 6px 18px rgba(120, 82, 50, 0.06);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      line-height: 1.6;
+      background-color: var(--bg-cream);
+      background-image:
+        radial-gradient(ellipse 65% 48% at 14% 8%, var(--bg-warm-glow), transparent 72%),
+        radial-gradient(ellipse 58% 46% at 88% 12%, var(--bg-sage-glow), transparent 70%),
+        radial-gradient(ellipse 60% 42% at 50% 96%, rgba(247, 211, 168, 0.2), transparent 75%),
+        radial-gradient(circle, rgba(168, 126, 86, 0.06) 1px, transparent 1px);
+      background-size: auto, auto, auto, 26px 26px;
+      padding: 36px 18px 56px;
+    }
+
+    .board-shell {
+      width: min(900px, 100%);
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    .board-header {
+      text-align: center;
+      margin-bottom: 26px;
+      padding: 8px 12px 0;
+    }
+
+    .emblem {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #fff5e8, #eef7f0);
+      border: 1.5px solid #ead8c0;
+      box-shadow: 0 10px 26px rgba(173, 118, 72, 0.14), inset 0 2px 4px rgba(255, 255, 255, 0.9);
+      display: grid;
+      place-items: center;
+    }
+
+    .emblem svg {
+      width: 34px;
+      height: 34px;
+      animation: gentleSway 3.6s ease-in-out infinite alternate;
+      transform-origin: center bottom;
+    }
+
+    @keyframes gentleSway {
+      0% { transform: rotate(-3deg); }
+      100% { transform: rotate(3deg); }
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 253, 249, 0.85);
+      border: 1px solid var(--border);
+      color: var(--accent-peach);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      box-shadow: var(--shadow-soft);
+      margin-bottom: 12px;
+    }
+
+    .board-header h1 {
+      margin: 0;
+      font-family: "Noto Serif TC", "Noto Sans TC", serif;
+      font-size: clamp(28px, 4.8vw, 38px);
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.06em;
+      line-height: 1.25;
+    }
+
+    .board-subtitle {
+      margin: 10px auto 0;
+      max-width: 540px;
+      color: var(--ink-muted);
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    /* ── Soft Toolbar ── */
+    .board-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 253, 249, 0.86);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(8px);
+    }
+
+    .summary-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-sage);
+      background: var(--accent-sage-bg);
+      border: 1px solid var(--accent-sage-border);
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+
+    .summary-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4f9e67;
+      box-shadow: 0 0 0 4px rgba(79, 158, 103, 0.2);
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1 1 280px;
+      justify-content: flex-end;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 200px;
+      max-width: 280px;
+    }
+
+    .search-box input {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 14px 8px 36px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .search-box input::placeholder {
+      color: var(--ink-light);
+    }
+
+    .search-box input:focus {
+      border-color: #d79c6d;
+      box-shadow: 0 0 0 3px rgba(201, 114, 64, 0.14);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--ink-light);
+      pointer-events: none;
+    }
+
+    .refresh-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .refresh-btn:hover {
+      background: var(--surface-soft);
+      border-color: #dcc3a5;
+      transform: translateY(-1px);
+    }
+
+    .refresh-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+      transform: none;
+    }
+
+    /* ── Main Bulletin Card ── */
+    .board-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .board-card-accent {
+      height: 6px;
+      background: linear-gradient(90deg, #f0b68a 0%, #f4d399 48%, #98c9a3 100%);
+    }
+
+    /* ── Desktop Table ── */
+    .board-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .board-table thead th {
+      padding: 16px 24px;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .col-name { width: 36%; }
+    .col-caregiver { width: 32%; }
+    .col-inviter { width: 32%; }
+
+    .th-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .board-table tbody tr {
+      transition: background-color 0.18s ease;
+      animation: fadeUp 0.35s ease both;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .board-table tbody tr:nth-child(even) {
+      background: rgba(250, 243, 232, 0.42);
+    }
+
+    .board-table tbody tr:hover {
+      background: #fff5ea;
+    }
+
+    .board-table tbody td {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: middle;
+      word-break: break-word;
+    }
+
+    .board-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    /* ── Cell Visuals ── */
+    .person-cell {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      font-weight: 700;
+      flex-shrink: 0;
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 3px 10px rgba(120, 82, 50, 0.1);
+    }
+
+    .avatar.tone-0 { background: #fde9da; color: #9c5228; }
+    .avatar.tone-1 { background: #e3f2e7; color: #2f6c43; }
+    .avatar.tone-2 { background: #fcf1d4; color: #8c5f1b; }
+    .avatar.tone-3 { background: #f8e5ea; color: #8f475b; }
+    .avatar.tone-4 { background: #e4eef4; color: #356078; }
+
+    .person-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+    }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+
+    .role-badge.caregiver {
+      background: var(--accent-sage-bg);
+      color: var(--accent-sage);
+      border: 1px solid var(--accent-sage-border);
+    }
+
+    .role-badge.inviter {
+      background: var(--accent-honey-bg);
+      color: var(--accent-honey);
+      border: 1px solid var(--accent-honey-border);
+    }
+
+    .role-badge.empty {
+      background: #f6f1ea;
+      color: var(--ink-light);
+      border: 1px dashed #dfd1be;
+      font-size: 13px;
+    }
+
+    /* ── Mobile Cards ── */
+    .mobile-cards {
+      display: none;
+      padding: 14px;
+      gap: 12px;
+      flex-direction: column;
+    }
+
+    .welcome-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(120, 82, 50, 0.05);
+      animation: fadeUp 0.32s ease both;
+    }
+
+    .welcome-card-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .welcome-card-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .meta-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+    }
+
+    .meta-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .meta-block .role-badge {
+      max-width: 100%;
+      word-break: break-word;
+    }
+
+    /* ── States ── */
+    .state-box {
+      padding: 58px 24px;
+      text-align: center;
+      color: var(--ink-muted);
+    }
+
+    .state-icon {
+      font-size: 32px;
+      margin-bottom: 10px;
+      display: inline-block;
+    }
+
+    .state-icon.loading {
+      animation: gentleSway 1.1s ease-in-out infinite alternate;
+    }
+
+    .state-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 6px;
+    }
+
+    .state-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    /* ── Footer ── */
+    .board-meta-line {
+      text-align: center;
+      margin-top: 14px;
+      font-size: 12.5px;
+      color: var(--ink-light);
+    }
+
+    .board-footer {
+      margin-top: 28px;
+      text-align: center;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 253, 249, 0.72);
+      border: 1px solid var(--border-soft);
+    }
+
+    .scripture {
+      margin: 0;
+      font-family: "Noto Serif TC", "Noto Sans TC", serif;
+      font-size: 14.5px;
+      color: var(--ink-muted);
+      line-height: 1.8;
+    }
+
+    .scripture-ref {
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: var(--ink-light);
+      letter-spacing: 0.05em;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 680px) {
+      body {
+        padding: 22px 14px 40px;
+      }
+
+      .board-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+
+      .summary-pill {
+        justify-content: center;
+      }
+
+      .toolbar-right {
+        width: 100%;
+        justify-content: stretch;
+        flex: 0 0 auto;
+        flex-wrap: wrap;
+      }
+
+      .search-box {
+        flex: 1 1 180px;
+        min-width: 0;
+        max-width: none;
+      }
+
+      .refresh-btn {
+        flex: 0 0 auto;
+      }
+
+      .board-table {
+        display: none;
+      }
+
+      .mobile-cards {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 310px) {
+      .welcome-card-meta {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="board-shell" aria-label="新家人關懷中公佈欄">
+    <header class="board-header">
+      <div class="emblem" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 30V16" stroke="#3d7a51" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M18 19C12.5 19 8.5 15.2 8.5 9.8C13.8 9.8 18 13.6 18 19Z" fill="#a8d5b3" stroke="#3d7a51" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M18 16C18 10.6 22.2 7 27.5 7C27.5 12.4 23.4 16 18 16Z" fill="#f5c99f" stroke="#c07342" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M13 30H23" stroke="#c7a98c" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="eyebrow">歡迎回家 · 新家人關懷牆</div>
+      <h1>新家人關懷中</h1>
+      <p class="board-subtitle">
+        感謝主將每一位新朋友帶到我們當中！以下是目前正在關懷跟進的新家人，邀請大家一同認識、問候，並為他們獻上禱告。
+      </p>
+    </header>
+
+    <section class="board-toolbar" aria-label="名單資訊與篩選">
+      <div class="summary-pill" id="summaryPill">
+        <span class="summary-dot" aria-hidden="true"></span>
+        <span id="summaryText">載入中...</span>
+      </div>
+      <div class="toolbar-right">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="搜尋姓名、關懷、邀約"
+            aria-label="搜尋姓名、關懷人或邀約人"
+            autocomplete="off"
+          >
+        </div>
+        <button id="refreshBtn" class="refresh-btn" type="button">
+          <span aria-hidden="true">↻</span>
+          <span>重新整理</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="board-card" aria-live="polite">
+      <div class="board-card-accent" aria-hidden="true"></div>
+
+      <div id="stateContainer" class="state-box">
+        <span class="state-icon loading" aria-hidden="true">🌱</span>
+        <p class="state-title">正在為您準備最新名單</p>
+        <p class="state-desc">請稍候片刻...</p>
+      </div>
+
+      <table id="boardTable" class="board-table" hidden>
+        <thead>
+          <tr>
+            <th scope="col" class="col-name">
+              <span class="th-inner">姓名</span>
+            </th>
+            <th scope="col" class="col-caregiver">
+              <span class="th-inner">關懷人</span>
+            </th>
+            <th scope="col" class="col-inviter">
+              <span class="th-inner">邀約人</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody id="boardTableBody"></tbody>
+      </table>
+
+      <div id="mobileCards" class="mobile-cards" hidden></div>
+    </section>
+
+    <div id="updatedLine" class="board-meta-line" hidden></div>
+
+    <footer class="board-footer">
+      <p class="scripture">「所以，你們要彼此接納，如同基督接納你們一樣，使榮耀歸與神。」</p>
+      <div class="scripture-ref">— 羅馬書 15:7</div>
+    </footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../supabase/supabase-config.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const summaryText = document.getElementById('summaryText');
+      const searchInput = document.getElementById('searchInput');
+      const refreshBtn = document.getElementById('refreshBtn');
+      const stateContainer = document.getElementById('stateContainer');
+      const boardTable = document.getElementById('boardTable');
+      const boardTableBody = document.getElementById('boardTableBody');
+      const mobileCards = document.getElementById('mobileCards');
+      const updatedLine = document.getElementById('updatedLine');
+
+      let allRows = [];
+
+      function getSupabaseClient() {
+        if (window._supabase) return window._supabase;
+        const cfg = window._SUPABASE_CONFIG || window.SUPABASE_CONFIG || {};
+        if (cfg.url && cfg.anonKey && window.supabase && typeof window.supabase.createClient === 'function') {
+          window._supabase = window.supabase.createClient(cfg.url, cfg.anonKey);
+          return window._supabase;
+        }
+        return null;
+      }
+
+      function normalizeText(value) {
+        return String(value === null || value === undefined ? '' : value).trim();
+      }
+
+      function getAvatarChar(name) {
+        const clean = normalizeText(name);
+        if (!clean) return '家';
+        return Array.from(clean)[0];
+      }
+
+      function getAvatarTone(name) {
+        const clean = normalizeText(name);
+        let sum = 0;
+        for (let i = 0; i < clean.length; i++) {
+          sum += clean.charCodeAt(i);
+        }
+        return 'tone-' + (sum % 5);
+      }
+
+      function createPersonElement(name) {
+        const wrap = document.createElement('div');
+        wrap.className = 'person-cell';
+
+        const avatar = document.createElement('span');
+        avatar.className = 'avatar ' + getAvatarTone(name);
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = getAvatarChar(name);
+
+        const label = document.createElement('span');
+        label.className = 'person-name';
+        label.textContent = normalizeText(name) || '（未填姓名）';
+
+        wrap.appendChild(avatar);
+        wrap.appendChild(label);
+        return wrap;
+      }
+
+      function createRoleBadge(value, kind) {
+        const text = normalizeText(value);
+        const badge = document.createElement('span');
+        if (!text) {
+          badge.className = 'role-badge empty';
+          badge.textContent = '待補充';
+          return badge;
+        }
+        badge.className = 'role-badge ' + kind;
+        badge.textContent = text;
+        return badge;
+      }
+
+      function showState(icon, title, desc, isLoading) {
+        boardTable.hidden = true;
+        mobileCards.hidden = true;
+        stateContainer.hidden = false;
+        stateContainer.textContent = '';
+
+        const iconEl = document.createElement('span');
+        iconEl.className = 'state-icon' + (isLoading ? ' loading' : '');
+        iconEl.setAttribute('aria-hidden', 'true');
+        iconEl.textContent = icon;
+
+        const titleEl = document.createElement('p');
+        titleEl.className = 'state-title';
+        titleEl.textContent = title;
+
+        const descEl = document.createElement('p');
+        descEl.className = 'state-desc';
+        descEl.textContent = desc;
+
+        stateContainer.appendChild(iconEl);
+        stateContainer.appendChild(titleEl);
+        stateContainer.appendChild(descEl);
+      }
+
+      function renderRows(rows) {
+        const total = allRows.length;
+        const keyword = normalizeText(searchInput.value);
+
+        if (keyword) {
+          summaryText.textContent = `顯示 ${rows.length} / ${total} 位新家人`;
+        } else {
+          summaryText.textContent = `目前關懷中 ${total} 位新家人`;
+        }
+
+        if (!total) {
+          showState('☀️', '目前沒有正在關懷追蹤的新家人', '感謝每一位守望與服事的家人。', false);
+          return;
+        }
+
+        if (!rows.length) {
+          showState('🔎', '找不到符合條件的紀錄', '換個關鍵字試試看吧。', false);
+          return;
+        }
+
+        stateContainer.hidden = true;
+        boardTable.hidden = false;
+        mobileCards.hidden = false;
+
+        const tableFrag = document.createDocumentFragment();
+        const cardFrag = document.createDocumentFragment();
+
+        rows.forEach((row, index) => {
+          const delay = Math.min(index * 22, 260) + 'ms';
+
+          // Desktop table row
+          const tr = document.createElement('tr');
+          tr.style.animationDelay = delay;
+
+          const tdName = document.createElement('td');
+          tdName.appendChild(createPersonElement(row.name));
+
+          const tdCaregiver = document.createElement('td');
+          tdCaregiver.appendChild(createRoleBadge(row.assigned_staff, 'caregiver'));
+
+          const tdInviter = document.createElement('td');
+          tdInviter.appendChild(createRoleBadge(row.inviter, 'inviter'));
+
+          tr.appendChild(tdName);
+          tr.appendChild(tdCaregiver);
+          tr.appendChild(tdInviter);
+          tableFrag.appendChild(tr);
+
+          // Mobile welcome card
+          const card = document.createElement('article');
+          card.className = 'welcome-card';
+          card.style.animationDelay = delay;
+
+          const head = document.createElement('div');
+          head.className = 'welcome-card-head';
+          head.appendChild(createPersonElement(row.name));
+
+          const meta = document.createElement('div');
+          meta.className = 'welcome-card-meta';
+
+          const cgBlock = document.createElement('div');
+          cgBlock.className = 'meta-block';
+          const cgLabel = document.createElement('span');
+          cgLabel.className = 'meta-label';
+          cgLabel.textContent = '關懷人';
+          cgBlock.appendChild(cgLabel);
+          cgBlock.appendChild(createRoleBadge(row.assigned_staff, 'caregiver'));
+
+          const invBlock = document.createElement('div');
+          invBlock.className = 'meta-block';
+          const invLabel = document.createElement('span');
+          invLabel.className = 'meta-label';
+          invLabel.textContent = '邀約人';
+          invBlock.appendChild(invLabel);
+          invBlock.appendChild(createRoleBadge(row.inviter, 'inviter'));
+
+          meta.appendChild(cgBlock);
+          meta.appendChild(invBlock);
+          card.appendChild(head);
+          card.appendChild(meta);
+          cardFrag.appendChild(card);
+        });
+
+        boardTableBody.textContent = '';
+        boardTableBody.appendChild(tableFrag);
+
+        mobileCards.textContent = '';
+        mobileCards.appendChild(cardFrag);
+      }
+
+      function applyFilter() {
+        const keyword = normalizeText(searchInput.value).toLowerCase();
+        if (!keyword) {
+          renderRows(allRows);
+          return;
+        }
+        const filtered = allRows.filter(row => {
+          const combined = [
+            normalizeText(row.name),
+            normalizeText(row.assigned_staff),
+            normalizeText(row.inviter)
+          ].join(' ').toLowerCase();
+          return combined.includes(keyword);
+        });
+        renderRows(filtered);
+      }
+
+      function formatUpdatedTime(date) {
+        try {
+          return new Intl.DateTimeFormat('zh-TW', {
+            timeZone: 'Asia/Taipei',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+          }).format(date);
+        } catch (err) {
+          return date.toLocaleString('zh-TW');
+        }
+      }
+
+      async function loadCareBoard() {
+        refreshBtn.disabled = true;
+        summaryText.textContent = '更新中...';
+        if (!allRows.length) {
+          showState('🌱', '正在為您準備最新名單', '請稍候片刻...', true);
+        }
+
+        try {
+          const sb = getSupabaseClient();
+          if (!sb) {
+            throw new Error('暫時無法連線到資料庫，請稍後再試。');
+          }
+
+          // 唯讀且最小化欄位：只讀取姓名、關懷人、邀約人
+          const { data, error } = await sb
+            .from('new_family_cases')
+            .select('name, assigned_staff, inviter')
+            .eq('status', 'tracking')
+            .order('form_number', { ascending: false });
+
+          if (error) {
+            throw error;
+          }
+
+          allRows = Array.isArray(data) ? data : [];
+          applyFilter();
+          updatedLine.textContent = '最後更新：' + formatUpdatedTime(new Date());
+          updatedLine.hidden = false;
+        } catch (err) {
+          console.error('[NewFamilyBoard] 讀取失敗:', err);
+          allRows = [];
+          summaryText.textContent = '目前無法載入名單';
+          showState('☁️', '暫時無法載入名單', '請稍後點擊右上方「重新整理」再試一次。', false);
+          updatedLine.hidden = true;
+        } finally {
+          refreshBtn.disabled = false;
+        }
+      }
+
+      searchInput.addEventListener('input', applyFilter);
+      refreshBtn.addEventListener('click', loadCareBoard);
+      loadCareBoard();
+    })();
+  </script>
+</body>
+</html>

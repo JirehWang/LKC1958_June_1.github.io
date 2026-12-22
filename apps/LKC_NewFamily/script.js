@@ -241,6 +241,7 @@ loadMeetingOptions();
 loadSettlementStatusOptions();
 getMemberDirectory().catch(err => console.warn('Pre-fetch member directory failed:', err));
 initNameCombobox();
+initCareBoardBanner();
 setAnalysisRange('year');
 
 
@@ -3134,4 +3135,57 @@ function initNameCombobox() {
       hideDropdown();
     }
   });
+}
+
+function initCareBoardBanner() {
+  const urlLink = document.getElementById('careBoardUrlText');
+  const openLink = document.getElementById('careBoardOpenLink');
+  const copyBtn = document.getElementById('copyCareBoardUrlBtn');
+  if (!urlLink && !openLink && !copyBtn) return;
+
+  const boardUrl = new URL('board.html', window.location.href).href;
+  if (urlLink) {
+    urlLink.href = boardUrl;
+    urlLink.textContent = boardUrl;
+    urlLink.title = boardUrl;
+  }
+  if (openLink) {
+    openLink.href = boardUrl;
+  }
+
+  if (copyBtn) {
+    let resetTimer = null;
+    copyBtn.addEventListener('click', async () => {
+      let copied = false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(boardUrl);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
+      }
+      if (!copied) {
+        const helper = document.createElement('textarea');
+        helper.value = boardUrl;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        try {
+          copied = document.execCommand('copy');
+        } catch (err) {
+          copied = false;
+        }
+        document.body.removeChild(helper);
+      }
+
+      copyBtn.textContent = copied ? '已複製 ✓' : '請手動複製網址';
+      if (resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        copyBtn.textContent = '複製網址';
+      }, 2200);
+    });
+  }
 }
