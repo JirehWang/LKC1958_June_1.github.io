@@ -2211,6 +2211,47 @@ function _ms_matrixToObjects(matrix) {
   });
 }
 
+// 將聚會對應到前一個主日，與小組佈告欄使用相同規則。
+async function _ms_applySermonsToReport(rows) {
+  const linked = rows.map(row => {
+    const link = String(row['套用講道'] || '').trim();
+    const date = _ms_parseLocalDate(row['日期']);
+    if (!link || /^(N|FALSE|0)$/i.test(link) || !date) return null;
+    date.setDate(date.getDate() - (date.getDay() || 7));
+    const sunday = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return { row, sunday, types: (/^(Y|TRUE|1)$/i.test(link) ? '華語/聯合' : link).split('/').map(s => s.trim()).filter(Boolean) };
+  }).filter(Boolean);
+  if (!linked.length || typeof window.churchAPI !== 'function') return;
+
+  const dates = linked.map(item => item.sunday).sort();
+  let response;
+  try {
+    response = await window.churchAPI('cal_getEvents', { startDate: dates[0], endDate: dates[dates.length - 1] });
+    if (!response || response.success !== true || !Array.isArray(response.data)) throw new Error('講道資料回應無效');
+  } catch (error) {
+    console.warn('[MinistrySchedule] 讀取講道資料失敗', error);
+    getNotifier().warning('講道資訊讀取失敗，目前顯示原有聚會資料。');
+    return;
+  }
+  for (const item of linked) {
+    const events = response.data.filter(event => String(event.date || '').slice(0, 10) === item.sunday);
+    let match;
+    for (const type of item.types) {
+      match = events.find(event => String(event.typeName || '').includes(type));
+      if (match) break;
+    }
+    if (!match) continue;
+    const values = Array.isArray(match.values) ? match.values : [];
+    const title = values.find(value => value.fieldName === '講題' || value.fieldName === '主題');
+    const scripture = values.find(value => value.fieldName === '經文');
+    const titleText = title && title.value
+      ? String(title.value).trim()
+      : String(match.title || '').replace(/（.*）|\(.*\)|\s*牧師.*/, '').trim();
+    if (titleText) item.row['主題'] = titleText;
+    if (scripture && String(scripture.value || '').trim()) item.row['經文'] = String(scripture.value).trim();
+  }
+}
+
 function _ms_objectsToMatrix(objects, headerOrder, opts = {}) {
   // strict: 只用 headerOrder 列出的欄位，忽略 objects 中其他欄位
   const strict = opts.strict === true;
@@ -3359,6 +3400,8 @@ async function showAggregatedReport(type) {
           !String(obj['分頁名稱'] || '').includes('團契')
         );
 
+        await _ms_applySermonsToReport(objs);
+
         // 排除僅屬於已濾掉分頁（如團契的「破冰/司會」）且在小組成員中完全無值的額外欄位
         const coreGroupHeaders = new Set(['分頁名稱', '日期', '破冰', '敬拜', '話語分享', '主題', '經文', '地點']);
         const finalHeaders = smRaw[0].filter(h => {
@@ -3366,6 +3409,9 @@ async function showAggregatedReport(type) {
           if (coreGroupHeaders.has(h)) return true;
           return objs.some(obj => String(obj[h] || '').trim() !== '');
         });
+        for (const header of ['主題', '經文']) {
+          if (!finalHeaders.includes(header)) finalHeaders.push(header);
+        }
 
         // 先依「分頁名稱（組）」排序，相同組別再依「日期」升冪排序，統一用本地日期解析
         objs.sort((a, b) => {
