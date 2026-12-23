@@ -1027,3 +1027,92 @@ input[type="checkbox"] {
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(67, 160, 71, 0.14);
 }
+
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.title-actions .board-link-btn {
+  margin-top: 0;
+}
+
+.logout-btn {
+  background: #fff;
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.logout-btn:hover {
+  background: #f5f7f4;
+  border-color: #cbd5cb;
+  color: var(--text);
+}
+
+/* Staff Passcode Gate */
+.auth-gate {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+.auth-gate[hidden],
+.app[hidden] {
+  display: none;
+}
+
+.auth-card {
+  width: min(400px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 44px rgba(27, 46, 36, 0.08);
+  padding: 32px 26px 26px;
+  text-align: center;
+}
+
+.auth-icon {
+  font-size: 36px;
+  margin-bottom: 8px;
+}
+
+.auth-card h1 {
+  margin: 0;
+  font-size: 24px;
+  color: var(--text);
+}
+
+.auth-card p {
+  margin: 8px 0 22px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.auth-card form .btn {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.auth-card .notice {
+  min-height: 22px;
+  margin-top: 4px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.auth-board-link {
+  margin-top: 16px;
+}

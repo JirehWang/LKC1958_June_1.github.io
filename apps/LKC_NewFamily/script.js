@@ -239,12 +239,118 @@ setDefaultClosedDateRange();
 
 dateField.valueAsDate = new Date();
 analysisYear.value = new Date().getFullYear();
-loadMeetingOptions();
-settlementOptionsPromise = loadSettlementStatusOptions();
-getMemberDirectory().catch(err => console.warn('Pre-fetch member directory failed:', err));
+let appBootstrapped = false;
+
+function initAuthenticatedData() {
+  if (appBootstrapped) return;
+  appBootstrapped = true;
+  loadMeetingOptions();
+  settlementOptionsPromise = loadSettlementStatusOptions();
+  getMemberDirectory().catch(err => console.warn('Pre-fetch member directory failed:', err));
+}
+
+function clearSensitiveInMemoryData() {
+  trackingCases = [];
+  closedCasesBase = [];
+  closedCasesAll = [];
+  closedRecentCases = [];
+  closedHistoryCases = [];
+  currentAnalysisRows = [];
+  currentAnalysisPivot = [];
+  if (trackingContent) trackingContent.textContent = '';
+  if (closedContent) closedContent.textContent = '';
+  if (analysisPreview) analysisPreview.textContent = '';
+  closeEditModal();
+  closeAnalysisModal();
+}
+
+function showStaffAuthGate(message = '', type = '') {
+  const gate = document.getElementById('staffAuthGate');
+  const appMain = document.getElementById('appMain');
+  const notice = document.getElementById('staffAuthNotice');
+  const input = document.getElementById('staffAuthCodeInput');
+  clearSensitiveInMemoryData();
+  if (appMain) appMain.hidden = true;
+  if (gate) gate.hidden = false;
+  if (notice) setNotice(notice, message, type);
+  if (input) {
+    input.value = '';
+    setTimeout(() => input.focus(), 50);
+  }
+}
+
+function showAuthenticatedApp() {
+  const gate = document.getElementById('staffAuthGate');
+  const appMain = document.getElementById('appMain');
+  if (gate) gate.hidden = true;
+  if (appMain) appMain.hidden = false;
+  initAuthenticatedData();
+}
+
+function initStaffAuthGate() {
+  const auth = window.NewFamilyAuth;
+  const authForm = document.getElementById('staffAuthForm');
+  const codeInput = document.getElementById('staffAuthCodeInput');
+  const submitBtnEl = document.getElementById('staffAuthSubmitBtn');
+  const authNotice = document.getElementById('staffAuthNotice');
+  const logoutBtn = document.getElementById('staffLogoutBtn');
+
+  window.addEventListener('lkc-newfamily-auth-required', event => {
+    const msg = (event && event.detail && event.detail.message) || '登入已逾時，請重新輸入驗證碼';
+    showStaffAuthGate(msg, 'error');
+  });
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      if (auth) auth.logout();
+      appBootstrapped = false;
+      showStaffAuthGate('已登出', 'success');
+    });
+  }
+
+  if (authForm) {
+    authForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!auth) {
+        setNotice(authNotice, '驗證模組尚未就緒，請重新整理頁面', 'error');
+        return;
+      }
+      const code = String((codeInput && codeInput.value) || '').trim();
+      if (!code) {
+        setNotice(authNotice, '請輸入驗證碼', 'error');
+        return;
+      }
+      if (submitBtnEl) submitBtnEl.disabled = true;
+      setNotice(authNotice, '驗證中...');
+      try {
+        await auth.login(code);
+        setNotice(authNotice, '');
+        showAuthenticatedApp();
+      } catch (err) {
+        setNotice(authNotice, err.message || '驗證失敗', 'error');
+      } finally {
+        if (submitBtnEl) submitBtnEl.disabled = false;
+      }
+    });
+  }
+
+  if (auth && auth.hasValidSession()) {
+    auth.verifySession().then(valid => {
+      if (valid) {
+        showAuthenticatedApp();
+      } else {
+        showStaffAuthGate('登入已逾時，請重新輸入驗證碼', 'error');
+      }
+    });
+  } else {
+    showStaffAuthGate('');
+  }
+}
+
 initNameCombobox();
 initCareBoardBanner();
 setAnalysisRange('year');
+initStaffAuthGate();
 
 
 document.querySelectorAll('.tab').forEach(button => {

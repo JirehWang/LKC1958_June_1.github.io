@@ -5,18 +5,35 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>新家人管理系統</title>
-  <link rel="stylesheet" href="style.css?v=20261222_care_board_v3">
+  <link rel="stylesheet" href="style.css?v=20261223_staff_auth">
   <link rel="stylesheet" href="../../modern-web-enhancements.css">
   <script src="../../modern-dialog.js" defer></script>
 </head>
 <body>
   <div id="loadingBar" class="loading-bar" hidden></div>
-  <main class="app">
+  <section id="staffAuthGate" class="auth-gate" aria-label="同工驗證">
+    <div class="auth-card">
+      <div class="auth-icon" aria-hidden="true">🌱</div>
+      <h1>新家人管理系統</h1>
+      <p>為保護新家人個資，<br>請輸入同工驗證碼後再進入管理頁面。</p>
+      <form id="staffAuthForm" autocomplete="off">
+        <label for="staffAuthCodeInput">同工驗證碼</label>
+        <input id="staffAuthCodeInput" type="password" placeholder="請輸入驗證碼" autocomplete="current-password" required>
+        <button id="staffAuthSubmitBtn" class="btn primary" type="submit">進入管理系統</button>
+        <div id="staffAuthNotice" class="notice" role="status"></div>
+      </form>
+      <a class="board-link-btn auth-board-link" href="board.html" target="_blank" rel="noopener noreferrer">新家人關懷中公佈欄 ↗</a>
+    </div>
+  </section>
+  <main id="appMain" class="app" hidden>
     <header class="topbar">
       <div class="title-block">
         <h1>新家人管理系統 <span style="font-size: 20px; vertical-align: middle;">🌱</span></h1>
         <p>填寫後列入追蹤中，結案後移到已結案。</p>
-        <a id="careBoardOpenLink" class="board-link-btn" href="board.html" target="_blank" rel="noopener noreferrer">新家人關懷中公佈欄 ↗</a>
+        <div class="title-actions">
+          <a id="careBoardOpenLink" class="board-link-btn" href="board.html" target="_blank" rel="noopener noreferrer">新家人關懷中公佈欄 ↗</a>
+          <button id="staffLogoutBtn" class="board-link-btn logout-btn" type="button">登出</button>
+        </div>
       </div>
       <nav class="tabs" aria-label="功能切換">
         <button class="tab active" type="button" data-tab="form">表單填寫</button>
@@ -364,8 +381,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../../supabase/supabase-config.js"></script>
   <script src="../LKC_SundayserviceAttendance/attendance-supabase.js?v=20260901_v8_rowfixed"></script>
-  <script src="new-family-supabase.js?v=20261223_security_lockdown"></script>
+  <script src="new-family-supabase.js?v=20261223_staff_auth"></script>
   <script src="api-config.js?v=20260901_v8_rowfixed"></script>
-  <script src="script.js?v=20261223_security_lockdown"></script>
+  <script src="script.js?v=20261223_staff_auth"></script>
 </body>
 </html>

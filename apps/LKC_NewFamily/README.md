@@ -21,7 +21,7 @@
 - 勾選案件後可結案，資料移至「已結案」分頁。
 - 可查詢已結案案件與做分析匯出。
 - 提供單向唯讀「新家人關懷中」公佈欄頁面（`board.html`），僅透過 Supabase 最小權限 RPC `get_public_new_family_care_board()` 讀取 `status='tracking'` 的 5 個公開欄位（`name`、`gender`、`first_visit_date`、`assigned_staff`、`inviter`），原始表 `new_family_cases` 已收回 `anon` / `authenticated` 直接權限且不含任何連回管理系統的連結。
-- 為保護個資，完整「追蹤中」／「已結案」清單**不再**寫入公開可讀的 Firebase RTDB（`cache/getTrackingCases`、`cache/getClosedCases` 已停寫並清除）；`new_family_cases` 亦已從無登入驗證的 `lkc-write-proxy` 移除。
+- 管理頁 `index.html` 改採「伺服器端同工驗證碼＋12 小時 HMAC Session Token」架構，經由 Supabase Edge Function `lkc-new-family-api` 讀寫 `new_family_cases`（並於伺服器端非同步備份至 GAS）；原始表 `new_family_cases` 已收回 `anon` / `authenticated` 直接權限、`lkc-write-proxy` 已移除、中央 Gateway `LKC_NewFamily` 公開代理已封閉，且不再將完整名單寫入 Firebase RTDB。
 
 ## API actions
 
