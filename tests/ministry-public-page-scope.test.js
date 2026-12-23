@@ -250,3 +250,98 @@ test('SundayBulletin fetchServiceSchedule checks ministry_pages errors before fi
   );
   assert.match(bulletinApiSrc, /if\s*\(pagesErr\)\s*\{\s*throw\s+pagesErr;/);
 });
+
+test('getAggregatedReport keeps gathering and ministry headers strictly separated', async () => {
+  const pages = [
+    { page_name: '芥菜種B組', template_type: 'gathering', status: '顯示' },
+    { page_name: '松年團契', template_type: 'gathering', status: '顯示' },
+    { page_name: '音控投影服事表', template_type: 'ministry', status: '顯示' }
+  ];
+  const fields = [
+    { page_name: '芥菜種B組', field_name: '破冰', sort_order: 1 },
+    { page_name: '芥菜種B組', field_name: '聚會時間', sort_order: 2 },
+    { page_name: '松年團契', field_name: '破冰/司會', sort_order: 1 },
+    { page_name: '音控投影服事表', field_name: '聚會名稱', sort_order: 1 },
+    { page_name: '音控投影服事表', field_name: '音控同工', sort_order: 2 },
+    { page_name: '音控投影服事表', field_name: '投影同工', sort_order: 3 },
+    { page_name: '台語司琴班表', field_name: '司琴', sort_order: 1 }
+  ];
+  const schedules = [
+    { page_name: '芥菜種B組', date: '2026-10-16', assignments: { 破冰: '王以勒', 聚會時間: '19:30' } },
+    { page_name: '松年團契', date: '2026-10-17', assignments: { '破冰/司會': '張長老' } },
+    { page_name: '音控投影服事表', date: '2026-10-18', assignments: { 聚會名稱: '主日', 音控同工: '阿華', 投影同工: '小美' } },
+    { page_name: '台語司琴班表', date: '2026-10-18', assignments: { 司琴: '陳姊妹' } }
+  ];
+
+  const mockSupabase = {
+    from(table) {
+      if (table === 'ministry_pages') return createQueryChain({ data: pages, error: null });
+      if (table === 'ministry_fields') return createQueryChain({ data: fields, error: null });
+      if (table === 'ministry_schedules') return createQueryChain({ data: schedules, error: null });
+      return createQueryChain({ data: [], error: null });
+    }
+  };
+
+  const service = loadMinistryService(mockSupabase);
+
+  const sm = await service.getAggregatedReport({ type: 'smallGroup' });
+  assert.deepEqual(Array.from(sm.data[0]), ['分頁名稱', '模板類型', '日期', '破冰', '敬拜', '話語分享', '主題', '經文', '地點', '套用講道', '聚會時間', '破冰/司會']);
+  assert.equal(sm.data.length, 3);
+  for (const col of ['聚會名稱', '音控同工', '投影同工', '司琴']) {
+    assert.equal(sm.data[0].includes(col), false, `smallGroup must not include ministry column ${col}`);
+  }
+
+  const oth = await service.getAggregatedReport({ type: 'others' });
+  assert.deepEqual(Array.from(oth.data[0]), ['分頁名稱', '模板類型', '日期', '聚會名稱', '音控同工', '投影同工', '司琴']);
+  assert.equal(oth.data.length, 3);
+  for (const col of ['破冰', '敬拜', '話語分享', '主題', '經文', '地點', '套用講道', '聚會時間', '破冰/司會']) {
+    assert.equal(oth.data[0].includes(col), false, `others must not include gathering column ${col}`);
+  }
+});
+
+test('showAggregatedReport smallGroup drops empty fellowship-only columns after excluding fellowships', async () => {
+  const matrixToObjStart = ministryScriptSrc.indexOf('function _ms_matrixToObjects(');
+  const matrixToObjEnd = ministryScriptSrc.indexOf('function _ms_filterMatrix(', matrixToObjStart);
+  const parseDateStart = ministryScriptSrc.indexOf('function _ms_parseLocalDate(');
+  const parseDateEnd = ministryScriptSrc.indexOf('function _ms_formatLocalDate(', parseDateStart);
+  const showStart = ministryScriptSrc.indexOf('async function showAggregatedReport(type)');
+  const showEnd = ministryScriptSrc.indexOf('\n\n// ============================================================\n//  📥', showStart);
+  const snippet = [
+    ministryScriptSrc.slice(matrixToObjStart, matrixToObjEnd),
+    ministryScriptSrc.slice(parseDateStart, parseDateEnd),
+    ministryScriptSrc.slice(showStart, showEnd)
+  ].join('\n');
+
+  let renderedMatrix = null;
+  const context = {
+    window: {},
+    console: { warn() {} },
+    Date,
+    Set,
+    Promise,
+    document: { getElementById: () => ({}) },
+    bootstrap: { Modal: class { show() {} } },
+    getUIState: () => ({ isLocked: () => false, lock() {}, unlock() {} }),
+    getNotifier: () => ({ showLoading() {}, hideLoading() {}, warning() {} }),
+    handleAPIError: err => { throw err; },
+    _ms_fetchBothAggregated: async () => ({
+      sm: [
+        ['分頁名稱', '模板類型', '日期', '破冰', '敬拜', '話語分享', '主題', '經文', '地點', '套用講道', '聚會時間', '破冰/司會'],
+        ['芥菜種B組', '聚會型模板', '2026-10-16', '王以勒', '林家羽', '楊筱雯', 'B2：真相大白', '', 'Ann & Ben 家', '', '', ''],
+        ['松年團契', '聚會型模板', '2026-10-17', '', '', '', '團契聚會', '', '教會', '', '', '張長老']
+      ],
+      oth: [['分頁名稱', '模板類型', '日期']],
+      smError: null,
+      othError: null
+    }),
+    _ms_renderFilterableTable: ({ fullMatrix }) => { renderedMatrix = fullMatrix; }
+  };
+
+  vm.createContext(context);
+  vm.runInContext(snippet, context, { filename: ministryScriptPath });
+
+  await context.showAggregatedReport('smallGroup');
+  assert.deepEqual(renderedMatrix[0], ['分頁名稱', '日期', '破冰', '敬拜', '話語分享', '主題', '經文', '地點']);
+  assert.equal(renderedMatrix.length, 2);
+  assert.equal(renderedMatrix[1][0], '芥菜種B組');
+});

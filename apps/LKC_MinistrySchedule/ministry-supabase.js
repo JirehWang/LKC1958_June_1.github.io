@@ -570,15 +570,9 @@
         if (rows.length < pageSize) break;
       }
 
-      // 整理所有欄位
-      const fieldNamesSet = new Set(['破冰', '敬拜', '話語分享', '主題', '經文', '地點', '套用講道']);
-      (_cachedFields || []).forEach(f => {
-        if (f.field_name && f.field_name !== '日期') fieldNamesSet.add(f.field_name);
-      });
-      const extraCols = Array.from(fieldNamesSet);
-
-      const headerRow = ['分頁名稱', '模板類型', '日期', ...extraCols];
-      const matrix = [headerRow];
+      // 先依報表類型篩選排班列，再只彙整該類型分頁的欄位，避免聚會型與事工型表頭互相混雜
+      const matchedSchedules = [];
+      const matchedPageNames = new Set();
 
       (schedules || []).forEach(s => {
         const page = pageMap[s.page_name];
@@ -600,12 +594,38 @@
           if (isGathering) return;
         }
 
-        const dateStr = String(s.date).slice(0, 10);
-        const assignments = s.assignments || {};
+        matchedSchedules.push({
+          page_name: s.page_name,
+          tType,
+          dateStr: String(s.date).slice(0, 10),
+          assignments: s.assignments || {}
+        });
+        if (s.page_name) matchedPageNames.add(s.page_name);
+      });
 
-        const row = [s.page_name, tType, dateStr];
+      const fieldNamesSet = reportType === 'smallGroup'
+        ? new Set(['破冰', '敬拜', '話語分享', '主題', '經文', '地點', '套用講道'])
+        : new Set();
+
+      (_cachedFields || []).forEach(f => {
+        if (f.field_name && f.field_name !== '日期' && matchedPageNames.has(f.page_name)) {
+          fieldNamesSet.add(f.field_name);
+        }
+      });
+      matchedSchedules.forEach(item => {
+        Object.keys(item.assignments).forEach(k => {
+          if (k && k !== '日期') fieldNamesSet.add(k);
+        });
+      });
+
+      const extraCols = Array.from(fieldNamesSet);
+      const headerRow = ['分頁名稱', '模板類型', '日期', ...extraCols];
+      const matrix = [headerRow];
+
+      matchedSchedules.forEach(item => {
+        const row = [item.page_name, item.tType, item.dateStr];
         for (const col of extraCols) {
-          row.push(assignments[col] || '');
+          row.push(item.assignments[col] || '');
         }
         matrix.push(row);
       });

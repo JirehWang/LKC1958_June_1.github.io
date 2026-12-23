@@ -3353,13 +3353,19 @@ async function showAggregatedReport(type) {
       if (smRaw && smRaw.length > 1) {
         // 從快取直接讀取小組的實際欄位，並排除系統設定用欄位（套用講道、模板類型）
         const excludeHeaders = ['套用講道', '模板類型'];
-        const finalHeaders = smRaw[0].filter(h => !excludeHeaders.includes(h));
-
         // 僅撈取小組聚會（排除團契）
         const objs = _ms_matrixToObjects(smRaw).filter(obj => 
           (obj['模板類型'] === '小組聚會表模板' || obj['模板類型'] === '聚會型模板' || obj['模板類型'] === 'gathering') &&
           !String(obj['分頁名稱'] || '').includes('團契')
         );
+
+        // 排除僅屬於已濾掉分頁（如團契的「破冰/司會」）且在小組成員中完全無值的額外欄位
+        const coreGroupHeaders = new Set(['分頁名稱', '日期', '破冰', '敬拜', '話語分享', '主題', '經文', '地點']);
+        const finalHeaders = smRaw[0].filter(h => {
+          if (excludeHeaders.includes(h)) return false;
+          if (coreGroupHeaders.has(h)) return true;
+          return objs.some(obj => String(obj[h] || '').trim() !== '');
+        });
 
         // 先依「分頁名稱（組）」排序，相同組別再依「日期」升冪排序，統一用本地日期解析
         objs.sort((a, b) => {
