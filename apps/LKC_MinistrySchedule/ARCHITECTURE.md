@@ -43,6 +43,7 @@
   * 同時以 `getAggregatedReport` 抓取小組與團契的所有未來聚會資料。
   * 偵測當前日期，過濾出「今日起 7 天內」的所有聚會。
   * 針對每項聚會，自動排除元數據欄位，將其餘有填寫人名的欄位提取出來，渲染成服事職責卡片網格。
+* `ministry-supabase.js`：`ministry_pages` 的匿名與一般登入讀取權限僅開放公開欄位（`uuid, page_name, template_type, status, schedule_target, created_at, updated_at`），排除 `page_id`、`prompt`、`custom_members`；查詢失敗時直接拋錯交由上層處理或 fallback，不得將失敗快取為空清單。
 * `style.css`：為編輯網格、自訂 Modal 及全螢幕 `#loading-overlay` 模糊背景提供響應式 CSS 排版。
 
 ---

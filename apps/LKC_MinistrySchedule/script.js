@@ -2292,23 +2292,30 @@ function _ms_collapseByDate(matrix, opts = {}) {
 }
 
 // ---- getAggregatedReport 雙桶快取（30 秒內重複開 modal 不重複 fetch）----
-let _ms_aggCache = { sm: null, oth: null, ts: 0 };
+let _ms_aggCache = { sm: null, oth: null, smError: null, othError: null, ts: 0 };
 const _MS_AGG_TTL = 30 * 1000;
 
 async function _ms_fetchBothAggregated() {
   const now = Date.now();
-  if (_ms_aggCache.sm && (now - _ms_aggCache.ts) < _MS_AGG_TTL) return _ms_aggCache;
-  // 用 allSettled 允許單邊失敗：例如 'others' 失敗時，'小組總表' 仍能顯示（只是少了 團契 那塊）
+  if (_ms_aggCache.sm && _ms_aggCache.oth && (now - _ms_aggCache.ts) < _MS_AGG_TTL) return _ms_aggCache;
+  // 用 allSettled 允許單邊失敗：例如 'others' 失敗時，'小組總表' 仍能顯示；但失敗桶保留 error，避免被誤判為空白資料
   const [smRes, othRes] = await Promise.allSettled([
     fetchAPI('getAggregatedReport', { type: 'smallGroup' }),
     fetchAPI('getAggregatedReport', { type: 'others' })
   ]);
-  const sm  = smRes.status === 'fulfilled'  ? (smRes.value  || []) : [];
-  const oth = othRes.status === 'fulfilled' ? (othRes.value || []) : [];
-  if (smRes.status === 'rejected')  console.warn('[MinistrySchedule] 小組總表抓取失敗：', smRes.reason);
-  if (othRes.status === 'rejected') console.warn('[MinistrySchedule] 各項總表抓取失敗：', othRes.reason);
-  _ms_aggCache = { sm, oth, ts: now };
-  return _ms_aggCache;
+  const smError  = smRes.status === 'rejected'  ? smRes.reason  : null;
+  const othError = othRes.status === 'rejected' ? othRes.reason : null;
+  const sm  = smRes.status === 'fulfilled'  ? (smRes.value  || []) : null;
+  const oth = othRes.status === 'fulfilled' ? (othRes.value || []) : null;
+  if (smError)  console.warn('[MinistrySchedule] 小組總表抓取失敗：', smError);
+  if (othError) console.warn('[MinistrySchedule] 各項總表抓取失敗：', othError);
+  const result = { sm, oth, smError, othError, ts: now };
+  if (!smError && !othError) {
+    _ms_aggCache = result;
+  } else {
+    _ms_aggCache = { sm: null, oth: null, smError: null, othError: null, ts: 0 };
+  }
+  return result;
 }
 
 /**
@@ -3336,7 +3343,9 @@ async function showAggregatedReport(type) {
 
   try {
     // 同時抓 smallGroup + others，用模板類型重新分桶（團契歸到小組那邊）
-    const { sm: smRaw, oth: othRaw } = await _ms_fetchBothAggregated();
+    const { sm: smRaw, oth: othRaw, smError, othError } = await _ms_fetchBothAggregated();
+    if (type === 'smallGroup' && smError) throw smError;
+    if (type !== 'smallGroup' && othError) throw othError;
 
     let matrix;
     if (type === 'smallGroup') {

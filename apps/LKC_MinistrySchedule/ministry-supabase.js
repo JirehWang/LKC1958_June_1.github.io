@@ -110,7 +110,7 @@
       const rawName = String(payload.groupName || payload.name || '').trim();
       const pageName = decryptId(rawName).trim();
 
-      const publicPageCols = 'uuid,page_name,template_type,status,schedule_target,prompt,custom_members,created_at,updated_at';
+      const publicPageCols = 'uuid,page_name,template_type,status,schedule_target,created_at,updated_at';
       let pageQuery = sb.from('ministry_pages').select(publicPageCols);
       if (pageId && pageName) {
         pageQuery = pageQuery.or(`uuid.eq.${pageId},page_name.eq.${pageName},page_name.eq.${pageId}`);
@@ -538,12 +538,14 @@
       // 查詢分頁與欄位（支援 30 秒記憶體快取避免並發重複查詢）
       const now = Date.now();
       if (!_cachedPages || (now - _cachedPagesTime > 30000)) {
-        const { data: pages } = await sb.from('ministry_pages').select('*');
+        const { data: pages, error: pagesErr } = await sb.from('ministry_pages').select('page_name,template_type,status');
+        if (pagesErr) throw pagesErr;
         _cachedPages = pages || [];
         _cachedPagesTime = now;
       }
       if (!_cachedFields || (now - _cachedFieldsTime > 30000)) {
-        const { data: allFields } = await sb.from('ministry_fields').select('*').order('sort_order');
+        const { data: allFields, error: fieldsErr } = await sb.from('ministry_fields').select('*').order('sort_order');
+        if (fieldsErr) throw fieldsErr;
         _cachedFields = allFields || [];
         _cachedFieldsTime = now;
       }

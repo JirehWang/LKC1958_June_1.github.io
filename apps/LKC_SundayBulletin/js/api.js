@@ -89,10 +89,13 @@ const ChurchAPI = {
       if (sb && sundayDate) {
         try {
           const slashDate = sundayDate.replace(/-/g, '/');
-          const [{ data: pages }, { data: schedules, error: schedErr }] = await Promise.all([
+          const [{ data: pages, error: pagesErr }, { data: schedules, error: schedErr }] = await Promise.all([
             sb.from('ministry_pages').select('page_name, template_type'),
             sb.from('ministry_schedules').select('page_name, date, assignments').in('date', [sundayDate, slashDate])
           ]);
+          if (pagesErr) {
+            throw pagesErr;
+          }
           if (!schedErr && Array.isArray(schedules) && schedules.length > 0) {
             const meetingPages = new Set(
               (pages || [])
