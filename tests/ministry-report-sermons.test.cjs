@@ -35,14 +35,14 @@ test('總表依前一主日與講道類別顯示主題和經文', async () => {
   assert.equal(rows[0].主題, '新的盼望');
   assert.equal(rows[0].經文, '約翰福音 1:1');
   assert.equal(rows[1].主題, '讀書會');
-  assert.equal(rows[2].主題, '原主題');
-  assert.equal(rows[2].經文, '原經文');
+  assert.equal(rows[2].主題, '主日講道信息');
+  assert.equal(rows[2].經文, '');
 });
 
-test('講道查詢失敗時保留資料並提示', async () => {
+test('講道查詢失敗時顯示預設主題並提示', async () => {
   const { apply, warnings } = setup(async () => { throw new Error('offline'); });
   const rows = [{ 日期: '2027-01-08', 套用講道: 'Y', 主題: '原主題' }];
   await apply(rows);
-  assert.equal(rows[0].主題, '原主題');
+  assert.equal(rows[0].主題, '主日講道信息');
   assert.equal(warnings.length, 1);
 });

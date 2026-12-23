@@ -2221,16 +2221,22 @@ async function _ms_applySermonsToReport(rows) {
     const sunday = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     return { row, sunday, types: (/^(Y|TRUE|1)$/i.test(link) ? '華語/聯合' : link).split('/').map(s => s.trim()).filter(Boolean) };
   }).filter(Boolean);
-  if (!linked.length || typeof window.churchAPI !== 'function') return;
+  if (!linked.length) return;
+  // 尚無講道資料時，先顯示與小組佈告欄一致的預設主題。
+  linked.forEach(item => {
+    item.row['主題'] = '主日講道信息';
+    item.row['經文'] = '';
+  });
 
   const dates = linked.map(item => item.sunday).sort();
   let response;
   try {
+    if (typeof window.churchAPI !== 'function') throw new Error('行事曆服務未載入');
     response = await window.churchAPI('cal_getEvents', { startDate: dates[0], endDate: dates[dates.length - 1] });
     if (!response || response.success !== true || !Array.isArray(response.data)) throw new Error('講道資料回應無效');
   } catch (error) {
     console.warn('[MinistrySchedule] 讀取講道資料失敗', error);
-    getNotifier().warning('講道資訊讀取失敗，目前顯示原有聚會資料。');
+    getNotifier().warning('講道資訊讀取失敗，目前顯示預設主題。');
     return;
   }
   for (const item of linked) {
