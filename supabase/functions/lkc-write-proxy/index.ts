@@ -22,8 +22,8 @@ const TABLE_ALLOWLIST: Record<string, Set<string>> = {
   ministry_fields: new Set(['insert', 'delete']),
   ministry_schedules: new Set(['upsert', 'delete']),
 
-  // LKC_NewFamily
-  new_family_cases: new Set(['upsert', 'update', 'delete']),
+  // LKC_NewFamily: removed from unauthenticated write proxy to protect PII.
+  // Re-enable only behind an authenticated Edge Function.
 
   // LKC_SundayserviceAttendance
   attendance_records: new Set(['upsert', 'update']),

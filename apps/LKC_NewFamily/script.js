@@ -342,7 +342,8 @@ async function callApi(action, data = {}) {
   showGlobalLoading();
   try {
     if (window.NewFamilySupabaseService && typeof window.NewFamilySupabaseService[action] === 'function') {
-      return await window.NewFamilySupabaseService[action](data);
+      const sbResult = await window.NewFamilySupabaseService[action](data);
+      if (sbResult !== null && sbResult !== undefined) return sbResult;
     }
     await window.ensureAPIReady();
     const result = await window.churchAPI(action, data);
@@ -357,29 +358,11 @@ async function callApi(action, data = {}) {
 
 async function callCachedListApi(action, data = {}) {
   if (window.NewFamilySupabaseService && typeof window.NewFamilySupabaseService[action] === 'function') {
-    return await window.NewFamilySupabaseService[action](data);
+    const sbResult = await window.NewFamilySupabaseService[action](data);
+    if (sbResult !== null && sbResult !== undefined) return sbResult;
   }
-  if (!newFamilyListActions.has(action)) {
-    return callApi(action, data);
-  }
-
-  let gasCalled = false;
-  try {
-    const cache = await getFirebaseCacheModule();
-    return await cache.cacheGetOrFetch(
-      action,
-      '_default',
-      () => {
-        gasCalled = true;
-        return callApi(action, data);
-      },
-      newFamilyCacheTtl
-    );
-  } catch (error) {
-    if (gasCalled) throw error;
-    console.warn('[new-family-cache] Firebase read failed; direct GAS once', error);
-    return callApi(action, data);
-  }
+  // PII protection: tracking/closed case lists are never stored in public Firebase RTDB.
+  return callApi(action, data);
 }
 
 function getFirebaseCacheModule() {
@@ -488,23 +471,7 @@ function isColdClosedCase(item) {
 }
 
 async function fetchColdClosedCasesFromFirebaseOrGas() {
-  let cachedResponse = null;
-  try {
-    const cache = await getFirebaseCacheModule();
-    cachedResponse = await cache.cacheGet('getClosedCases', '_default');
-  } catch (error) {
-    console.warn('[new-family-cache] Firebase cold-list read failed; falling back to GAS', error);
-    firebaseCacheModulePromise = null;
-  }
-
-  if (cachedResponse) {
-    try {
-      return extractClosedCaseRows(cachedResponse).filter(isColdClosedCase);
-    } catch (error) {
-      console.warn('[new-family-cache] Firebase cold-list entry is unusable; falling back to GAS', error);
-    }
-  }
-
+  // PII protection: closed case lists are never stored in public Firebase RTDB.
   const response = await callOriginalNewFamilyApi('getClosedCases', {});
   return extractClosedCaseRows(response).filter(isColdClosedCase);
 }

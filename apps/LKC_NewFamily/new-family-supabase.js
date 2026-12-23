@@ -5,7 +5,13 @@
 (function(root) {
   const HOT_YEAR_THRESHOLD = 2025; // 2025 年及以後走 Supabase (熱響應 <50ms)
 
+  // Security lockdown: raw `new_family_cases` is no longer directly readable or
+  // writable by anonymous browsers. Route all management operations through the
+  // central GAS gateway until index.html authentication is implemented.
+  const DIRECT_SUPABASE_DISABLED = true;
+
   function getSupabase() {
+    if (DIRECT_SUPABASE_DISABLED) return null;
     if (typeof window !== 'undefined' && window._supabase) return window._supabase;
     const config = (typeof window !== 'undefined' && (window._SUPABASE_CONFIG || window.SUPABASE_CONFIG)) || {};
     const create = (typeof window !== 'undefined' && window.supabase && window.supabase.createClient) || (typeof supabase !== 'undefined' && supabase.createClient);
@@ -146,6 +152,7 @@
 
     // ── 2. 讀取已結案案件 (getClosedCases，支援冷熱分流與透明合併) ─────
     async getClosedCases(payload = {}) {
+      if (DIRECT_SUPABASE_DISABLED) return null;
       const sb = getSupabase();
       const startDate = payload && payload.startDate;
       const endDate = payload && payload.endDate;

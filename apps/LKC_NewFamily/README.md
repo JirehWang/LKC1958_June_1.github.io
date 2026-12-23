@@ -20,7 +20,8 @@
 - 可同步既有主日會友代碼與小組資訊。
 - 勾選案件後可結案，資料移至「已結案」分頁。
 - 可查詢已結案案件與做分析匯出。
-- 提供單向唯讀「新家人關懷中」公佈欄頁面（`board.html`），僅讀取 Supabase `new_family_cases` 中 `status='tracking'` 的 `姓名`、`性別`、`來訪日期`（`first_visit_date`）、`關懷人`、`邀約人`（性別以圓形徽章顯示於姓名前），且不包含任何連回管理系統的連結。
+- 提供單向唯讀「新家人關懷中」公佈欄頁面（`board.html`），僅透過 Supabase 最小權限 RPC `get_public_new_family_care_board()` 讀取 `status='tracking'` 的 5 個公開欄位（`name`、`gender`、`first_visit_date`、`assigned_staff`、`inviter`），原始表 `new_family_cases` 已收回 `anon` / `authenticated` 直接權限且不含任何連回管理系統的連結。
+- 為保護個資，完整「追蹤中」／「已結案」清單**不再**寫入公開可讀的 Firebase RTDB（`cache/getTrackingCases`、`cache/getClosedCases` 已停寫並清除）；`new_family_cases` 亦已從無登入驗證的 `lkc-write-proxy` 移除。
 
 ## API actions
 

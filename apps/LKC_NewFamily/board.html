@@ -931,12 +931,8 @@
             throw new Error('暫時無法連線到資料庫，請稍後再試。');
           }
 
-          // 唯讀且最小化欄位：只讀取姓名、性別、首次來訪日、關懷人、邀約人
-          const { data, error } = await sb
-            .from('new_family_cases')
-            .select('name, gender, first_visit_date, assigned_staff, inviter')
-            .eq('status', 'tracking')
-            .order('form_number', { ascending: false });
+          // 透過後端最小權限 RPC 讀取：資料庫端強制僅回傳 tracking 案件與 5 個公開欄位
+          const { data, error } = await sb.rpc('get_public_new_family_care_board');
 
           if (error) {
             throw error;
