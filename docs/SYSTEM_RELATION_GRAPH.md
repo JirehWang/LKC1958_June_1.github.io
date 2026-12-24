@@ -739,16 +739,17 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    Quiz["apps/LKC_SpiritualGifts/index.html<br/>115 題分 5 頁問卷（GitHub Pages）"] -->|"POST text/plain JSON<br/>action=submit / ping"| SG_GAS["恩賜 GAS Web App<br/>Script ID: 1oqg5r...3KP0<br/>Code.gs (doPost)"]
-    QueryUser["既有查詢頁使用者"] -->|"GET /exec"| SG_GAS_GET["同一個 GAS Web App<br/>gift.js (doGet) + index.html"]
+    Quiz["apps/LKC_SpiritualGifts/index.html<br/>115 題分 5 頁問卷（GitHub Pages）"] -->|"POST text/plain JSON<br/>action=submit / ping"| SG_GAS["恩賜 GAS 純 JSON API<br/>Script ID: 1oqg5r...3KP0<br/>Code.gs + gift.js"]
+    QueryPage["apps/LKC_SpiritualGifts/query.html<br/>具有代表性的恩賜查詢（GitHub Pages）"] -->|"GET ?action=getTopGifts&name=..."| SG_GAS
     SG_GAS -->|"寫入 117 欄"| SheetRaw["Google Sheets<br/>恩賜評量"]
     SheetRaw -->|"ARRAYFORMULA / SWITCH"| SheetMap["對照表"]
     SheetMap -->|"SUM（每 23 欄）"| SheetCalc["計算表"]
-    SheetCalc --> SG_GAS_GET
+    SheetCalc --> SG_GAS
     SheetFeat["恩賜特徵 / 工作表7"] -.->|"靜態匯出至 data.js"| Quiz
-    SheetFeat --> SG_GAS_GET
+    SheetFeat -.->|"靜態匯出至 data.js"| QueryPage
 ```
 
-- **雙端共存設計**：GAS 指令碼 `1oqg5rOTLjAd0xRSO1bh38NQab_mAo5j8FsxPoFwU3SxkTA4lh45f3KP0` 原本即部署為「具有代表性的恩賜」查詢頁（`gift.js` + `index.html`）。新增 `Code.gs` 的 `doPost(e)` 與既有 `doGet()` 並存並原地更新正式部署（`@11`），保留原 `/exec` 網址不受影響。
-- **資料寫入與自動計算**：前端直呼該獨立 GAS `/exec` 網址（不經中央 gateway），`LockService` 防併發驗證 115 題選項後寫入 `恩賜評量`；`對照表` 與 `計算表` 透過試算表公式自動更新，若 `計算表` 該列尚未預填 `SUM` 公式，`Code.gs` 會自動自上一列補齊公式。
-- **離線與備援**：`apps/LKC_SpiritualGifts/data.js` 內含完整 115 題原文、23 項恩賜完整說明與 7 大事工分類；即使暫時無法連線 GAS，前端仍可完成本機計分、複製摘要與匯出相容 `恩賜評量` 117 欄格式的 CSV。
+- **前後端完全分離（無 Firebase / Supabase）**：問卷頁（`index.html`）與查詢頁（`query.html`）皆託管於 GitHub Pages（並登錄於 `admin.html`），共用靜態 `data.js` 顯示 23 項恩賜說明與 7 大事工分類。
+- **GAS 純 API 化**：GAS 指令碼 `1oqg5rOTLjAd0xRSO1bh38NQab_mAo5j8FsxPoFwU3SxkTA4lh45f3KP0` 同時支援 `POST`（`ping` / `submit` / `getTopGifts`）與 `GET ?action=...`（`ping` / `getTopGifts`）；原有 `gift.js` + `index.html` 僅保留作為舊 `/exec` 網址的相容備援。
+- **資料寫入與自動計算**：`LockService` 防併發驗證 115 題選項後寫入 `恩賜評量`；`對照表` 與 `計算表` 透過試算表公式自動更新，若 `計算表` 該列尚未預填 `SUM` 公式，`Code.gs` 會自動自上一列補齊公式。
+- **離線與備援**：即使暫時無法連線 GAS，問卷端仍可完成本機計分、複製摘要與匯出相容 `恩賜評量` 117 欄格式的 CSV。

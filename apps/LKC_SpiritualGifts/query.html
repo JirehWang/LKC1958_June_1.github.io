@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>具有代表性的恩賜｜查詢結果｜LKC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f3f6f4;
+      --surface: #ffffff;
+      --surface-soft: #eef4f1;
+      --surface-mint: #dcece5;
+      --brand: #2f6f63;
+      --brand-dark: #215148;
+      --brand-light: #4d8f81;
+      --accent: #b88a44;
+      --accent-soft: #f7efe0;
+      --text: #1f332d;
+      --text-muted: #526861;
+      --border: #d2e0da;
+      --danger: #b43c3c;
+      --danger-soft: #fdeeee;
+      --shadow-sm: 0 2px 8px rgba(31, 51, 45, 0.06);
+      --shadow-md: 0 10px 28px rgba(31, 51, 45, 0.08);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(204, 230, 220, 0.55), transparent 45%),
+        radial-gradient(circle at bottom right, rgba(247, 239, 224, 0.65), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #275c52 0%, #2f6f63 55%, #3d8476 100%);
+      color: #f4f9f7;
+      border-radius: var(--radius-lg);
+      padding: 26px 24px 22px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header.hero::after {
+      content: '';
+      position: absolute;
+      width: 200px;
+      height: 200px;
+      right: -60px;
+      top: -60px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    header.hero h1 {
+      margin: 0 0 8px;
+      font-family: 'Noto Serif TC', serif;
+      font-size: clamp(24px, 5vw, 32px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    header.hero p {
+      margin: 0;
+      font-size: 14px;
+      color: rgba(244, 249, 247, 0.9);
+      max-width: 620px;
+    }
+
+    .hero-meta {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+
+    .pill-link {
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      transition: background 0.2s ease;
+    }
+
+    .pill-link:hover { background: rgba(255, 255, 255, 0.26); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+
+    .search-label {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--brand-dark);
+      margin-bottom: 8px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    input[type="text"].search-input {
+      flex: 1;
+      min-width: 0;
+      padding: 11px 14px;
+      font-size: 16px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface-soft);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"].search-input:focus {
+      border-color: var(--brand);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(47, 111, 99, 0.14);
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 11px 18px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(47, 111, 99, 0.22);
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--brand-dark); }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--brand-dark);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-soft);
+      border-color: var(--brand-light);
+    }
+
+    .hint-text {
+      display: block;
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .alert {
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 14px;
+      margin-bottom: 14px;
+      border: 1px solid transparent;
+    }
+
+    .alert-info {
+      background: #e9f3ef;
+      border-color: #b7d7cb;
+      color: #1f4f3f;
+    }
+
+    .alert-err {
+      background: var(--danger-soft);
+      border-color: #e7b5b5;
+      color: #7c2424;
+    }
+
+    .hidden { display: none !important; }
+
+    .result-banner {
+      background: linear-gradient(135deg, #275c52 0%, #3a7f71 100%);
+      color: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .result-banner h2 {
+      margin: 0 0 4px;
+      font-family: 'Noto Serif TC', serif;
+      font-size: 23px;
+    }
+
+    .result-banner p {
+      margin: 0;
+      font-size: 13.5px;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .record-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+
+    .record-tab {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .record-tab.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      margin: 22px 0 12px;
+      font-family: 'Noto Serif TC', serif;
+      font-size: 19px;
+      color: var(--brand-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title::before {
+      content: '';
+      width: 5px;
+      height: 19px;
+      background: var(--brand);
+      border-radius: 3px;
+    }
+
+    .top-gift-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .top-gift-card.rank-1 {
+      border-color: #7fb8a6;
+      box-shadow: 0 6px 20px rgba(47, 111, 99, 0.12);
+    }
+
+    .top-gift-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 16px;
+      cursor: pointer;
+      background: linear-gradient(to right, #f7fbf9, #ffffff);
+      border: none;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .top-gift-card.rank-1 .top-gift-head { background: linear-gradient(to right, #e1f1eb, #ffffff); }
+    .top-gift-card.rank-2 .top-gift-head { background: linear-gradient(to right, #eef6f2, #ffffff); }
+
+    .rank-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .rank-badge {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      background: var(--surface-mint);
+      color: var(--brand-dark);
+    }
+
+    .rank-1 .rank-badge { background: var(--accent); color: #ffffff; }
+    .rank-2 .rank-badge { background: var(--brand); color: #ffffff; }
+
+    .gift-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--brand-dark);
+      line-height: 1.3;
+    }
+
+    .gift-concept {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .score-pill {
+      flex-shrink: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--brand-dark);
+      background: var(--surface-mint);
+      padding: 5px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .top-gift-body {
+      padding: 0 16px 16px;
+      border-top: 1px dashed var(--border);
+      font-size: 14px;
+    }
+
+    .detail-block { margin-top: 12px; }
+    .detail-block h4 {
+      margin: 0 0 4px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--brand);
+    }
+    .detail-block pre {
+      margin: 0;
+      font-family: inherit;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .ministry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .ministry-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .ministry-card.matched {
+      border-color: var(--brand);
+      background: linear-gradient(180deg, #eff8f4 0%, #ffffff 100%);
+    }
+
+    .ministry-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .ministry-card h3 { margin: 0; font-size: 15.5px; color: var(--brand-dark); }
+
+    .match-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--brand);
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .ministry-gifts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 8px 0;
+    }
+
+    .gift-chip {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .gift-chip.hit {
+      background: var(--accent-soft);
+      border-color: #d6b272;
+      color: #6f4b11;
+      font-weight: 600;
+    }
+
+    .ministry-desc {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+      gap: 10px;
+    }
+
+    .score-tile {
+      background: linear-gradient(to bottom right, #eef6f2, #dcece5);
+      border: 1px solid #b5d2c7;
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .score-tile:hover {
+      transform: translateY(-2px);
+      border-color: var(--brand);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .score-tile.top {
+      background: linear-gradient(to bottom right, #ffffff, #cde5dc);
+      border-color: var(--brand);
+    }
+
+    .score-tile-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--brand-dark);
+      line-height: 1.3;
+      margin-bottom: 4px;
+    }
+
+    .score-tile-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--brand);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(21, 35, 30, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-panel {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      max-width: 560px;
+      width: 100%;
+      max-height: 82vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-family: 'Noto Serif TC', serif;
+      color: var(--brand-dark);
+      font-size: 20px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1f3d34;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 999;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 600px) {
+      .container { padding: 12px 12px 56px; }
+      header.hero { padding: 20px 18px 18px; }
+      .search-row { flex-direction: column; }
+      .score-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <h1>具有代表性的恩賜</h1>
+      <p>輸入填寫問卷時的姓名，即可查詢最新與歷次恩賜評量分數、代表性恩賜說明與適合的事工分類。</p>
+      <div class="hero-meta">
+        <span class="pill">23 項恩賜・滿分 20 分</span>
+        <span class="pill">GitHub Pages 前端</span>
+        <a class="pill pill-link" href="./">填寫恩賜評量問卷 ↗</a>
+      </div>
+    </header>
+
+    <section class="card">
+      <form id="searchForm">
+        <label class="search-label" for="nameInput">請輸入名字</label>
+        <div class="search-row">
+          <input id="nameInput" class="search-input" type="text" maxlength="60" placeholder="例如：王以勒1" autocomplete="name" />
+          <button id="searchBtn" class="btn btn-primary" type="submit">查詢結果</button>
+        </div>
+        <span class="hint-text">查詢直接讀取 Google 試算表「計算表」，若剛填完問卷或首次喚醒約需 1–3 秒。</span>
+      </form>
+    </section>
+
+    <div id="statusAlert" class="alert hidden"></div>
+
+    <section id="resultSection" class="hidden">
+      <div class="result-banner">
+        <h2 id="resultHeading"></h2>
+        <p id="resultSubheading"></p>
+      </div>
+
+      <div id="recordTabs" class="record-tabs hidden"></div>
+
+      <div class="actions-row">
+        <button type="button" id="copySummaryBtn" class="btn btn-primary" style="padding: 8px 14px; font-size: 14px;">複製結果摘要</button>
+        <button type="button" id="copyLinkBtn" class="btn btn-secondary" style="padding: 8px 14px; font-size: 14px;">複製分享連結</button>
+      </div>
+
+      <h3 class="section-title">前 3 名代表性恩賜</h3>
+      <div id="topGiftsContainer"></div>
+
+      <h3 class="section-title">事工分類配對推薦（依前 5 高分恩賜）</h3>
+      <div id="ministriesContainer" class="ministry-grid"></div>
+
+      <h3 class="section-title">23 項恩賜分數總覽（點擊卡片看說明）</h3>
+      <div id="scoreGridContainer" class="score-grid"></div>
+    </section>
+  </div>
+
+  <div id="giftModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="modalTitle"></h3>
+        <button type="button" id="closeModalBtn" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px;">關閉</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script>
+    (function () {
+      const DATA = window.SPIRITUAL_GIFTS_DATA || { gifts: [], ministryCategories: [] };
+      const CONFIG = window.SPIRITUAL_GIFTS_CONFIG || {};
+      const $ = id => document.getElementById(id);
+
+      const els = {
+        searchForm: $('searchForm'),
+        nameInput: $('nameInput'),
+        searchBtn: $('searchBtn'),
+        statusAlert: $('statusAlert'),
+        resultSection: $('resultSection'),
+        resultHeading: $('resultHeading'),
+        resultSubheading: $('resultSubheading'),
+        recordTabs: $('recordTabs'),
+        copySummaryBtn: $('copySummaryBtn'),
+        copyLinkBtn: $('copyLinkBtn'),
+        topGiftsContainer: $('topGiftsContainer'),
+        ministriesContainer: $('ministriesContainer'),
+        scoreGridContainer: $('scoreGridContainer'),
+        giftModal: $('giftModal'),
+        modalTitle: $('modalTitle'),
+        modalBody: $('modalBody'),
+        closeModalBtn: $('closeModalBtn'),
+        toast: $('toast')
+      };
+
+      let toastTimer = null;
+      let currentData = null;
+      let currentRecordIdx = 0;
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function normalizeName(name) {
+        return String(name || '')
+          .replace(/\s+/g, '')
+          .replace(/[（]/g, '(')
+          .replace(/[）]/g, ')')
+          .toLowerCase();
+      }
+
+      function shortTitle(title) {
+        return String(title || '').replace(/\s*\(.*?\)\s*/g, '').replace(/\s*（.*?）\s*/g, '').trim();
+      }
+
+      function findGiftMeta(title) {
+        const norm = normalizeName(title);
+        const shortNorm = normalizeName(shortTitle(title));
+        return (DATA.gifts || []).find(g => normalizeName(g.name) === norm)
+          || (DATA.gifts || []).find(g => {
+            const gShort = normalizeName(shortTitle(g.name));
+            return gShort && (gShort === shortNorm || gShort.includes(shortNorm) || shortNorm.includes(gShort));
+          })
+          || null;
+      }
+
+      function formatTime(ts) {
+        if (!ts) return '未知時間';
+        const d = new Date(ts);
+        return isNaN(d.getTime()) ? String(ts) : d.toLocaleString('zh-TW');
+      }
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2400);
+      }
+
+      function setStatus(type, msg) {
+        els.statusAlert.className = `alert alert-${type}`;
+        els.statusAlert.textContent = msg;
+      }
+
+      function hideStatus() {
+        els.statusAlert.className = 'alert hidden';
+      }
+
+      function renderDetailHtml(meta) {
+        if (!meta) return '<p class="hint-text">（查無對應恩賜說明）</p>';
+        const blocks = [
+          ['概念', meta.concept],
+          ['特徵及角色', meta.traits],
+          ['注意事項', meta.caution],
+          ['相關經文', meta.scripture],
+          ['可能的事奉', meta.ministries]
+        ];
+        return blocks.filter(([, text]) => text).map(([label, text]) => `
+          <div class="detail-block">
+            <h4>${escapeHtml(label)}</h4>
+            <pre>${escapeHtml(text)}</pre>
+          </div>
+        `).join('');
+      }
+
+      function openGiftModal(title, score) {
+        const meta = findGiftMeta(title);
+        els.modalTitle.textContent = `${title}（${score} / 20 分）`;
+        els.modalBody.innerHTML = renderDetailHtml(meta);
+        els.giftModal.classList.remove('hidden');
+      }
+
+      function renderRecord(recordIdx) {
+        if (!currentData || !currentData.records || !currentData.records[recordIdx]) return;
+        currentRecordIdx = recordIdx;
+        const rec = currentData.records[recordIdx];
+
+        els.resultHeading.textContent = `${currentData.name} 的代表性恩賜`;
+        const countText = currentData.recordCount > 1 ? `｜第 ${recordIdx + 1} / ${currentData.recordCount} 筆紀錄` : '';
+        els.resultSubheading.textContent = `評量時間：${formatTime(rec.timestamp)}${countText}`;
+
+        // Record switcher if multiple attempts exist
+        if (currentData.records.length > 1) {
+          els.recordTabs.classList.remove('hidden');
+          els.recordTabs.innerHTML = '<span class="hint-text" style="margin:0 4px 0 0;">歷次紀錄：</span>';
+          currentData.records.forEach((r, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'record-tab' + (idx === recordIdx ? ' active' : '');
+            const d = new Date(r.timestamp);
+            btn.textContent = isNaN(d.getTime()) ? `紀錄 ${idx + 1}` : d.toLocaleDateString('zh-TW');
+            btn.addEventListener('click', () => renderRecord(idx));
+            els.recordTabs.appendChild(btn);
+          });
+        } else {
+          els.recordTabs.classList.add('hidden');
+        }
+
+        // Top 3 groups
+        els.topGiftsContainer.innerHTML = '';
+        const topTitlesSet = new Set();
+        (rec.topResults || []).forEach(group => {
+          (group.titles || []).forEach(title => {
+            topTitlesSet.add(normalizeName(title));
+            const meta = findGiftMeta(title);
+            const card = document.createElement('div');
+            card.className = `top-gift-card rank-${group.rank}`;
+            const expanded = group.rank === 1;
+            const conceptText = meta && meta.concept ? meta.concept : '';
+            card.innerHTML = `
+              <button type="button" class="top-gift-head" aria-expanded="${expanded}">
+                <div class="rank-left">
+                  <span class="rank-badge">#${group.rank}</span>
+                  <div>
+                    <div class="gift-name">${escapeHtml(title)}</div>
+                    <div class="gift-concept">${escapeHtml(conceptText.slice(0, 62))}${conceptText.length > 62 ? '…' : ''}</div>
+                  </div>
+                </div>
+                <span class="score-pill">${group.score} / 20 分</span>
+              </button>
+              <div class="top-gift-body${expanded ? '' : ' hidden'}">
+                ${renderDetailHtml(meta)}
+              </div>
+            `;
+            const headBtn = card.querySelector('.top-gift-head');
+            const body = card.querySelector('.top-gift-body');
+            headBtn.addEventListener('click', () => {
+              const isHidden = body.classList.toggle('hidden');
+              headBtn.setAttribute('aria-expanded', String(!isHidden));
+            });
+            els.topGiftsContainer.appendChild(card);
+          });
+        });
+
+        // 7 ministry categories matched by top 5 gifts
+        const sortedScores = (rec.allScores || []).slice().sort((a, b) => b.score - a.score);
+        const top5Norm = new Set(sortedScores.slice(0, 5).map(s => normalizeName(s.title)));
+        const ministryMatches = (DATA.ministryCategories || []).map(cat => {
+          const matchedGifts = (cat.gifts || []).filter(g => top5Norm.has(normalizeName(g)));
+          return { ...cat, matchedGifts, matchCount: matchedGifts.length };
+        }).sort((a, b) => b.matchCount - a.matchCount);
+
+        els.ministriesContainer.innerHTML = ministryMatches.map(cat => {
+          const isMatched = cat.matchCount > 0;
+          const chips = (cat.gifts || []).map(g => {
+            const hit = top5Norm.has(normalizeName(g));
+            return `<span class="gift-chip${hit ? ' hit' : ''}">${escapeHtml(g)}</span>`;
+          }).join('');
+          return `
+            <div class="ministry-card${isMatched ? ' matched' : ''}">
+              <div class="ministry-card-head">
+                <h3>${escapeHtml(cat.category)}</h3>
+                ${isMatched ? `<span class="match-badge">符合 ${cat.matchCount} 項</span>` : ''}
+              </div>
+              <div class="ministry-gifts">${chips}</div>
+              <p class="ministry-desc">${escapeHtml(cat.content)}</p>
+            </div>
+          `;
+        }).join('');
+
+        // 23 scores grid
+        els.scoreGridContainer.innerHTML = '';
+        sortedScores.forEach(item => {
+          const tile = document.createElement('div');
+          tile.className = 'score-tile' + (topTitlesSet.has(normalizeName(item.title)) ? ' top' : '');
+          tile.innerHTML = `
+            <div class="score-tile-name">${escapeHtml(shortTitle(item.title))}</div>
+            <div class="score-tile-val">${item.score}</div>
+          `;
+          tile.addEventListener('click', () => openGiftModal(item.title, item.score));
+          els.scoreGridContainer.appendChild(tile);
+        });
+
+        els.resultSection.classList.remove('hidden');
+      }
+
+      async function queryByName(rawName, pushHistory = true) {
+        const name = String(rawName || '').trim();
+        if (!name) {
+          setStatus('err', '請輸入要查詢的名字。');
+          els.resultSection.classList.add('hidden');
+          els.nameInput.focus();
+          return;
+        }
+
+        const gasUrl = (CONFIG.gasUrl || '').trim();
+        if (!gasUrl) {
+          setStatus('err', '尚未設定 GAS API 網址。');
+          return;
+        }
+
+        els.searchBtn.disabled = true;
+        setStatus('info', `正在查詢「${name}」的恩賜紀錄…`);
+        els.resultSection.classList.add('hidden');
+
+        try {
+          const url = `${gasUrl}?action=getTopGifts&name=${encodeURIComponent(name)}`;
+          const resp = await fetch(url, { method: 'GET', redirect: 'follow' });
+          const data = await resp.json();
+          if (!resp.ok || !data || !data.ok) {
+            throw new Error((data && data.error) || `查詢失敗（HTTP ${resp.status}）`);
+          }
+          currentData = data;
+          hideStatus();
+          renderRecord(0);
+          if (pushHistory && window.history && window.history.replaceState) {
+            const nextUrl = new URL(window.location.href);
+            nextUrl.searchParams.set('name', name);
+            window.history.replaceState({}, '', nextUrl.toString());
+          }
+        } catch (err) {
+          currentData = null;
+          els.resultSection.classList.add('hidden');
+          setStatus('err', err && err.message ? err.message : '查詢發生錯誤，請稍後再試。');
+        } finally {
+          els.searchBtn.disabled = false;
+        }
+      }
+
+      function buildSummaryText() {
+        if (!currentData || !currentData.records || !currentData.records[currentRecordIdx]) return '';
+        const rec = currentData.records[currentRecordIdx];
+        const lines = [
+          `【具有代表性的恩賜】`,
+          `姓名：${currentData.name}`,
+          `時間：${formatTime(rec.timestamp)}`,
+          '',
+          '前 3 名代表性恩賜：'
+        ];
+        (rec.topResults || []).forEach(g => {
+          lines.push(`第 ${g.rank} 名（${g.score} 分）：${(g.titles || []).join('、')}`);
+        });
+        lines.push('', '完整分數：');
+        (rec.allScores || []).slice().sort((a, b) => b.score - a.score).forEach(s => {
+          lines.push(`${s.title}：${s.score}`);
+        });
+        return lines.join('\n');
+      }
+
+      async function copyText(text, okMsg) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(okMsg);
+        } catch (e) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(okMsg);
+        }
+      }
+
+      els.searchForm.addEventListener('submit', e => {
+        e.preventDefault();
+        queryByName(els.nameInput.value);
+      });
+
+      els.copySummaryBtn.addEventListener('click', () => {
+        const text = buildSummaryText();
+        if (text) copyText(text, '已複製結果摘要');
+      });
+
+      els.copyLinkBtn.addEventListener('click', () => {
+        const shareUrl = new URL(window.location.href);
+        if (currentData && currentData.name) {
+          shareUrl.searchParams.set('name', currentData.name);
+        }
+        copyText(shareUrl.toString(), '已複製分享連結');
+      });
+
+      els.closeModalBtn.addEventListener('click', () => els.giftModal.classList.add('hidden'));
+      els.giftModal.addEventListener('click', e => {
+        if (e.target === els.giftModal) els.giftModal.classList.add('hidden');
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') els.giftModal.classList.add('hidden');
+      });
+
+      // Auto-run query if ?name= is present in URL
+      const initialName = new URLSearchParams(window.location.search).get('name');
+      if (initialName && initialName.trim()) {
+        els.nameInput.value = initialName.trim();
+        queryByName(initialName.trim(), false);
+      }
+    })();
+  </script>
+</body>
+</html>

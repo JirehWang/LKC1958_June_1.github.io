@@ -1,7 +1,8 @@
 /**
- * LKC 恩賜評量問卷寫入端點（與既有的 gift.js / index.html 查詢頁並存）
- * - 既有 gift.js 保留 doGet()、getTopGifts(name)、getGiftDescriptions()
- * - 本檔新增 doPost(e)，將前端作答寫入「恩賜評量」分頁，自動觸發「對照表」與「計算表」公式
+ * LKC 恩賜評量問卷寫入與查詢 JSON API（GAS 純後端化）
+ * - doPost(e): 支援 action = 'ping' | 'submit' | 'getTopGifts'
+ * - handleSgGet_(e): 由 gift.js 的 doGet(e) 在帶 ?action=... 時轉發，支援 'ping' | 'getTopGifts'
+ * - 既有 gift.js 的 getTopGifts(name)、getGiftDescriptions() 與 index.html 保留作為舊網址相容備援
  *
  * GAS Script ID: 1oqg5rOTLjAd0xRSO1bh38NQab_mAo5j8FsxPoFwU3SxkTA4lh45f3KP0
  * 綁定試算表 ID: 1UdkOPR943TlqVXwLjtjtAa3lM-7A6C7S83GXkOsCO6Y
@@ -17,6 +18,34 @@ var SG_VALID_SCORES = {
   '常常如此': 2,
   '確實如此': 4
 };
+
+function handleSgGet_(e) {
+  try {
+    var action = String((e && e.parameter && e.parameter.action) || '').trim().toLowerCase();
+    if (action === 'ping') {
+      return sgJsonResponse_({
+        ok: true,
+        action: 'ping',
+        sheetName: SG_RESPONSE_SHEET,
+        questionCount: SG_QUESTION_COUNT,
+        timestamp: new Date().toISOString()
+      });
+    }
+    if (action === 'gettopgifts' || action === 'results' || action === 'query') {
+      var name = String((e && e.parameter && e.parameter.name) || '').trim();
+      return sgJsonResponse_(querySgGiftsByName_(name));
+    }
+    return sgJsonResponse_({
+      ok: false,
+      error: '不支援的 action：' + action
+    });
+  } catch (err) {
+    return sgJsonResponse_({
+      ok: false,
+      error: err && err.message ? err.message : String(err)
+    });
+  }
+}
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
@@ -34,6 +63,11 @@ function doPost(e) {
         questionCount: SG_QUESTION_COUNT,
         timestamp: new Date().toISOString()
       });
+    }
+
+    if (action === 'gettopgifts' || action === 'results' || action === 'query') {
+      var qName = String(payload.name || '').trim();
+      return sgJsonResponse_(querySgGiftsByName_(qName));
     }
 
     if (action !== 'submit') {
@@ -116,6 +150,100 @@ function doPost(e) {
       lock.releaseLock();
     }
   }
+}
+
+function querySgGiftsByName_(name) {
+  var targetName = String(name || '').trim();
+  if (!targetName) {
+    return { ok: false, error: '請輸入要查詢的名字。' };
+  }
+  if (targetName.length > 60) {
+    return { ok: false, error: '名字長度不可超過 60 個字元。' };
+  }
+
+  var ss = getSgSpreadsheet_();
+  var sheet = ss.getSheetByName(SG_CALC_SHEET);
+  if (!sheet) {
+    return { ok: false, error: '找不到工作表「' + SG_CALC_SHEET + '」。' };
+  }
+
+  var data = sheet.getDataRange().getValues();
+  if (!data || data.length < 2) {
+    return { ok: false, error: '「計算表」尚無任何紀錄。' };
+  }
+
+  var header = data[0];
+  var nameIndex = header.indexOf('名字');
+  var timeIndex = header.indexOf('時間');
+  if (nameIndex === -1 || timeIndex === -1) {
+    return { ok: false, error: '未找到「名字」或「時間」欄位。' };
+  }
+
+  var matchedRows = [];
+  for (var r = 1; r < data.length; r++) {
+    var rowName = String(data[r][nameIndex] == null ? '' : data[r][nameIndex]).trim();
+    if (rowName === targetName) {
+      matchedRows.push(data[r]);
+    }
+  }
+
+  if (matchedRows.length === 0) {
+    return { ok: false, error: '找不到名為「' + targetName + '」的紀錄。' };
+  }
+
+  matchedRows.sort(function (a, b) {
+    return toTimeMs_(b[timeIndex]) - toTimeMs_(a[timeIndex]);
+  });
+
+  var records = matchedRows.map(function (row) {
+    var allScores = [];
+    for (var i = 0; i < row.length; i++) {
+      if (i !== nameIndex && i !== timeIndex && header[i] !== '' && typeof row[i] === 'number') {
+        allScores.push({ title: String(header[i]).trim(), score: row[i] });
+      }
+    }
+    var sorted = allScores.slice().sort(function (a, b) { return b.score - a.score; });
+    var topScoreSet = [];
+    for (var s = 0; s < sorted.length; s++) {
+      if (topScoreSet.indexOf(sorted[s].score) === -1) {
+        topScoreSet.push(sorted[s].score);
+        if (topScoreSet.length === 3) break;
+      }
+    }
+    var topResults = topScoreSet.map(function (sc, idx) {
+      var titles = sorted.filter(function (item) { return item.score === sc; }).map(function (item) { return item.title; });
+      return { rank: idx + 1, titles: titles, score: sc };
+    });
+
+    var tsVal = row[timeIndex];
+    var tsIso = tsVal instanceof Date && !isNaN(tsVal.getTime())
+      ? tsVal.toISOString()
+      : String(tsVal || '');
+
+    return {
+      timestamp: tsIso,
+      topResults: topResults,
+      allScores: allScores
+    };
+  });
+
+  return {
+    ok: true,
+    name: targetName,
+    latestTime: records[0].timestamp,
+    recordCount: records.length,
+    topResults: records[0].topResults,
+    allScores: records[0].allScores,
+    records: records
+  };
+}
+
+function toTimeMs_(val) {
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return val.getTime();
+  }
+  var parsed = new Date(val).getTime();
+  return isNaN(parsed) ? 0 : parsed;
 }
 
 function getSgSpreadsheet_() {

@@ -1481,6 +1481,14 @@
       // Wire events
       if (CONFIG.queryUrl) {
         els.queryLink.href = CONFIG.queryUrl;
+        els.queryLink.addEventListener('click', () => {
+          const typed = els.userName.value.trim();
+          if (typed) {
+            els.queryLink.href = `${CONFIG.queryUrl}?name=${encodeURIComponent(typed)}`;
+          } else {
+            els.queryLink.href = CONFIG.queryUrl;
+          }
+        });
       } else {
         els.queryLink.classList.add('hidden');
       }
