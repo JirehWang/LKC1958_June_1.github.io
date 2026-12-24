@@ -179,16 +179,22 @@ function querySgGiftsByName_(name) {
     return { ok: false, error: '未找到「名字」或「時間」欄位。' };
   }
 
+  var targetCjk = extractSgCjkKey_(targetName);
+  var targetLower = targetName.toLowerCase();
+
   var matchedRows = [];
   for (var r = 1; r < data.length; r++) {
     var rowName = String(data[r][nameIndex] == null ? '' : data[r][nameIndex]).trim();
     if (!rowName) continue;
-    // 支援本名查詢時一併帶出舊有「姓名1 / 姓名2 / 姓名3」編號紀錄；若使用者明確輸入含數字名稱則採精確比對
-    var isExact = rowName === targetName;
-    var isLegacyNumbered = !/\d$/.test(targetName) &&
-      rowName.indexOf(targetName) === 0 &&
-      /^\s*\d+$/.test(rowName.slice(targetName.length));
-    if (isExact || isLegacyNumbered) {
+    var isMatch = false;
+    if (targetCjk) {
+      // 模糊比對：只要中文字完全吻合即視為同一人（數字、英文字母、空白與符號皆不計入）
+      isMatch = extractSgCjkKey_(rowName) === targetCjk;
+    } else {
+      // 純英文／數字名字（如 M0m0、Carolyn）保留不分大小寫精確比對
+      isMatch = rowName.toLowerCase() === targetLower;
+    }
+    if (isMatch) {
       matchedRows.push({ rawName: rowName, row: data[r] });
     }
   }
@@ -244,6 +250,11 @@ function querySgGiftsByName_(name) {
     allScores: records[0].allScores,
     records: records
   };
+}
+
+function extractSgCjkKey_(str) {
+  var matches = String(str || '').match(/[\u4e00-\u9fff\u3400-\u4dbf]+/g);
+  return matches ? matches.join('') : '';
 }
 
 function toTimeMs_(val) {
