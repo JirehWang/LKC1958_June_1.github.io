@@ -734,3 +734,21 @@ flowchart LR
 - 獨立於報佳音專案的通用多裝置同步投影工具（GitHub Pages 相對路徑），內建 `room-1`～`room-10` 預設 10 組獨立頻道，透過僅主控端連線的 `lkc-video-sync-lobby` Presence 大廳自動分配下一個空閒場次（也支援自訂 `?room=代碼`）。
 - **延遲校正與安全驗證**：採用 NTP 式 `sync_ping` / `sync_pong` 量測 RTT 與時鐘偏移，搭配 YouTube 預設 450ms 同步起播緩衝（`startAtHostMs`）；觀眾頁移除主控台入口，並透過 ECDSA P-256 簽章與 `#pk=<公鑰>` 驗證防止未授權控制或封包偽造。
 - 支援三種模式：**YouTube 同步播放**（`enablejsapi: 1` + `origin` + `forceSeek`）、**電腦本地端影片 WebRTC 串流**（Web Audio API 分離本機喇叭音量與串流音訊，觀眾端可自由開關自己的聲音），以及**投影片同步**（PDF／多張圖片本機壓縮，分塊廣播 + 快取 + `request_slide` 去重補傳）。
+
+## 屬靈恩賜評量問卷與結果查詢（`apps/LKC_SpiritualGifts`，2026-12）
+
+```mermaid
+flowchart LR
+    Quiz["apps/LKC_SpiritualGifts/index.html<br/>115 題分 5 頁問卷（GitHub Pages）"] -->|"POST text/plain JSON<br/>action=submit / ping"| SG_GAS["恩賜 GAS Web App<br/>Script ID: 1oqg5r...3KP0<br/>Code.gs (doPost)"]
+    QueryUser["既有查詢頁使用者"] -->|"GET /exec"| SG_GAS_GET["同一個 GAS Web App<br/>gift.js (doGet) + index.html"]
+    SG_GAS -->|"寫入 117 欄"| SheetRaw["Google Sheets<br/>恩賜評量"]
+    SheetRaw -->|"ARRAYFORMULA / SWITCH"| SheetMap["對照表"]
+    SheetMap -->|"SUM（每 23 欄）"| SheetCalc["計算表"]
+    SheetCalc --> SG_GAS_GET
+    SheetFeat["恩賜特徵 / 工作表7"] -.->|"靜態匯出至 data.js"| Quiz
+    SheetFeat --> SG_GAS_GET
+```
+
+- **雙端共存設計**：GAS 指令碼 `1oqg5rOTLjAd0xRSO1bh38NQab_mAo5j8FsxPoFwU3SxkTA4lh45f3KP0` 原本即部署為「具有代表性的恩賜」查詢頁（`gift.js` + `index.html`）。新增 `Code.gs` 的 `doPost(e)` 與既有 `doGet()` 並存並原地更新正式部署（`@11`），保留原 `/exec` 網址不受影響。
+- **資料寫入與自動計算**：前端直呼該獨立 GAS `/exec` 網址（不經中央 gateway），`LockService` 防併發驗證 115 題選項後寫入 `恩賜評量`；`對照表` 與 `計算表` 透過試算表公式自動更新，若 `計算表` 該列尚未預填 `SUM` 公式，`Code.gs` 會自動自上一列補齊公式。
+- **離線與備援**：`apps/LKC_SpiritualGifts/data.js` 內含完整 115 題原文、23 項恩賜完整說明與 7 大事工分類；即使暫時無法連線 GAS，前端仍可完成本機計分、複製摘要與匯出相容 `恩賜評量` 117 欄格式的 CSV。
