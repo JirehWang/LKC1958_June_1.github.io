@@ -22,7 +22,8 @@ const expectedCards = [
   ['apps/LKC_NewFamily/', '新家人管理系統'],
   ['apps/LKC_MemberStatus/', '同工服事狀態管理系統'],
   ['apps/LKC_SpiritualGifts/', '屬靈恩賜評量系統'],
-  ['apps/LKC_SpiritualGifts/query.html', '具有代表性的恩賜查詢']
+  ['apps/LKC_SpiritualGifts/query.html', '具有代表性的恩賜查詢'],
+  ['apps/LKC_SpiritualGifts/directory.html', '恩賜分類資料庫']
 ];
 
 test('admin portal preserves all existing cards, destinations, and new-tab behavior', () => {

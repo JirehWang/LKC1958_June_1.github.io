@@ -35,6 +35,10 @@ function handleSgGet_(e) {
       var name = String((e && e.parameter && e.parameter.name) || '').trim();
       return sgJsonResponse_(querySgGiftsByName_(name));
     }
+    if (action === 'getgiftdirectory' || action === 'directory') {
+      var includeAll = String((e && e.parameter && e.parameter.mode) || '').trim().toLowerCase() === 'all';
+      return sgJsonResponse_(buildSgGiftDirectory_(includeAll));
+    }
     return sgJsonResponse_({
       ok: false,
       error: '不支援的 action：' + action
@@ -68,6 +72,11 @@ function doPost(e) {
     if (action === 'gettopgifts' || action === 'results' || action === 'query') {
       var qName = String(payload.name || '').trim();
       return sgJsonResponse_(querySgGiftsByName_(qName));
+    }
+
+    if (action === 'getgiftdirectory' || action === 'directory') {
+      var postAll = String(payload.mode || '').trim().toLowerCase() === 'all';
+      return sgJsonResponse_(buildSgGiftDirectory_(postAll));
     }
 
     if (action !== 'submit') {
@@ -249,6 +258,167 @@ function querySgGiftsByName_(name) {
     topResults: records[0].topResults,
     allScores: records[0].allScores,
     records: records
+  };
+}
+
+function buildSgGiftDirectory_(includeAllRecords) {
+  var ss = getSgSpreadsheet_();
+  var sheet = ss.getSheetByName(SG_CALC_SHEET);
+  if (!sheet) {
+    return { ok: false, error: '找不到工作表「' + SG_CALC_SHEET + '」。' };
+  }
+
+  var data = sheet.getDataRange().getValues();
+  if (!data || data.length < 2) {
+    return { ok: false, error: '「計算表」尚無任何紀錄。' };
+  }
+
+  var header = data[0];
+  var nameIndex = header.indexOf('名字');
+  var timeIndex = header.indexOf('時間');
+  if (nameIndex === -1 || timeIndex === -1) {
+    return { ok: false, error: '未找到「名字」或「時間」欄位。' };
+  }
+
+  var giftCols = [];
+  for (var c = 0; c < header.length; c++) {
+    if (c === nameIndex || c === timeIndex) continue;
+    var colName = String(header[c] == null ? '' : header[c]).trim();
+    if (colName) {
+      giftCols.push({ index: c, name: colName });
+    }
+  }
+
+  // 先解析所有有效紀錄
+  var allRecords = [];
+  for (var r = 1; r < data.length; r++) {
+    var rawName = String(data[r][nameIndex] == null ? '' : data[r][nameIndex]).trim();
+    if (!rawName) continue;
+
+    var cjkKey = extractSgCjkKey_(rawName);
+    var personKey = cjkKey ? ('cjk:' + cjkKey) : ('raw:' + rawName.toLowerCase());
+    var displayName = cjkKey || rawName;
+    var tsVal = data[r][timeIndex];
+    var tsMs = toTimeMs_(tsVal);
+    var tsIso = tsVal instanceof Date && !isNaN(tsVal.getTime())
+      ? tsVal.toISOString()
+      : String(tsVal || '');
+
+    var scores = [];
+    for (var g = 0; g < giftCols.length; g++) {
+      var val = data[r][giftCols[g].index];
+      if (typeof val === 'number' && !isNaN(val)) {
+        scores.push({ name: giftCols[g].name, score: val });
+      }
+    }
+    if (scores.length === 0) continue;
+
+    scores.sort(function (a, b) { return b.score - a.score; });
+
+    // 歸類方式：只看分數前 3 高（可並列；排除 0 分）
+    var topScoreValues = [];
+    for (var s = 0; s < scores.length; s++) {
+      if (scores[s].score <= 0) continue;
+      if (topScoreValues.indexOf(scores[s].score) === -1) {
+        topScoreValues.push(scores[s].score);
+        if (topScoreValues.length === 3) break;
+      }
+    }
+
+    var topGifts = [];
+    for (var k = 0; k < scores.length; k++) {
+      var rankIdx = topScoreValues.indexOf(scores[k].score);
+      if (rankIdx !== -1) {
+        topGifts.push({
+          name: scores[k].name,
+          rank: rankIdx + 1,
+          score: scores[k].score
+        });
+      }
+    }
+
+    allRecords.push({
+      personKey: personKey,
+      name: displayName,
+      rawName: rawName,
+      timestamp: tsIso,
+      tsMs: tsMs,
+      topGifts: topGifts
+    });
+  }
+
+  // 依時間新→舊排序
+  allRecords.sort(function (a, b) { return b.tsMs - a.tsMs; });
+
+  // 以純中文歸戶統計每人評量次數，並決定取用「每人最新一筆」或「全部紀錄」
+  var countByPerson = {};
+  var latestByPerson = {};
+  for (var i = 0; i < allRecords.length; i++) {
+    var rec = allRecords[i];
+    countByPerson[rec.personKey] = (countByPerson[rec.personKey] || 0) + 1;
+    if (!Object.prototype.hasOwnProperty.call(latestByPerson, rec.personKey)) {
+      latestByPerson[rec.personKey] = rec;
+    }
+  }
+
+  var activeRecords = includeAllRecords
+    ? allRecords
+    : Object.keys(latestByPerson).map(function (k) { return latestByPerson[k]; });
+
+  // 初始化 23 項恩賜清單（保持試算表欄位順序）
+  var giftMap = {};
+  var giftList = [];
+  for (var gi = 0; gi < giftCols.length; gi++) {
+    var entry = { index: gi + 1, name: giftCols[gi].name, count: 0, members: [] };
+    giftMap[giftCols[gi].name] = entry;
+    giftList.push(entry);
+  }
+
+  for (var ri = 0; ri < activeRecords.length; ri++) {
+    var personRec = activeRecords[ri];
+    var totalCount = countByPerson[personRec.personKey] || 1;
+    for (var ti = 0; ti < personRec.topGifts.length; ti++) {
+      var tg = personRec.topGifts[ti];
+      if (!giftMap[tg.name]) continue;
+      giftMap[tg.name].members.push({
+        name: personRec.name,
+        rawName: personRec.rawName,
+        rank: tg.rank,
+        score: tg.score,
+        timestamp: personRec.timestamp,
+        tsMs: personRec.tsMs,
+        recordCount: totalCount
+      });
+    }
+  }
+
+  for (var gl = 0; gl < giftList.length; gl++) {
+    giftList[gl].members.sort(function (a, b) {
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      if (b.score !== a.score) return b.score - a.score;
+      return b.tsMs - a.tsMs;
+    });
+    // 移除內部排序欄位
+    giftList[gl].members = giftList[gl].members.map(function (m) {
+      return {
+        name: m.name,
+        rawName: m.rawName,
+        rank: m.rank,
+        score: m.score,
+        timestamp: m.timestamp,
+        recordCount: m.recordCount
+      };
+    });
+    giftList[gl].count = giftList[gl].members.length;
+  }
+
+  return {
+    ok: true,
+    mode: includeAllRecords ? 'all' : 'latest',
+    generatedAt: new Date().toISOString(),
+    totalPeople: Object.keys(latestByPerson).length,
+    totalRecords: allRecords.length,
+    gifts: giftList
   };
 }
 
