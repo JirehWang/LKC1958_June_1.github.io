@@ -182,8 +182,14 @@ function querySgGiftsByName_(name) {
   var matchedRows = [];
   for (var r = 1; r < data.length; r++) {
     var rowName = String(data[r][nameIndex] == null ? '' : data[r][nameIndex]).trim();
-    if (rowName === targetName) {
-      matchedRows.push(data[r]);
+    if (!rowName) continue;
+    // 支援本名查詢時一併帶出舊有「姓名1 / 姓名2 / 姓名3」編號紀錄；若使用者明確輸入含數字名稱則採精確比對
+    var isExact = rowName === targetName;
+    var isLegacyNumbered = !/\d$/.test(targetName) &&
+      rowName.indexOf(targetName) === 0 &&
+      /^\s*\d+$/.test(rowName.slice(targetName.length));
+    if (isExact || isLegacyNumbered) {
+      matchedRows.push({ rawName: rowName, row: data[r] });
     }
   }
 
@@ -192,10 +198,11 @@ function querySgGiftsByName_(name) {
   }
 
   matchedRows.sort(function (a, b) {
-    return toTimeMs_(b[timeIndex]) - toTimeMs_(a[timeIndex]);
+    return toTimeMs_(b.row[timeIndex]) - toTimeMs_(a.row[timeIndex]);
   });
 
-  var records = matchedRows.map(function (row) {
+  var records = matchedRows.map(function (entry) {
+    var row = entry.row;
     var allScores = [];
     for (var i = 0; i < row.length; i++) {
       if (i !== nameIndex && i !== timeIndex && header[i] !== '' && typeof row[i] === 'number') {
@@ -221,6 +228,7 @@ function querySgGiftsByName_(name) {
       : String(tsVal || '');
 
     return {
+      rawName: entry.rawName,
       timestamp: tsIso,
       topResults: topResults,
       allScores: allScores

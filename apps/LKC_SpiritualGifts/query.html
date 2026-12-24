@@ -249,23 +249,60 @@
       color: rgba(255, 255, 255, 0.88);
     }
 
+    .record-selector-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .record-selector-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--brand-dark);
+    }
+
+    .record-select {
+      width: 100%;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text);
+      background: var(--surface-soft);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      outline: none;
+      margin-bottom: 8px;
+    }
+
+    .record-select:focus {
+      border-color: var(--brand);
+      background: #ffffff;
+    }
+
     .record-tabs {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-bottom: 14px;
       align-items: center;
     }
 
     .record-tab {
       appearance: none;
       border: 1px solid var(--border);
-      background: var(--surface);
+      background: var(--surface-soft);
       color: var(--text-muted);
       border-radius: 999px;
-      padding: 5px 12px;
+      padding: 5px 11px;
       font-family: inherit;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -599,10 +636,10 @@
       <form id="searchForm">
         <label class="search-label" for="nameInput">請輸入名字</label>
         <div class="search-row">
-          <input id="nameInput" class="search-input" type="text" maxlength="60" placeholder="例如：王以勒1" autocomplete="name" />
+          <input id="nameInput" class="search-input" type="text" maxlength="60" placeholder="例如：王以勒" autocomplete="name" />
           <button id="searchBtn" class="btn btn-primary" type="submit">查詢結果</button>
         </div>
-        <span class="hint-text">查詢直接讀取 Google 試算表「計算表」，若剛填完問卷或首次喚醒約需 1–3 秒。</span>
+        <span class="hint-text">直接輸入姓名即可（不需要加 1、2、3 編號）；同一姓名有多筆測驗（含舊有編號紀錄）時，可依測試時間自由切換查看。</span>
       </form>
     </section>
 
@@ -614,7 +651,14 @@
         <p id="resultSubheading"></p>
       </div>
 
-      <div id="recordTabs" class="record-tabs hidden"></div>
+      <div id="recordSelectorCard" class="record-selector-card hidden">
+        <div class="record-selector-head">
+          <span>選擇測驗時間</span>
+          <span id="recordCountBadge" class="hint-text" style="margin:0;"></span>
+        </div>
+        <select id="recordSelect" class="record-select" aria-label="選擇測驗時間"></select>
+        <div id="recordTabs" class="record-tabs"></div>
+      </div>
 
       <div class="actions-row">
         <button type="button" id="copySummaryBtn" class="btn btn-primary" style="padding: 8px 14px; font-size: 14px;">複製結果摘要</button>
@@ -660,6 +704,9 @@
         resultSection: $('resultSection'),
         resultHeading: $('resultHeading'),
         resultSubheading: $('resultSubheading'),
+        recordSelectorCard: $('recordSelectorCard'),
+        recordCountBadge: $('recordCountBadge'),
+        recordSelect: $('recordSelect'),
         recordTabs: $('recordTabs'),
         copySummaryBtn: $('copySummaryBtn'),
         copyLinkBtn: $('copyLinkBtn'),
@@ -712,7 +759,16 @@
       function formatTime(ts) {
         if (!ts) return '未知時間';
         const d = new Date(ts);
-        return isNaN(d.getTime()) ? String(ts) : d.toLocaleString('zh-TW');
+        if (isNaN(d.getTime())) return String(ts);
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      }
+
+      function formatRecordLabel(rec, idx, searchedName) {
+        const prefix = idx === 0 ? '最新｜' : '';
+        const timeStr = formatTime(rec.timestamp);
+        const legacyNote = rec.rawName && rec.rawName !== searchedName ? `（${rec.rawName}）` : '';
+        return `${prefix}${timeStr}${legacyNote}`;
       }
 
       function showToast(msg) {
@@ -761,24 +817,40 @@
         const rec = currentData.records[recordIdx];
 
         els.resultHeading.textContent = `${currentData.name} 的代表性恩賜`;
-        const countText = currentData.recordCount > 1 ? `｜第 ${recordIdx + 1} / ${currentData.recordCount} 筆紀錄` : '';
-        els.resultSubheading.textContent = `評量時間：${formatTime(rec.timestamp)}${countText}`;
+        const legacyNote = rec.rawName && rec.rawName !== currentData.name ? `｜原填：${rec.rawName}` : '';
+        const countText = currentData.recordCount > 1 ? `｜第 ${recordIdx + 1} / ${currentData.recordCount} 筆` : '';
+        els.resultSubheading.textContent = `評量時間：${formatTime(rec.timestamp)}${legacyNote}${countText}`;
 
-        // Record switcher if multiple attempts exist
+        // Record switcher (full date + time) if multiple attempts exist
         if (currentData.records.length > 1) {
-          els.recordTabs.classList.remove('hidden');
-          els.recordTabs.innerHTML = '<span class="hint-text" style="margin:0 4px 0 0;">歷次紀錄：</span>';
+          els.recordSelectorCard.classList.remove('hidden');
+          els.recordCountBadge.textContent = `共 ${currentData.records.length} 筆紀錄`;
+          els.recordSelect.innerHTML = '';
+          els.recordTabs.innerHTML = '';
           currentData.records.forEach((r, idx) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'record-tab' + (idx === recordIdx ? ' active' : '');
-            const d = new Date(r.timestamp);
-            btn.textContent = isNaN(d.getTime()) ? `紀錄 ${idx + 1}` : d.toLocaleDateString('zh-TW');
-            btn.addEventListener('click', () => renderRecord(idx));
-            els.recordTabs.appendChild(btn);
+            const label = formatRecordLabel(r, idx, currentData.name);
+            const opt = document.createElement('option');
+            opt.value = String(idx);
+            opt.textContent = label;
+            if (idx === recordIdx) opt.selected = true;
+            els.recordSelect.appendChild(opt);
+
+            // Show quick chips for up to 8 records
+            if (currentData.records.length <= 8) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'record-tab' + (idx === recordIdx ? ' active' : '');
+              btn.textContent = label;
+              btn.addEventListener('click', () => {
+                renderRecord(idx);
+                syncUrlParams(currentData.name, idx);
+              });
+              els.recordTabs.appendChild(btn);
+            }
           });
+          els.recordTabs.classList.toggle('hidden', currentData.records.length > 8);
         } else {
-          els.recordTabs.classList.add('hidden');
+          els.recordSelectorCard.classList.add('hidden');
         }
 
         // Top 3 groups
@@ -859,7 +931,19 @@
         els.resultSection.classList.remove('hidden');
       }
 
-      async function queryByName(rawName, pushHistory = true) {
+      function syncUrlParams(name, recordIdx) {
+        if (!window.history || !window.history.replaceState) return;
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set('name', name);
+        if (currentData && currentData.records && currentData.records[recordIdx] && currentData.records.length > 1) {
+          nextUrl.searchParams.set('t', currentData.records[recordIdx].timestamp);
+        } else {
+          nextUrl.searchParams.delete('t');
+        }
+        window.history.replaceState({}, '', nextUrl.toString());
+      }
+
+      async function queryByName(rawName, pushHistory = true, preferredTime = '') {
         const name = String(rawName || '').trim();
         if (!name) {
           setStatus('err', '請輸入要查詢的名字。');
@@ -887,11 +971,14 @@
           }
           currentData = data;
           hideStatus();
-          renderRecord(0);
-          if (pushHistory && window.history && window.history.replaceState) {
-            const nextUrl = new URL(window.location.href);
-            nextUrl.searchParams.set('name', name);
-            window.history.replaceState({}, '', nextUrl.toString());
+          let initialIdx = 0;
+          if (preferredTime && Array.isArray(data.records)) {
+            const matchedIdx = data.records.findIndex(r => r.timestamp === preferredTime);
+            if (matchedIdx !== -1) initialIdx = matchedIdx;
+          }
+          renderRecord(initialIdx);
+          if (pushHistory) {
+            syncUrlParams(name, initialIdx);
           }
         } catch (err) {
           currentData = null;
@@ -947,10 +1034,23 @@
         if (text) copyText(text, '已複製結果摘要');
       });
 
+      els.recordSelect.addEventListener('change', () => {
+        const idx = Number(els.recordSelect.value);
+        if (Number.isInteger(idx) && currentData && currentData.records && currentData.records[idx]) {
+          renderRecord(idx);
+          syncUrlParams(currentData.name, idx);
+        }
+      });
+
       els.copyLinkBtn.addEventListener('click', () => {
         const shareUrl = new URL(window.location.href);
         if (currentData && currentData.name) {
           shareUrl.searchParams.set('name', currentData.name);
+          if (currentData.records && currentData.records[currentRecordIdx] && currentData.records.length > 1) {
+            shareUrl.searchParams.set('t', currentData.records[currentRecordIdx].timestamp);
+          } else {
+            shareUrl.searchParams.delete('t');
+          }
         }
         copyText(shareUrl.toString(), '已複製分享連結');
       });
@@ -964,10 +1064,12 @@
       });
 
       // Auto-run query if ?name= is present in URL
-      const initialName = new URLSearchParams(window.location.search).get('name');
+      const params = new URLSearchParams(window.location.search);
+      const initialName = params.get('name');
+      const initialTime = params.get('t') || '';
       if (initialName && initialName.trim()) {
         els.nameInput.value = initialName.trim();
-        queryByName(initialName.trim(), false);
+        queryByName(initialName.trim(), false, initialTime);
       }
     })();
   </script>
