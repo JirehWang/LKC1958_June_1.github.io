@@ -191,17 +191,28 @@ export function createNewFamilyApiHandler({
   sessionSecret,
   db,
   backupToGas = null,
+  deferTask = null,
   nowFn = () => Date.now(),
   limiter = createRateLimiter(nowFn)
 }) {
 
-  async function safeBackup(action, payload) {
+  function safeBackup(action, payload) {
     if (typeof backupToGas !== 'function') return;
-    try {
-      await backupToGas(action, payload);
-    } catch {
-      // Backup failure must never leak details or break primary DB commits.
+    const task = Promise.resolve()
+      .then(() => backupToGas(action, payload))
+      .catch(() => {
+        // Backup failure must never leak details or break primary DB commits.
+        console.warn('[lkc-new-family-api] background backup failed:', action);
+      });
+    if (typeof deferTask === 'function') {
+      try {
+        deferTask(task);
+      } catch {
+        // Scheduling failure must not break primary DB commits.
+      }
+      return undefined;
     }
+    return task;
   }
 
   return async request => {

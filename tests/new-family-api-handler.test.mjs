@@ -83,3 +83,56 @@ test('returns 503 when server secrets are missing', async () => {
   const res = await handler(makeReq({ action: 'login', code: 'anything' }));
   assert.equal(res.status, 503);
 });
+
+test('defers GAS backup on writes without blocking response while keeping syncExistingMemberCodes awaited', async () => {
+  const secret = 'd'.repeat(32);
+  const { token } = await signSessionToken(secret, Date.now(), 60_000);
+  const deferred = [];
+  let releaseBackup;
+  let backupDone = false;
+  let lastBackupAction = '';
+
+  const handler = createNewFamilyApiHandler({
+    staffCode: 'pass',
+    sessionSecret: secret,
+    db: makeDb(),
+    backupToGas: async (action) => {
+      lastBackupAction = action;
+      if (action === 'syncExistingMemberCodes') {
+        return { success: true, synced: 3 };
+      }
+      await new Promise((resolve) => {
+        releaseBackup = resolve;
+      });
+      backupDone = true;
+      return { success: true };
+    },
+    deferTask: (task) => {
+      deferred.push(task);
+    }
+  });
+
+  const writeRes = await handler(makeReq({
+    action: 'submitNewFamily',
+    data: { '姓名': '陳測試', '聚會別': '華語', '首次來訪日': '2026-12-24' }
+  }, { 'x-staff-session': token }));
+
+  assert.equal(writeRes.status, 200);
+  const writeJson = await writeRes.json();
+  assert.equal(writeJson.success, true);
+  assert.equal(backupDone, false, 'write response must not wait for GAS backup');
+  assert.equal(deferred.length, 1);
+
+  releaseBackup();
+  await Promise.all(deferred);
+  assert.equal(backupDone, true);
+  assert.equal(lastBackupAction, 'submitNewFamily');
+
+  const syncRes = await handler(makeReq({
+    action: 'syncExistingMemberCodes',
+    data: {}
+  }, { 'x-staff-session': token }));
+  assert.equal(syncRes.status, 200);
+  const syncJson = await syncRes.json();
+  assert.deepEqual(syncJson, { success: true, synced: 3 });
+});

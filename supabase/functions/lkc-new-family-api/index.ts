@@ -52,13 +52,26 @@ function createDbOperations(admin: ReturnType<typeof createClient>) {
       meta: { basePrefix: string; firstVisitDate: string; serviceType: string }
     ) {
       let formNumber = String(payload['表單號'] || '').trim();
-      if (!formNumber) {
-        const { data: matches } = await admin
+      const needFormNumber = !formNumber;
+      const [matchesRes, maxRowRes] = await Promise.all([
+        needFormNumber
+          ? admin
+              .from('new_family_cases')
+              .select('form_number')
+              .like('form_number', `${meta.basePrefix}%`)
+          : Promise.resolve({ data: null }),
+        admin
           .from('new_family_cases')
-          .select('form_number')
-          .like('form_number', `${meta.basePrefix}%`);
+          .select('row_number')
+          .not('row_number', 'is', null)
+          .order('row_number', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      ]);
+
+      if (needFormNumber) {
         let maxSeq = 0;
-        (matches || []).forEach(m => {
+        (matchesRes.data || []).forEach(m => {
           const fn = String(m.form_number || '');
           if (fn.startsWith(meta.basePrefix)) {
             const seq = parseInt(fn.slice(meta.basePrefix.length), 10);
@@ -69,13 +82,7 @@ function createDbOperations(admin: ReturnType<typeof createClient>) {
       }
 
       let nextRowNumber = 2;
-      const { data: maxRowCase } = await admin
-        .from('new_family_cases')
-        .select('row_number')
-        .not('row_number', 'is', null)
-        .order('row_number', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      const maxRowCase = maxRowRes.data;
       if (maxRowCase && maxRowCase.row_number) {
         nextRowNumber = Number(maxRowCase.row_number) + 1;
       }
@@ -240,11 +247,19 @@ Deno.serve(async (request: Request) => {
       }
     : null;
 
+  const edgeRuntime = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  const deferTask = typeof edgeRuntime?.waitUntil === 'function'
+    ? (task: Promise<unknown>) => {
+        edgeRuntime.waitUntil!(task);
+      }
+    : null;
+
   const handler = createNewFamilyApiHandler({
     staffCode,
     sessionSecret,
     db: createDbOperations(admin),
     backupToGas,
+    deferTask,
     limiter: loginLimiter
   });
 

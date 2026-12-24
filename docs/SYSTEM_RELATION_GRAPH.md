@@ -443,7 +443,7 @@ flowchart TB
 | 敬拜團 | 管理端補強年度/季度排班、位置設定、團員名單、歌曲庫、行事曆連結快取操作 | `LKC_worship_TEST` 透過 `config.js` 加 `worship_` 前綴後進入合併主 GAS；位置/團員/歌曲各自對應 `worship_savePositions`、`worship_saveTeamMembers`、`worship_saveSongs` 與相關 cache topic |
 | 敬拜團 | 會友狀態監控讀取敬拜團近一年服事 | `MemberStatusCore.js` 直接讀 `getScheduleByDateRange` 聚合敬拜團欄位；敬拜團班表或團員異動需失效 `memberStatus_getMembers`、`memberStatus_getProfile`、`memberStatus_getServiceIndex` |
 | 週報讚美歌曲 | 歌曲欄位擴為歌名、曲、詞、台語譯詞、演出者；歌詞可留白 | `PraiseSongs.js` schema v3 將欄位加在既有工作表右側並保留舊別名；舊資料仍可載入，重新儲存時必須補齊必填欄位 |
-| 新家人 | 新增單向唯讀公佈欄 `apps/LKC_NewFamily/board.html`（`get_public_new_family_care_board()` RPC）、新增驗證 Edge Function `lkc-new-family-api`（同工驗證碼＋12h HMAC Session Token）、收回 `new_family_cases` 匿名權限、移出 `lkc-write-proxy`、封閉中央 Gateway `LKC_NewFamily` 匿名代理，並停寫清除 Firebase 個資快取；另保留去識別化的 `cache/getPublicClusters/_default` | 公佈欄資料庫端強制僅可讀 `tracking` 5 欄；管理頁讀寫一律經 `lkc-new-family-api` 驗身後以 `service_role` 操作 Supabase `new_family_cases` 並由伺服器端備份 GAS；小組群選單直讀 `cache/getPublicClusters/_default`（TTL 24h，不含 `groups[].code`） |
+| 新家人 | 新增單向唯讀公佈欄 `apps/LKC_NewFamily/board.html`（`get_public_new_family_care_board()` RPC）、新增驗證 Edge Function `lkc-new-family-api`（同工驗證碼＋12h HMAC Session Token）、收回 `new_family_cases` 匿名權限、移出 `lkc-write-proxy`、封閉中央 Gateway `LKC_NewFamily` 匿名代理，並停寫清除 Firebase 個資快取；另保留去識別化的 `cache/getPublicClusters/_default` | 公佈欄資料庫端強制僅可讀 `tracking` 5 欄；管理頁讀寫一律經 `lkc-new-family-api` 驗身後以 `service_role` 操作 Supabase `new_family_cases` 並透過 `EdgeRuntime.waitUntil` 非同步備份 GAS；小組群選單直讀 `cache/getPublicClusters/_default`（TTL 24h，不含 `groups[].code`） |
 
 ## 5. Firebase / CacheService 失效關聯
 
