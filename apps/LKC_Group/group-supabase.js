@@ -394,28 +394,55 @@
       const sb = getSupabase();
       if (!sb) return null;
 
-      const groupName = String(payload.groupName || '').trim();
+      const oldName = String(payload.oldName || payload.groupName || '').trim();
+      const newName = String(payload.newName || '').trim();
+      const newCode = String(payload.newCode || '').trim();
       const uuid = payload.uuid;
-      const status = payload.status;
-      const type = payload.type;
-      const associatedGroup = payload.associatedGroup;
+      const status = payload.status !== undefined ? payload.status : payload.newStatus;
+      const type = payload.type !== undefined ? payload.type : payload.groupType;
+      const associatedGroup = payload.associatedGroup !== undefined ? payload.associatedGroup : payload.newAssociatedGroup;
+      const isRename = Boolean(newName && oldName && newName !== oldName);
+      const hasHierarchyUpdate = payload.hierarchyChanged === true;
 
-      let query = sb.from('groups').update({
-        status: status,
-        group_type: type,
-        associated_group: associatedGroup,
-        updated_at: new Date().toISOString()
-      });
-
-      if (uuid) {
-        query = query.eq('uuid', uuid);
-      } else {
-        query = query.eq('name', groupName);
+      // 若有改名或改專屬代碼，交由權威 GAS 處理試算表更名與代碼更新
+      if (isRename || newCode) {
+        return null;
       }
 
-      await query;
+      const updates = { updated_at: new Date().toISOString() };
+      if (status !== undefined && status !== '') updates.status = status;
+      if (type !== undefined && type !== '') updates.group_type = type;
+      if (associatedGroup !== undefined) updates.associated_group = associatedGroup;
 
-      syncToGasBackup('updateGroupInfo', payload);
+      if (Object.keys(updates).length <= 1) {
+        return null;
+      }
+
+      let query = sb.from('groups').update(updates);
+      if (uuid) {
+        query = query.eq('uuid', uuid);
+      } else if (oldName) {
+        query = query.eq('name', oldName);
+      } else {
+        return { success: false, message: '缺少小組識別資訊，無法更新' };
+      }
+
+      const { error } = await query;
+      if (error) {
+        return { success: false, message: error.message || '更新小組狀態失敗' };
+      }
+
+      if (hasHierarchyUpdate) {
+        // 有變更牧區／小組群時，同步等待 GAS 寫入以確保隨後重抓目錄為最新
+        const gasFn = window.churchAPI_original || window.churchAPI;
+        if (typeof gasFn === 'function') {
+          await gasFn('updateGroupInfo', payload).catch(e => {
+            console.warn('[GroupSupabase] updateGroupInfo hierarchy sync warning:', e.message);
+          });
+        }
+      } else {
+        syncToGasBackup('updateGroupInfo', payload);
+      }
 
       return { success: true, message: '小組資訊已成功更新' };
     },

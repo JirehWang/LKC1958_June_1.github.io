@@ -66,21 +66,34 @@ async function verifyAdmin() {
 }
 
 // 2. 載入小組清單
-async function loadGroups() {
+async function loadGroups(options = {}) {
+    const refreshHierarchy = options.refreshHierarchy !== false;
     showLoading("正在撈取小組資料庫...");
     try {
-        // ✅ 傳入已驗證的管理員代碼
+        // 並行抓取 Supabase 清單與（若需要）GAS 牧區／小組群目錄，減少等待時間
+        const hierarchyPromise = refreshHierarchy
+            ? callAPI('getDistrictsAndClusters', { authCode: verifiedAdminCode }).catch(e => {
+                console.warn('[GroupHierarchy] GAS 目錄載入失敗，保留目前清單資料：', e);
+                return null;
+            })
+            : Promise.resolve(null);
+
         const res = await callAPI('getAdminGroupsList', { authCode: verifiedAdminCode });
         if (res.success) {
             adminGroupsList = res.groups;
             globalIsAdmin = res.isAdmin; // ✅ 儲存權限狀態
-            cachedDistricts = res.districts || [];
-            cachedClusters = res.clusters || [];
             myClusterName = res.clusterName || ""; // 小組長自己所屬的小組群名稱
             myClusterUuid = res.clusterUuid || ""; // 小組長自己所屬的小組群 UUID
 
-            if (globalIsAdmin) {
-                await loadAdminHierarchyFromGas();
+            if (globalIsAdmin && refreshHierarchy) {
+                const hierarchyRes = await hierarchyPromise;
+                applyAdminHierarchy(hierarchyRes);
+            } else if (!refreshHierarchy) {
+                // 保留既有牧區／小組群快取
+                applyAdminHierarchy(null);
+            } else {
+                cachedDistricts = res.districts || [];
+                cachedClusters = res.clusters || [];
             }
 
             updatePermissionBadge(res.isAdmin); // ✅ 更新權限徽章
@@ -96,6 +109,31 @@ async function loadGroups() {
     }
 }
 
+function applyAdminHierarchy(res) {
+    if (res && res.success) {
+        cachedDistricts = Array.isArray(res.districts) ? res.districts : [];
+        cachedClusters = Array.isArray(res.clusters) ? res.clusters : [];
+        window._lastHierarchyGroupsMap = new Map(
+            (Array.isArray(res.groups) ? res.groups : [])
+                .filter(group => group && group.uuid)
+                .map(group => [String(group.uuid), group])
+        );
+    }
+    const hierarchyByUuid = window._lastHierarchyGroupsMap;
+    if (!hierarchyByUuid) return;
+    adminGroupsList = adminGroupsList.map(group => {
+        const hierarchy = hierarchyByUuid.get(String(group.uuid));
+        if (!hierarchy) return group;
+        return {
+            ...group,
+            districtUuid: hierarchy.districtUuid || '',
+            districtName: hierarchy.districtName || '',
+            clusterUuid: hierarchy.clusterUuid || '',
+            clusterName: hierarchy.clusterName || ''
+        };
+    });
+}
+
 // Supabase 的 getAdminGroupsList 目前沒有牧區／小組群目錄，會回傳空陣列。
 // 這兩份清單仍以 GAS 試算表為來源；此 action 也會執行舊欄位回填同步。
 async function loadAdminHierarchyFromGas() {
@@ -104,26 +142,7 @@ async function loadAdminHierarchyFromGas() {
         if (!res || !res.success) {
             throw new Error((res && res.message) || 'GAS 未回傳牧區／小組群資料');
         }
-
-        cachedDistricts = Array.isArray(res.districts) ? res.districts : [];
-        cachedClusters = Array.isArray(res.clusters) ? res.clusters : [];
-
-        const hierarchyByUuid = new Map(
-            (Array.isArray(res.groups) ? res.groups : [])
-                .filter(group => group && group.uuid)
-                .map(group => [String(group.uuid), group])
-        );
-        adminGroupsList = adminGroupsList.map(group => {
-            const hierarchy = hierarchyByUuid.get(String(group.uuid));
-            if (!hierarchy) return group;
-            return {
-                ...group,
-                districtUuid: hierarchy.districtUuid || '',
-                districtName: hierarchy.districtName || '',
-                clusterUuid: hierarchy.clusterUuid || '',
-                clusterName: hierarchy.clusterName || ''
-            };
-        });
+        applyAdminHierarchy(res);
     } catch (e) {
         console.warn('[GroupHierarchy] GAS 目錄載入失敗，保留目前清單資料：', e);
     }
@@ -332,6 +351,10 @@ async function saveGroupEdit() {
         }
     }
 
+    const hierarchyChanged =
+        editDistrictVal !== (currentEditingGroup.districtName || '') ||
+        editClusterVal !== (currentEditingGroup.clusterName || '');
+
     showLoading("正在更新資料庫與同步分頁名稱，請勿關閉網頁...");
     try {
         const res = await callAPI('updateGroupInfo', { 
@@ -341,16 +364,26 @@ async function saveGroupEdit() {
             newCode: newCode,
             newStatus: newStatus,
             districtUuid: editDistrictVal,
-            clusterUuid: editClusterVal
+            clusterUuid: editClusterVal,
+            hierarchyChanged: hierarchyChanged
         });
 
         if (res.success) {
-            userNotification.success('✅ 修改成功！分頁名稱已同步更新。');
+            userNotification.success(newName !== currentEditingGroup.name ? '✅ 修改成功！分頁名稱已同步更新。' : '✅ 修改成功！');
+            const targetIdx = adminGroupsList.findIndex(g =>
+                (currentEditingGroup.uuid && g.uuid === currentEditingGroup.uuid) || g.name === currentEditingGroup.name
+            );
             closeEditModal();
             if (codeChanged) {
                 verifiedAdminCode = newCode;
             }
-            await loadGroups();
+            if (newName === currentEditingGroup.name && !codeChanged && !hierarchyChanged && targetIdx !== -1) {
+                // 僅切換顯示／隱藏：直接更新畫面狀態，免除等待 GAS 重抓牧區目錄的數秒延遲
+                adminGroupsList[targetIdx] = { ...adminGroupsList[targetIdx], status: newStatus };
+                renderTable(globalIsAdmin);
+            } else {
+                await loadGroups({ refreshHierarchy: hierarchyChanged || newName !== currentEditingGroup.name });
+            }
         } else {
             userNotification.error('❌ 修改失敗：' + res.message);
         }
