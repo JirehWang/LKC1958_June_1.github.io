@@ -101,6 +101,13 @@
       accentDeep: '#0b5b55',
       surfaceSoft: '#e6f7f5',
       spot: '#2dd4bf'
+    },
+    LKC_ppt_generator: {
+      accent: '#0f172a',
+      accentBright: '#1e293b',
+      accentDeep: '#070a13',
+      surfaceSoft: '#ecfdf5',
+      spot: '#10b981'
     }
   };
 

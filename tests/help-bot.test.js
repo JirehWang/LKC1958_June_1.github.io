@@ -18,6 +18,7 @@ const GIFTS_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_SpiritualGifts.jso
 const GIFTS_DIR_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_SpiritualGifts_Directory.json');
 const VIDEO_SYNC_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_VideoSync.json');
 const VIDEO_SYNC_HOST_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_VideoSync_Host.json');
+const BIBLE_PPT_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_ppt_generator.json');
 const INDEX_PATH = path.join(ROOT_DIR, 'apps', 'LKC_SundayserviceAttendance', 'index.html');
 const WORSHIP_PPT_INDEX_PATH = path.join(ROOT_DIR, 'apps', 'LKC_WorshipPPT', 'index.html');
 const NEW_FAMILY_INDEX_PATH = path.join(ROOT_DIR, 'apps', 'LKC_NewFamily', 'index.html');
@@ -31,6 +32,7 @@ const GIFTS_PUBLIC_PAGES = ['index.html', 'query.html'].map(f =>
 const GIFTS_DIR_PAGE = path.join(ROOT_DIR, 'apps', 'LKC_SpiritualGifts', 'directory.html');
 const VIDEO_SYNC_VIEWER_PAGE = path.join(ROOT_DIR, 'apps', 'LKC_VideoSync', 'index.html');
 const VIDEO_SYNC_HOST_PAGE = path.join(ROOT_DIR, 'apps', 'LKC_VideoSync', 'host.html');
+const BIBLE_PPT_PAGE = path.join(ROOT_DIR, 'apps', 'LKC_ppt_generator', 'index.html');
 const MASTER_PAGES = ['calendar.html', 'types.html', 'dashboard.html'].map(f =>
   path.join(ROOT_DIR, 'apps', 'LKC_MasterSchedule', f)
 );
@@ -844,8 +846,38 @@ test('detectActiveViewId matches LKC_VideoSync host tabs', () => {
   }
 });
 
+test('LKC_ppt_generator help JSON passes strict schema, link, and final-step highlight invariants', () => {
+  const data = JSON.parse(fs.readFileSync(BIBLE_PPT_DATA_PATH, 'utf8'));
+  assert.deepEqual(HelpBot.validateHelpData(data), []);
+  assert.equal(data.system, 'LKC_ppt_generator');
+  assert.equal(data.views.length, 1);
+  assert.equal(data.views[0].roles.length, 3);
+
+  const missingFinal = [];
+  for (const view of data.views) {
+    for (const task of view.tasks) {
+      const hasAnyTarget = task.steps.some(s =>
+        s && typeof s === 'object' && (s.selector || (Array.isArray(s.selectors) && s.selectors.length > 0))
+      );
+      if (!hasAnyTarget) continue;
+      const last = task.steps[task.steps.length - 1];
+      const lastHasTarget = last && typeof last === 'object' &&
+        (last.selector || (Array.isArray(last.selectors) && last.selectors.length > 0));
+      if (!lastHasTarget) missingFinal.push(`${view.id}:${task.id}`);
+    }
+  }
+  assert.deepEqual(missingFinal, []);
+});
+
+test('LKC_ppt_generator index.html mounts help-bot.js with matching data path', () => {
+  const html = fs.readFileSync(BIBLE_PPT_PAGE, 'utf8');
+  assert.match(html, /src="\.\.\/\.\.\/help-bot\.js"/);
+  assert.match(html, /data-help-system="LKC_ppt_generator"/);
+  assert.match(html, /data-help-src="\.\.\/\.\.\/help-data\/LKC_ppt_generator\.json"/);
+});
+
 test('no help-data JSON contains raw markdown backticks in user-facing text', () => {
-  for (const filePath of [DATA_PATH, GROUP_DATA_PATH, MINISTRY_DATA_PATH, BULLETIN_DATA_PATH, WORSHIP_PPT_DATA_PATH, MASTER_DATA_PATH, NEW_FAMILY_DATA_PATH, WORSHIP_DATA_PATH, WORSHIP_ADMIN_DATA_PATH, GIFTS_DATA_PATH, GIFTS_DIR_DATA_PATH, VIDEO_SYNC_DATA_PATH, VIDEO_SYNC_HOST_DATA_PATH]) {
+  for (const filePath of [DATA_PATH, GROUP_DATA_PATH, MINISTRY_DATA_PATH, BULLETIN_DATA_PATH, WORSHIP_PPT_DATA_PATH, MASTER_DATA_PATH, NEW_FAMILY_DATA_PATH, WORSHIP_DATA_PATH, WORSHIP_ADMIN_DATA_PATH, GIFTS_DATA_PATH, GIFTS_DIR_DATA_PATH, VIDEO_SYNC_DATA_PATH, VIDEO_SYNC_HOST_DATA_PATH, BIBLE_PPT_DATA_PATH]) {
     const raw = fs.readFileSync(filePath, 'utf8');
     assert.equal(raw.includes('`'), false, `Found raw backtick in ${path.basename(filePath)}`);
   }
@@ -862,7 +894,8 @@ test('every integrated system has a distinct matching Little Angel color theme',
     'LKC_NewFamily',
     'LKC_worship',
     'LKC_SpiritualGifts',
-    'LKC_VideoSync'
+    'LKC_VideoSync',
+    'LKC_ppt_generator'
   ];
   // Directory/admin/host variants intentionally share their parent system's brand palette
   assert.deepEqual(
