@@ -1498,3 +1498,127 @@ body.modal-open {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* 字體與版面精修（嚴格保留原本麥田配色與所有圖示） */
+body {
+    padding-top: 20px;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    letter-spacing: 0.01em;
+    -webkit-font-smoothing: antialiased;
+}
+
+.header h1,
+.header h2,
+.modal-content h3 {
+    font-family: "Noto Serif TC", "Noto Sans TC", Georgia, serif;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1.25;
+}
+
+table td,
+table th,
+.new-friend-count,
+input[type="date"],
+.stat-labels {
+    font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 961px) {
+    .page-home .header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 24px;
+        gap: 16px;
+        margin-bottom: 14px;
+    }
+
+    .page-home .home-header-title {
+        width: auto;
+        flex: 0 0 auto;
+    }
+
+    .page-home .header h1 {
+        font-size: 1.85rem;
+        white-space: nowrap;
+    }
+
+    .page-home .home-actions-row {
+        width: auto;
+        flex: 1 1 auto;
+        justify-content: flex-end;
+    }
+
+    .page-home .tabs-container {
+        margin-top: 12px !important;
+        margin-bottom: 12px;
+    }
+
+    .page-home #regular-groups-section,
+    .page-home #happy-groups-section {
+        padding: 20px 22px;
+    }
+
+    .page-home #regular-group-list,
+    .page-home #happy-group-list {
+        grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)) !important;
+        gap: 13px !important;
+        margin-top: 0 !important;
+    }
+}
+
+.tag-btn {
+    min-height: 70px;
+    padding: 12px 10px;
+    line-height: 1.38;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.015em;
+}
+
+.page-home .header .stats-link.tab-btn {
+    height: 40px;
+    padding: 0 15px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.page-group .header {
+    padding: 18px 22px;
+    margin-bottom: 14px;
+}
+
+.page-group .member-item {
+    line-height: 1.45;
+}
+
+.page-group .progress-section h3,
+.page-group .new-friend-head h4 {
+    letter-spacing: 0.02em;
+}
+
+@media (max-width: 640px) {
+    body {
+        padding: 12px 12px 26px;
+    }
+
+    .page-home .header h1 {
+        font-size: 1.45rem;
+    }
+
+    .tag-btn {
+        min-height: 66px;
+        padding: 10px 8px;
+        font-size: 14.5px;
+    }
+
+    .page-group .header {
+        padding: 15px 14px;
+    }
+
+    .page-group .header h2 {
+        font-size: 1.3rem;
+    }
+}
