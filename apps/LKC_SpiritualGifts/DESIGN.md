@@ -30,7 +30,7 @@
 | Surface Gold Soft | `--gold-soft` | `rgba(197, 155, 39, 0.12)` | 第一名／配對命中高光 |
 | Ink Primary | `--ink` | `#10201a` | 高對比深松炭黑（contrast > 13:1 on white） |
 | Ink Secondary | `--ink-secondary` | `#3d5249` | 內文次階 |
-| Ink Muted | `--ink-muted` | `#60736b` | 輔助說明（contrast >= 4.8:1 on white） |
+| Ink Muted | `--ink-muted` | `#5a6d65` | 輔助說明（contrast >= 5.1:1 on white / canvas） |
 | Brand Obsidian | `--brand-obsidian` | `#042f24` | Hero 深層底色 |
 | Brand Deep | `--brand-deep` | `#064e3b` | 主要按鈕與重點標題 |
 | Brand Primary | `--brand` | `#1e6b58` | 互動選取態、進度條、焦點邊框 |
@@ -54,13 +54,14 @@
 
 ## Information and Interaction Model
 - **Components & States**: 每一頁都實作 **Loading (Skeleton)**、**Empty**、**Error (Inline Alert + 重試)**、**Submitting (Disabled 防連點)**。
-- **Native `<dialog>`**: 恩賜詳情採用原生 `<dialog>`（`showModal()`、`::backdrop`、`overscroll-behavior: contain`、點背景或 `Esc` 關閉）。
+- **Native `<dialog>`**: 恩賜詳情與確認操作（清除草稿／重新填寫）統一採用原生 `<dialog>`（`showModal()`、`::backdrop`、`overscroll-behavior: contain`、點背景或 `Esc` 關閉），不使用 `window.alert()` / `window.confirm()`。
+- **Mobile Compact Sticky Progress**: 問卷捲動進入作答區時，手機版自動收合 sticky 進度島（保留頁碼、百分比、精簡細線進度條與單行頁籤），並標示 `partial` 未答完頁籤與未填姓名提醒。
 - **Signature Motions (僅 2 種，支援 `prefers-reduced-motion`)**:
   1. 頁面主區柔和進場（`transform + opacity` 260ms `cubic-bezier(0.22, 1, 0.36, 1)`）。
   2. 卡片與按鈕細緻回饋（hover 微浮 `-2px`、active 按壓 `scale(0.98)`）。
 
 ## Responsive Rules
-- **Mobile (`< 640px`)**: 單欄流暢堆疊、按鈕與選項觸控區 `>= 48px`、搜尋列獨佔一行、操作鈕等寬並排、`min-height: 100dvh`。
+- **Mobile (`< 640px`)**: 單欄流暢堆疊、按鈕與選項觸控區 `>= 48px`、最小輔助字級 `>= 12px`、搜尋列獨佔一行、操作鈕等寬並排、`min-height: 100dvh`。
 - **Tablet / Desktop (`>= 640px`)**:
   - `index.html` / `query.html`：`max-width: 860px` 居中閱讀寬度，問卷 4 欄選項一字排開。
   - `directory.html`：`max-width: 1120px` 寬版工作台，頂部 3 格 Bento 統計卡 + 多欄恩賜矩陣網格。
