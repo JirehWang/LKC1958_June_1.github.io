@@ -229,7 +229,7 @@ test('loads the cloud store before the locked layout UI and uses a password fiel
   const styles = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
   assert.ok(html.indexOf('layout-cloud-store.js') < html.indexOf('layout-groups.js'));
   assert.match(html, /id="layout-unlock-password" type="password"/);
-  assert.match(html, /id="layout-lock-toggle"/);
+  assert.match(layoutGroups, /id="layout-lock-toggle"/);
   assert.match(app, /hymnOpacitySectionIds\.includes\(active\)/);
   assert.match(app, /saveSharedHymnOpacity/);
   assert.match(layoutGroups, /isWorshipLayoutUnlocked/);

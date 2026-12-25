@@ -540,7 +540,7 @@
     const groupName = currentGroupName || (activeGroup && (activeGroup.name || activeGroup.id)) || '';
     const groups = Object.values(layoutState.groups);
     panel.innerHTML = `<header><div><small>版面參數</small><strong>調整勾選頁面</strong></div><button type="button" id="layout-panel-close" aria-label="關閉版面參數">×</button></header>
-      <p class="layout-lock-note" data-layout-lock-note>${layoutUnlocked ? '已解鎖：變更會寫入全教會共用雲端配置。' : '目前未解鎖：可先儲存本機草稿與測試；解鎖後才會同步全教會共用配置。'}</p>
+      <div class="layout-lock-bar${layoutUnlocked ? ' is-unlocked' : ''}"><p class="layout-lock-note" data-layout-lock-note>${layoutUnlocked ? '已解鎖：變更會寫入全教會共用雲端配置。' : '目前未解鎖：可先儲存本機草稿與測試；解鎖後才會同步全教會共用配置。'}</p><button type="button" class="button quiet layout-lock-button" id="layout-lock-toggle" aria-pressed="${layoutUnlocked}">${layoutUnlocked ? '鎖定' : '解鎖'}</button></div>
       <div class="floating-group-fields"><label>群組名稱<input id="layout-group-name" placeholder="例如：經文頁"></label><label>載入群組<select id="layout-group-existing"><option value="">新增群組</option>${groups.map(group => `<option value="${html(group.id)}" ${group.id === activeLayoutGroupId ? 'selected' : ''}>${html(group.name || group.id)}</option>`).join('')}</select></label></div>
       ${parameterFields()}
       <footer><button type="button" class="button quiet" id="layout-detach">解除群組</button><button type="button" class="button primary" id="layout-save-group">儲存參數組</button></footer>`;
@@ -607,7 +607,7 @@
     const panel = document.getElementById('layout-floating-panel');
     const toggle = document.getElementById('layout-lock-toggle');
     if (toggle) {
-      toggle.textContent = layoutUnlocked ? '鎖定版面設定' : '版面設定已鎖定';
+      toggle.textContent = layoutUnlocked ? '鎖定' : '解鎖';
       toggle.setAttribute('aria-pressed', String(layoutUnlocked));
     }
     document.querySelectorAll('#opacity, #sync-hymn-opacity-global').forEach(control => {
@@ -621,10 +621,13 @@
     panel.querySelectorAll('.floating-group-fields input, .floating-group-fields select, .layout-params input, .layout-params select, #layout-save-group, #layout-detach').forEach(control => {
       control.disabled = false;
     });
+    const lockBar = panel.querySelector('.layout-lock-bar');
+    if (lockBar) lockBar.classList.toggle('is-unlocked', layoutUnlocked);
     const note = panel.querySelector('[data-layout-lock-note]');
     if (note) note.textContent = layoutUnlocked
       ? '已解鎖：變更會寫入全教會共用雲端配置。'
       : '目前未解鎖：可先儲存本機草稿與測試；解鎖後才會同步全教會共用配置。';
+    if (toggle) toggle.onclick = handleLayoutLockToggle;
   }
 
   function openFloatingPanel(syncWithCanvas = true) {
@@ -940,7 +943,7 @@
   };
 
   document.getElementById('layout-unlock-cancel').onclick = closeUnlockDialog;
-  document.getElementById('layout-lock-toggle').onclick = async () => {
+  async function handleLayoutLockToggle() {
     if (!layoutUnlocked) return openUnlockDialog();
     status('正在鎖定版面設定…');
     try {
@@ -951,7 +954,9 @@
     } catch (error) {
       status(`鎖定失敗：${error.message}`);
     }
-  };
+  }
+  const bootLockToggle = document.getElementById('layout-lock-toggle');
+  if (bootLockToggle) bootLockToggle.onclick = handleLayoutLockToggle;
 
   document.getElementById('save-draft').onclick = async () => {
     localStorage.setItem(draftKey, JSON.stringify({ model, backgroundColor, backgroundImage, syncHymnOpacity: window.isHymnOpacitySyncEnabled(), layoutState, layoutSyncPending }));
