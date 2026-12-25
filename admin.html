@@ -30,7 +30,7 @@
     <style>
         :root {
             --bg-canvas: #f4f3ee;
-            --bg-surface: rgba(255, 255, 255, 0.92);
+            --bg-surface: rgba(255, 255, 255, 0.76);
             --bg-surface-solid: #ffffff;
             --bg-surface-muted: #efeee8;
             --bg-toolbar: rgba(255, 255, 255, 0.88);
@@ -56,7 +56,7 @@
         html[data-theme="dark"] {
             color-scheme: dark;
             --bg-canvas: #07120e;
-            --bg-surface: rgba(13, 30, 24, 0.88);
+            --bg-surface: rgba(13, 30, 24, 0.76);
             --bg-surface-solid: #0d1e18;
             --bg-surface-muted: #132a21;
             --bg-toolbar: rgba(12, 27, 21, 0.88);
@@ -803,8 +803,8 @@
             flex-direction: column;
             align-items: flex-start;
             background: var(--bg-surface);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-card);
             padding: 20px 18px 16px;
@@ -1506,6 +1506,102 @@
             .cache-panel-grid { grid-template-columns: 1fr; }
         }
 
+        /* ─── 林口教會建築簍空圖騰（固定於視窗下半部背景，隨捲動、明暗與節期保持可見） ─── */
+        header.portal-hero {
+            z-index: 2;
+        }
+
+        footer {
+            position: relative;
+            z-index: 3;
+        }
+
+        .toolbar-panel,
+        .container,
+        .empty-state {
+            position: relative;
+            z-index: 2;
+        }
+
+        main.portal-main {
+            padding-bottom: 108px;
+        }
+
+        .lkc-church-backdrop {
+            position: fixed;
+            right: 48px;
+            bottom: 48px;
+            width: min(430px, 42vw);
+            pointer-events: none;
+            z-index: 0;
+            color: var(--brand-deep);
+            opacity: 0.29;
+            transition: color 0.35s ease, opacity 0.35s ease;
+        }
+
+        html[data-theme="dark"] .lkc-church-backdrop {
+            color: #6ee7b7;
+            opacity: 0.2;
+        }
+
+        .lkc-church-backdrop svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            overflow: visible;
+        }
+
+        .lkc-church-backdrop .lkc-cross {
+            color: var(--gold-accent);
+            opacity: 0.95;
+        }
+
+        html[data-season="christmas"] .lkc-church-backdrop .lkc-cross,
+        html[data-season="newyear"] .lkc-church-backdrop .lkc-cross {
+            color: #b91c1c;
+        }
+
+        .lkc-church-backdrop .lkc-church-label {
+            font-family: var(--font-serif);
+            font-weight: 700;
+            fill: currentColor;
+            stroke: none;
+            letter-spacing: 0.24em;
+        }
+
+        .lkc-church-backdrop .lkc-church-sub {
+            font-family: var(--font-sans);
+            font-weight: 600;
+            fill: currentColor;
+            stroke: none;
+            letter-spacing: 0.18em;
+            opacity: 0.72;
+        }
+
+        @media (max-width: 1020px) {
+            main.portal-main {
+                padding-bottom: 84px;
+            }
+            .lkc-church-backdrop {
+                right: 12px;
+                bottom: 42px;
+                width: min(500px, 82vw);
+                opacity: 0.24;
+            }
+        }
+
+        @media (max-width: 640px) {
+            main.portal-main {
+                padding: 0 14px 88px;
+            }
+            .lkc-church-backdrop {
+                right: 8px;
+                bottom: 44px;
+                width: min(400px, 94vw);
+                opacity: 0.24;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .card, .pulse-dot, .eq-bar, .ai-orb { animation: none !important; transform: none !important; }
         }
@@ -2063,7 +2159,98 @@
         <p>試試看清除搜尋關鍵字，或切換回「全部」分類。</p>
         <button type="button" id="portal-reset-btn" class="empty-reset-btn">顯示全部系統</button>
     </div>
+
 </main>
+
+    <!-- 台灣基督長老教會 林口教會 建築簍空線條圖騰 -->
+    <div class="lkc-church-backdrop" aria-hidden="true">
+        <svg viewBox="0 0 600 440" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+            <!-- 地面延展基準線 -->
+            <path d="M16 426 H584" stroke-width="1" stroke-opacity="0.32"/>
+            <path d="M46 434 H554" stroke-width="0.8" stroke-opacity="0.2"/>
+
+            <!-- 左側副翼斜頂牆面與屋簷（拉高修長比例） -->
+            <path d="M44 410 V272 L182 208" stroke-width="1.6"/>
+            <path d="M38 265 L182 198" stroke-width="1.2" stroke-opacity="0.65"/>
+            <path d="M58 410 V282 L182 224" stroke-width="0.85" stroke-opacity="0.45"/>
+
+            <!-- 右側副翼斜頂牆面與屋簷 -->
+            <path d="M556 410 V272 L418 208" stroke-width="1.6"/>
+            <path d="M562 265 L418 198" stroke-width="1.2" stroke-opacity="0.65"/>
+            <path d="M542 410 V282 L418 224" stroke-width="0.85" stroke-opacity="0.45"/>
+
+            <!-- 左側五角尖拱窗（較窄長挺拔） -->
+            <path d="M84 386 V300 L121 264 L158 300 V386 Z" stroke-width="1.5"/>
+            <path d="M90 380 V303 L121 273 L152 303 V380 Z" stroke-width="0.9" stroke-opacity="0.7"/>
+            <path d="M121 273 V380" stroke-width="1" stroke-opacity="0.78"/>
+            <path d="M105 288 V380" stroke-width="0.75" stroke-opacity="0.5"/>
+            <path d="M137 288 V380" stroke-width="0.75" stroke-opacity="0.5"/>
+            <path d="M90 308 H152 M90 342 H152" stroke-width="0.85" stroke-opacity="0.68"/>
+            <path d="M78 386 H164" stroke-width="1.15" stroke-opacity="0.7"/>
+
+            <!-- 右側五角尖拱窗 -->
+            <path d="M442 386 V300 L479 264 L516 300 V386 Z" stroke-width="1.5"/>
+            <path d="M448 380 V303 L479 273 L510 303 V380 Z" stroke-width="0.9" stroke-opacity="0.7"/>
+            <path d="M479 273 V380" stroke-width="1" stroke-opacity="0.78"/>
+            <path d="M463 288 V380" stroke-width="0.75" stroke-opacity="0.5"/>
+            <path d="M495 288 V380" stroke-width="0.75" stroke-opacity="0.5"/>
+            <path d="M448 308 H510 M448 342 H510" stroke-width="0.85" stroke-opacity="0.68"/>
+            <path d="M436 386 H522" stroke-width="1.15" stroke-opacity="0.7"/>
+
+            <!-- 正中厚實斜角水泥山牆外框（高聳挺拔） -->
+            <path d="M182 410 V156 L204 128 L300 66 L396 128 L418 156 V410" stroke-width="2" fill="currentColor" fill-opacity="0.03"/>
+            <path d="M206 410 V172 L222 148 L300 94 L378 148 L394 172 V410" stroke-width="1.5"/>
+            <!-- 山牆斜角轉折折線（建築立體倒角） -->
+            <path d="M182 156 L206 172 M204 128 L222 148 M300 66 V94 M396 128 L378 148 M418 156 L394 172" stroke-width="0.9" stroke-opacity="0.52"/>
+            <!-- 牆面細緻混凝土分縫 -->
+            <path d="M182 252 H206 M394 252 H418 M182 332 H206 M394 332 H418" stroke-width="0.8" stroke-opacity="0.4"/>
+
+            <!-- 焚而不毀徽章意象（正圓不變形） -->
+            <g stroke-width="0.9" stroke-opacity="0.72">
+                <circle cx="300" cy="126" r="10.5" stroke-dasharray="1.8 1.8"/>
+                <path d="M295 131 Q297 122 300 118 Q303 122 305 131"/>
+                <path d="M292 129 Q296 126 300 123 Q304 126 308 129" stroke-opacity="0.6"/>
+            </g>
+
+            <!-- 教會立面字樣（保持原比例不變形） -->
+            <text x="300" y="151" text-anchor="middle" font-size="8.2" class="lkc-church-sub">台灣基督長老教會</text>
+            <text x="300" y="172" text-anchor="middle" font-size="16" class="lkc-church-label">林口教會</text>
+
+            <!-- 中央尖拱格子大窗（修長高挑） -->
+            <path d="M230 292 V232 L300 184 L370 232 V292 Z" stroke-width="1.65" fill="currentColor" fill-opacity="0.025"/>
+            <path d="M236 286 V236 L300 192 L364 236 V286 Z" stroke-width="0.9" stroke-opacity="0.7"/>
+            <!-- 大窗內格 -->
+            <path d="M276 208 V286 M324 208 V286 M300 192 V286" stroke-width="0.9" stroke-opacity="0.65"/>
+            <path d="M236 236 H364 M236 260 H364" stroke-width="0.9" stroke-opacity="0.65"/>
+
+            <!-- 雙開玻璃大門（修長比例） -->
+            <rect x="238" y="292" width="124" height="106" stroke-width="1.6"/>
+            <path d="M300 292 V398" stroke-width="1.45"/>
+            <path d="M269 292 V398 M331 292 V398" stroke-width="0.8" stroke-opacity="0.5"/>
+            <path d="M238 326 H362 M238 362 H362" stroke-width="0.9" stroke-opacity="0.62"/>
+            <!-- 門把 -->
+            <path d="M292 344 V358 M308 344 V358" stroke-width="1.25" stroke-opacity="0.8"/>
+
+            <!-- 入口階梯（三階寬石階） -->
+            <path d="M222 398 H378" stroke-width="1.4"/>
+            <path d="M208 408 H392" stroke-width="1.25" stroke-opacity="0.82"/>
+            <path d="M192 418 H408" stroke-width="1.1" stroke-opacity="0.65"/>
+            <path d="M222 398 V408 M378 398 V408 M208 408 V418 M392 408 V418 M192 418 V426 M408 418 V426" stroke-width="0.95" stroke-opacity="0.6"/>
+
+            <!-- 兩側輕盈矮叢線條 -->
+            <g stroke-width="1.05" stroke-opacity="0.52">
+                <path d="M22 426 C20 406 34 394 48 400 C56 382 78 378 92 394 C106 386 122 396 122 412 C134 408 144 416 142 426"/>
+                <path d="M54 426 C58 414 70 408 80 414" stroke-opacity="0.38"/>
+                <path d="M578 426 C580 406 566 394 552 400 C544 382 522 378 508 394 C494 386 478 396 478 412 C466 408 456 416 458 426"/>
+                <path d="M546 426 C542 414 530 408 520 414" stroke-opacity="0.38"/>
+            </g>
+
+            <!-- 屋頂高聳十字架（更修長挺立） -->
+            <g class="lkc-cross" stroke="currentColor" stroke-width="1.5">
+                <path d="M297 66 V32 H276 V26 H297 V10 H303 V26 H324 V32 H303 V66" fill="currentColor" fill-opacity="0.08"/>
+            </g>
+        </svg>
+    </div>
 
 <footer>
     © 林口教會管理系統 · 願神賜福每一位忠心服事的同工
