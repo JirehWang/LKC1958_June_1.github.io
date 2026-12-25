@@ -598,7 +598,7 @@
               <label class="field-label" for="rosterAddInput" style="display:block;margin-bottom:6px;">新增測驗人員（可單筆或批次貼上）</label>
               <textarea id="rosterAddInput" class="roster-add-area" placeholder="輸入姓名，多人可用換行、逗號（,）或頓號（、）分隔，例如：&#10;王小明、李小華&#10;陳大安"></textarea>
               <div class="roster-toolbar">
-                <span class="hint-text">自動去除重複與空白；新增或移除後請記得點擊「儲存名單設定」。</span>
+                <span class="hint-text">自動去除重複與空白；新增、移除或切換開關皆會自動儲存。</span>
                 <button type="button" id="rosterAddBtn" class="btn btn-secondary btn-sm">加入清單</button>
               </div>
             </div>
@@ -607,10 +607,9 @@
               <div class="search-row" style="margin-bottom:10px;">
                 <input id="rosterSearchInput" class="field-input" type="search" placeholder="篩選清單內的姓名" aria-label="篩選清單內的姓名" />
                 <button type="button" id="rosterReloadBtn" class="btn btn-secondary btn-sm">重新讀取</button>
-                <button type="button" id="rosterSaveBtn" class="btn btn-primary btn-sm">儲存名單設定</button>
               </div>
               <div class="hint-text tabular" style="margin-bottom:8px;">
-                目前名單：<strong id="rosterCountText">0</strong> 人<span id="rosterDirtyBadge" class="hidden" style="color:var(--warn);font-weight:700;margin-left:8px;">● 尚有未儲存變更</span>
+                目前名單：<strong id="rosterCountText">0</strong> 人
               </div>
               <div id="rosterChips" class="roster-chips"></div>
             </div>
@@ -658,9 +657,7 @@
         rosterAddBtn: $('rosterAddBtn'),
         rosterSearchInput: $('rosterSearchInput'),
         rosterReloadBtn: $('rosterReloadBtn'),
-        rosterSaveBtn: $('rosterSaveBtn'),
         rosterCountText: $('rosterCountText'),
-        rosterDirtyBadge: $('rosterDirtyBadge'),
         rosterChips: $('rosterChips'),
         toast: $('toast')
       };
@@ -673,8 +670,10 @@
         keyword: '',
         rosterEnabled: false,
         rosterNames: [],
-        rosterDirty: false,
-        rosterSearch: ''
+        rosterSearch: '',
+        rosterSaving: false,
+        rosterSavePending: false,
+        pendingSaveMsg: ''
       };
 
       let toastTimer = null;
@@ -1011,7 +1010,6 @@
         els.heroRosterBadge.textContent = enabled
           ? `名單限制：已啟用（${state.rosterNames.length} 人）`
           : `名單限制：未啟用`;
-        els.rosterDirtyBadge.classList.toggle('hidden', !state.rosterDirty);
 
         const q = state.rosterSearch.trim();
         const qCjk = extractCjk(q);
@@ -1033,8 +1031,8 @@
           chip.innerHTML = `<span>${escapeHtml(nm)}</span><button type="button" class="roster-remove-btn" aria-label="移除 ${escapeHtml(nm)}">×</button>`;
           chip.querySelector('.roster-remove-btn').addEventListener('click', () => {
             state.rosterNames = state.rosterNames.filter(x => x !== nm);
-            state.rosterDirty = true;
             renderRoster();
+            saveRoster(`已移除「${nm}」並自動儲存（共 ${state.rosterNames.length} 人）`);
           });
           els.rosterChips.appendChild(chip);
         });
@@ -1052,7 +1050,6 @@
           }
           state.rosterEnabled = !!data.enabled;
           state.rosterNames = Array.isArray(data.names) ? data.names : [];
-          state.rosterDirty = false;
           hideRosterAlert();
           renderRoster();
         } catch (err) {
@@ -1066,35 +1063,49 @@
       async function saveRoster(toastOverride) {
         const gasUrl = (CONFIG.gasUrl || '').trim();
         if (!gasUrl) return;
-        els.rosterSaveBtn.disabled = true;
-        els.rosterEnabledCheckbox.disabled = true;
-        setRosterAlert('info', '正在儲存測驗名單設定至 Google 試算表…');
+        if (state.rosterSaving) {
+          state.rosterSavePending = true;
+          state.pendingSaveMsg = toastOverride || '';
+          return;
+        }
+        state.rosterSaving = true;
+        els.rosterReloadBtn.disabled = true;
+        setRosterAlert('info', '正在自動儲存測驗名單…');
         try {
+          const snapshotEnabled = state.rosterEnabled;
+          const snapshotNames = state.rosterNames.slice();
           const resp = await fetch(gasUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'saveRoster',
-              enabled: state.rosterEnabled,
-              names: state.rosterNames
+              enabled: snapshotEnabled,
+              names: snapshotNames
             })
           });
           const data = await resp.json();
           if (!resp.ok || !data || !data.ok) {
             throw new Error((data && data.error) || `HTTP ${resp.status}`);
           }
-          state.rosterEnabled = !!data.enabled;
-          state.rosterNames = Array.isArray(data.names) ? data.names : [];
-          state.rosterDirty = false;
-          renderRoster();
-          const msg = toastOverride || `已儲存名單設定（${state.rosterEnabled ? '限制已啟用' : '未啟用限制'}，共 ${state.rosterNames.length} 人）`;
-          setRosterAlert('ok', msg);
-          showToast('已儲存測驗名單');
+          if (!state.rosterSavePending) {
+            state.rosterEnabled = !!data.enabled;
+            state.rosterNames = Array.isArray(data.names) ? data.names : [];
+            renderRoster();
+            const msg = toastOverride || `已自動儲存（${state.rosterEnabled ? '限制已啟用' : '未啟用限制'}，共 ${state.rosterNames.length} 人）`;
+            setRosterAlert('ok', msg);
+            showToast('已自動儲存');
+          }
         } catch (err) {
-          setRosterAlert('err', `儲存失敗（${formatFetchError(err)}）`, () => saveRoster(toastOverride));
+          setRosterAlert('err', `自動儲存失敗（${formatFetchError(err)}）`, () => saveRoster(toastOverride));
         } finally {
-          els.rosterSaveBtn.disabled = false;
-          els.rosterEnabledCheckbox.disabled = false;
+          state.rosterSaving = false;
+          els.rosterReloadBtn.disabled = false;
+          if (state.rosterSavePending) {
+            const nextMsg = state.pendingSaveMsg;
+            state.rosterSavePending = false;
+            state.pendingSaveMsg = '';
+            saveRoster(nextMsg);
+          }
         }
       }
 
@@ -1142,9 +1153,8 @@
         });
         els.rosterAddInput.value = '';
         if (added > 0) {
-          state.rosterDirty = true;
           renderRoster();
-          setRosterAlert('warn', `已加入 ${added} 人${skipped ? `（略過重複 ${skipped} 人）` : ''}，請點擊「儲存名單設定」生效。`);
+          saveRoster(`已加入 ${added} 人並自動儲存${skipped ? `（略過重複 ${skipped} 人）` : ''}`);
         } else {
           showToast(`輸入的 ${skipped} 筆皆已在名單中`);
         }
@@ -1156,7 +1166,6 @@
       });
 
       els.rosterReloadBtn.addEventListener('click', loadRoster);
-      els.rosterSaveBtn.addEventListener('click', () => saveRoster());
 
       els.refreshBtn.addEventListener('click', loadDirectory);
       els.exportCsvBtn.addEventListener('click', exportCsv);
