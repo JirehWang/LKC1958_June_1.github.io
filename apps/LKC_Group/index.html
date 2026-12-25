@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261225_typo_layout">
+    <link rel="stylesheet" href="style.css?v=20261225_wheat_bg">
     <link rel="manifest" href="../../manifest.json">
   <link rel="stylesheet" href="../../modern-web-enhancements.css">
   <script src="../../modern-dialog.js" defer></script>
@@ -22,25 +22,26 @@
     <div class="page-shell shell-wide" style="width: 100%; max-width: 100%; margin: 0 auto; padding: 0 20px; box-sizing: border-box;">
         <div class="header">
             <div class="home-header-title">
-                <h1 style="margin: 0;">⛪ 小組點名系統</h1>
+                <h1 class="brand-heading" style="margin: 0;"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M7.5 8.5h9"/><path d="M12 21c-2.5-2-4-4.5-4-7 0-2 1.2-3.7 4-5 2.8 1.3 4 3 4 5 0 2.5-1.5 5-4 7Z"/></svg></span><span>小組點名系統</span></h1>
+                <p class="home-header-sub">林口教會 · 各小組聚會點名與牧養紀錄</p>
             </div>
             <div class="home-actions-row">
                 <!-- 往左展開的子按鈕容器 -->
                 <div id="setupSubButtons" style="display: flex; gap: 8px; opacity: 0; max-width: 0; overflow: hidden; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); align-items: center; margin-right: 0;">
-                    <button class="stats-link tab-btn" onclick="toggleAccordion('district')">🏰 建立牧區</button>
-                    <button class="stats-link tab-btn" onclick="toggleAccordion('cluster')">👥 建立小組群</button>
+                    <button class="stats-link tab-btn" onclick="toggleAccordion('district')"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg><span>建立牧區</span></button>
+                    <button class="stats-link tab-btn" onclick="toggleAccordion('cluster')"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>建立小組群</span></button>
                 </div>
-                <button class="stats-link tab-btn" onclick="toggleSetupCollapse()">🏗️ 群組建立</button>
-                <button class="stats-link tab-btn" onclick="openWeeklyReport()">📅 本週人數</button>
-                <button class="stats-link tab-btn" onclick="window.location.href='manage.html'">⚙️ 後台管理</button>
-                <button class="stats-link tab-btn" onclick="window.location.href='stats.html'">📊 統計中心</button>
+                <button class="stats-link tab-btn" onclick="toggleSetupCollapse()"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg><span>群組建立</span></button>
+                <button class="stats-link tab-btn" onclick="openWeeklyReport()"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></svg><span>本週人數</span></button>
+                <button class="stats-link tab-btn" onclick="window.location.href='manage.html'"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>後台管理</span></button>
+                <button class="stats-link tab-btn" onclick="window.location.href='stats.html'"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 20V10M12 20V4M6 20v-6"/></svg><span>統計中心</span></button>
             </div>
         </div>
     </div>
 
     <div id="setupCollapseArea" class="page-shell shell-wide" style="display: none; width: 100%; max-width: 100%; margin: 15px auto 0 auto; padding: 15px 20px; box-sizing: border-box; background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.1); border-radius: 12px; text-align: left; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);">
         <h3 style="margin-top: 0; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 18px;">
-            <span>🏗️ 系統群組與分類建立</span>
+            <span>系統群組與分類建立</span>
             <button onclick="toggleSetupCollapse(false)" style="background: none; border: none; font-size: 16px; cursor: pointer; color: #999;">收合 ✕</button>
         </h3>
         
@@ -48,7 +49,7 @@
             <!-- 1. 新增牧區 (管理員專屬) -->
             <div id="panel-setup-district" class="setup-accordion-item" style="display: none; border: 1px solid #e0e0e0; border-radius: 8px; background: white; overflow: hidden;">
                 <div style="width: 100%; text-align: left; padding: 12px 15px; background: #efebe9; font-size: 15px; font-weight: bold; color: #4e342e; border-bottom: 1px solid #e0e0e0;">
-                    <span>🏰 新增牧區 (僅限最高權限)</span>
+                    <span>新增牧區（僅限最高權限）</span>
                 </div>
                 <div id="form-setup-district" class="accordion-content" style="padding: 15px;">
                     <div style="margin-bottom: 12px;">
@@ -68,7 +69,7 @@
             <!-- 2. 新增小組群 (管理員/小組長) -->
             <div id="panel-setup-cluster" class="setup-accordion-item" style="display: none; border: 1px solid #e0e0e0; border-radius: 8px; background: white; overflow: hidden;">
                 <div style="width: 100%; text-align: left; padding: 12px 15px; background: #efebe9; font-size: 15px; font-weight: bold; color: #4e342e; border-bottom: 1px solid #e0e0e0;">
-                    <span>👥 新增小組群</span>
+                    <span>新增小組群</span>
                 </div>
                 <div id="form-setup-cluster" class="accordion-content" style="padding: 15px;">
                     <div style="margin-bottom: 12px;">
@@ -96,28 +97,42 @@
     <div class="page-shell shell-wide shell-home-content" style="width: 100%; max-width: 100%; margin: 0 auto; padding: 0 20px; box-sizing: border-box;">
         <!-- Tab 頁籤切換 -->
         <div class="tabs-container" style="display: flex; gap: 10px; margin-top: 20px; border-bottom: 2px solid #ddd; padding-bottom: 8px;">
-            <button id="tab-regular" class="tab-select-btn active" onclick="switchTab('regular')">⛪ 一般小組</button>
-            <button id="tab-happy" class="tab-select-btn" onclick="switchTab('happy')">🍀 幸福小組</button>
+            <button id="tab-regular" class="tab-select-btn active" onclick="switchTab('regular')"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M10 5h4"/><path d="M5 21V11l7-4 7 4v10"/><path d="M9.5 21v-5a2.5 2.5 0 0 1 5 0v5"/></svg><span>一般小組</span></button>
+            <button id="tab-happy" class="tab-select-btn" onclick="switchTab('happy')"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg><span>幸福小組</span></button>
         </div>
 
         <!-- 一般常設小組區塊 -->
         <div id="regular-groups-section" class="tab-content-section">
-            <div id="regular-group-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; margin-top: 15px;"></div>
+            <div class="section-meta-bar">
+                <div class="section-meta-text">
+                    <strong class="section-meta-title">選擇小組進入點名</strong>
+                    <span id="regular-group-count" class="section-count-pill"></span>
+                </div>
+                <input type="search" id="regularGroupSearch" class="group-search-input" placeholder="搜尋小組名稱…" aria-label="搜尋一般小組名稱" oninput="filterGroupCards('regular', this.value)">
+            </div>
+            <div id="regular-group-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 14px; margin-top: 14px;"></div>
         </div>
 
         <!-- 幸福小組區塊 -->
         <div id="happy-groups-section" class="tab-content-section" style="display: none;">
-            <div style="margin-top: 15px; display: flex; gap: 10px; margin-bottom: 15px;">
-                <button class="stats-link tab-btn" onclick="openArchiveHistory()" style="background-color:#E91E63; border:none; cursor:pointer; padding:8px 16px; border-radius:8px; font-size:14px; color:#fff; font-weight:bold; width: auto; height: auto; display: inline-flex; align-items: center; justify-content: center;">📂 讀取歷史紀錄</button>
+            <div class="section-meta-bar section-meta-bar--happy">
+                <div class="section-meta-text">
+                    <strong class="section-meta-title">幸福小組清單</strong>
+                    <span id="happy-group-count" class="section-count-pill section-count-pill--happy"></span>
+                </div>
+                <div class="section-meta-actions">
+                    <input type="search" id="happyGroupSearch" class="group-search-input" placeholder="搜尋幸福小組…" aria-label="搜尋幸福小組名稱" oninput="filterGroupCards('happy', this.value)">
+                    <button class="stats-link tab-btn happy-archive-btn" onclick="openArchiveHistory()"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span>讀取歷史紀錄</span></button>
+                </div>
             </div>
-            <div id="happy-group-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px;"></div>
+            <div id="happy-group-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 14px; margin-top: 14px;"></div>
         </div>
     </div>
     
     <div id="createModal" class="modal">
         <div class="modal-content">
             <span class="close-btn" onclick="toggleModal(false)">&times;</span>
-            <h3 id="createModalTitle">✨ 創建新小組</h3>
+            <h3 id="createModalTitle">創建新小組</h3>
             
             <div id="groupTypeSelectionRow" style="margin-bottom: 15px; text-align: left; display: none;">
                 <label style="font-weight: bold; font-size: 14px; display: block; margin-bottom: 6px; color: #333;">小組類型：</label>
@@ -149,7 +164,7 @@
     <div id="archiveModal" class="modal">
         <div class="modal-content" style="max-width: 700px; width: 90%; max-height: 85vh; overflow-y: auto;">
             <span class="close-btn" onclick="toggleArchiveModal(false)">&times;</span>
-            <h3 style="display: flex; align-items: center; gap: 8px; margin-bottom: 20px;">📂 幸福小組歷史紀錄</h3>
+            <h3 style="display: flex; align-items: center; gap: 8px; margin-bottom: 20px;">幸福小組歷史紀錄</h3>
             <div id="archiveSelectorSection" style="margin-bottom: 20px; text-align: left;">
                 <label style="font-weight: bold; display: block; margin-bottom: 8px; color: #333; font-size: 14px;">請選擇歷史幸福小組檔案：</label>
                 <select id="archiveFileSelect" onchange="loadSelectedArchiveContent()" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; background: white;">
@@ -160,10 +175,10 @@
                 <h4 id="archiveGroupNameTitle" style="margin: 0 0 8px 0; font-size: 18px; color: #333;"></h4>
                 <p id="archiveDateRange" style="font-size: 13px; color: #666; margin: 0 0 20px 0; font-weight: bold; background: #e0f2f1; color: #00796b; display: inline-block; padding: 4px 10px; border-radius: 4px;"></p>
                 
-                <h5 style="margin: 0 0 10px 0; color: #2196F3; font-size: 15px; border-left: 4px solid #2196F3; padding-left: 8px;">🍀 小組同工與 BEST 成員名單</h5>
+                <h5 style="margin: 0 0 10px 0; color: #2196F3; font-size: 15px; border-left: 4px solid #2196F3; padding-left: 8px;">小組同工與 BEST 成員名單</h5>
                 <div id="archiveRosterDiv" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 25px; background: #fafafa; padding: 12px; border-radius: 8px; border: 1px solid #eee;"></div>
 
-                <h5 style="margin: 0 0 10px 0; color: #4CAF50; font-size: 15px; border-left: 4px solid #4CAF50; padding-left: 8px;">📅 歷史點名明細矩陣</h5>
+                <h5 style="margin: 0 0 10px 0; color: #4CAF50; font-size: 15px; border-left: 4px solid #4CAF50; padding-left: 8px;">歷史點名明細矩陣</h5>
                 <div id="archiveTableDiv" style="overflow-x: auto; background: white; border: 1px solid #eee; border-radius: 8px;">
                     <!-- 點名矩陣表格會生成在這裡 -->
                 </div>
@@ -179,7 +194,7 @@
     <div id="verifyModal" class="modal">
         <div class="modal-content">
             <span class="close-btn" onclick="toggleVerifyModal(false)">&times;</span>
-            <h3 id="verifyModalTitle">🛡️ 驗證身分</h3>
+            <h3 id="verifyModalTitle">驗證身分</h3>
             <input type="password" id="verifyGroupCode" placeholder="請輸入小組編號 (密碼)">
             <div id="verifyError" style="color: #c62828; font-size: 13px; font-weight: bold; margin-bottom: 12px; display: none;">❌ 編號錯誤！請重新輸入。</div>
             <button class="submit-btn" id="verifySubmitBtn" onclick="submitVerifyCode()">進入小組</button>
@@ -190,7 +205,7 @@
     <div id="setupAuthModal" class="modal">
         <div class="modal-content">
             <span class="close-btn" onclick="toggleSetupAuthModal(false)">&times;</span>
-            <h3>🛡️ 驗證群組建立權限</h3>
+            <h3>驗證群組建立權限</h3>
             <p style="font-size: 13px; color: #666; margin-bottom: 12px;">請輸入最高權限密碼或小組代碼進行驗證</p>
             <input type="password" id="setupAuthCode" placeholder="請輸入代碼" style="width: 100%; margin-bottom: 12px; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box;">
             <div id="setupAuthError" style="color: #c62828; font-size: 13px; font-weight: bold; margin-bottom: 12px; display: none;">❌ 代碼錯誤，請重新輸入。</div>
@@ -202,7 +217,7 @@
     <div id="weeklyModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:1000; align-items:center; justify-content:center;" onclick="if(event.target===this) closeWeeklyReport()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
         <div style="background:#fff; border-radius:12px; width:90%; max-width:520px; padding:1.5rem; max-height:80vh; overflow-y:auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid #eee; padding-bottom:0.75rem;">
-                <h2 style="margin:0; font-size:16px;">📅 本週聚會人數</h2>
+                <h2 style="margin:0; font-size:16px;">本週聚會人數</h2>
                 <button onclick="closeWeeklyReport()" style="background:none; border:none; font-size:20px; cursor:pointer; color:#999;">✕</button>
             </div>
             <div id="weeklyReportContent">
@@ -219,7 +234,7 @@
     <script src="../../supabase/supabase-config.js?v=20260906_v5_history_restored"></script>
     <script src="../LKC_SundayserviceAttendance/attendance-supabase.js?v=20261220_group_source"></script>
     <script src="group-supabase.js?v=20261220_group_source"></script>
-    <script src="index.js?v=20261225_wheat_polish"></script>
+    <script src="index.js?v=20261225_wheat_refined"></script>
     <script>
       // 自動在彈出視窗顯示時鎖定底層 body 捲動
       (function() {

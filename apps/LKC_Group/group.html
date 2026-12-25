@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261225_typo_layout">
+    <link rel="stylesheet" href="style.css?v=20261225_wheat_bg">
     <style>
         /* Sortable.js 拖曳排序樣式 */
         .sortable-ghost { opacity: 0.4; background: #e3f2fd; }
@@ -25,17 +25,17 @@
         <div class="loading-msg" id="overlay-text">處理中，請稍候...</div>
     </div>
 
-    <div class="header" style="display: flex; justify-content: space-between; align-items: center;">
-        <div>
-            <h2 id="displayGroupName" style="margin: 0; display: inline-block;">載入中...</h2>
-            <span id="happyGroupBadge" class="role-badge role-best" style="display: none; margin-left: 8px; vertical-align: middle; width: auto; padding: 2px 8px; border-radius: 4px; font-size: 13px; font-weight: bold; background: #fff3e0; color: #ef6c00;">幸福小組</span>
-            <div style="margin-top: 5px;">
-                <a href="index.html" style="text-decoration: none; color: #666; font-weight: bold;">⬅️ 返回首頁</a>
+    <div class="header group-header">
+        <div class="group-header-left">
+            <a href="index.html" class="group-back-link"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>返回首頁</span></a>
+            <div class="group-title-row">
+                <h2 id="displayGroupName" style="margin: 0;">載入中...</h2>
+                <span id="happyGroupBadge" class="role-badge role-best" style="display: none;">幸福小組</span>
             </div>
-        </div>  
-        <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end;">
-            <div id="scheduleBtn" class="schedule-link-btn" style="display: none;" onclick="goToSchedule()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">🗓️ 前往排聚會表</div>
-            <button id="concludeBtn" class="btn" style="display: none; background-color: #E91E63; margin-top: 0; padding: 6px 12px; font-size: 13px;" onclick="openConcludeModal()">🍀 結案封存</button>
+        </div>
+        <div class="group-header-actions">
+            <div id="scheduleBtn" class="schedule-link-btn" style="display: none;" onclick="goToSchedule()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>前往排聚會表</span></div>
+            <button id="concludeBtn" class="btn" style="display: none; background-color: #E91E63; margin-top: 0; padding: 6px 12px; font-size: 13px;" onclick="openConcludeModal()"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg><span>結案封存</span></button>
         </div>
     </div>
 
@@ -45,60 +45,66 @@
     </div>
 
     <div id="attendance-panel" style="display: none;">
-        <div class="attendance-toolbar">
-            <div class="attendance-date-row">
-                📅 聚會日期：<input type="date" id="attendanceDate" style="padding: 5px; border: 1px solid #ccc; border-radius: 4px;">
-            </div>
-            <button class="btn attendance-manage-btn" style="background-color: #607D8B; font-size: 14px; margin: 0;" onclick="toggleEditMode()">📝 管理名單與身分</button>
-        </div>
-        
-        <div id="memberList" style="border: 1px solid #ddd; border-radius: 8px; overflow: hidden;"></div>
-
-        <div id="extraAttendeeSection" class="extra-attendee-box">
-            <div class="extra-attendee-header">
-                <span class="extra-attendee-title">➕ 額外加入當次出席（主日會友名單）</span>
-                <span class="extra-attendee-hint">僅計入這次點名，不異動本組正式名單</span>
-            </div>
-            <div id="extraAttendeesList" class="extra-attendees-list"></div>
-            <div class="extra-picker-wrap" id="extraPickerWrap">
-                <div class="extra-picker-control">
-                    <input type="text"
-                           id="extraMemberSearch"
-                           class="extra-picker-input"
-                           autocomplete="off"
-                           placeholder="搜尋主日會友姓名或編號（支援模糊查找）"
-                           role="combobox"
-                           aria-expanded="false"
-                           aria-controls="extraMemberDropdown">
-                    <button type="button"
-                            id="extraPickerToggleBtn"
-                            class="extra-picker-toggle"
-                            aria-label="展開主日會友清單"
-                            onclick="toggleExtraMemberDropdown()">▼</button>
+        <div class="attendance-grid">
+            <div class="attendance-main-col">
+                <div class="attendance-toolbar">
+                    <div class="attendance-date-row">
+                        <svg class="lkc-icon lkc-icon--muted" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>聚會日期：<input type="date" id="attendanceDate" style="padding: 5px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    <button class="btn attendance-manage-btn" style="background-color: #607D8B; font-size: 14px; margin: 0;" onclick="toggleEditMode()"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg><span>管理名單與身分</span></button>
                 </div>
-                <div id="extraMemberDropdown" class="extra-picker-dropdown" role="listbox" hidden></div>
+                
+                <div id="memberList" style="border: 1px solid #ddd; border-radius: 8px; overflow: hidden;"></div>
             </div>
-        </div>
 
-        <div class="new-friend new-friend-card">
-            <div class="new-friend-head">
-                <h4>✨ 新朋友</h4>
-                <span id="newFriendsCount" class="new-friend-count" hidden></span>
-            </div>
-            <div class="new-friend-add-row">
-                <input type="text" id="newFriendInput" class="new-friend-input" placeholder="輸入新朋友姓名" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addNewFriend('main');}">
-                <button type="button" class="new-friend-add-btn" onclick="addNewFriend('main')">＋ 新增</button>
-            </div>
-            <div id="newFriendsList" class="new-friend-list" aria-live="polite"></div>
-            <input type="hidden" id="newFriends" value="">
-        </div>
+            <aside class="attendance-side-col">
+                <div id="extraAttendeeSection" class="extra-attendee-box">
+                    <div class="extra-attendee-header">
+                        <span class="extra-attendee-title"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>額外加入當次出席（主日會友名單）</span>
+                        <span class="extra-attendee-hint">僅計入這次點名，不異動本組正式名單</span>
+                    </div>
+                    <div id="extraAttendeesList" class="extra-attendees-list"></div>
+                    <div class="extra-picker-wrap" id="extraPickerWrap">
+                        <div class="extra-picker-control">
+                            <input type="text"
+                                   id="extraMemberSearch"
+                                   class="extra-picker-input"
+                                   autocomplete="off"
+                                   placeholder="搜尋主日會友姓名或編號（支援模糊查找）"
+                                   role="combobox"
+                                   aria-expanded="false"
+                                   aria-controls="extraMemberDropdown">
+                            <button type="button"
+                                    id="extraPickerToggleBtn"
+                                    class="extra-picker-toggle"
+                                    aria-label="展開主日會友清單"
+                                    onclick="toggleExtraMemberDropdown()">▼</button>
+                        </div>
+                        <div id="extraMemberDropdown" class="extra-picker-dropdown" role="listbox" hidden></div>
+                    </div>
+                </div>
 
-        <button class="btn" style="background-color: #2196F3; width: 100%; font-size: 18px; margin-bottom: 30px;" onclick="submitAttendance()">💾 送出點名</button>
+                <div class="new-friend new-friend-card">
+                    <div class="new-friend-head">
+                        <h4><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3Z"/></svg>新朋友</h4>
+                        <span id="newFriendsCount" class="new-friend-count" hidden></span>
+                    </div>
+                    <div class="new-friend-add-row">
+                        <input type="text" id="newFriendInput" class="new-friend-input" placeholder="輸入新朋友姓名" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addNewFriend('main');}">
+                        <button type="button" class="new-friend-add-btn" onclick="addNewFriend('main')">＋ 新增</button>
+                    </div>
+                    <div id="newFriendsList" class="new-friend-list" aria-live="polite"></div>
+                    <input type="hidden" id="newFriends" value="">
+                </div>
+
+                <button class="btn attendance-submit-btn" style="background-color: #2196F3; width: 100%; font-size: 18px;" onclick="submitAttendance()"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>送出點名</span></button>
+            </aside>
+        </div>
 
         <div class="progress-section" id="progressSection" style="display: none;">
             <div class="progress-header">
-                <h3>📊 近期聚會紀錄 <span style="font-size: 13px; color: #666;">(最近3次)</span></h3>
-                <button class="btn" style="background-color: #9C27B0; padding: 6px 12px; margin: 0; font-size: 13px;" onclick="goToFullStats()">📈 完整統計中心</button>
+                <h3><svg class="lkc-icon lkc-icon--muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 20V10M12 20V4M6 20v-6"/></svg> 近期聚會紀錄 <span style="font-size: 13px; color: #666;">(最近3次)</span></h3>
+                <button class="btn" style="background-color: #9C27B0; padding: 6px 12px; margin: 0; font-size: 13px;" onclick="goToFullStats()"><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>完整統計中心</span></button>
             </div>
             <div class="table-wrapper">
                 <table>
@@ -119,7 +125,7 @@
 
     <div id="edit-modal" class="modal">
         <div class="modal-content">
-            <h3 id="editModalTitle" style="margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; color: #333;">📝 管理名單與身分</h3>
+            <h3 id="editModalTitle" style="margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; color: #333;">管理名單與身分</h3>
             
             <div class="edit-add-box">
                 <input type="text" id="newMemberInput"
@@ -148,7 +154,7 @@
 
     <div id="edit-attendance-modal" class="modal">
         <div class="modal-content">
-            <h3 style="margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; color: #333;">✏️ 修改點名紀錄</h3>
+            <h3 style="margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; color: #333;">修改點名紀錄</h3>
             
             <input type="hidden" id="editOriginalDate">
             
@@ -163,7 +169,7 @@
 
             <div class="new-friend new-friend-card new-friend-card--modal">
                 <div class="new-friend-head">
-                    <h4>✨ 新朋友</h4>
+                    <h4><svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3Z"/></svg>新朋友</h4>
                     <span id="editNewFriendsCount" class="new-friend-count" hidden></span>
                 </div>
                 <div class="new-friend-add-row">
@@ -185,7 +191,7 @@
     <div id="concludeModal" class="modal">
         <div class="modal-content" style="max-width: 500px; width: 90%;">
             <span class="close-btn" onclick="toggleConcludeModal(false)">&times;</span>
-            <h3 style="color: #E91E63; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 0; display: flex; align-items: center; gap: 8px;">🍀 幸福小組結案封存</h3>
+            <h3 style="color: #E91E63; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 0; display: flex; align-items: center; gap: 8px;">幸福小組結案封存</h3>
             
             <p style="font-size: 13px; color: #666; text-align: left; margin-bottom: 15px;">
                 結案後，本組同工出席紀錄將同步寫回其所屬常規小組。請勾選需要<strong>升級為正式會友</strong>的 BEST：

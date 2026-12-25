@@ -90,7 +90,7 @@ async function fetchGroups() {
             // 常規小組的建立按鈕
             const createRegBtn = document.createElement('button');
             createRegBtn.className = 'tag-btn create-tag';
-            createRegBtn.innerText = '➕ 創建新小組';
+            createRegBtn.innerHTML = '<svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>創建新小組</span>';
             createRegBtn.onclick = () => {
                 toggleModal(true, '一般小組');
             };
@@ -108,7 +108,7 @@ async function fetchGroups() {
             // 幸福小組的建立按鈕
             const createHappyBtn = document.createElement('button');
             createHappyBtn.className = 'tag-btn create-tag';
-            createHappyBtn.innerText = '➕ 創建新幸福小組';
+            createHappyBtn.innerHTML = '<svg class="lkc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>創建新幸福小組</span>';
             createHappyBtn.style.border = '2px dashed #E91E63';
             createHappyBtn.style.color = '#E91E63';
             createHappyBtn.style.background = '#fff0f3';
@@ -116,6 +116,7 @@ async function fetchGroups() {
                 toggleModal(true, '幸福小組');
             };
             happyListContainer.appendChild(createHappyBtn);
+            updateGroupCountBadges(regularGroups.length, activeHappyGroups.length);
         } else {
             const msg = String(res.message || '未知錯誤').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
             const html = `<div class="group-empty-state"><p>讀取失敗：${msg}</p><button type="button" class="retry-wheat-btn" onclick="fetchGroups()">重新載入</button></div>`;
@@ -141,11 +142,11 @@ function toggleModal(show, type = '一般小組') {
         const typeRadioHappy = document.querySelector('input[name="newGroupType"][value="幸福小組"]');
         
         if (type === '一般小組') {
-            if (title) title.innerHTML = '⛪ 創建新常規小組';
+            if (title) title.textContent = '創建新常規小組';
             if (typeRadioReg) typeRadioReg.checked = true;
             toggleCreateInheritSection(false);
         } else {
-            if (title) title.innerHTML = '🍀 創建新幸福小組';
+            if (title) title.textContent = '創建新幸福小組';
             if (typeRadioHappy) typeRadioHappy.checked = true;
             toggleCreateInheritSection(true);
         }
@@ -1070,3 +1071,28 @@ window.toggleSetupGroupClusterOpt = toggleSetupGroupClusterOpt;
 window.submitDistrictSetup = submitDistrictSetup;
 window.submitClusterSetup = submitClusterSetup;
 window.submitGroupSetup = submitGroupSetup;
+
+function updateGroupCountBadges(regCount, happyCount) {
+    const regBadge = document.getElementById('regular-group-count');
+    if (regBadge) regBadge.textContent = `共 ${regCount} 組`;
+    const happyBadge = document.getElementById('happy-group-count');
+    if (happyBadge) happyBadge.textContent = `共 ${happyCount} 組`;
+}
+
+function filterGroupCards(kind, rawQuery) {
+    const listId = kind === 'happy' ? 'happy-group-list' : 'regular-group-list';
+    const countId = kind === 'happy' ? 'happy-group-count' : 'regular-group-count';
+    const list = document.getElementById(listId);
+    if (!list) return;
+    const q = String(rawQuery || '').trim().toLowerCase();
+    let shown = 0;
+    let total = 0;
+    list.querySelectorAll('.tag-btn.group-tag').forEach(btn => {
+        total++;
+        const match = !q || btn.textContent.toLowerCase().includes(q);
+        btn.style.display = match ? '' : 'none';
+        if (match) shown++;
+    });
+    const badge = document.getElementById(countId);
+    if (badge) badge.textContent = q ? `符合 ${shown} / ${total} 組` : `共 ${total} 組`;
+}

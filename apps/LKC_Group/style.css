@@ -410,12 +410,7 @@ body.modal-open {
 }
 
 .create-tag::after {
-    content: "+";
-    display: block;
-    margin-top: 2px;
-    font-size: 16px;
-    font-weight: 900;
-    color: var(--create-color);
+    content: none;
 }
 
 .happy-tag {
@@ -1620,5 +1615,510 @@ input[type="date"],
 
     .page-group .header h2 {
         font-size: 1.3rem;
+    }
+}
+
+/* 小組點名頁：水平頂部列 + 雙欄工作台（擺脫置中直列，保留原本麥田配色與圖示） */
+.page-group .group-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: left;
+}
+
+.page-group .group-header-left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+}
+
+.page-group .group-back-link {
+    text-decoration: none;
+    color: var(--text-soft) !important;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.page-group .group-back-link:hover {
+    color: var(--soil) !important;
+}
+
+.page-group .group-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.page-group .group-header-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.page-group .attendance-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.82fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.page-group .attendance-main-col {
+    min-width: 0;
+}
+
+.page-group .attendance-side-col {
+    min-width: 0;
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.page-group .attendance-side-col .extra-attendee-box,
+.page-group .attendance-side-col .new-friend-card {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.page-group .attendance-submit-btn {
+    margin-top: 2px;
+    margin-bottom: 0;
+    min-height: 48px;
+    font-size: 16.5px !important;
+    border-radius: 14px;
+}
+
+.page-group .attendance-toolbar {
+    margin-bottom: 12px;
+}
+
+@media (min-width: 961px) {
+    .page-group #memberList {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0;
+    }
+
+    .page-group #memberList .member-item {
+        border-right: 1px dashed rgba(117, 87, 40, 0.14);
+        border-bottom: 1px dashed rgba(117, 87, 40, 0.14);
+        padding: 13px 16px;
+    }
+
+    .page-group #memberList .member-item:nth-child(even) {
+        border-right: 0;
+    }
+}
+
+.page-group .progress-section {
+    margin-top: 22px;
+}
+
+/* 首頁小組按鈕：文字置中 + 溫潤麥田層次、資訊列與光暈質感（配色與圖示不變） */
+html {
+    background:
+        radial-gradient(62% 48% at 10% 0%, rgba(226, 191, 90, 0.22), transparent 62%),
+        radial-gradient(54% 46% at 94% 10%, rgba(146, 155, 130, 0.18), transparent 60%),
+        radial-gradient(58% 46% at 88% 96%, rgba(199, 153, 37, 0.14), transparent 64%),
+        linear-gradient(168deg, #faf6ec 0%, #f3ecdd 52%, #e9e0cc 100%);
+    background-attachment: fixed;
+}
+
+/* 細緻紙感噪點 + 角落淡雅麥穗線條浮水印（純內嵌 SVG，不載入外部圖片） */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-repeat: no-repeat;
+    background-position: right -18px bottom -14px, left -64px top 110px;
+    background-size: 380px 380px, 260px 260px;
+    opacity: 0.46;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 320' fill='none' stroke='%23a68443' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='185' cy='185' r='118' stroke-dasharray='3 7' opacity='0.35'/%3E%3Cpath d='M165 315C172 248 190 176 238 78'/%3E%3Cpath d='M202 158c-16-2-27-14-31-29 15 1 28 11 31 29Z'/%3E%3Cpath d='M214 134c16-3 28-14 33-29-16 1-29 11-33 29Z'/%3E%3Cpath d='M190 185c-18-1-30-13-35-29 16 0 30 11 35 29Z'/%3E%3Cpath d='M204 162c17-3 30-15 35-31-16 1-30 12-35 31Z'/%3E%3Cpath d='M178 214c-18-1-31-12-37-28 16-1 31 10 37 28Z'/%3E%3Cpath d='M192 192c18-3 31-14 36-30-16 1-30 11-36 30Z'/%3E%3Cpath d='M226 106c-12-5-19-16-20-29 12 4 19 15 20 29Z'/%3E%3Cpath d='M238 78c4-14 12-26 23-33-2 15-10 27-23 33Z'/%3E%3Cpath d='M138 318C130 258 110 202 68 122' opacity='0.7'/%3E%3Cpath d='M98 184c-14 2-26-5-34-18 14-4 27 3 34 18Z' opacity='0.7'/%3E%3Cpath d='M108 206c13-6 20-18 20-32-13 5-20 17-20 32Z' opacity='0.7'/%3E%3Cpath d='M86 158c-13 2-24-4-32-16 13-3 25 2 32 16Z' opacity='0.7'/%3E%3Cpath d='M96 180c12-6 18-17 18-30-12 5-18 16-18 30Z' opacity='0.7'/%3E%3Cpath d='M68 122c-3-13-11-23-22-29 2 13 10 23 22 29Z' opacity='0.7'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260' fill='none' stroke='%237b856b' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='105' cy='130' r='92' stroke-dasharray='2 6' opacity='0.35'/%3E%3Cpath d='M72 252C82 198 98 142 138 66' opacity='0.65'/%3E%3Cpath d='M110 124c-14-2-23-12-27-25 13 1 24 9 27 25Z' opacity='0.65'/%3E%3Cpath d='M122 104c14-3 24-12 28-26-14 1-24 10-28 26Z' opacity='0.65'/%3E%3Cpath d='M99 150c-15-1-25-11-30-25 14 0 25 9 30 25Z' opacity='0.65'/%3E%3Cpath d='M111 130c15-3 25-13 30-27-14 1-25 10-30 27Z' opacity='0.65'/%3E%3Cpath d='M138 66c3-12 10-22 19-28-2 13-8 22-19 28Z' opacity='0.65'/%3E%3C/svg%3E");
+}
+
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.028;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.header,
+.page-shell,
+.tabs-container,
+#attendance-panel,
+#init-panel,
+#setupCollapseArea {
+    position: relative;
+    z-index: 1;
+}
+
+.page-home .tab-select-btn.active {
+    background-color: rgba(255, 250, 238, 0.92) !important;
+}
+
+@media (max-width: 640px) {
+    body::before {
+        background-position: right -36px bottom -18px;
+        background-size: 250px 250px;
+        opacity: 0.34;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 320' fill='none' stroke='%23a68443' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='185' cy='185' r='118' stroke-dasharray='3 7' opacity='0.35'/%3E%3Cpath d='M165 315C172 248 190 176 238 78'/%3E%3Cpath d='M202 158c-16-2-27-14-31-29 15 1 28 11 31 29Z'/%3E%3Cpath d='M214 134c16-3 28-14 33-29-16 1-29 11-33 29Z'/%3E%3Cpath d='M190 185c-18-1-30-13-35-29 16 0 30 11 35 29Z'/%3E%3Cpath d='M204 162c17-3 30-15 35-31-16 1-30 12-35 31Z'/%3E%3Cpath d='M178 214c-18-1-31-12-37-28 16-1 31 10 37 28Z'/%3E%3Cpath d='M192 192c18-3 31-14 36-30-16 1-30 11-36 30Z'/%3E%3Cpath d='M226 106c-12-5-19-16-20-29 12 4 19 15 20 29Z'/%3E%3Cpath d='M238 78c4-14 12-26 23-33-2 15-10 27-23 33Z'/%3E%3Cpath d='M138 318C130 258 110 202 68 122' opacity='0.7'/%3E%3Cpath d='M98 184c-14 2-26-5-34-18 14-4 27 3 34 18Z' opacity='0.7'/%3E%3Cpath d='M108 206c13-6 20-18 20-32-13 5-20 17-20 32Z' opacity='0.7'/%3E%3Cpath d='M86 158c-13 2-24-4-32-16 13-3 25 2 32 16Z' opacity='0.7'/%3E%3Cpath d='M96 180c12-6 18-17 18-30-12 5-18 16-18 30Z' opacity='0.7'/%3E%3Cpath d='M68 122c-3-13-11-23-22-29 2 13 10 23 22 29Z' opacity='0.7'/%3E%3C/svg%3E");
+    }
+}
+
+.page-home .header {
+    position: relative;
+    background:
+        radial-gradient(46% 120% at 98% 0%, rgba(226, 191, 90, 0.14), transparent 68%),
+        radial-gradient(40% 100% at 0% 100%, rgba(123, 133, 107, 0.08), transparent 65%),
+        var(--header-grad);
+    border-top: 4px solid var(--wheat);
+}
+
+.home-header-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.home-header-sub {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-faint);
+    letter-spacing: 0.02em;
+}
+
+.page-home #regular-groups-section,
+.page-home #happy-groups-section {
+    background:
+        radial-gradient(55% 60% at 100% 0%, rgba(226, 191, 90, 0.07), transparent 65%),
+        var(--header-grad);
+    border: 1px solid rgba(133, 98, 42, 0.12);
+}
+
+.section-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed rgba(133, 98, 42, 0.2);
+}
+
+.section-meta-text {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.section-meta-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--soil);
+    letter-spacing: 0.02em;
+}
+
+.section-count-pill {
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #8c6a1f;
+    background: rgba(226, 191, 90, 0.2);
+    border: 1px solid rgba(199, 153, 37, 0.28);
+    padding: 2px 10px;
+    border-radius: 999px;
+}
+
+.section-count-pill:empty {
+    display: none;
+}
+
+.section-count-pill--happy {
+    color: #6d4f5b;
+    background: rgba(152, 123, 134, 0.16);
+    border-color: rgba(152, 123, 134, 0.3);
+}
+
+.section-meta-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.group-search-input {
+    width: 210px;
+    min-height: 36px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(133, 98, 42, 0.2);
+    background: rgba(255, 252, 246, 0.96);
+    font-family: inherit;
+    font-size: 13.5px;
+    color: var(--text-main);
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.group-search-input:focus {
+    outline: none;
+    border-color: var(--wheat-deep);
+    box-shadow: 0 0 0 3px rgba(226, 191, 90, 0.2);
+}
+
+.happy-archive-btn {
+    background-color: #E91E63;
+    border: none;
+    cursor: pointer;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    color: #fff;
+    font-weight: 700;
+    width: auto;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+.page-home .tag-btn.group-tag {
+    text-align: center;
+    padding: 16px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 76px;
+    background: linear-gradient(180deg, #ffffff 0%, #fffaf0 100%) !important;
+    border: 1px solid rgba(171, 139, 94, 0.2);
+    border-top: 4px solid var(--wheat);
+    box-shadow: 0 4px 12px rgba(74, 59, 50, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.page-home .tag-btn.group-tag.happy-tag {
+    background: linear-gradient(180deg, #ffffff 0%, #fcf7f9 100%) !important;
+    border-color: rgba(152, 123, 134, 0.24);
+    border-top: 4px solid var(--berry) !important;
+}
+
+.page-home .tag-btn.group-tag:hover {
+    transform: translateY(-2px);
+    border-color: rgba(199, 153, 37, 0.45);
+    box-shadow: 0 12px 22px rgba(133, 98, 42, 0.11);
+}
+
+.page-home .tag-btn.group-tag.happy-tag:hover {
+    border-color: rgba(152, 123, 134, 0.5);
+    box-shadow: 0 12px 22px rgba(110, 79, 91, 0.12);
+}
+
+.page-home .tag-btn.create-tag {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 76px;
+    background: rgba(255, 252, 245, 0.65) !important;
+}
+
+@media (max-width: 640px) {
+    .group-search-input {
+        width: 100%;
+    }
+
+    .section-meta-actions {
+        width: 100%;
+    }
+
+    .happy-archive-btn {
+        width: 100%;
+    }
+}
+
+/* 典雅細線 SVG 圖示與絲霧按鈕質感（嚴格保留原本麥田配色） */
+.lkc-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -3px;
+}
+
+.lkc-icon--muted {
+    color: var(--text-soft);
+}
+
+.brand-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, #fffaf0 0%, #f3e6c6 100%);
+    border: 1px solid rgba(199, 153, 37, 0.34);
+    box-shadow: 0 3px 10px rgba(133, 98, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    color: var(--soil);
+}
+
+.brand-mark svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* 拿掉略顯粗糙的斜紋條紋，改為溫潤絲霧漸層＋細緻內高光（色相完全維持原本四色） */
+.header > div:last-child > .stats-link.tab-btn {
+    gap: 6px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    box-shadow: 0 4px 12px rgba(74, 59, 50, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.header > div:last-child > .stats-link.tab-btn:nth-child(2) {
+    background: linear-gradient(160deg, #dcbe84, #be9459) !important;
+}
+
+.header > div:last-child > .stats-link.tab-btn:nth-child(3) {
+    background: linear-gradient(160deg, #a8b98c, #819662) !important;
+}
+
+.header > div:last-child > .stats-link.tab-btn:nth-child(4) {
+    background: linear-gradient(160deg, #bfa086, #967358) !important;
+}
+
+.header > div:last-child > .stats-link.tab-btn:nth-child(5) {
+    background: linear-gradient(160deg, #9bb9c3, #71919b) !important;
+}
+
+#setupSubButtons .stats-link.tab-btn {
+    gap: 5px;
+    border-radius: 9px;
+}
+
+#setupSubButtons .stats-link.tab-btn:nth-child(1) {
+    background: linear-gradient(160deg, #9b8279, #826358) !important;
+}
+
+#setupSubButtons .stats-link.tab-btn:nth-child(2) {
+    background: linear-gradient(160deg, #77554b, #563a31) !important;
+}
+
+.page-home .tab-select-btn .lkc-icon {
+    width: 15px;
+    height: 15px;
+    opacity: 0.85;
+}
+
+.page-home .tag-btn.create-tag {
+    gap: 6px;
+    font-weight: 600;
+    border-width: 1.5px !important;
+}
+
+.page-home .tag-btn.group-tag {
+    letter-spacing: 0.03em;
+    font-weight: 700;
+}
+
+.page-group .new-friend-head h4,
+.page-group .extra-attendee-title,
+.page-group .attendance-date-row,
+.page-group .progress-section h3,
+.page-group .group-header .btn,
+.page-group .schedule-link-btn,
+.page-group .attendance-submit-btn,
+.page-group .progress-header .btn,
+.happy-archive-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.page-group .attendance-submit-btn {
+    justify-content: center;
+}
+
+.page-group .attendance-manage-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 18px;
+}
+
+.page-group .group-header .schedule-link-btn,
+.page-group .progress-header .btn {
+    padding: 8px 15px;
+    gap: 6px;
+}
+
+@media (max-width: 640px) {
+    .brand-mark {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+    }
+
+    .brand-mark svg {
+        width: 18px;
+        height: 18px;
+    }
+}
+
+@media (max-width: 960px) {
+    .page-group .attendance-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .page-group .attendance-side-col {
+        position: static;
+    }
+
+    .page-group .group-header {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .page-group .group-header-actions {
+        width: 100%;
+        justify-content: flex-start;
     }
 }
