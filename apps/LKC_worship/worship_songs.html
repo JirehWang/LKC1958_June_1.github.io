@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20260606_green">
+  <link rel="stylesheet" href="style.css?v=20261225_worship_music">
   <style>
     /* 頁面專屬樣式 */
     .songs-header {
@@ -274,10 +274,20 @@
 
   <!-- 頁首 -->
   <div class="songs-header">
-    <div class="d-flex justify-content-between align-items-center">
-      <div>
-        <h2>🎵 敬拜曲目管理</h2>
-        <div class="subtitle">每場聚會的敬拜詩歌清單</div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div class="ws-brand-lockup">
+        <span class="ws-brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
+          </svg>
+        </span>
+        <div>
+          <span class="ws-eyebrow">Linkou Church · Worship Songs</span>
+          <h2 class="ws-hero-title">敬拜曲目管理</h2>
+          <div class="subtitle">每場聚會的敬拜詩歌清單</div>
+        </div>
       </div>
     </div>
   </div>
@@ -320,16 +330,16 @@
   </div>
 
   <!-- 空白提示 -->
-  <div id="placeholder" class="text-center text-muted p-5 bg-light rounded-3 border">
-    <h5 class="text-secondary fw-bold mb-2">🎵 請選擇季度或日期區間來載入聚會</h5>
+  <div id="placeholder" class="text-center text-muted p-5 rounded-4 border" style="background: rgba(242, 248, 245, 0.58); border-color: rgba(0, 96, 48, 0.14) !important;">
+    <h5 class="text-secondary fw-bold mb-2" style="font-family: var(--font-display);">請選擇季度或日期區間來載入聚會</h5>
     <p class="small mb-0">載入後點擊各卡片的「編輯」按鈕即可填入曲目</p>
   </div>
 
 </div>
 
 <!-- 固定儲存按鈕 -->
-<button class="btn btn-success" id="saveAllBtn" onclick="saveAllSongs()">
-  💾 儲存所有曲目
+<button class="btn btn-success ws-pill-btn" id="saveAllBtn" onclick="saveAllSongs()">
+  <svg class="ws-svg" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>儲存所有曲目
 </button>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

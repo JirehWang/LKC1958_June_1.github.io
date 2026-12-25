@@ -5,10 +5,10 @@
   <title>敬拜團服事排班系統 - 管理後台</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <link rel="stylesheet" href="style.css?v=20260606_green">
+  <link rel="stylesheet" href="style.css?v=20261225_worship_music">
   <script>
     if (/[?&]debug=1\b/.test(window.location.search)) {
       const s = document.createElement('script');
@@ -23,25 +23,40 @@
 <body>
 
 <div class="container py-4">
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="text-primary fw-bold mb-0">敬拜團服事管理系統 <span class="badge bg-dark fs-6 ms-2">Pro</span></h2>
-    <span class="text-muted small">最後同步：<span id="syncTime">--:--</span></span>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3" style="border-bottom: 1px solid rgba(0, 96, 48, 0.10);">
+    <div class="ws-brand-lockup">
+      <span class="ws-brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V5l12-2v13"/>
+          <circle cx="6" cy="18" r="3"/>
+          <circle cx="18" cy="16" r="3"/>
+        </svg>
+      </span>
+      <div>
+        <span class="ws-eyebrow">Linkou Church · Worship Studio</span>
+        <h2 class="ws-hero-title d-inline-flex align-items-center gap-2">敬拜團服事管理系統 <span class="ws-pro-badge">PRO</span></h2>
+      </div>
+    </div>
+    <span class="ws-sync-pill">
+      <svg class="ws-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+      <span>最後同步：<span id="syncTime">--:--</span></span>
+    </span>
   </div>
-  
-  <ul class="nav nav-pills mb-4 shadow-sm p-2 rounded-pill bg-light" id="myTab">
-    <li class="nav-item"><a class="nav-link active rounded-pill fw-bold" href="#" onclick="switchTab('dashboard')">📢 公佈欄總表</a></li>
-    <li class="nav-item"><a class="nav-link rounded-pill fw-bold" href="#" onclick="switchTab('teamMembers')">👥 敬拜團員名單</a></li>
-    <li class="nav-item"><a class="nav-link rounded-pill fw-bold" href="#" onclick="switchTab('settings')">⚙️ 位置與同工</a></li>
-    <li class="nav-item"><a class="nav-link rounded-pill fw-bold" href="#" onclick="switchTab('schedule')">🗓️ 服事安排預覽</a></li>
-    <li class="nav-item"><a class="nav-link rounded-pill fw-bold" href="#" onclick="switchTab('calLink')">📅 行事曆連結</a></li>
-    <li class="nav-item"><a class="nav-link rounded-pill fw-bold" href="worship_songs.html">🎵 敬拜曲目</a></li>
+
+  <ul class="nav nav-pills mb-4" id="myTab">
+    <li class="nav-item"><a class="nav-link active" href="#" onclick="switchTab('dashboard')"><svg class="ws-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>公佈欄總表</a></li>
+    <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('teamMembers')"><svg class="ws-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>敬拜團員名單</a></li>
+    <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('settings')"><svg class="ws-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.41 1.09H21a2 2 0 1 1 0 4h-.09c-.64.07-1.15.49-1.51 1.09Z"/></svg>位置與同工</a></li>
+    <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('schedule')"><svg class="ws-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>服事安排預覽</a></li>
+    <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('calLink')"><svg class="ws-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>行事曆連結</a></li>
+    <li class="nav-item"><a class="nav-link" href="worship_songs.html"><svg class="ws-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>敬拜曲目</a></li>
   </ul>
 
   <div id="dashboard" class="tab-content active">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h5 class="fw-bold text-dark mb-0">季度服事表</h5>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h5 class="fw-bold mb-0" style="font-family: var(--font-display); color: #102a1f;">季度服事表</h5>
       <div class="d-flex align-items-center gap-2">
-        <label class="form-label mb-0 fw-bold">選擇季度：</label>
+        <label class="form-label mb-0 fw-bold small text-secondary">選擇季度：</label>
         <select id="yearSelect" class="form-select w-auto" onchange="loadDashboard()">
           <option value="2024">2024</option>
           <option value="2025">2025</option>
@@ -59,55 +74,57 @@
     </div>
     <div class="table-scroll-container" id="dashboardContainer">
       <div class="text-center text-muted p-5">請選擇季度以載入資料...</div>
-    </div> 
+    </div>
   </div>
 
-  <!-- 👥 敬拜團員名單 -->
+  <!-- 敬拜團員名單 -->
   <div id="teamMembers" class="tab-content">
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <h5 class="fw-bold mb-0">敬拜團員名單管理</h5>
-      <button class="btn btn-primary px-4 fw-bold" onclick="saveTeamMembersToServer()">💾 儲存名單</button>
+      <h5 class="fw-bold mb-0" style="font-family: var(--font-display); color: #102a1f;">敬拜團員名單管理</h5>
+      <button class="btn btn-primary px-4 ws-pill-btn" onclick="saveTeamMembersToServer()">儲存名單</button>
     </div>
 
     <div class="alert alert-info small mb-3 py-2">
-      💡 從主日「會友名單」選人加入，可設定<b>正式 / 實習</b>。<br>
+      從主日「會友名單」選人加入，可設定<b>正式 / 實習</b>。<br>
       後續「位置與同工」會自動從這份名單拉人，避免直接打名字造成混亂。
     </div>
 
     <!-- 新增區 -->
-    <div class="card p-3 mb-3 bg-light border">
+    <div class="card p-3 mb-3 border-0 shadow-sm" style="background: rgba(242, 248, 245, 0.78); border: 1px solid rgba(0, 96, 48, 0.12) !important; border-radius: 14px;">
       <div class="row g-2 align-items-end">
         <div class="col-md-7">
-          <label class="form-label small fw-bold text-muted mb-1">從主日會友選擇（點擊「▼ 選擇」可開啟下拉清單，內建關鍵字搜尋）</label>
+          <label class="form-label small fw-bold text-muted mb-1">從主日會友選擇（點擊「選擇」可開啟下拉清單，內建關鍵字搜尋）</label>
           <div class="input-group">
             <input type="text" id="newTeamMemberInput" class="form-control"
                    list="teamMemberSuggestions"
                    autocomplete="off"
-                   placeholder="輸入姓名搜尋或點右方「▼ 選擇」..."
+                   placeholder="輸入姓名搜尋或點右方「選擇」..."
                    onkeypress="if(event.key==='Enter') addTeamMember()">
             <button class="btn btn-outline-primary fw-bold" type="button"
                     onclick="openMainMemberDropdown(document.getElementById('newTeamMemberInput'))"
-                    title="開啟下拉清單">▼ 選擇</button>
+                    title="開啟下拉清單">選擇</button>
           </div>
           <datalist id="teamMemberSuggestions"></datalist>
         </div>
         <div class="col-md-3">
           <label class="form-label small fw-bold text-muted mb-1">狀態</label>
           <select id="newTeamMemberStatus" class="form-select">
-            <option value="正式">⭐ 正式</option>
-            <option value="實習">🎓 實習</option>
+            <option value="正式">正式</option>
+            <option value="實習">實習</option>
           </select>
         </div>
         <div class="col-md-2">
-          <button class="btn btn-success w-100 fw-bold" onclick="addTeamMember()">➕ 加入</button>
+          <button class="btn btn-success w-100 ws-pill-btn" onclick="addTeamMember()">
+            <svg class="ws-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>加入
+          </button>
         </div>
       </div>
     </div>
 
     <!-- 列表 -->
-    <div class="table-responsive">
-      <table class="table table-bordered align-middle table-hover">
-        <thead class="table-light text-center">
+    <div class="table-responsive rounded-3 border" style="border-color: rgba(0, 96, 48, 0.12) !important; overflow: hidden;">
+      <table class="table table-bordered align-middle table-hover mb-0">
+        <thead class="ws-soft-thead text-center">
           <tr>
             <th style="width: 35%;">姓名</th>
             <th style="width: 20%;">系統編號</th>
@@ -121,38 +138,42 @@
       </table>
     </div>
 
-    <div class="text-muted small mt-2">
+    <div class="text-muted small mt-2" style="font-variant-numeric: tabular-nums;">
       共 <span id="teamMembersCount">0</span> 位團員
-      （<span class="text-primary">⭐ 正式 <span id="teamMembersFormalCount">0</span></span>
-       <span class="text-warning">🎓 實習 <span id="teamMembersInternCount">0</span></span>）
+      （<span style="color: #006030; font-weight: 700;">正式 <span id="teamMembersFormalCount">0</span></span> ·
+       <span style="color: #8c6a24; font-weight: 700;">實習 <span id="teamMembersInternCount">0</span></span>）
     </div>
   </div>
 
   <div id="settings" class="tab-content">
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <h5 class="fw-bold">位置與同工名單設定</h5>
-      <button class="btn btn-primary px-4 fw-bold" onclick="savePositionsToServer()">儲存設定</button>
+      <h5 class="fw-bold mb-0" style="font-family: var(--font-display); color: #102a1f;">位置與同工名單設定</h5>
+      <button class="btn btn-primary px-4 ws-pill-btn" onclick="savePositionsToServer()">儲存設定</button>
     </div>
-    <div class="table-responsive">
-      <table class="table table-bordered align-middle table-hover">
-        <thead class="table-light text-center">
-          <tr><th style="width: 50px;">↕️</th><th style="width: 20%;">位置名稱</th><th style="width: 50%;">同工名單</th><th style="width: 15%;">是否必排</th><th style="width: 80px;">操作</th></tr>
+    <div class="table-responsive rounded-3 border mb-3" style="border-color: rgba(0, 96, 48, 0.12) !important; overflow: hidden;">
+      <table class="table table-bordered align-middle table-hover mb-0">
+        <thead class="ws-soft-thead text-center">
+          <tr><th style="width: 50px;">排序</th><th style="width: 20%;">位置名稱</th><th style="width: 50%;">同工名單</th><th style="width: 15%;">是否必排</th><th style="width: 80px;">操作</th></tr>
         </thead>
         <tbody id="positionsTbody"></tbody>
       </table>
     </div>
-    <button class="btn btn-outline-secondary w-100 fw-bold" onclick="addPositionRow('', '', '是')">+ 新增一個位置</button>
+    <button class="btn btn-outline-secondary w-100 ws-pill-btn py-2" onclick="addPositionRow('', '', '是')">
+      <svg class="ws-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新增一個位置
+    </button>
   </div>
 
-  <!-- 📅 行事曆連結設定 -->
+  <!-- 行事曆連結設定 -->
   <div id="calLink" class="tab-content">
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <h5 class="fw-bold mb-0">行事曆連結設定</h5>
-      <button class="btn btn-sm btn-outline-secondary" onclick="clearCalLinkCacheBtn()" title="重新從教會行事曆拉資料">🔄 清快取重抓</button>
+      <h5 class="fw-bold mb-0" style="font-family: var(--font-display); color: #102a1f;">行事曆連結設定</h5>
+      <button class="btn btn-sm btn-outline-secondary ws-pill-btn px-3" onclick="clearCalLinkCacheBtn()" title="重新從教會行事曆拉資料">
+        <svg class="ws-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>清快取重抓
+      </button>
     </div>
 
     <div class="alert alert-info small mb-3">
-      💡 公佈欄的「題目 / 經文 / 牧師」等欄位，會從<b>教會行事曆</b>的「講道資訊」事項自動帶入。<br>
+      公佈欄的「題目 / 經文 / 牧師」等欄位，會從<b>教會行事曆</b>的「講道資訊」事項自動帶入。<br>
       因為講道資訊有<b>子類型</b>（台語 / 華語 / 聯合 等），請先選一個<b>預設子類型</b>；之後也可在公佈欄中針對個別日期手動切換成別的子類型。
     </div>
 
@@ -164,7 +185,7 @@
       <!-- 預設子類型 -->
       <div class="card mb-3 shadow-sm border-primary">
         <div class="card-header bg-primary text-white py-2">
-          <b>⭐ 預設講道子類型</b>
+          <b>預設講道子類型</b>
         </div>
         <div class="card-body">
           <label class="form-label small fw-bold text-muted mb-1">每一個日期如果沒有特別覆寫，就用這個子類型抓行事曆</label>
@@ -178,13 +199,15 @@
       <!-- 服事表日期 ↔ 子類型對應 -->
       <div class="card shadow-sm border-warning">
         <div class="card-header bg-warning py-2 d-flex justify-content-between align-items-center">
-          <b>📌 服事表日期 ↔ 子類型對應</b>
+          <b>服事表日期 ↔ 子類型對應</b>
           <div class="d-flex align-items-center gap-2">
             <select id="dateFilterSelect" class="form-select form-select-sm" onchange="renderScheduleDateList()" style="width:auto;">
               <option value="all">全部日期</option>
               <option value="overrides">僅顯示已覆寫</option>
             </select>
-            <button class="btn btn-sm btn-outline-secondary" onclick="reloadScheduleDates()" title="重新拉服事表日期">🔄</button>
+            <button class="btn btn-sm btn-outline-secondary ws-pill-btn" onclick="reloadScheduleDates()" title="重新拉服事表日期">
+              <svg class="ws-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            </button>
           </div>
         </div>
         <div class="card-body">
@@ -202,7 +225,7 @@
   </div>
 
   <div id="schedule" class="tab-content">
-    <div class="card p-3 mb-3 shadow-sm bg-light border-0">
+    <div class="card p-3 mb-3 shadow-sm border-0" style="background: rgba(242, 248, 245, 0.78); border: 1px solid rgba(0, 96, 48, 0.12) !important; border-radius: 14px;">
       <div class="row g-3 align-items-center">
         <div class="col-12 col-lg-auto">
           <div class="input-group input-group-sm">
@@ -232,11 +255,13 @@
             <button class="btn btn-outline-primary fw-bold px-3" onclick="loadScheduleByDateRange()">讀取</button>
           </div>
         </div>
-        
+
         <div class="col-12 col-lg-auto ms-lg-auto d-flex gap-2 flex-wrap">
-          <button class="btn btn-outline-dark fw-bold shadow-sm" onclick="openAddExtraModal()">➕ 新增額外聚會</button>
-          <button class="btn btn-danger fw-bold shadow-sm px-4" onclick="smartGenerateSchedule()">✨ 智慧產生班表</button>
-          <button class="btn btn-success fw-bold shadow-sm" id="saveScheduleBtn" onclick="saveGeneratedSchedule()" style="display: none;">💾 儲存並發佈</button>
+          <button class="btn btn-outline-dark ws-pill-btn px-3" onclick="openAddExtraModal()">
+            <svg class="ws-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新增額外聚會
+          </button>
+          <button class="btn btn-danger ws-pill-btn px-4 shadow-sm" onclick="smartGenerateSchedule()">智慧產生班表</button>
+          <button class="btn btn-success ws-pill-btn px-3 shadow-sm" id="saveScheduleBtn" onclick="saveGeneratedSchedule()" style="display: none;">儲存並發佈</button>
         </div>
       </div>
     </div>
@@ -247,10 +272,10 @@
         <tbody id="previewTbody"></tbody>
       </table>
     </div>
-    
-    <div id="previewPlaceholder" class="text-center text-muted mt-2 p-5 bg-light rounded-3 border">
-      <h5 class="text-secondary fw-bold mb-3">請點擊上方「讀取框架」載入外部聚會日期</h5>
-      <p class="small mb-0">載入後，您可以設定請假，並點擊「✨ 智慧產生班表」讓系統自動填空。</p>
+
+    <div id="previewPlaceholder" class="text-center text-muted mt-2 p-5 rounded-3 border" style="background: rgba(242, 248, 245, 0.55); border-color: rgba(0, 96, 48, 0.14) !important;">
+      <h5 class="text-secondary fw-bold mb-2" style="font-family: var(--font-display);">請點擊上方「讀取服事表」載入聚會日期</h5>
+      <p class="small mb-0">載入後，您可以設定請假，並點擊「智慧產生班表」讓系統自動填空。</p>
     </div>
   </div>
 </div>
@@ -264,8 +289,8 @@
       </div>
       <div class="modal-body" id="leaveModalBody"></div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-        <button type="button" class="btn btn-primary fw-bold" onclick="confirmLeaveSelection()">確認儲存</button>
+        <button type="button" class="btn btn-secondary ws-pill-btn px-3" data-bs-dismiss="modal">取消</button>
+        <button type="button" class="btn btn-primary ws-pill-btn px-4" onclick="confirmLeaveSelection()">確認儲存</button>
       </div>
     </div>
   </div>
@@ -275,17 +300,17 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow-lg">
       <div class="modal-header bg-dark text-white">
-        <h5 class="modal-title fw-bold">➕ 建立聚會日期</h5>
+        <h5 class="modal-title fw-bold">建立聚會日期</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body bg-light">
         <!-- 模式切換 -->
         <ul class="nav nav-pills nav-fill mb-3" id="addMeetingModeTabs">
           <li class="nav-item">
-            <button class="nav-link active fw-bold" id="tab-single" onclick="switchAddMeetingMode('single')">📌 單一建立</button>
+            <button class="nav-link active fw-bold rounded-pill" id="tab-single" onclick="switchAddMeetingMode('single')">單一建立</button>
           </li>
           <li class="nav-item">
-            <button class="nav-link fw-bold" id="tab-batch" onclick="switchAddMeetingMode('batch')">📅 批量建立</button>
+            <button class="nav-link fw-bold rounded-pill" id="tab-batch" onclick="switchAddMeetingMode('batch')">批量建立</button>
           </li>
         </ul>
 
@@ -313,10 +338,10 @@
             <div class="d-flex align-items-center gap-2 flex-wrap">
               <select id="batchYearSelect" class="form-select form-select-sm" style="width:90px;" onchange="updateBatchPreview()">
               </select>
-              <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="applyQuarterShortcut(1)">Q1</button>
-              <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="applyQuarterShortcut(2)">Q2</button>
-              <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="applyQuarterShortcut(3)">Q3</button>
-              <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="applyQuarterShortcut(4)">Q4</button>
+              <button type="button" class="btn btn-outline-primary btn-sm ws-pill-btn px-3" onclick="applyQuarterShortcut(1)">Q1</button>
+              <button type="button" class="btn btn-outline-primary btn-sm ws-pill-btn px-3" onclick="applyQuarterShortcut(2)">Q2</button>
+              <button type="button" class="btn btn-outline-primary btn-sm ws-pill-btn px-3" onclick="applyQuarterShortcut(3)">Q3</button>
+              <button type="button" class="btn btn-outline-primary btn-sm ws-pill-btn px-3" onclick="applyQuarterShortcut(4)">Q4</button>
             </div>
           </div>
           <div class="row g-2 mb-3">
@@ -343,19 +368,18 @@
             </div>
           </div>
           <div class="alert alert-info small py-2 mb-3">
-            📅 批量建立的日期，<b>聚會名稱與聚會類別</b>均留空，讀取服事表時自動從行事曆帶入。
+            批量建立的日期，<b>聚會名稱與聚會類別</b>均留空，讀取服事表時自動從行事曆帶入。
           </div>
           <div id="batchPreviewArea" class="alert alert-secondary small py-2 mb-0" style="display:none;max-height:120px;overflow-y:auto;"></div>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-light border fw-bold" data-bs-dismiss="modal">取消</button>
-        <button type="button" class="btn btn-dark fw-bold px-4 shadow-sm" id="confirmAddMeetingBtn" onclick="confirmAddExtraMeeting()">確認新增</button>
+        <button type="button" class="btn btn-light border ws-pill-btn px-3" data-bs-dismiss="modal">取消</button>
+        <button type="button" class="btn btn-dark ws-pill-btn px-4 shadow-sm" id="confirmAddMeetingBtn" onclick="confirmAddExtraMeeting()">確認新增</button>
       </div>
     </div>
   </div>
 </div>
-
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>

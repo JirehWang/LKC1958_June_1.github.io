@@ -832,3 +832,360 @@ h1, h2, h3, h4, h5, h6 {
     color: #ffffff !important;
     border-color: #10b981 !important;
 }
+
+
+/* ============================================================
+   敬拜團系統 — 樂器 + 音符 主題精修層 (2026-12-25)
+   保留原有深綠 (#006030) ＋ 澄藍 (#30759f) 配色精神，點綴溫潤古銅金 (#b5934b)
+   ============================================================ */
+:root {
+  --font-display: 'Noto Serif TC', 'Noto Sans TC', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ws-green: #006030;
+  --ws-green-soft: #1d6b47;
+  --ws-blue: #30759f;
+  --ws-brass: #b5934b;
+  --ws-ink: #122920;
+  --ws-muted: #4b665d;
+  --ws-border: rgba(0, 96, 48, 0.12);
+}
+
+body {
+  font-family: var(--font-sans) !important;
+  color: var(--ws-ink);
+  background-color: #f6faf8 !important;
+  background-image:
+    radial-gradient(60% 50% at 8% 0%, rgba(0, 96, 48, 0.085), transparent 64%),
+    radial-gradient(56% 48% at 94% 12%, rgba(48, 117, 159, 0.11), transparent 62%),
+    radial-gradient(52% 46% at 88% 92%, rgba(181, 147, 75, 0.09), transparent 64%),
+    linear-gradient(168deg, #fafdfb 0%, #f1f7f5 52%, #eaf3f4 100%) !important;
+  background-attachment: fixed !important;
+  position: relative;
+  min-height: 100dvh;
+  padding: 20px 14px 48px !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 細線吉他、鋼琴鍵盤、五線譜與音符浮水印（全域套用於公佈欄、後台、曲目管理） */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-position: right -6px bottom -14px, left -18px bottom -8px, right -12px top 18px;
+  background-size: 420px 300px, 310px 210px, 280px 150px;
+  opacity: 0.56;
+  background-image:
+    /* 右下：木吉他＋五線譜＋音符＋高音譜記號 */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 300' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 232c86-26 174-22 260 6s112 20 148 4M10 242c86-26 174-22 260 6s112 20 148 4M12 252c86-26 174-22 260 6s112 20 148 4M14 262c86-26 174-22 260 6s112 20 148 4M16 272c86-26 174-22 260 6s112 20 148 4' stroke='%2330759f' stroke-width='0.95' opacity='0.26'/%3E%3Cg transform='translate(248,148) rotate(-26)'%3E%3Cpath d='M0 24c-26 0-40 20-38 42 1 16 12 26 12 38 0 12-18 22-18 44 0 26 20 44 44 44s44-18 44-44c0-22-18-32-18-44 0-12 11-22 12-38 2-22-12-42-38-42Z' fill='%23ffffff' fill-opacity='0.48' stroke='%23006030' stroke-width='1.55' opacity='0.64'/%3E%3Ccircle cx='0' cy='82' r='16' stroke='%23b5934b' stroke-width='1.35' opacity='0.62'/%3E%3Ccircle cx='0' cy='82' r='20' stroke='%23006030' stroke-width='0.8' stroke-dasharray='3 4' opacity='0.42'/%3E%3Crect x='-22' y='136' width='44' height='8' rx='3' stroke='%23006030' stroke-width='1.2' opacity='0.52'/%3E%3Cpath d='M-7 24v-96h14v96' stroke='%23006030' stroke-width='1.4' opacity='0.62'/%3E%3Cpath d='M-11-72l-2-26c0-4 3-7 7-7h12c4 0 7 3 7 7l-2 26Z' stroke='%23006030' stroke-width='1.3' opacity='0.58'/%3E%3Cpath d='M-3-72v208M3-72v208' stroke='%23b5934b' stroke-width='0.8' opacity='0.42'/%3E%3Cpath d='M-7-50h14M-7-30h14M-7-10h14M-7 10h14' stroke='%23006030' stroke-width='0.9' opacity='0.40'/%3E%3Ccircle cx='-16' cy='-92' r='2.2' stroke='%23b5934b' stroke-width='1' opacity='0.55'/%3E%3Ccircle cx='-16' cy='-80' r='2.2' stroke='%23b5934b' stroke-width='1' opacity='0.55'/%3E%3Ccircle cx='16' cy='-92' r='2.2' stroke='%23b5934b' stroke-width='1' opacity='0.55'/%3E%3Ccircle cx='16' cy='-80' r='2.2' stroke='%23b5934b' stroke-width='1' opacity='0.55'/%3E%3C/g%3E%3Cpath d='M126 168v-46l34-10v44' stroke='%2330759f' stroke-width='1.55' opacity='0.54'/%3E%3Cellipse cx='119' cy='170' rx='8' ry='5.8' transform='rotate(-18 119 170)' fill='%2330759f' fill-opacity='0.14' stroke='%2330759f' stroke-width='1.4' opacity='0.54'/%3E%3Cellipse cx='153' cy='158' rx='8' ry='5.8' transform='rotate(-18 153 158)' fill='%2330759f' fill-opacity='0.14' stroke='%2330759f' stroke-width='1.4' opacity='0.54'/%3E%3Cpath d='M188 106v-38c10 2 18 10 16 22' stroke='%23b5934b' stroke-width='1.45' opacity='0.56'/%3E%3Cellipse cx='181' cy='108' rx='7.2' ry='5.2' transform='rotate(-18 181 108)' fill='%23b5934b' fill-opacity='0.18' stroke='%23b5934b' stroke-width='1.35' opacity='0.56'/%3E%3Cpath d='M86 208v-32c8 2 14 8 13 18' stroke='%23006030' stroke-width='1.3' opacity='0.44'/%3E%3Cellipse cx='80' cy='210' rx='6.5' ry='4.6' transform='rotate(-18 80 210)' stroke='%23006030' stroke-width='1.25' opacity='0.44'/%3E%3Ccircle cx='144' cy='76' r='2.6' fill='%23b5934b' opacity='0.48'/%3E%3Ccircle cx='216' cy='58' r='2.2' fill='%2330759f' opacity='0.44'/%3E%3Ccircle cx='356' cy='76' r='2.8' fill='%23b5934b' opacity='0.44'/%3E%3C/svg%3E"),
+    /* 左下：弧形鋼琴琴鍵＋高音譜記號＋漂浮音符 */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 310 210' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 154c54-22 110-18 164 12s90 30 132 10' stroke='%23006030' stroke-width='1.3' opacity='0.34'/%3E%3Cpath d='M6 196c54-22 110-18 164 12' stroke='%23006030' stroke-width='1.1' opacity='0.24'/%3E%3Cpath d='M28 148l-4 42M54 143l-3 41M80 143l0 41M106 147l2 41M132 155l4 40M158 166l6 38' stroke='%23006030' stroke-width='1.05' opacity='0.28'/%3E%3Crect x='36' y='143' width='9' height='22' rx='2' fill='%23006030' fill-opacity='0.24' opacity='0.48'/%3E%3Crect x='62' y='141' width='9' height='22' rx='2' fill='%23006030' fill-opacity='0.24' opacity='0.48'/%3E%3Crect x='114' y='146' width='9' height='22' rx='2' fill='%23006030' fill-opacity='0.24' opacity='0.48'/%3E%3Crect x='140' y='154' width='9' height='22' rx='2' fill='%23006030' fill-opacity='0.24' opacity='0.48'/%3E%3Cpath d='M84 126c14-14 14-36-4-44-16-8-28 8-20 22 6 12 22 14 28 4 8-14-4-54-6-76-1-12 6-20 12-18 6 2 8 14 2 28-6 14-20 26-26 44-8 24 4 46 22 50' stroke='%2330759f' stroke-width='1.45' opacity='0.48'/%3E%3Cpath d='M168 88v-36l26-8v34' stroke='%23b5934b' stroke-width='1.35' opacity='0.46'/%3E%3Cellipse cx='162' cy='90' rx='6.2' ry='4.5' transform='rotate(-18 162 90)' stroke='%23b5934b' stroke-width='1.3' opacity='0.46'/%3E%3Cellipse cx='188' cy='80' rx='6.2' ry='4.5' transform='rotate(-18 188 80)' stroke='%23b5934b' stroke-width='1.3' opacity='0.46'/%3E%3Ccircle cx='126' cy='58' r='2.4' fill='%23006030' opacity='0.36'/%3E%3C/svg%3E"),
+    /* 右上：優雅五線弧線＋音符 */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 150' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 52c58 24 124 22 186-6s66-28 84-26M16 64c58 24 124 22 186-6s66-28 84-26M20 76c58 24 124 22 186-6s66-28 84-26' stroke='%2330759f' stroke-width='0.9' opacity='0.24'/%3E%3Cpath d='M182 54v-30c8 2 14 7 12 16' stroke='%23b5934b' stroke-width='1.3' opacity='0.42'/%3E%3Cellipse cx='176' cy='56' rx='6' ry='4.2' transform='rotate(-18 176 56)' stroke='%23b5934b' stroke-width='1.2' opacity='0.42'/%3E%3Cpath d='M114 76v-28l22-6v26' stroke='%23006030' stroke-width='1.2' opacity='0.34'/%3E%3Cellipse cx='109' cy='77' rx='5.4' ry='3.8' transform='rotate(-18 109 77)' stroke='%23006030' stroke-width='1.15' opacity='0.34'/%3E%3Cellipse cx='131' cy='70' rx='5.4' ry='3.8' transform='rotate(-18 131 70)' stroke='%23006030' stroke-width='1.15' opacity='0.34'/%3E%3C/svg%3E");
+}
+
+body > * {
+  position: relative;
+  z-index: 1;
+}
+.modal, .modal-backdrop {
+  z-index: 1055;
+}
+.modal-backdrop { z-index: 1050; }
+
+/* 細線 SVG 圖示與品牌徽記 */
+.ws-svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -2px;
+}
+.ws-svg--lg { width: 19px; height: 19px; }
+
+.ws-hero-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  max-width: 1320px;
+  margin: 0 auto 20px;
+  padding: 20px 24px;
+  border-radius: 20px;
+  background:
+    radial-gradient(50% 140% at 96% 0%, rgba(48, 117, 159, 0.14), transparent 64%),
+    radial-gradient(40% 120% at 4% 100%, rgba(0, 96, 48, 0.10), transparent 62%),
+    rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-top: 3px solid #006030;
+  box-shadow: 0 12px 32px rgba(0, 60, 32, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.ws-brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.ws-brand-emblem {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: linear-gradient(145deg, #eef6f2 0%, #e4f0f5 100%);
+  border: 1px solid rgba(0, 96, 48, 0.18);
+  color: #006030;
+  box-shadow: 0 8px 20px rgba(0, 96, 48, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+.ws-brand-emblem svg { width: 25px; height: 25px; }
+.ws-eyebrow {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #30759f;
+  margin-bottom: 2px;
+}
+.ws-hero-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.38rem, 2.5vw, 1.78rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #102a1f;
+  line-height: 1.24;
+}
+.ws-hero-sub {
+  margin: 3px 0 0;
+  font-size: 0.84rem;
+  color: var(--ws-muted);
+}
+.ws-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(0, 96, 48, 0.14);
+  color: #2f5547;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 公佈欄與後台毛玻璃容器 */
+.container {
+  background: rgba(255, 255, 255, 0.82) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  border-top: 3px solid #006030 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 14px 36px rgba(0, 60, 32, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  max-width: 1320px !important;
+}
+.quarter-box,
+.search-member-box,
+.query-bar {
+  background: rgba(255, 255, 255, 0.84) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 10px 26px rgba(0, 60, 32, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.94) !important;
+}
+
+/* 導覽分頁膠囊列 (admin.html) */
+#myTab {
+  background: rgba(235, 244, 240, 0.86) !important;
+  border: 1px solid rgba(0, 96, 48, 0.12);
+  border-radius: 999px !important;
+  padding: 5px !important;
+  gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+}
+#myTab .nav-link {
+  color: #2f5547;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 8px 15px;
+  border-radius: 999px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+#myTab .nav-link:hover {
+  background: rgba(0, 96, 48, 0.08);
+  color: #006030;
+}
+#myTab .nav-link.active {
+  background: linear-gradient(145deg, #0a7242 0%, #006030 60%, #1c5a6c 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 14px rgba(0, 96, 48, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+}
+
+/* 柔和表頭與表格精修 */
+.table-scroll-container {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid rgba(0, 96, 48, 0.12) !important;
+  border-radius: 16px !important;
+}
+.modern-table th,
+.bulletin-table th {
+  background: linear-gradient(180deg, rgba(229, 241, 236, 0.96) 0%, rgba(226, 237, 244, 0.96) 100%) !important;
+  color: #103526 !important;
+  font-weight: 700;
+  font-size: 0.86rem;
+  border-bottom: 1.5px solid rgba(0, 96, 48, 0.18) !important;
+}
+.ws-soft-thead th {
+  background: rgba(229, 241, 236, 0.95) !important;
+  color: #103526 !important;
+  border-bottom: 1.5px solid rgba(0, 96, 48, 0.16) !important;
+}
+
+/* 按鈕與視圖切換精修 */
+.view-toggle-group {
+  background: rgba(235, 244, 240, 0.9);
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 96, 48, 0.12);
+  display: inline-flex;
+  gap: 2px;
+}
+.view-toggle-btn {
+  border-radius: 999px !important;
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  padding: 6px 13px !important;
+  border: 0 !important;
+  color: #2f5547 !important;
+  background: transparent !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.view-toggle-btn.active {
+  background: linear-gradient(145deg, #0a7242, #006030) !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(0, 96, 48, 0.22);
+}
+
+.ws-pill-btn {
+  border-radius: 999px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+.ws-pro-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(181, 147, 75, 0.16);
+  color: #7c5e1f;
+  border: 1px solid rgba(181, 147, 75, 0.34);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  vertical-align: middle;
+}
+
+/* 敬拜團彈出視窗：音符五線譜底圖 */
+.modal-content {
+  background-color: #fafdfb !important;
+  background-repeat: no-repeat, no-repeat !important;
+  background-position: right -6px bottom -8px, 0 0 !important;
+  background-size: 220px 140px, 100% 100% !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 150' fill='none' stroke-linecap='round' stroke-linejoin='round' opacity='0.34'%3E%3Cpath d='M12 72c58 24 124 22 186-6s66-28 84-26M16 84c58 24 124 22 186-6s66-28 84-26M20 96c58 24 124 22 186-6s66-28 84-26' stroke='%2330759f' stroke-width='1' opacity='0.38'/%3E%3Cpath d='M182 74v-34c8 2 14 7 12 16' stroke='%23b5934b' stroke-width='1.4' opacity='0.60'/%3E%3Cellipse cx='176' cy='76' rx='6.2' ry='4.4' transform='rotate(-18 176 76)' stroke='%23b5934b' stroke-width='1.3' opacity='0.60'/%3E%3Cpath d='M114 96v-32l24-7v30' stroke='%23006030' stroke-width='1.3' opacity='0.48'/%3E%3Cellipse cx='109' cy='97' rx='5.6' ry='4' transform='rotate(-18 109 97)' stroke='%23006030' stroke-width='1.2' opacity='0.48'/%3E%3Cellipse cx='133' cy='89' rx='5.6' ry='4' transform='rotate(-18 133 89)' stroke='%23006030' stroke-width='1.2' opacity='0.48'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #ffffff 0%, #f3f8f6 100%) !important;
+  border: 1px solid rgba(0, 96, 48, 0.14) !important;
+  border-top: 3.5px solid #006030 !important;
+  border-radius: 20px !important;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 50, 28, 0.18) !important;
+}
+.modal-header.bg-dark,
+.modal-header.bg-light {
+  background: linear-gradient(135deg, #0b4628 0%, #006030 58%, #225e78 100%) !important;
+  color: #f8fcf9 !important;
+  border-bottom: 1.5px solid rgba(181, 147, 75, 0.36) !important;
+}
+.modal-header.bg-dark .modal-title,
+.modal-header.bg-light .modal-title {
+  color: #f8fcf9 !important;
+}
+.modal-header.bg-light .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+.modal-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+}
+.modal-body.bg-light {
+  background: transparent !important;
+}
+
+/* 卡片細節微光 */
+.song-card {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border-top: 3px solid #30759f !important;
+  border-radius: 16px !important;
+  box-shadow: 0 6px 18px rgba(0, 60, 32, 0.04) !important;
+}
+.card.border-primary { border-color: rgba(0, 96, 48, 0.22) !important; border-radius: 16px; overflow: hidden; }
+.card-header.bg-primary {
+  background: linear-gradient(135deg, #006030 0%, #24687d 100%) !important;
+}
+.card.border-warning { border-color: rgba(181, 147, 75, 0.34) !important; border-radius: 16px; overflow: hidden; }
+.card-header.bg-warning {
+  background: rgba(181, 147, 75, 0.16) !important;
+  color: #6b4e16 !important;
+}
+.alert-info {
+  background: rgba(48, 117, 159, 0.08) !important;
+  border-color: rgba(48, 117, 159, 0.20) !important;
+  color: #1f4f6b !important;
+  border-radius: 12px !important;
+}
+
+/* 手機響應優化 */
+@media (max-width: 720px) {
+  body { padding: 12px 10px 44px !important; }
+  body::before {
+    background-position: right -68px bottom -12px, left -120px bottom -10px, right -60px top 12px;
+    background-size: 320px 230px, 0 0, 190px 102px;
+    opacity: 0.42;
+  }
+  .ws-hero-header { padding: 16px; border-radius: 16px; }
+  .quarter-box { flex-direction: column; align-items: stretch !important; gap: 10px; }
+  .quarter-box > div { flex-wrap: wrap; justify-content: space-between; gap: 8px !important; }
+  #myTab { border-radius: 16px !important; }
+  #myTab .nav-link { font-size: 0.8rem; padding: 7px 11px; flex: 1 1 auto; justify-content: center; }
+  .container { padding: 16px 14px !important; border-radius: 16px !important; }
+}
