@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>小組點名與進度</title>
-    <link rel="stylesheet" href="style.css?v=20260831_v6_data">
+    <link rel="stylesheet" href="style.css?v=20261225_extra_picker_v2">
     <style>
         /* Sortable.js 拖曳排序樣式 */
         .sortable-ghost { opacity: 0.4; background: #e3f2fd; }
@@ -42,14 +42,40 @@
     </div>
 
     <div id="attendance-panel" style="display: none;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
-            <div style="margin: 15px 0; font-weight: bold; color: #333;">
+        <div class="attendance-toolbar">
+            <div class="attendance-date-row">
                 📅 聚會日期：<input type="date" id="attendanceDate" style="padding: 5px; border: 1px solid #ccc; border-radius: 4px;">
             </div>
-            <button class="btn" style="background-color: #607D8B; font-size: 14px; margin-bottom: 10px;" onclick="toggleEditMode()">📝 管理名單與身分</button>
+            <button class="btn attendance-manage-btn" style="background-color: #607D8B; font-size: 14px; margin: 0;" onclick="toggleEditMode()">📝 管理名單與身分</button>
         </div>
         
         <div id="memberList" style="border: 1px solid #ddd; border-radius: 8px; overflow: hidden;"></div>
+
+        <div id="extraAttendeeSection" class="extra-attendee-box">
+            <div class="extra-attendee-header">
+                <span class="extra-attendee-title">➕ 額外加入當次出席（主日會友名單）</span>
+                <span class="extra-attendee-hint">僅計入這次點名，不異動本組正式名單</span>
+            </div>
+            <div id="extraAttendeesList" class="extra-attendees-list"></div>
+            <div class="extra-picker-wrap" id="extraPickerWrap">
+                <div class="extra-picker-control">
+                    <input type="text"
+                           id="extraMemberSearch"
+                           class="extra-picker-input"
+                           autocomplete="off"
+                           placeholder="搜尋主日會友姓名或編號（支援模糊查找）"
+                           role="combobox"
+                           aria-expanded="false"
+                           aria-controls="extraMemberDropdown">
+                    <button type="button"
+                            id="extraPickerToggleBtn"
+                            class="extra-picker-toggle"
+                            aria-label="展開主日會友清單"
+                            onclick="toggleExtraMemberDropdown()">▼</button>
+                </div>
+                <div id="extraMemberDropdown" class="extra-picker-dropdown" role="listbox" hidden></div>
+            </div>
+        </div>
 
         <div class="new-friend" style="margin-top: 20px; padding: 15px; background: #fff3e0; border-radius: 8px; border: 1px solid #ffe0b2; margin-bottom: 15px;">
             <h4 style="margin-top: 0; color: #e65100;">✨ 新朋友 (若有請輸入，多位請用逗號隔開)</h4>
@@ -167,7 +193,7 @@
     <script src="group-supabase.js?v=20261220_group_source"></script>
     <!-- 拖曳排序庫 -->
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-    <script src="group.js?v=20261225_fix_group_link"></script>
+    <script src="group.js?v=20261225_extra_picker_v2"></script>
     <script>
       // 自動在彈出視窗顯示時鎖定底層 body 捲動
       (function() {

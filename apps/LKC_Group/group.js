@@ -85,9 +85,13 @@ async function checkGroupStatus() {
 
         if (isInit) {
             currentMembers = res.members || [];
+            extraSessionAttendees = [];
             document.getElementById('attendance-panel').style.display = 'block';
             document.getElementById('init-panel').style.display = 'none'; 
             renderMemberList(currentMembers);
+            renderExtraAttendees();
+            initExtraAttendeePicker();
+            loadMemberSuggestions();
             
             if (groupCode) {
                 document.getElementById('scheduleBtn').style.display = 'inline-block';
@@ -553,11 +557,180 @@ async function initGroupWithMembers() {
 //   - 單一同名者：直接顯示姓名（最簡潔）
 //   - 同名 2 個以上：顯示「姓名 (LK00001)」做區別（無暱稱時的最後手段）
 let _memberSuggestionsCache = null;
+let extraSessionAttendees = [];
+let _extraPickerInitialized = false;
+
+function fuzzyMatchScore(candidate, query) {
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return 1;
+    const name = String(candidate.name || '').toLowerCase();
+    const uid = String(candidate.uid || '').toLowerCase();
+    const group = String(candidate.groupName || '').toLowerCase();
+    if (name === q || uid === q) return 100;
+    if (name.startsWith(q)) return 90;
+    if (uid.startsWith(q)) return 85;
+    if (name.includes(q)) return 75;
+    if (uid.includes(q)) return 70;
+    if (group.includes(q)) return 40;
+    // 子序列模糊比對（例：輸入「王勒」可找到「王以勒」）
+    let qi = 0;
+    for (let i = 0; i < name.length && qi < q.length; i++) {
+        if (name[i] === q[qi]) qi++;
+    }
+    if (qi === q.length) return 55;
+    return 0;
+}
+
+function getExtraAttendeeCandidates(query) {
+    const pool = Array.isArray(_memberSuggestionsCache) ? _memberSuggestionsCache : [];
+    const existingKeys = new Set();
+    (currentMembers || []).forEach(m => {
+        if (m.uid) existingKeys.add(String(m.uid).trim().toUpperCase());
+        if (m.name && !m.uid) existingKeys.add('NAME:' + String(m.name).trim());
+    });
+    (extraSessionAttendees || []).forEach(m => {
+        if (m.uid) existingKeys.add(String(m.uid).trim().toUpperCase());
+        if (m.name && !m.uid) existingKeys.add('NAME:' + String(m.name).trim());
+    });
+
+    const scored = [];
+    for (const m of pool) {
+        if (!m || !m.name) continue;
+        const uidKey = m.uid ? String(m.uid).trim().toUpperCase() : '';
+        const nameKey = 'NAME:' + String(m.name).trim();
+        if ((uidKey && existingKeys.has(uidKey)) || (!uidKey && existingKeys.has(nameKey))) continue;
+        const score = fuzzyMatchScore(m, query);
+        if (score > 0) scored.push({ member: m, score });
+    }
+    scored.sort((a, b) => b.score - a.score || String(a.member.name).localeCompare(String(b.member.name), 'zh-Hant'));
+    return scored.slice(0, 20).map(item => item.member);
+}
+
+function renderExtraAttendees() {
+    const container = document.getElementById('extraAttendeesList');
+    if (!container) return;
+    if (!extraSessionAttendees.length) {
+        container.innerHTML = '';
+        return;
+    }
+    container.innerHTML = extraSessionAttendees.map((m, idx) => {
+        const value = escapeGroupRoleHtml(m.uid || m.name);
+        const safeName = escapeGroupRoleHtml(m.name);
+        const metaParts = [];
+        if (m.uid) metaParts.push(escapeGroupRoleHtml(m.uid));
+        if (m.groupName) metaParts.push(escapeGroupRoleHtml(m.groupName));
+        const metaHtml = metaParts.length ? ` <span class="extra-member-meta">(${metaParts.join(' · ')})</span>` : '';
+        return `
+            <div class="extra-member-item">
+                <label class="extra-member-main" style="margin:0; cursor:pointer;">
+                    <input type="checkbox" class="attendance-check extra-attendance-check" value="${value}" data-name="${safeName}" checked>
+                    <span class="role-badge role-extra">臨時加入</span>
+                    <span style="font-size:15px; font-weight:700; color:#2c241e;">${safeName}${metaHtml}</span>
+                </label>
+                <button type="button" class="extra-remove-btn" aria-label="移除 ${safeName}" onclick="removeExtraAttendee(${idx})">✕</button>
+            </div>
+        `;
+    }).join('');
+}
+
+function addExtraAttendee(uid, name, groupNameText) {
+    const cleanUid = String(uid || '').trim();
+    const cleanName = String(name || '').trim();
+    if (!cleanName && !cleanUid) return;
+    const exists = extraSessionAttendees.some(m =>
+        (cleanUid && String(m.uid || '').trim().toUpperCase() === cleanUid.toUpperCase()) ||
+        (!cleanUid && m.name === cleanName)
+    );
+    if (!exists) {
+        extraSessionAttendees.push({ uid: cleanUid, name: cleanName, groupName: String(groupNameText || '').trim() });
+    }
+    renderExtraAttendees();
+    const input = document.getElementById('extraMemberSearch');
+    if (input) input.value = '';
+    closeExtraMemberDropdown();
+}
+
+function removeExtraAttendee(index) {
+    extraSessionAttendees.splice(index, 1);
+    renderExtraAttendees();
+}
+
+function renderExtraMemberDropdown(open) {
+    const input = document.getElementById('extraMemberSearch');
+    const dropdown = document.getElementById('extraMemberDropdown');
+    if (!input || !dropdown) return;
+    if (open === false) {
+        dropdown.hidden = true;
+        input.setAttribute('aria-expanded', 'false');
+        return;
+    }
+    if (!Array.isArray(_memberSuggestionsCache)) {
+        dropdown.innerHTML = '<div class="extra-picker-empty">正在載入主日會友名單…</div>';
+        dropdown.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
+        loadMemberSuggestions();
+        return;
+    }
+    const candidates = getExtraAttendeeCandidates(input.value);
+    if (candidates.length === 0) {
+        dropdown.innerHTML = '<div class="extra-picker-empty">找不到符合的主日會友</div>';
+    } else {
+        dropdown.innerHTML = candidates.map(m => {
+            const safeUid = escapeGroupRoleHtml(m.uid || '');
+            const safeName = escapeGroupRoleHtml(m.name || '');
+            const safeGroup = escapeGroupRoleHtml(m.groupName || '未分組');
+            const metaText = [m.uid, m.groupName || '未分組'].filter(Boolean).map(escapeGroupRoleHtml).join(' · ');
+            return `
+                <button type="button" class="extra-picker-option" role="option"
+                        data-uid="${safeUid}" data-name="${safeName}" data-group="${safeGroup}">
+                    <span><strong>${safeName}</strong></span>
+                    <span class="extra-picker-option-meta">${metaText}</span>
+                </button>
+            `;
+        }).join('');
+    }
+    dropdown.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+}
+
+function closeExtraMemberDropdown() {
+    renderExtraMemberDropdown(false);
+}
+
+function toggleExtraMemberDropdown() {
+    const dropdown = document.getElementById('extraMemberDropdown');
+    if (!dropdown) return;
+    renderExtraMemberDropdown(dropdown.hidden);
+}
+
+function initExtraAttendeePicker() {
+    if (_extraPickerInitialized) return;
+    const input = document.getElementById('extraMemberSearch');
+    const dropdown = document.getElementById('extraMemberDropdown');
+    const wrap = document.getElementById('extraPickerWrap');
+    if (!input || !dropdown || !wrap) return;
+    _extraPickerInitialized = true;
+
+    input.addEventListener('focus', () => renderExtraMemberDropdown(true));
+    input.addEventListener('input', () => renderExtraMemberDropdown(true));
+    input.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeExtraMemberDropdown();
+    });
+    dropdown.addEventListener('click', e => {
+        const btn = e.target.closest('.extra-picker-option');
+        if (!btn) return;
+        addExtraAttendee(btn.dataset.uid, btn.dataset.name, btn.dataset.group === '未分組' ? '' : btn.dataset.group);
+    });
+    document.addEventListener('click', e => {
+        if (!wrap.contains(e.target)) closeExtraMemberDropdown();
+    });
+}
+
 async function loadMemberSuggestions() {
     const datalist = document.getElementById('memberSuggestionsList');
-    if (!datalist) return;
 
     const buildOptions = (data) => {
+        if (!datalist) return;
         // 先排除已在名單中的（同 name+uid 才算重複，避免擋掉同名不同人）
         const existingKey = new Set(editingMembers.map(m => `${m.name}__${m.uid || ''}`));
         const candidates = data.filter(m => !existingKey.has(`${m.name}__${m.uid}`));
@@ -585,6 +758,8 @@ async function loadMemberSuggestions() {
         if (list) {
             _memberSuggestionsCache = list;
             buildOptions(list);
+            const dropdown = document.getElementById('extraMemberDropdown');
+            if (dropdown && !dropdown.hidden) renderExtraMemberDropdown(true);
         }
     } catch (e) {
         console.warn('載入會友建議清單失敗', e);
@@ -750,8 +925,9 @@ async function saveUpdatedList() {
 async function submitAttendance() {
     const date = document.getElementById('attendanceDate').value;
     // 送 UID 列表（cb.value 已是 UID）；篩掉空字串避免主日尚未綁定 UID 的會友造成髒資料
+    // 額外臨時加入的主日會友：勾選會進入 present；未勾選則不列入本組 absent
     const present = Array.from(document.querySelectorAll('.attendance-check:checked')).map(cb => cb.value).filter(v => v);
-    const absent = Array.from(document.querySelectorAll('.attendance-check:not(:checked)')).map(cb => cb.value).filter(v => v);
+    const absent = Array.from(document.querySelectorAll('.attendance-check:not(.extra-attendance-check):not(:checked)')).map(cb => cb.value).filter(v => v);
 
     const newFriends = normalizeNames(document.getElementById('newFriends').value);
 
@@ -765,6 +941,8 @@ async function submitAttendance() {
         if (res.success) {
             userNotification.success('點名成功！');
             document.querySelectorAll('.attendance-check').forEach(cb => cb.checked = false);
+            extraSessionAttendees = [];
+            renderExtraAttendees();
             document.getElementById('newFriends').value = '';
             if (groupCode) await loadGroupProgress();
         }

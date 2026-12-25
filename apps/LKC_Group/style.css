@@ -964,3 +964,220 @@ body.modal-open {
         border-radius: 18px;
     }
 }
+
+/* 額外加入當次出席（主日會友名單模糊下拉選擇器） */
+.attendance-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.attendance-date-row {
+    font-weight: bold;
+    color: #333;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.extra-attendee-box {
+    margin-top: 14px;
+    padding: 14px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    background: #f4f7f2;
+    border: 1px solid #d5dfd0;
+    border-radius: 10px;
+}
+
+.extra-attendee-header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 10px;
+}
+
+.extra-attendee-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #3f4d36;
+}
+
+.extra-attendee-hint {
+    font-size: 12px;
+    color: #6b7664;
+}
+
+.extra-attendees-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.extra-attendees-list:empty {
+    display: none;
+    margin-bottom: 0;
+}
+
+.extra-member-item {
+    background: #ffffff;
+    border: 1px solid #dce5d8;
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.extra-member-main {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    min-width: 0;
+    flex: 1;
+}
+
+.extra-member-meta {
+    font-size: 12px;
+    color: #6b7280;
+    font-weight: normal;
+}
+
+.role-extra {
+    background: #e8f5e9;
+    color: #2e7d32;
+    border: 1px solid #c8e6c9;
+    white-space: nowrap;
+}
+
+.extra-remove-btn {
+    border: 0;
+    background: transparent;
+    color: #9ca3af;
+    font-size: 16px;
+    line-height: 1;
+    padding: 6px 8px;
+    cursor: pointer;
+    border-radius: 6px;
+    min-width: 32px;
+    min-height: 32px;
+}
+
+.extra-remove-btn:hover {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.extra-picker-wrap {
+    position: relative;
+}
+
+.extra-picker-control {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+}
+
+.extra-picker-input {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    padding: 10px 12px;
+    border: 1px solid #b8c6b1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #2c241e;
+}
+
+.extra-picker-input:focus {
+    outline: none;
+    border-color: #5c7050;
+    box-shadow: 0 0 0 3px rgba(123, 133, 107, 0.18);
+}
+
+.extra-picker-toggle {
+    min-width: 44px;
+    border: 1px solid #b8c6b1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #4a5941;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.extra-picker-dropdown {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    max-height: 260px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid #c6d2bf;
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(44, 36, 30, 0.14);
+    z-index: 40;
+}
+
+.extra-picker-option {
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid #f1f5f0;
+    background: #ffffff;
+    padding: 10px 12px;
+    min-height: 44px;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    color: #2c241e;
+}
+
+.extra-picker-option:last-child {
+    border-bottom: 0;
+}
+
+.extra-picker-option:hover,
+.extra-picker-option:focus {
+    background: #eef4eb;
+    outline: none;
+}
+
+.extra-picker-option-meta {
+    font-size: 12px;
+    color: #6b7280;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 50%;
+}
+
+.extra-picker-empty {
+    padding: 12px;
+    font-size: 13px;
+    color: #6b7280;
+    text-align: center;
+}
+
+@media (max-width: 640px) {
+    .attendance-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .attendance-manage-btn {
+        width: 100%;
+    }
+}
