@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>小組點名與進度</title>
-    <link rel="stylesheet" href="style.css?v=20261225_extra_picker_v2">
+    <link rel="stylesheet" href="style.css?v=20261225_new_friends_list">
     <style>
         /* Sortable.js 拖曳排序樣式 */
         .sortable-ghost { opacity: 0.4; background: #e3f2fd; }
@@ -77,9 +77,17 @@
             </div>
         </div>
 
-        <div class="new-friend" style="margin-top: 20px; padding: 15px; background: #fff3e0; border-radius: 8px; border: 1px solid #ffe0b2; margin-bottom: 15px;">
-            <h4 style="margin-top: 0; color: #e65100;">✨ 新朋友 (若有請輸入，多位請用逗號隔開)</h4>
-            <input type="text" id="newFriends" style="width:95%; padding:10px; border: 1px solid #ffcc80; border-radius: 4px;" placeholder="例如：彼得, 約翰">
+        <div class="new-friend new-friend-card">
+            <div class="new-friend-head">
+                <h4>✨ 新朋友</h4>
+                <span id="newFriendsCount" class="new-friend-count" hidden></span>
+            </div>
+            <div class="new-friend-add-row">
+                <input type="text" id="newFriendInput" class="new-friend-input" placeholder="輸入新朋友姓名" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addNewFriend('main');}">
+                <button type="button" class="new-friend-add-btn" onclick="addNewFriend('main')">＋ 新增</button>
+            </div>
+            <div id="newFriendsList" class="new-friend-list" aria-live="polite"></div>
+            <input type="hidden" id="newFriends" value="">
         </div>
 
         <button class="btn" style="background-color: #2196F3; width: 100%; font-size: 18px; margin-bottom: 30px;" onclick="submitAttendance()">💾 送出點名</button>
@@ -150,9 +158,17 @@
             <div id="editAttendanceMemberList" style="border: 1px solid #ddd; border-radius: 8px; overflow-y: auto; flex: 1; min-height: 100px;">
                 </div>
 
-            <div class="new-friend" style="margin-top: 15px;">
-                <h4 style="margin-top: 0; color: #e65100;">✨ 新朋友</h4>
-                <input type="text" id="editNewFriends" style="width:95%; padding:10px; border: 1px solid #ffcc80; border-radius: 4px;">
+            <div class="new-friend new-friend-card new-friend-card--modal">
+                <div class="new-friend-head">
+                    <h4>✨ 新朋友</h4>
+                    <span id="editNewFriendsCount" class="new-friend-count" hidden></span>
+                </div>
+                <div class="new-friend-add-row">
+                    <input type="text" id="editNewFriendInput" class="new-friend-input" placeholder="輸入新朋友姓名" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addNewFriend('edit');}">
+                    <button type="button" class="new-friend-add-btn" onclick="addNewFriend('edit')">＋ 新增</button>
+                </div>
+                <div id="editNewFriendsList" class="new-friend-list" aria-live="polite"></div>
+                <input type="hidden" id="editNewFriends" value="">
             </div>
             <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 20px;">
                 <button class="btn" onclick="closeEditAttendanceModal()" style="background: #9e9e9e; padding: 10px; margin-top: 0;">取消</button>
@@ -193,7 +209,7 @@
     <script src="group-supabase.js?v=20261220_group_source"></script>
     <!-- 拖曳排序庫 -->
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-    <script src="group.js?v=20261225_extra_picker_v2"></script>
+    <script src="group.js?v=20261225_new_friends_list"></script>
     <script>
       // 自動在彈出視窗顯示時鎖定底層 body 捲動
       (function() {

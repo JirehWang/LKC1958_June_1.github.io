@@ -1181,3 +1181,144 @@ body.modal-open {
         width: 100%;
     }
 }
+
+/* 新朋友逐筆新增清單（維持既有暖橘主題） */
+.new-friend-card {
+    margin-top: 20px;
+    margin-bottom: 15px;
+    padding: 15px;
+    background: #fff3e0;
+    border-radius: 8px;
+    border: 1px solid #ffe0b2;
+    box-sizing: border-box;
+}
+
+.new-friend-card--modal {
+    margin-top: 15px;
+    margin-bottom: 0;
+    padding: 12px;
+}
+
+.new-friend-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.new-friend-head h4 {
+    margin: 0;
+    color: #e65100;
+    font-size: 15px;
+}
+
+.new-friend-count {
+    font-size: 12px;
+    font-weight: 700;
+    color: #e65100;
+    background: #ffe0b2;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+}
+
+.new-friend-add-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+.new-friend-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    font-size: 15px;
+    font-family: inherit;
+    color: #333;
+    background: #fff;
+    border: 1px solid #ffcc80;
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.new-friend-input:focus {
+    border-color: #ef6c00;
+    box-shadow: 0 0 0 3px rgba(239, 108, 0, 0.15);
+}
+
+.new-friend-add-btn {
+    flex: 0 0 auto;
+    min-height: 42px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 6px;
+    background: #ef6c00;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.new-friend-add-btn:hover {
+    background: #e65100;
+}
+
+.new-friend-add-btn:active {
+    transform: scale(0.97);
+}
+
+.new-friend-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.new-friend-list:empty {
+    display: none;
+}
+
+.new-friend-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px 5px 12px;
+    background: #ffffff;
+    border: 1px solid #ffcc80;
+    border-radius: 999px;
+    color: #4e342e;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(230, 81, 0, 0.08);
+}
+
+.new-friend-remove-btn {
+    appearance: none;
+    border: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ffe0b2;
+    color: #bf360c;
+    font-size: 15px;
+    line-height: 1;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.new-friend-remove-btn:hover {
+    background: #ef6c00;
+    color: #ffffff;
+}

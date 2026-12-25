@@ -66,6 +66,95 @@ function normalizeNames(inputString) {
     return inputString.split(splitRegex).map(s => s.trim()).filter(n => n).join(',');
 }
 
+const newFriendEntries = { main: [], edit: [] };
+const newFriendDomMap = {
+    main: { input: 'newFriendInput', list: 'newFriendsList', hidden: 'newFriends', count: 'newFriendsCount' },
+    edit: { input: 'editNewFriendInput', list: 'editNewFriendsList', hidden: 'editNewFriends', count: 'editNewFriendsCount' }
+};
+
+function splitNewFriendNames(raw) {
+    if (!raw) return [];
+    const splitRegex = /[^\u4e00-\u9fa5a-zA-Z0-9\s]+/;
+    return String(raw).split(splitRegex).map(v => v.trim()).filter(Boolean);
+}
+
+function renderNewFriends(scope) {
+    const cfg = newFriendDomMap[scope];
+    if (!cfg) return;
+    const names = newFriendEntries[scope] || [];
+    const hiddenEl = document.getElementById(cfg.hidden);
+    if (hiddenEl) hiddenEl.value = names.join(',');
+    const countEl = document.getElementById(cfg.count);
+    if (countEl) {
+        countEl.textContent = `已新增 ${names.length} 位`;
+        countEl.hidden = names.length === 0;
+    }
+    const listEl = document.getElementById(cfg.list);
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    names.forEach((name, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'new-friend-chip';
+        const text = document.createElement('span');
+        text.textContent = name;
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'new-friend-remove-btn';
+        rm.setAttribute('aria-label', `移除 ${name}`);
+        rm.textContent = '×';
+        rm.addEventListener('click', () => removeNewFriend(scope, idx));
+        chip.appendChild(text);
+        chip.appendChild(rm);
+        listEl.appendChild(chip);
+    });
+}
+
+function setNewFriends(scope, names) {
+    const unique = [];
+    const seen = new Set();
+    (Array.isArray(names) ? names : []).forEach(raw => {
+        const name = String(raw || '').trim();
+        if (!name || seen.has(name)) return;
+        seen.add(name);
+        unique.push(name);
+    });
+    newFriendEntries[scope] = unique;
+    renderNewFriends(scope);
+}
+
+function addNewFriend(scope) {
+    const cfg = newFriendDomMap[scope];
+    if (!cfg) return;
+    const inputEl = document.getElementById(cfg.input);
+    if (!inputEl) return;
+    const parsed = splitNewFriendNames(inputEl.value);
+    if (parsed.length === 0) {
+        inputEl.focus();
+        return;
+    }
+    setNewFriends(scope, [...(newFriendEntries[scope] || []), ...parsed]);
+    inputEl.value = '';
+    inputEl.focus();
+}
+
+function removeNewFriend(scope, idx) {
+    if (!Array.isArray(newFriendEntries[scope])) return;
+    newFriendEntries[scope].splice(idx, 1);
+    renderNewFriends(scope);
+}
+
+function getNewFriendsForSubmit(scope) {
+    const cfg = newFriendDomMap[scope];
+    if (cfg) {
+        const inputEl = document.getElementById(cfg.input);
+        if (inputEl && inputEl.value.trim()) {
+            setNewFriends(scope, [...(newFriendEntries[scope] || []), ...splitNewFriendNames(inputEl.value)]);
+            inputEl.value = '';
+        }
+    }
+    return normalizeNames((newFriendEntries[scope] || []).join(','));
+}
+
 async function checkGroupStatus() {
     showLoading("正在載入點名單與聚會紀錄...");
     try {
@@ -188,11 +277,13 @@ function openEditAttendanceModal(index) {
     const absentUidArr = row[2] ? row[2].toString().split(splitRegex).map(s=>s.trim()).filter(n=>n) : [];
     const historicalIds = [...new Map([...presentUidArr, ...absentUidArr].map(s => [s.toUpperCase(), s])).values()];
     const currentById = new Map(currentMembers.map(m => [String(m.uid || m.name || '').trim().toUpperCase(), m]));
-    const newFriendsStr = row[3] ? row[3].toString().split(splitRegex).map(s=>s.trim()).filter(n=>n).join(',') : '';
+    const newFriendsArr = row[3] ? row[3].toString().split(splitRegex).map(s=>s.trim()).filter(n=>n) : [];
 
     document.getElementById('editOriginalDate').value = originalDate;
     document.getElementById('editAttendanceDate').value = originalDate;
-    document.getElementById('editNewFriends').value = newFriendsStr;
+    const editNfInput = document.getElementById('editNewFriendInput');
+    if (editNfInput) editNfInput.value = '';
+    setNewFriends('edit', newFriendsArr);
 
     const listDiv = document.getElementById('editAttendanceMemberList');
 
@@ -225,7 +316,7 @@ function closeEditAttendanceModal() {
 async function submitAttendanceEdit() {
     const originalDate = document.getElementById('editOriginalDate').value;
     const newDate = document.getElementById('editAttendanceDate').value;
-    const newFriends = normalizeNames(document.getElementById('editNewFriends').value);
+    const newFriends = getNewFriendsForSubmit('edit');
 
     // 都送 UID（cb.value 已是 UID）；篩掉空字串
     const present = Array.from(document.querySelectorAll('.edit-attendance-check:checked')).map(cb => cb.value).filter(v => v);
@@ -929,7 +1020,7 @@ async function submitAttendance() {
     const present = Array.from(document.querySelectorAll('.attendance-check:checked')).map(cb => cb.value).filter(v => v);
     const absent = Array.from(document.querySelectorAll('.attendance-check:not(.extra-attendance-check):not(:checked)')).map(cb => cb.value).filter(v => v);
 
-    const newFriends = normalizeNames(document.getElementById('newFriends').value);
+    const newFriends = getNewFriendsForSubmit('main');
 
     if (present.length === 0 && !newFriends) {
         if (!confirm("目前出席人數為 0，確定要送出嗎？")) return;
@@ -943,7 +1034,9 @@ async function submitAttendance() {
             document.querySelectorAll('.attendance-check').forEach(cb => cb.checked = false);
             extraSessionAttendees = [];
             renderExtraAttendees();
-            document.getElementById('newFriends').value = '';
+            setNewFriends('main', []);
+            const nfInput = document.getElementById('newFriendInput');
+            if (nfInput) nfInput.value = '';
             if (groupCode) await loadGroupProgress();
         }
         else { userNotification.error('失敗：' + res.message); }
