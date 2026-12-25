@@ -5,7 +5,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>新家人管理系統</title>
-  <link rel="stylesheet" href="style.css?v=20261223_staff_auth">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261225_sprout_craft_v2">
   <link rel="stylesheet" href="../../modern-web-enhancements.css">
   <script src="../../modern-dialog.js" defer></script>
   <script src="../../help-bot.js" data-help-system="LKC_NewFamily" data-help-src="../../help-data/LKC_NewFamily.json" defer></script>
@@ -14,7 +17,15 @@
   <div id="loadingBar" class="loading-bar" hidden></div>
   <section id="staffAuthGate" class="auth-gate" aria-label="同工驗證">
     <div class="auth-card">
-      <div class="auth-icon" aria-hidden="true">🌱</div>
+      <div class="auth-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21v-8"/>
+          <path d="M12 14c-4.4 0-7-2.6-7-7 4.4 0 7 2.6 7 7Z"/>
+          <path d="M12 11c0-4.2 2.4-7 6.5-7 0 4.2-2.4 7-6.5 7Z"/>
+          <path d="M6.5 21h11"/>
+        </svg>
+      </div>
+      <span class="sprout-eyebrow">Linkou Church · New Sprout</span>
       <h1>新家人管理系統</h1>
       <p>為保護新家人個資，<br>請輸入同工驗證碼後再進入管理頁面。</p>
       <form id="staffAuthForm" autocomplete="off">
@@ -29,8 +40,21 @@
   <main id="appMain" class="app" hidden>
     <header class="topbar">
       <div class="title-block">
-        <h1>新家人管理系統 <span style="font-size: 20px; vertical-align: middle;">🌱</span></h1>
-        <p>填寫後列入追蹤中，結案後移到已結案。</p>
+        <div class="brand-lockup">
+          <span class="brand-sprout-emblem" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 21v-8"/>
+              <path d="M12 14c-4.4 0-7-2.6-7-7 4.4 0 7 2.6 7 7Z"/>
+              <path d="M12 11c0-4.2 2.4-7 6.5-7 0 4.2-2.4 7-6.5 7Z"/>
+              <path d="M6.5 21h11"/>
+            </svg>
+          </span>
+          <div>
+            <span class="sprout-eyebrow">Linkou Church · New Sprout</span>
+            <h1>新家人管理系統</h1>
+            <p>填寫後列入追蹤中，結案後移到已結案。</p>
+          </div>
+        </div>
         <div class="title-actions">
           <a id="careBoardOpenLink" class="board-link-btn" href="board.html" target="_blank" rel="noopener noreferrer">新家人關懷中公佈欄 ↗</a>
           <button id="staffLogoutBtn" class="board-link-btn logout-btn" type="button">登出</button>
@@ -162,7 +186,7 @@
           <button id="trackingSearchBtn" class="btn primary" type="button">查詢</button>
           <button id="addMembersBtn" class="btn secondary" type="button">加入會友名單</button>
           <button id="closeBtn" class="btn danger" type="button">確認結案</button>
-          <button id="trackingSettingsBtn" class="btn secondary" type="button">⚙️ 欄位設定</button>
+          <button id="trackingSettingsBtn" class="btn secondary btn-with-ico" type="button"><svg class="nf-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.41 1.09H21a2 2 0 1 1 0 4h-.09c-.64.07-1.15.49-1.51 1.09Z"/></svg>欄位設定</button>
         </div>
       </div>
       <div class="filter-grid">
@@ -192,7 +216,7 @@
         <div class="actions compact">
           <button id="closedSearchBtn" class="btn primary" type="button">查詢</button>
           <button id="closedExportBtn" class="btn secondary" type="button">匯出 Excel</button>
-          <button id="closedSettingsBtn" class="btn secondary" type="button">⚙️ 欄位設定</button>
+          <button id="closedSettingsBtn" class="btn secondary btn-with-ico" type="button"><svg class="nf-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.41 1.09H21a2 2 0 1 1 0 4h-.09c-.64.07-1.15.49-1.51 1.09Z"/></svg>欄位設定</button>
         </div>
       </div>
 
@@ -224,7 +248,7 @@
         <div class="actions compact">
           <button id="analysisExportDetailBtn" class="btn secondary" type="button">匯出明細 XLSX</button>
           <button id="analysisOpenBtn" class="btn primary" type="button">查看落戶分析</button>
-          <button id="analysisSettingsBtn" class="btn secondary" type="button">⚙️ 欄位設定</button>
+          <button id="analysisSettingsBtn" class="btn secondary btn-with-ico" type="button"><svg class="nf-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.41 1.09H21a2 2 0 1 1 0 4h-.09c-.64.07-1.15.49-1.51 1.09Z"/></svg>欄位設定</button>
         </div>
       </div>
 
