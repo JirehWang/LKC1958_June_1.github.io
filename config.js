@@ -271,6 +271,7 @@
     'submitAttendance':       ['getWeeklyReport', 'getStats', 'getAllGroupsStats', 'checkGroupStatus', 'getCategoryChartData', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
     'updateAttendanceRecord': ['getWeeklyReport', 'getStats', 'getAllGroupsStats', 'checkGroupStatus', 'getCategoryChartData', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
     'deleteAttendanceRecord': ['getWeeklyReport', 'getStats', 'getAllGroupsStats', 'checkGroupStatus', 'getCategoryChartData', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex'],
+    'saveGroupRoleCatalog':   ['getGroupRoleCatalog'],
 
     // ── 事工異動 ──
     'ministry_createGroup':       ['ministry_getGroups', 'ministry_getAggregatedReport'],

@@ -1,0 +1,66 @@
+name: CI syntax and contract verification
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ci-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Validate JSON rule files
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            for (const f of ['firebase/database.rules.full.json', 'firebase/database.rules.worship-layout.json', 'firebase/database.rules.attendance-temp.json']) {
+              JSON.parse(fs.readFileSync(f, 'utf8'));
+              console.log('Valid JSON:', f);
+            }
+          "
+
+      - name: Syntax check core JS/MJS files
+        run: |
+          for f in config.js service-worker.js admin-cache-coordinator.js \
+                   apps/LKC_SundayserviceAttendance/agm_attendance.js \
+                   apps/LKC_SundayserviceAttendance/agm_viewer.js \
+                   apps/LKC_SundayserviceAttendance/attendance.js \
+                   apps/LKC_ChildrenAttendance/attendance.js \
+                   firebase/*.js firebase/*.mjs \
+                   scripts/*.js scripts/*.mjs; do
+            [ -f "$f" ] || continue
+            node --check "$f"
+          done
+
+      - name: Run core contract tests
+        run: |
+          node --test \
+            tests/observability-dashboard-contract.test.js \
+            tests/observability-retention.test.mjs \
+            tests/supabase-migration-security.test.js \
+            tests/cache-architecture-contract.test.js \
+            tests/cache-entry-contract.test.mjs \
+            tests/firebase-cache-single-flight.test.mjs \
+            tests/sync-reconciliation-core.test.js \
+            tests/sync-ledger-client.test.js \
+            tests/reconcile-gas-supabase.test.js \
+            tests/group-attendance-snapshot.test.js \
+            tests/new-family-api-handler.test.mjs \
+            tests/group-write-handler.test.mjs

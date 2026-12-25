@@ -300,7 +300,7 @@ function addMember(member) {
     const role = _normalizeRole(member.role);
     sheet.appendRow([member.name, member.gender, now, member.note, member.isExcluded, now, "初始建立", uid, "", member.group || "", role]);
     invalidateAndRebuildMemberCache();
-    firebaseInvalidate(['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'getAdminGroupsList', 'ministry_getPageConfig', 'ministry_getGroupMembers', 'getAttendanceStats']);
+    firebaseInvalidate(['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'getAdminGroupsList', 'ministry_getPageConfig', 'ministry_getGroupMembers', 'getAttendanceStats', 'getAttendanceSummary']);
     return "✅ 新增成功！編號：" + uid;
   } finally {
     lock.releaseLock();
@@ -350,7 +350,7 @@ function updateMember(oldName, newData) {
           sheet.getRange(rowIndex, 10).setValue(finalGroup);
           sheet.getRange(rowIndex, 11).setValue(finalRole);
           invalidateAndRebuildMemberCache();
-          firebaseInvalidate(['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'getAdminGroupsList', 'ministry_getPageConfig', 'ministry_getGroupMembers', 'getAttendanceStats']);
+          firebaseInvalidate(['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'getAdminGroupsList', 'ministry_getPageConfig', 'ministry_getGroupMembers', 'getAttendanceStats', 'getAttendanceSummary']);
           return "✅ 更新成功！";
         } else {
           return "⚠️ 資料無異動";
@@ -398,7 +398,7 @@ function deleteMember(name) {
           }
           sheet.deleteRow(i + 1);
           invalidateAndRebuildMemberCache();
-          firebaseInvalidate(['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'getAdminGroupsList', 'ministry_getPageConfig', 'ministry_getGroupMembers', 'getAttendanceStats']);
+          firebaseInvalidate(['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'getAdminGroupsList', 'ministry_getPageConfig', 'ministry_getGroupMembers', 'getAttendanceStats', 'getAttendanceSummary']);
           return "🗑️ 成功刪除會友: " + targetName;
         }
       }
@@ -458,8 +458,86 @@ function batchGenerateMissingQRCodes() {
 const CARD_CONFIG = {
   TEMPLATE_SLIDE_ID: '13hmS49cHuIgX-P0lYxa-rJ_o29xNnNExr3v2BaLcdKw',
   OUTPUT_FOLDER_ID: '1XzD7WujBRisXYkp2WFtPoqcrVzHloT6T',
-  QR_API: "https://quickchart.io/qr?size=300x300&text="
+  QR_API: "https://quickchart.io/qr?size=300x300&text=",
+  SHARE_PAGE_URL: "https://jirehwang.github.io/LKC1958_June_1.github.io/apps/LKC_SundayserviceAttendance/card.html",
+  SHARE_UID_PROPERTY_PREFIX: "MEMBER_CARD_SHARE_UID_",
+  SHARE_TOKEN_PROPERTY_PREFIX: "MEMBER_CARD_SHARE_TOKEN_"
 };
+
+function _memberCardShareUidKey(uid) {
+  return CARD_CONFIG.SHARE_UID_PROPERTY_PREFIX + String(uid || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_");
+}
+
+function _newMemberCardShareToken() {
+  return Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "").slice(0, 16);
+}
+
+function _findMemberByUidForCardShare(uid) {
+  const normalizedUid = String(uid || "").trim().toUpperCase();
+  if (!normalizedUid) return null;
+  const members = getCachedMembers();
+  for (let i = 0; i < members.length; i++) {
+    const rowUid = String(members[i][7] || "").trim();
+    if (rowUid.toUpperCase() === normalizedUid) {
+      return { name: String(members[i][0] || "").trim(), uid: rowUid };
+    }
+  }
+  return null;
+}
+
+/**
+ * 產生或重用個人卡片分享連結。
+ * 分享碼只儲存在 Script Properties，網址不直接暴露 UID；卡片資料仍以目前名單為準。
+ */
+function getMemberCardShareLink(member) {
+  const requestedUid = String(member && member.uid || "").trim();
+  if (!requestedUid || requestedUid === "無編號") {
+    return { success: false, msg: "缺少有效的系統編號" };
+  }
+
+  const memberRecord = _findMemberByUidForCardShare(requestedUid);
+  if (!memberRecord) {
+    return { success: false, msg: "請先儲存會友資料，再建立分享連結" };
+  }
+
+  const properties = PropertiesService.getScriptProperties();
+  const uidKey = _memberCardShareUidKey(memberRecord.uid);
+  let shareToken = properties.getProperty(uidKey);
+  if (!shareToken || !properties.getProperty(CARD_CONFIG.SHARE_TOKEN_PROPERTY_PREFIX + shareToken)) {
+    shareToken = _newMemberCardShareToken();
+    properties.setProperty(uidKey, shareToken);
+    properties.setProperty(CARD_CONFIG.SHARE_TOKEN_PROPERTY_PREFIX + shareToken, memberRecord.uid);
+  }
+
+  return {
+    success: true,
+    name: memberRecord.name,
+    shareToken: shareToken,
+    shareUrl: CARD_CONFIG.SHARE_PAGE_URL + "?share=" + encodeURIComponent(shareToken)
+  };
+}
+
+/**
+ * 由不可猜測的分享碼取得目前的會員卡片。
+ * 此 action 僅接受已簽發的分享碼，不接受 UID 或姓名查詢。
+ */
+function getMemberCardByShareToken(payload) {
+  const shareToken = String(payload && (payload.token || payload.shareToken) || "").trim();
+  if (!/^[A-Za-z0-9_-]{24,120}$/.test(shareToken)) {
+    return { success: false, msg: "分享連結無效或已失效" };
+  }
+
+  const properties = PropertiesService.getScriptProperties();
+  const uid = properties.getProperty(CARD_CONFIG.SHARE_TOKEN_PROPERTY_PREFIX + shareToken);
+  const memberRecord = _findMemberByUidForCardShare(uid);
+  if (!memberRecord) {
+    return { success: false, msg: "分享連結無效或會友資料已不存在" };
+  }
+
+  const card = previewMemberCard({ name: memberRecord.name, uid: memberRecord.uid });
+  if (!card || !card.success) return card || { success: false, msg: "卡片產生失敗" };
+  return { success: true, name: memberRecord.name, base64: card.base64 };
+}
 
 /**
  * 7. 產生個人卡片（儲存 JPG 到雲端硬碟）

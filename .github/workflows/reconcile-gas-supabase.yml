@@ -73,3 +73,13 @@ jobs:
           if [[ -n "$AUDIT_TO" ]]; then args+=(--to "$AUDIT_TO"); fi
           if [[ -n "$AUDIT_DOMAINS" ]]; then args+=(--domains "$AUDIT_DOMAINS"); fi
           node scripts/reconcile-gas-supabase.js "${args[@]}"
+
+      - name: Write failure summary
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "### ⚠️ GAS ↔ Supabase 對帳稽核失敗"
+            echo "- 請檢視上方 step log 與 \`SYNC_RUNS\` / \`SYNC_ITEMS\` / \`SYNC_REPAIR_QUEUE\` 帳本。"
+            echo "- 若屬暫時連線問題，可於確認後透過 workflow_dispatch 重新執行。"
+          } >> "$GITHUB_STEP_SUMMARY"

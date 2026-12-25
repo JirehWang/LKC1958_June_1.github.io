@@ -1,4 +1,5 @@
 const CACHE_NAME = 'lkc-pwa-safe-v20260826';
+const MAX_STATIC_CACHE_ENTRIES = 80;
 const STATIC_CACHE_EXTENSIONS = /\.(?:css|png|jpg|jpeg|webp|gif|svg|ico|woff2?)$/i;
 const isGitHub = typeof self !== 'undefined' && self.location && self.location.hostname.includes('github.io');
 const STATIC_CACHE_PATHS = isGitHub ? ['/LKC1958_June_1.github.io/manifest.json'] : ['/manifest.json'];
@@ -60,10 +61,18 @@ self.addEventListener('fetch', event => {
       return cache.match(request).then(cachedResponse => {
         const fetchPromise = fetch(request).then(networkResponse => {
           if (networkResponse && networkResponse.status === 200) {
-            cache.put(request, networkResponse.clone());
+            cache.put(request, networkResponse.clone()).then(() => {
+              cache.keys().then(keys => {
+                if (keys.length > MAX_STATIC_CACHE_ENTRIES) {
+                  return Promise.all(
+                    keys.slice(0, keys.length - MAX_STATIC_CACHE_ENTRIES).map(k => cache.delete(k))
+                  );
+                }
+              }).catch(() => {});
+            }).catch(() => {});
           }
           return networkResponse;
-        });
+        }).catch(() => cachedResponse);
         return cachedResponse || fetchPromise;
       });
     })

@@ -13,6 +13,7 @@ const _GROUP_ACTIONS = new Set([
   'getGroups', 'verifyGroup', 'createGroup', 'findGroupByCode',
   'getGroupRoleCatalog', 'saveGroupRoleCatalog', 'verifyGroupRoleAdmin',
   'checkGroupStatus', 'initGroup', 'submitAttendance', 'updateMemberList',
+  'getGroupRoleCatalog', 'saveGroupRoleCatalog', 'verifyGroupRoleAdmin',
   'updateAttendanceRecord', 'deleteAttendanceRecord',
   'getStats', 'getAllGroupsStats', 'getAllGroupMembers', 'getAdminGroupsList',
   'updateGroupInfo', 'getWeeklyReport', 'getMemberSuggestions',
@@ -48,11 +49,6 @@ function doPost(e) {
     }
 
     const action = body.action;
-
-    // 🎵 讚美歌曲：歌曲 UUID、歌曲內容與日期綁定分離
-    if (typeof action === 'string' && action.indexOf('praise_') === 0) {
-      return praiseJson_(praiseHandleRequest_(body));
-    }
 
     // 🗓️ 行事曆分流
     if (typeof action === 'string' && (action.indexOf('cal_') === 0 || action === 'load' || action === 'save' || action === 'ai_parse')) {
@@ -114,7 +110,7 @@ function _handleMinistryRequest(body) {
   const token  = body.token;
   const data   = body.data || {};
 
-  if (token !== SECRET_TOKEN) {
+  if (!isValidSharedGasToken_(token)) {
     return _groupResponseJSON({ success: false, message: "Unauthorized: 金鑰驗證失敗" });
   }
 
@@ -159,6 +155,7 @@ function _handleMinistryRequest(body) {
       // AI
       case 'ministry_parseWithAI':          result = { status: 'success', data: ministry_parseWithAI(data) }; break;
       case 'ministry_proofreadFields':     result = { status: 'success', data: ministry_proofreadFields(data) }; break;
+      case 'ministry_parseBulletinUpload': result = { status: 'success', data: ministry_parseBulletinUpload(data) }; break;
 
       // 小組成員身分管理（橋接到小組系統）
       case 'ministry_getGroupMembers':
@@ -211,6 +208,10 @@ function _handleAttendanceRequest(body) {
       result = previewMemberCard(payload); break;
     case 'generateMemberCard':
       result = generateMemberCard(payload); break;
+    case 'getMemberCardShareLink':
+      result = getMemberCardShareLink(payload); break;
+    case 'getMemberCardByShareToken':
+      result = getMemberCardByShareToken(payload); break;
 
     // ===== 點名系統 =====
     case 'getGroupConfig':
@@ -229,10 +230,43 @@ function _handleAttendanceRequest(body) {
       result = updateDeviceMode(payload.userId || payload[0], payload.mode || payload[1]); break;
     case 'getQuickSyncData':
       result = getQuickSyncData(payload.type || payload[0], payload.userId || payload[1], payload.date || payload[2]); break;
+    case 'flushAttendanceTemp':
+      result = flushAttendanceTemp(
+        Array.isArray(payload) ? payload[0] : (payload && (payload.type || payload.scope)),
+        Array.isArray(payload) ? payload[1] : (payload && payload.userId)
+      ); break;
+
+    // ===== 會員大會（AGM） =====
+    case 'createAgmSession':
+      result = createAgmSession(
+        Array.isArray(payload) ? payload[0] : (payload && payload.meetingTitle),
+        Array.isArray(payload) ? payload[1] : (payload && payload.createdBy)
+      ); break;
+    case 'getAgmSessions':
+      result = getAgmSessions(); break;
+    case 'getAgmCheckinState':
+      result = getAgmCheckinState(
+        Array.isArray(payload) ? payload[0] : (payload && typeof payload === 'object' ? payload.scope : payload)
+      ); break;
+    case 'clearAgmCheckinState':
+      result = clearAgmCheckinState(
+        Array.isArray(payload) ? payload[0] : (payload && typeof payload === 'object' ? payload.scope : payload)
+      ); break;
+    case 'setAgmLeaveState':
+      result = setAgmLeaveState(
+        Array.isArray(payload) ? payload[0] : (payload && payload.nameOrUid),
+        Array.isArray(payload) ? payload[1] : (payload && payload.isOnLeave),
+        Array.isArray(payload) ? payload[2] : (payload && payload.scope),
+        Array.isArray(payload) ? payload[3] : (payload && payload.userId)
+      ); break;
+    case 'saveAgmAttendance':
+      result = saveAgmAttendance(payload); break;
 
     // ===== 統計查詢 =====
     case 'getAttendanceStats':
       result = getAttendanceStats(payload); break;
+    case 'getAttendanceSummary':
+      result = getAttendanceSummary(payload); break;
     case 'getAttendanceTrend':
       result = getAttendanceTrend(payload); break;
     case 'getAttendanceRecords':
@@ -260,7 +294,7 @@ function _handleGroupRequest(body) {
   const data   = body.data || {};
 
   // 🛡️ Token 驗證
-  if (token !== SECRET_TOKEN) {
+  if (!isValidSharedGasToken_(token)) {
     return _groupResponseJSON({ success: false, message: "Unauthorized: 金鑰驗證失敗" });
   }
 
@@ -280,6 +314,9 @@ function _handleGroupRequest(body) {
       break;
     case 'createGroup': {
       result = handleCreateGroupWithHierarchy(data);
+      if (result && result.success && typeof firebaseInvalidate === 'function') {
+        firebaseInvalidate(['getDistrictsAndClusters']);
+      }
       break;
     }
     case 'findGroupByCode':          result = findGroupByCode(data.groupCode); break;
@@ -287,6 +324,9 @@ function _handleGroupRequest(body) {
     case 'initGroup':                result = initGroup(data.groupName, data.members); break;
     case 'submitAttendance':         result = submitAttendance(data.groupName, data.date, data.present, data.absent, data.newFriends); break;
     case 'updateMemberList':         result = updateMemberList(data.groupName, data.members); break;
+    case 'getGroupRoleCatalog':      result = getGroupRoleCatalog(data.groupType); break;
+    case 'saveGroupRoleCatalog':     result = saveGroupRoleCatalog(data.groupType, data.roles, data.adminCode || data.authCode); break;
+    case 'verifyGroupRoleAdmin':     result = verifyGroupRoleAdmin(data.adminCode || data.authCode); break;
     case 'updateAttendanceRecord':   result = updateAttendanceRecord(data.groupName, data.originalDate, data.newDate, data.present, data.absent, data.newFriends); break;
     case 'deleteAttendanceRecord':   result = deleteAttendanceRecord(data.groupName, data.originalDate); break;
     case 'getGroupRoleCatalog':      result = getGroupRoleCatalog(data.groupType); break;
@@ -315,22 +355,40 @@ function _handleGroupRequest(body) {
       result = updateGroupInfo(data.uuid, data.oldName, data.newName, data.newCode, data.newStatus);
       if (result && result.success) {
         writeGroupHierarchyFields(data.uuid, data.districtUuid, data.clusterUuid);
+        if (typeof firebaseInvalidate === 'function') {
+          firebaseInvalidate(['getDistrictsAndClusters']);
+        }
       }
       break;
     }
     case 'getWeeklyReport':          result = getWeeklyReport(data); break;
 
-    case 'happyGroup_conclude':      result = happyGroup_conclude(data.groupName, data.bestToUpgrade, data.authCode); break;
-    case 'happyGroup_delete':        result = happyGroup_delete(data.groupName, data.authCode); break;
+    case 'happyGroup_conclude':
+      result = happyGroup_conclude(data.groupName, data.bestToUpgrade, data.authCode);
+      if (result && result.success && typeof firebaseInvalidate === 'function') {
+        firebaseInvalidate(['getDistrictsAndClusters']);
+      }
+      break;
+    case 'happyGroup_delete':
+      result = happyGroup_delete(data.groupName, data.authCode);
+      if (result && result.success && typeof firebaseInvalidate === 'function') {
+        firebaseInvalidate(['getDistrictsAndClusters']);
+      }
+      break;
     case 'happyGroup_getArchives':   result = happyGroup_getArchives(); break;
     case 'happyGroup_getArchiveContent': result = happyGroup_getArchiveContent(data.fileId); break;
 
     // ===== 牧區與小組群 =====
     case 'getDistrictsAndClusters':
+      result = handleHierarchyAction(action, data);
+      break;
     case 'createDistrict':
     case 'createGroupCluster':
     case 'updateClusterGroups':
       result = handleHierarchyAction(action, data);
+      if (result && result.success && typeof firebaseInvalidate === 'function') {
+        firebaseInvalidate(['getDistrictsAndClusters']);
+      }
       break;
 
     default:
@@ -349,11 +407,6 @@ function doGet(e) {
     const cat = e.parameter.cat;
     const grp = e.parameter.grp;
 
-    // 🎵 讚美歌曲對外讀取 API
-    if (action === 'loadPraiseByDate' || action === 'loadPraiseSong' || action === 'listPraiseSongs') {
-      return praiseHandleGet_(e);
-    }
-
     // 1. 處理 QR 掃描點名請求
     if (action === 'syncClickToServer') {
       const result = handleQrScanRequest(e);
@@ -369,8 +422,7 @@ function doGet(e) {
       
       return HtmlService.createHtmlOutput(
         '<meta http-equiv="refresh" content="0; URL=' + redirectUrl + '">'
-      )
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+      );
     }
 
     // 3. 其他請求
@@ -386,8 +438,10 @@ function doGet(e) {
 /**
  * 取得試算表實例
  */
+let _mainSsCache = null;
 function getSS() {
-  return SpreadsheetApp.openById(SPREADSHEET_ID);
+  if (!_mainSsCache) _mainSsCache = SpreadsheetApp.openById(SPREADSHEET_ID);
+  return _mainSsCache;
 }
 
 /**
@@ -409,7 +463,7 @@ function _handleCalendarRequest(body) {
   const token  = body.token;
   const data   = body.data || {};
 
-  if (token !== SECRET_TOKEN) {
+  if (!isValidSharedGasToken_(token)) {
     return _groupResponseJSON({ success: false, message: "Unauthorized: 金鑰驗證失敗" });
   }
 
@@ -483,7 +537,7 @@ function _handleWorshipRequest(body) {
   const token  = body.token;
   const data   = body.data || {};
 
-  if (token !== SECRET_TOKEN) {
+  if (!isValidSharedGasToken_(token)) {
     return _groupResponseJSON({ success: false, message: "Unauthorized: 金鑰驗證失敗" });
   }
 

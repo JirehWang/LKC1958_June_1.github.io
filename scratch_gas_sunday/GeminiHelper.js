@@ -125,7 +125,12 @@ function callGemini(systemPrompt, userText, opts) {
   props.setProperty(countKey, (currentCount + 1).toString());
 
   // ── 3. 依 AI_Config 的 *_API_KEY 列出順序進行備援呼叫 ──
-  const priorityList = _getAiProviderOrder();
+  const requestedProvider = String(opts.provider || "").trim();
+  const supportedProviders = ["Gemini", "NVIDIA", "OpenRouter"];
+  if (requestedProvider && supportedProviders.indexOf(requestedProvider) === -1) {
+    throw new Error("不支援的 AI 供應商：" + requestedProvider);
+  }
+  const priorityList = requestedProvider ? [requestedProvider] : _getAiProviderOrder();
   let lastError = "";
 
   for (let i = 0; i < priorityList.length; i++) {
@@ -155,6 +160,14 @@ function callGemini(systemPrompt, userText, opts) {
   }
 
   throw new Error("所有 AI 備援模型均呼叫失敗。詳細錯誤紀錄: " + lastError);
+}
+
+/**
+ * 透過中央 AI 設定呼叫 OpenRouter，並停用其他供應商備援。
+ */
+function callOpenRouter(systemPrompt, userText, opts) {
+  const callOptions = Object.assign({}, opts || {}, { provider: "OpenRouter" });
+  return callGemini(systemPrompt, userText, callOptions);
 }
 
 // ── 4. 輔助連線函式 ──

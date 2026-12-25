@@ -26,7 +26,7 @@ const TABLE_ALLOWLIST: Record<string, Set<string>> = {
   // Re-enable only behind an authenticated Edge Function.
 
   // LKC_SundayserviceAttendance
-  attendance_records: new Set(['upsert', 'update']),
+  attendance_records: new Set(['upsert', 'update', 'delete']),
   church_members: new Set(['insert', 'update', 'delete']),
 
   // LKC_worship
@@ -83,6 +83,14 @@ function jsonResponse(body: unknown, status: number, origin: string | null): Res
   });
 }
 
+const ALLOWED_COLUMN_NAME = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+const MAX_FILTERS = 50;
+const MAX_BATCH_ROWS = 1000;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get('origin');
 
@@ -122,6 +130,40 @@ Deno.serve(async (req: Request) => {
 
   if ((op === 'update' || op === 'delete') && (!Array.isArray(filters) || filters.length === 0)) {
     return jsonResponse({ error: { message: `${op} requires at least one filter` } }, 400, origin);
+  }
+  if (!Array.isArray(filters) || filters.length > MAX_FILTERS) {
+    return jsonResponse({ error: { message: `filters must be an array of at most ${MAX_FILTERS} items` } }, 400, origin);
+  }
+  if (op === 'insert' || op === 'upsert' || op === 'update') {
+    const validObject = isPlainObject(payload) && Object.keys(payload).length > 0;
+    const validArray = Array.isArray(payload) && payload.length > 0 && payload.length <= MAX_BATCH_ROWS && payload.every(isPlainObject);
+    if (!validObject && !validArray) {
+      return jsonResponse({ error: { message: `Invalid payload for ${op} (must be non-empty object or array of <= ${MAX_BATCH_ROWS} objects)` } }, 400, origin);
+    }
+    if (op === 'update' && !validObject) {
+      return jsonResponse({ error: { message: 'update payload must be a non-empty object' } }, 400, origin);
+    }
+  }
+
+  for (const f of filters) {
+    if (!f || !f.type) {
+      return jsonResponse({ error: { message: 'Invalid filter specification' } }, 400, origin);
+    }
+    if (f.type === 'or') {
+      if (typeof f.expr !== 'string' || f.expr.length === 0 || f.expr.length > 1000) {
+        return jsonResponse({ error: { message: 'Invalid or filter expression' } }, 400, origin);
+      }
+      continue;
+    }
+    if (!['eq', 'neq', 'gte', 'lte', 'is', 'in'].includes(f.type)) {
+      return jsonResponse({ error: { message: `Unsupported filter type: ${String(f.type)}` } }, 400, origin);
+    }
+    if (typeof f.column !== 'string' || !ALLOWED_COLUMN_NAME.test(f.column)) {
+      return jsonResponse({ error: { message: 'Invalid filter column name' } }, 400, origin);
+    }
+    if (f.type === 'in' && (!Array.isArray(f.values) || f.values.length > MAX_BATCH_ROWS)) {
+      return jsonResponse({ error: { message: `in filter values must be an array of <= ${MAX_BATCH_ROWS} items` } }, 400, origin);
+    }
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {

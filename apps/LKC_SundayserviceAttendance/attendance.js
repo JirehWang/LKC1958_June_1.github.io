@@ -922,19 +922,36 @@ function executeRevoke(uid, displayName) {
     }).getQuickSyncData(currentAttType, attUserId, selectedDateStr);
   }
   
+  function handleAutoSyncVisibilityChange() {
+    if (typeof document !== 'undefined' && !document.hidden && attSyncTimer && !isSleeping) {
+      fetchRemoteStatus();
+    }
+  }
+
   function startAutoSync() { 
     stopAutoSync(); 
     startAttendanceTempSync();
     attSyncTimer = setInterval(function() {
+      if (typeof document !== 'undefined' && document.hidden) return;
       if (Date.now() - lastActiveTime > 20000) {
         if (!isSleeping) { isSleeping = true; updateBadgeUI(true); }
         return; 
       }
       fetchRemoteStatus();
-    }, 10000); 
+    }, 10000);
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', handleAutoSyncVisibilityChange);
+    }
   }
   
-  function stopAutoSync() { if (attSyncTimer) clearInterval(attSyncTimer); stopAttendanceTempSync(); }
+  function stopAutoSync() {
+    if (attSyncTimer) clearInterval(attSyncTimer);
+    attSyncTimer = null;
+    if (typeof document !== 'undefined' && document.removeEventListener) {
+      document.removeEventListener('visibilitychange', handleAutoSyncVisibilityChange);
+    }
+    stopAttendanceTempSync();
+  }
 
   async function submitAttendance() {
     var checked = document.querySelectorAll('.att-item.selected input:checked:not([disabled])');

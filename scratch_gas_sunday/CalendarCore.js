@@ -42,6 +42,69 @@ function callGeminiApi(prompt, rawText) {
 }
 
 /**
+ * 辨識禱告會手寫稿圖片。
+ * Gemini key 僅由 GAS 端共用 GeminiHelper 讀取，前端不接觸金鑰。
+ */
+function cal_parsePrayerImage(data) {
+  data = data || {};
+  const apiKey = _getGeminiApiKey();
+  const model = _getGeminiModel();
+  if (!apiKey) {
+    throw new Error('未設定 GEMINI_API_KEY，請檢查 LKC系統設定試算表的 AI_Config。');
+  }
+
+  const mimeType = data.mimeType || 'image/jpeg';
+  const supportedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+  if (supportedTypes.indexOf(mimeType) === -1) {
+    throw new Error('僅支援 PNG、JPG 或 WebP 圖片。');
+  }
+
+  const base64Data = data.base64Data;
+  if (!base64Data || typeof base64Data !== 'string') {
+    throw new Error('未接收到有效的圖片資料。');
+  }
+
+  const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+    encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
+  const systemPrompt = [
+    '你是一個專業的林口長老教會助理。請仔細辨識這張手寫禱告會草稿圖片中的所有中文與英文文字，並整理成結構化純文字。',
+    '請保留原稿的編號、標題及條列層級。請依圖文結構辨識經文或金句區塊（例如「經文」、「金句」、書卷名加章節），只輸出經文代號，例如「羅 8:26」；不要輸出經文全文、引號內的經文內容或自行補寫經文。',
+    '若經文與禱告項目混在同一段，經文代號另列一行，其他禱告內容照原稿保留。沒有清楚看見經文代號時，不要猜測或新增。',
+    '不要加入 Markdown 標籤或額外說明，直接回傳可供禱告會 PPT 匯入的純文字。'
+  ].join('\n');
+
+  const response = UrlFetchApp.fetch(apiUrl, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      contents: [{
+        parts: [
+          { text: systemPrompt },
+          { inlineData: { mimeType: mimeType, data: base64Data } }
+        ]
+      }]
+    }),
+    muteHttpExceptions: true
+  });
+
+  const responseCode = response.getResponseCode();
+  const responseText = response.getContentText();
+  if (responseCode !== 200) {
+    throw new Error('Gemini API 回傳錯誤 (' + responseCode + '): ' + responseText.substring(0, 500));
+  }
+
+  const responseJson = JSON.parse(responseText);
+  const candidates = responseJson.candidates || [];
+  const parts = candidates[0] && candidates[0].content && candidates[0].content.parts;
+  const extractedText = parts && parts[0] && parts[0].text;
+  if (!extractedText) {
+    throw new Error('Gemini API 未回傳可辨識的文字。');
+  }
+
+  return { success: true, text: extractedText.trim() };
+}
+
+/**
  * 核心：儲存資料到三張獨立工作表
  */
 function saveEvents(events) {

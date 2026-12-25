@@ -62,7 +62,7 @@
           ".read": true,
           "$logId": {
             ".write": "!data.exists()",
-            ".validate": "newData.hasChildren(['schemaVersion', 'time', 'system', 'level'])"
+            ".validate": "$date.matches(/^\\d{4}-\\d{2}-\\d{2}$/) && newData.hasChildren(['schemaVersion', 'time', 'system', 'level']) && newData.child('schemaVersion').isNumber() && newData.child('schemaVersion').val() >= 1 && newData.child('time').isString() && newData.child('time').val().length <= 64 && newData.child('system').isString() && newData.child('system').val().length <= 120 && (newData.child('level').val() == 'critical' || newData.child('level').val() == 'error' || newData.child('level').val() == 'warn' || newData.child('level').val() == 'info') && (!newData.child('message').exists() || (newData.child('message').isString() && newData.child('message').val().length <= 2000))"
           }
         }
       }

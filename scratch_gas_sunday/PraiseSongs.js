@@ -337,7 +337,7 @@ function praiseHandleRequest_(body) {
   const request = body || {};
   const action = praiseClean_(request.action);
   const data = request.data || request.payload || {};
-  if (!praiseActionIsRead_(action) && request.token !== SECRET_TOKEN) {
+  if (!praiseActionIsRead_(action) && !isValidSharedGasToken_(request.token)) {
     return praiseError_('UNAUTHORIZED', '讚美資料寫入需要有效授權');
   }
 

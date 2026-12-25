@@ -578,15 +578,30 @@ function isOfficialMemberActive(member) {
       .getAgmCheckinState(scope);
   }
 
+  function handleAgmVisibilityChange() {
+    if (typeof document !== 'undefined' && !document.hidden && agmPollTimer) {
+      pollAgmCheckins();
+    }
+  }
+
   function startAgmCheckinPolling() {
     stopAgmCheckinPolling();
     pollAgmCheckins();
-    agmPollTimer = setInterval(pollAgmCheckins, 5000);
+    agmPollTimer = setInterval(function() {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      pollAgmCheckins();
+    }, 5000);
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', handleAgmVisibilityChange);
+    }
   }
 
   window.stopAgmCheckinPolling = function() {
     if (agmPollTimer) clearInterval(agmPollTimer);
     agmPollTimer = null;
+    if (typeof document !== 'undefined' && document.removeEventListener) {
+      document.removeEventListener('visibilitychange', handleAgmVisibilityChange);
+    }
   };
 
   window.syncAgmCheckins = function() {

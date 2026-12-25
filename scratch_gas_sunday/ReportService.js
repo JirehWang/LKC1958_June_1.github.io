@@ -29,6 +29,83 @@ function _countGendersByUids(uids, lookups) {
   return { male, female };
 }
 
+/**
+ * 公開 Dashboard 專用的匿名摘要。
+ * 只保留人數欄位，避免把姓名、UID 或 details 傳到公開頁面。
+ */
+function _toAttendanceSummary(data) {
+  const source = data || {};
+  const count = value => {
+    const number = Number(value);
+    return Number.isFinite(number) && number >= 0 ? number : 0;
+  };
+  const summary = {
+    presentCount: count(source.presentCount),
+    newFriends: count(source.newFriends),
+    nfMale: count(source.nfMale),
+    nfFemale: count(source.nfFemale),
+    presentMale: count(source.presentMale),
+    presentFemale: count(source.presentFemale)
+  };
+  if (source.avgCount !== undefined) summary.avgCount = count(source.avgCount);
+  if (source.validDays !== undefined) summary.validDays = count(source.validDays);
+  return summary;
+}
+
+/**
+ * 公開 Dashboard 使用的出席摘要端點。
+ * 內部沿用既有統計邏輯，但網路回應永遠不含 details。
+ */
+function getAttendanceSummary(req) {
+  return _toAttendanceSummary(getAttendanceStats(req || {}));
+}
+/**
+ * 統一讀取統計基準名單。
+ *
+ * 「會友名單」使用 姓名／系統編號；「會員名單」使用 會員姓名／會友編號，
+ * 且正式會員名單沒有性別與不列入統計欄位。統計不可直接假設前者欄位，
+ * 否則正式會員的 UID 會全部變成空白，出席率也就全部算成 0。
+ */
+function _getStatsMemberRows(ss, baseSheetName) {
+  // 與正式會員管理頁共用完整性檢查，避免統計直接讀到尚未補齊的部分工作表。
+  if (baseSheetName === '會員名單' && typeof getOfficialMembers === 'function') {
+    getOfficialMembers();
+  }
+
+  const sheet = ss.getSheetByName(baseSheetName);
+  if (!sheet) return [];
+
+  const data = sheet.getDataRange().getValues();
+  if (!data || data.length <= 1) return [];
+
+  const headers = data[0].map(h => String(h || '').trim());
+  const findHeader = names => {
+    for (const name of names) {
+      const index = headers.indexOf(name);
+      if (index !== -1) return index;
+    }
+    return -1;
+  };
+
+  const nameIdx = findHeader(['姓名', '會員姓名']);
+  const genderIdx = findHeader(['性別']);
+  const uidIdx = findHeader(['系統編號', '會友編號']);
+  const excludeIdx = findHeader(['不列入統計']);
+  const lookups = getMemberLookups() || {};
+  const nameToUid = lookups.n2u || {};
+  const uidToGender = lookups.u2g || {};
+
+  return data.slice(1).map(row => {
+    const name = String(nameIdx !== -1 ? row[nameIdx] || '' : row[0] || '').trim();
+    const rawUid = String(uidIdx !== -1 ? row[uidIdx] || '' : '').trim();
+    const uid = rawUid || nameToUid[name] || '';
+    const gender = String(genderIdx !== -1 ? row[genderIdx] || '' : (uidToGender[uid] || '')).trim();
+    const excludeValue = excludeIdx !== -1 ? row[excludeIdx] : false;
+    const isExcluded = excludeValue === true || String(excludeValue).toUpperCase() === 'TRUE';
+    return { name, gender, uid, isExcluded };
+  }).filter(member => member.name);
+}
+
 /** 統計主入口 */
 function getAttendanceStats(req) {
   const ss = getSS();
@@ -63,6 +140,8 @@ function _getSingleDayStats(ss, type, dateStr, baseSheetName) {
   if (!sheet) return result;
 
   const lookups = getMemberLookups();
+  const members = _getStatsMemberRows(ss, baseSheetName);
+  const eligibleUids = new Set(members.filter(member => !member.isExcluded && member.uid).map(member => member.uid));
   const data = sheet.getDataRange().getValues();
   let presentUidSet = new Set();
   for (let i = 1; i < data.length; i++) {
@@ -74,30 +153,21 @@ function _getSingleDayStats(ss, type, dateStr, baseSheetName) {
       break;
     }
   }
+  const scopedPresentUids = [...presentUidSet].filter(uid => eligibleUids.has(uid));
   // 性別從 cache 反查
-  const g = _countGendersByUids([...presentUidSet], lookups);
+  const g = _countGendersByUids(scopedPresentUids, lookups);
   result.presentMale = g.male;
   result.presentFemale = g.female;
-  result.presentCount = presentUidSet.size;
+  result.presentCount = scopedPresentUids.length;
   result.newFriends = result.nfMale + result.nfFemale;
 
   // 詳細：以名單為基礎列出每人狀態
-  const memberSheet = ss.getSheetByName(baseSheetName);
-  if (!memberSheet) return result;
-  const memData = memberSheet.getDataRange().getValues();
-  const nameIdx = memData[0].indexOf("姓名");
-  const genderIdx = memData[0].indexOf("性別");
-  const excludeIdx = memData[0].indexOf("不列入統計");
-  const uidIdx = memData[0].indexOf("系統編號");
-
-  for (let i = 1; i < memData.length; i++) {
-    const name = nameIdx !== -1 ? memData[i][nameIdx] : memData[i][0];
-    const gender = genderIdx !== -1 ? memData[i][genderIdx] : "";
-    const uid = uidIdx !== -1 ? String(memData[i][uidIdx] || "").trim() : "";
-    const isExcluded = excludeIdx !== -1 ? (memData[i][excludeIdx] === true || memData[i][excludeIdx] === "TRUE") : false;
-    const attended = uid && presentUidSet.has(uid);
-    if (!isExcluded || attended) result.details.push({ name, gender, uid, count: attended ? 1 : 0, attended, rate: 0 });
-  }
+  members.forEach(member => {
+    const attended = !!member.uid && presentUidSet.has(member.uid);
+    if (!member.isExcluded || attended) {
+      result.details.push({ name: member.name, gender: member.gender, uid: member.uid, count: attended ? 1 : 0, attended, rate: 0 });
+    }
+  });
   result.details.sort((a, b) => (b.attended ? 1 : 0) - (a.attended ? 1 : 0));
   return result;
 }
@@ -112,6 +182,8 @@ function _getRangeStats(ss, type, startStr, endStr, baseSheetName) {
   if (!sheet) return result;
 
   const lookups = getMemberLookups();
+  const members = _getStatsMemberRows(ss, baseSheetName);
+  const eligibleUids = new Set(members.filter(member => !member.isExcluded && member.uid).map(member => member.uid));
   const data = sheet.getDataRange().getValues();
   let validDays = 0;
   const attendanceMap = {}; // uid -> count
@@ -124,7 +196,7 @@ function _getRangeStats(ss, type, startStr, endStr, baseSheetName) {
       const dayMale = Number(data[i][2] || 0), dayFemale = Number(data[i][3] || 0);
       if (listStr === "" && dayMale === 0 && dayFemale === 0) continue;
       validDays++;
-      const dayUids = parseAttendanceList(listStr);
+      const dayUids = parseAttendanceList(listStr).filter(uid => eligibleUids.has(uid));
       const g = _countGendersByUids(dayUids, lookups);
       totalPresentMale += g.male;
       totalPresentFemale += g.female;
@@ -144,21 +216,12 @@ function _getRangeStats(ss, type, startStr, endStr, baseSheetName) {
   }
 
   // 詳細：以名單為基礎
-  const memberSheet = ss.getSheetByName(baseSheetName);
-  if (!memberSheet) return result;
-  const memData = memberSheet.getDataRange().getValues();
-  const nameIdx = memData[0].indexOf("姓名"), genderIdx = memData[0].indexOf("性別"), excludeIdx = memData[0].indexOf("不列入統計"), uidIdx = memData[0].indexOf("系統編號");
-
-  for (let i = 1; i < memData.length; i++) {
-    const name = nameIdx !== -1 ? memData[i][nameIdx] : memData[i][0];
-    const gender = genderIdx !== -1 ? memData[i][genderIdx] : "";
-    const uid = uidIdx !== -1 ? String(memData[i][uidIdx] || "").trim() : "";
-    const isExcluded = excludeIdx !== -1 ? (memData[i][excludeIdx] === true || memData[i][excludeIdx] === "TRUE") : false;
-    const count = (uid && attendanceMap[uid]) || 0;
-    if (!isExcluded || count > 0) {
-      result.details.push({ name, gender, uid, count, rate: validDays > 0 ? Math.round((count / validDays) * 100) : 0 });
+  members.forEach(member => {
+    if (!member.isExcluded) {
+      const count = (member.uid && attendanceMap[member.uid]) || 0;
+      result.details.push({ name: member.name, gender: member.gender, uid: member.uid, count, rate: validDays > 0 ? Math.round((count / validDays) * 100) : 0 });
     }
-  }
+  });
   result.details.sort((a, b) => b.rate - a.rate);
   return result;
 }
@@ -169,6 +232,8 @@ function _getRangeStats(ss, type, startStr, endStr, baseSheetName) {
 function _getCombinedRangeStats(ss, startStr, endStr, baseSheetName, targetTypes) {
   const startNum = toDateNum(startStr), endNum = toDateNum(endStr);
   const lookups = getMemberLookups();
+  const members = _getStatsMemberRows(ss, baseSheetName);
+  const eligibleUids = new Set(members.filter(member => !member.isExcluded && member.uid).map(member => member.uid));
   let serviceDates = new Set(), memberDatesMap = {}, uniqueDailyAttendance = {}, nfMaleTotal = 0, nfFemaleTotal = 0;
 
   targetTypes.forEach(type => {
@@ -186,7 +251,7 @@ function _getCombinedRangeStats(ss, startStr, endStr, baseSheetName, targetTypes
         nfMaleTotal += dMale;
         nfFemaleTotal += dFemale;
         if (!uniqueDailyAttendance[dateKey]) uniqueDailyAttendance[dateKey] = {};
-        const uids = parseAttendanceList(listStr);
+        const uids = parseAttendanceList(listStr).filter(uid => eligibleUids.has(uid));
         uids.forEach(uid => {
           if (!memberDatesMap[uid]) memberDatesMap[uid] = new Set();
           memberDatesMap[uid].add(dateKey);
@@ -205,22 +270,13 @@ function _getCombinedRangeStats(ss, startStr, endStr, baseSheetName, targetTypes
     }
   }
 
-  const memberSheet = ss.getSheetByName(baseSheetName);
-  if (!memberSheet) return { presentCount: 0, newFriends: 0, nfMale: 0, nfFemale: 0, presentMale: 0, presentFemale: 0, avgCount: 0, validDays, details: [] };
-  const memData = memberSheet.getDataRange().getValues();
-  const nameIdx = memData[0].indexOf("姓名"), genderIdx = memData[0].indexOf("性別"), excludeIdx = memData[0].indexOf("不列入統計"), uidIdx = memData[0].indexOf("系統編號");
-
-  for (let i = 1; i < memData.length; i++) {
-    const name = nameIdx !== -1 ? memData[i][nameIdx] : memData[i][0];
-    const gender = genderIdx !== -1 ? memData[i][genderIdx] : "";
-    const uid = uidIdx !== -1 ? String(memData[i][uidIdx] || "").trim() : "";
-    const isExcluded = excludeIdx !== -1 ? (memData[i][excludeIdx] === true || memData[i][excludeIdx] === "TRUE") : false;
-    const count = (uid && memberDatesMap[uid]) ? memberDatesMap[uid].size : 0;
-    if (!isExcluded || count > 0) {
+  members.forEach(member => {
+    if (!member.isExcluded) {
+      const count = (member.uid && memberDatesMap[member.uid]) ? memberDatesMap[member.uid].size : 0;
       sumAttendance += count;
-      details.push({ name, gender, uid, count, rate: validDays > 0 ? Math.round((count / validDays) * 100) : 0 });
+      details.push({ name: member.name, gender: member.gender, uid: member.uid, count, rate: validDays > 0 ? Math.round((count / validDays) * 100) : 0 });
     }
-  }
+  });
   details.sort((a, b) => b.rate - a.rate);
   return {
     presentCount: validDays > 0 ? Math.round(sumAttendance / validDays) : 0,
@@ -240,6 +296,8 @@ function _getCombinedRangeStats(ss, startStr, endStr, baseSheetName, targetTypes
 function _getCombinedSingleStats(ss, dateStr, baseSheetName, targetTypes) {
   const targetDateNum = toDateNum(dateStr);
   const lookups = getMemberLookups();
+  const members = _getStatsMemberRows(ss, baseSheetName);
+  const eligibleUids = new Set(members.filter(member => !member.isExcluded && member.uid).map(member => member.uid));
   let uniqueAttendees = {}; // uid -> gender
   let nfMaleTotal = 0, nfFemaleTotal = 0;
 
@@ -250,7 +308,7 @@ function _getCombinedSingleStats(ss, dateStr, baseSheetName, targetTypes) {
     for (let i = 1; i < data.length; i++) {
       if (toDateNum(data[i][0]) === targetDateNum) {
         if (data[i][1]) {
-          parseAttendanceList(data[i][1].toString()).forEach(uid => {
+          parseAttendanceList(data[i][1].toString()).filter(uid => eligibleUids.has(uid)).forEach(uid => {
             uniqueAttendees[uid] = lookups.u2g[uid] || "未知";
           });
         }
@@ -273,19 +331,12 @@ function _getCombinedSingleStats(ss, dateStr, baseSheetName, targetTypes) {
     presentMale, presentFemale, details: []
   };
 
-  const memberSheet = ss.getSheetByName(baseSheetName);
-  if (!memberSheet) return result;
-  const memData = memberSheet.getDataRange().getValues();
-  const nameIdx = memData[0].indexOf("姓名"), genderIdx = memData[0].indexOf("性別"), excludeIdx = memData[0].indexOf("不列入統計"), uidIdx = memData[0].indexOf("系統編號");
-
-  for (let i = 1; i < memData.length; i++) {
-    const name = nameIdx !== -1 ? memData[i][nameIdx] : memData[i][0];
-    const gender = genderIdx !== -1 ? memData[i][genderIdx] : "";
-    const uid = uidIdx !== -1 ? String(memData[i][uidIdx] || "").trim() : "";
-    const isExcluded = excludeIdx !== -1 ? (memData[i][excludeIdx] === true || memData[i][excludeIdx] === "TRUE") : false;
-    const attended = uid && uniqueAttendees.hasOwnProperty(uid);
-    if (!isExcluded || attended) result.details.push({ name, gender, uid, count: attended ? 1 : 0, attended, rate: 0 });
-  }
+  members.forEach(member => {
+    const attended = !!member.uid && uniqueAttendees.hasOwnProperty(member.uid);
+    if (!member.isExcluded || attended) {
+      result.details.push({ name: member.name, gender: member.gender, uid: member.uid, count: attended ? 1 : 0, attended, rate: 0 });
+    }
+  });
   result.details.sort((a, b) => (b.attended ? 1 : 0) - (a.attended ? 1 : 0));
   return result;
 }
@@ -358,25 +409,13 @@ function getAttendanceTrend(req) {
     throw new Error("在指定日期前找不到任何有效場次紀錄。");
   }
 
-  // --- 4. 載入會友名單 ---
-  const memberSheet = ss.getSheetByName(baseSheetName);
-  if (!memberSheet) throw new Error("找不到名單：" + baseSheetName);
-
-  const memData    = memberSheet.getDataRange().getValues();
-  const nameIdx    = memData[0].indexOf("姓名");
-  const genderIdx  = memData[0].indexOf("性別");
-  const excludeIdx = memData[0].indexOf("不列入統計");
-  const uidIdx     = memData[0].indexOf("系統編號");
-
+  // --- 4. 載入統計基準名單 ---
+  const memberRows = _getStatsMemberRows(ss, baseSheetName);
   const members = {}; // uid -> { name, gender, inGroup }
-  for (let i = 1; i < memData.length; i++) {
-    const name   = nameIdx   !== -1 ? memData[i][nameIdx]   : memData[i][0];
-    const gender = genderIdx !== -1 ? memData[i][genderIdx] : "";
-    const uid    = uidIdx    !== -1 ? String(memData[i][uidIdx] || "").trim() : "";
-    const isExcluded = excludeIdx !== -1 ? (memData[i][excludeIdx] === true || memData[i][excludeIdx] === "TRUE") : false;
-    if (!uid || isExcluded) continue;
-    members[uid] = { name: name, gender: gender || "-", inGroup: !!groupMembersMap[name] };
-  }
+  memberRows.forEach(member => {
+    if (!member.uid || member.isExcluded) return;
+    members[member.uid] = { name: member.name, gender: member.gender || "-", inGroup: !!groupMembersMap[member.name] };
+  });
 
   // --- 5. 時間窗：近期可調 (最少3週)，歷史最長 365 天 ---
   const recentWeeks = (req && req.recentWeeks) ? parseInt(req.recentWeeks, 10) : 8;

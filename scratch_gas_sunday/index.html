@@ -113,7 +113,13 @@
     <div id="content-area" style="display:none;">
       <button class="btn btn-outline-secondary mb-3 shadow-sm" onclick="showHome()">← 回主選單</button>
       
-      <div id="page-ATTENDANCE" class="page-section"> <?!= include('attendance'); ?> </div>
+      <div id="page-ATTENDANCE" class="page-section">
+        <div class="alert alert-primary shadow-sm">
+          <h5>新版主日點名系統</h5>
+          <p class="mb-3">舊版 GAS 點名頁面已停用，請使用新版瀏覽器入口。</p>
+          <a class="btn btn-primary" target="_blank" rel="noopener" href="https://jirehwang.github.io/LKC1958_June_1.github.io/apps/LKC_SundayserviceAttendance/">開啟新版點名</a>
+        </div>
+      </div>
       <div id="page-MEMBERS" class="page-section"> <?!= include('members'); ?> </div>
       <div id="page-STATS" class="page-section"> <?!= include('STATS'); ?> </div>
       

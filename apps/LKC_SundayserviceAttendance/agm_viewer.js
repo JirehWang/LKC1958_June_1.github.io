@@ -130,10 +130,25 @@ function isAgmViewerMemberActive(member) {
       .getAgmCheckinState(viewerActiveSession.scope);
   }
 
+  function handleViewerVisibilityChange() {
+    if (typeof document !== 'undefined' && !document.hidden && viewerPollTimer) {
+      pollViewerState();
+    }
+  }
+
   function startViewerPolling() {
     if (viewerPollTimer) clearInterval(viewerPollTimer);
+    if (typeof document !== 'undefined' && document.removeEventListener) {
+      document.removeEventListener('visibilitychange', handleViewerVisibilityChange);
+    }
     pollViewerState();
-    viewerPollTimer = setInterval(pollViewerState, 5000);
+    viewerPollTimer = setInterval(function() {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      pollViewerState();
+    }, 5000);
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', handleViewerVisibilityChange);
+    }
   }
 
   function loadViewerMembers() {

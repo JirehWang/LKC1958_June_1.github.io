@@ -11,7 +11,6 @@
 // ── 常數區 ───────────────────────────────────────────────────
 const GROUP_SHEET_ID = '1yErbbQUXmnOGga-CyyEnC1E3sM6JrdNZYn7PkOe8jp0';
 // const ADMIN_CODE     = 'LK31'; // Moved to the bottom to avoid redeclaration error
-const SECRET_TOKEN   = 'ChurchApp-2026'; // 與前端 _AUTH_TOKEN 一致
 
 // ── 小組試算表快取（同一次請求內共用）──────────────────────────
 let _groupSsCache = null;
@@ -59,13 +58,7 @@ function _readGroupsFromSheet() {
   _ensureGroupListSchema(sheet);
   const lastRow = sheet.getLastRow();
   if (lastRow <= 1) return [];
-  const lastCol = sheet.getLastColumn();
-  const data = sheet.getRange(2, 1, lastRow - 1, Math.max(7, lastCol)).getValues();
-  const headers = sheet.getRange(1, 1, 1, Math.max(7, lastCol)).getValues()[0];
-  const distIdx = headers.indexOf('district');
-  const clustIdx = headers.indexOf('cluster');
-  const distUuidIdx = headers.indexOf('district_uuid');
-  const clustUuidIdx = headers.indexOf('cluster_uuid');
+  const data = sheet.getRange(2, 1, lastRow - 1, 7).getValues();
   return data
     .filter(row => row[0] && row[1] !== '隱藏')
     .map(row => ({
@@ -75,11 +68,7 @@ function _readGroupsFromSheet() {
       date: row[3],
       uuid: String(row[4] || '').trim(),
       type: String(row[5] || '一般小組').trim(),
-      associatedGroup: String(row[6] || '').trim(),
-      districtUuid: distUuidIdx !== -1 ? String(row[distUuidIdx] || '').trim() : '',
-      clusterUuid: clustUuidIdx !== -1 ? String(row[clustUuidIdx] || '').trim() : '',
-      district: distIdx !== -1 ? String(row[distIdx] || '').trim() : '',
-      cluster: clustIdx !== -1 ? String(row[clustIdx] || '').trim() : ''
+      associatedGroup: String(row[6] || '').trim()
     }));
 }
 
@@ -118,9 +107,7 @@ function _groupResponseJSON(data) {
  *   - 一天僅執行 6 次，相對舊版「每 5 分鐘 + 每 10 分鐘」雙 trigger 大幅省 quota
  */
 function keepWarm() {
-  // Firebase is the long-lived shared read layer. This only reconciles the
-  // short-lived CacheService fallback and is not tied to user traffic.
-  Logger.log('[cacheReconcile] ' + new Date().toISOString());
+  Logger.log('[keepWarm] ' + new Date().toISOString());
 
   try { _rebuildMemberCache(); Logger.log('[keepWarm] member cache rebuilt'); }
   catch (e) { Logger.log('[keepWarm] member cache rebuild failed: ' + e.message); }
@@ -135,23 +122,10 @@ function keepWarm() {
     const repaired = firebaseReconcilePendingTopics();
     Logger.log('[cacheReconcile] Firebase pending topics: ' + repaired.repaired + '/' + repaired.attempted);
   } catch (e) { Logger.log('[cacheReconcile] Firebase repair failed: ' + e.message); }
-
-  // ⚡ Supabase 自動保活（雙重防護：防止超過 7 天無流量進入休眠）
-  try {
-    const sbUrl = "https://ioxlptzwpmczsxboggct.supabase.co/rest/v1/worship_positions?select=id&limit=1";
-    UrlFetchApp.fetch(sbUrl, {
-      headers: {
-        "apikey": "sb_publishable_By6SrH7lHFwdOCgw8srvUg_swLAM3cz",
-        "Authorization": "Bearer sb_publishable_By6SrH7lHFwdOCgw8srvUg_swLAM3cz"
-      },
-      muteHttpExceptions: true
-    });
-    Logger.log('[keepWarm] Supabase keep-warm pinged successfully');
-  } catch (e) { Logger.log('[keepWarm] Supabase ping failed: ' + e.message); }
 }
 
 /**
- * 手動執行一次，建立（或重設）4 小時 keep-warm trigger
+ * 手動執行一次，建立（或重設）每日 keep-warm trigger
  * 一併清除舊版 syncMemberCacheFromSheet trigger（已過時）
  * 在 GAS 編輯器選擇此函式後按 ▶ 執行即可
  */
@@ -166,7 +140,7 @@ function setupKeepWarmTrigger() {
     .timeBased()
     .everyDays(1)
     .create();
-  Logger.log('✅ keepWarm trigger 已建立（每 4 小時，並清除舊版 syncMemberCacheFromSheet trigger）');
+  Logger.log('✅ keepWarm trigger 已建立（每日，並清除舊版 syncMemberCacheFromSheet trigger）');
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -218,6 +192,7 @@ function findGroupByCode(groupCode) {
       return {
         success: true,
         groupName: data[i][0] ? String(data[i][0]).trim() : "",
+        uuid: data[i][4] ? String(data[i][4]).trim() : "",
         isAdmin: false,
         encryptedCode: encryptGroupCode(rowCode) // 🌟 加密保留原始大小寫的 rowCode
       };
@@ -258,7 +233,7 @@ function createGroup(groupName, groupCode, groupType, associatedGroup) {
 
     _rebuildGroupsCache();
     firebaseInvalidate(['getGroups', 'getAdminGroupsList', 'ministry_getGroups']);
-    return { success: true, message: '小組創建成功！', groupUuid: uuid };
+    return { success: true, message: '小組創建成功！' };
   } catch (e) {
     return { success: false, message: "創建失敗: " + e.message };
   }

@@ -247,7 +247,7 @@ function submitAttendance(groupName, date, present, absent, newFriends) {
       totalCount
     ]);
 
-    firebaseInvalidate(['getStats', 'getAllGroupsStats', 'getWeeklyReport']);
+    firebaseInvalidate(['getStats', 'getAllGroupsStats', 'getWeeklyReport', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex']);
     return { success: true, message: "點名成功" };
   } catch (e) {
     if (!hasLock) {
@@ -380,10 +380,6 @@ function saveGroupRoleCatalog(groupType, roleValues, authCode) {
     if (hasLock) lock.releaseLock();
   }
 
-  // Script Properties remains the admin-controlled source of truth. Mirror the
-  // saved catalog into the shared Firebase read cache so other clients can load
-  // it without another GAS request; invalidate first to reject any in-flight
-  // stale catalog read, then seed the exact read key with the new value.
   try {
     if (typeof firebaseInvalidate === 'function') {
       firebaseInvalidate(['getGroupRoleCatalog']);
@@ -536,7 +532,7 @@ function updateMemberList(groupName, members) {
     // 寫入新的排序 + 暱稱到 _名單（同時清掉移除的人）
     _saveMemberLocalData(groupName, members);
 
-    firebaseInvalidate(['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'ministry_getPageConfig', 'ministry_getGroupMembers']);
+    firebaseInvalidate(['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'ministry_getPageConfig', 'ministry_getGroupMembers', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex']);
     return {
       success: true,
       message: `名單已同步至主日（新增同工 ${added}、更新同工身分 ${roleUpdated}、加入此組 ${groupAdded}、移除同工 ${removed}、未動/BEST ${unchanged}）`
@@ -641,7 +637,7 @@ function updateAttendanceRecord(groupName, originalDate, newDate, present, absen
       totalCount
     ]]);
 
-    firebaseInvalidate(['getStats', 'getAllGroupsStats', 'getWeeklyReport']);
+    firebaseInvalidate(['getStats', 'getAllGroupsStats', 'getWeeklyReport', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex']);
     return { success: true, message: "紀錄修改成功" };
   } catch (e) {
     if (!hasLock) {
@@ -669,7 +665,7 @@ function deleteAttendanceRecord(groupName, originalDate) {
     const targetRowIndex = _findAttendanceRowByDate(rSheet, originalDate);
     if (targetRowIndex !== -1) {
       rSheet.deleteRow(targetRowIndex);
-      firebaseInvalidate(['getStats', 'getAllGroupsStats', 'getWeeklyReport']);
+      firebaseInvalidate(['getStats', 'getAllGroupsStats', 'getWeeklyReport', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex']);
       return { success: true, message: "紀錄刪除成功" };
     }
     return { success: false, message: "找不到該日期的紀錄" };
@@ -862,7 +858,7 @@ function happyGroup_conclude(groupName, bestToUpgrade, authCode) {
     listSheet.getRange(targetRowIndex, 2).setValue("結案");
 
     _rebuildGroupsCache();
-    firebaseInvalidate(['getGroups', 'getAdminGroupsList', 'ministry_getGroups', 'getStats', 'getAllGroupsStats', 'getWeeklyReport']);
+    firebaseInvalidate(['getGroups', 'getAdminGroupsList', 'ministry_getGroups', 'getStats', 'getAllGroupsStats', 'getWeeklyReport', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex']);
 
     let upgradeMsg = isHappy ? `已升級 ${upgradeCount} 位新會友，` : "";
     return {
@@ -967,7 +963,7 @@ function happyGroup_delete(groupName, authCode) {
     }
 
     _rebuildGroupsCache();
-    firebaseInvalidate(['getGroups', 'getAdminGroupsList', 'ministry_getGroups', 'getStats', 'getAllGroupsStats', 'getWeeklyReport', 'ministry_getAggregatedReport']);
+    firebaseInvalidate(['getGroups', 'getAdminGroupsList', 'ministry_getGroups', 'getStats', 'getAllGroupsStats', 'getWeeklyReport', 'ministry_getAggregatedReport', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex']);
 
     return { success: true, message: `小組【${groupName}】及其事工管理分頁已被管理員徹底刪除。` };
 
