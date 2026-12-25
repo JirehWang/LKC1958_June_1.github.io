@@ -173,13 +173,20 @@
           "id": "wppt-reminder-modal",
           "label": "帶入後跳出「資料提醒」警告視窗，是壞掉了嗎？",
           "role": "content",
-          "summary": "**不是錯誤！** 只是提醒你行事曆、週報、經文或聖詩庫哪些項目目前空白或找不到素材，仍可繼續編輯與匯出。",
+          "summary": "**不是錯誤！** 只是提醒你行事曆、週報、經文或聖詩庫哪些項目空白或找不到素材；若是**聖詩／啟應文**，可直接按**「同步聖詩索引並載入」**更新後帶入。",
           "steps": [
             {
-              "title": "依提醒到對應段落補齊",
-              "text": "關閉提醒視窗後，在**「流程」**找到對應段落（例如讚美、報告、經文或聖詩）即可手動補填。",
+              "title": "1. 依提醒到對應段落檢查",
+              "text": "關閉提醒視窗後，在**「流程」**找到對應段落（例如讚美、報告、經文、聖詩或啟應文）。",
               "selector": "#flow-list",
               "fallbackSelector": "#mobile-pane-tabs"
+            },
+            {
+              "title": "2. 聖詩／啟應文可同步索引並帶入",
+              "text": "若缺的是聖詩或啟應文，切到「編輯」確認編號後，直接按**「同步聖詩索引並載入」**（或**「同步啟應文索引並載入」**），系統會更新雲端索引並直接下載帶入原始 PPTX。",
+              "selector": "#load-library-section",
+              "fallbackSelector": "#editor-form",
+              "fallbackHint": "請先在「流程」點選聖詩或啟應文段落，「編輯」區就會出現「同步聖詩索引並載入」按鈕。"
             }
           ],
           "next": ["wppt-library-sync", "wppt-quick-flow"]
@@ -235,23 +242,32 @@
         },
         {
           "id": "wppt-library-sync",
-          "label": "找不到某首聖詩或啟應文 PPT 素材怎麼辦？",
+          "label": "聖詩或啟應文怎麼「同步索引並帶入」PPT 素材？",
           "role": "content",
-          "summary": "在「流程」點該聖詩或啟應文段落，到「編輯」按**索引同步按鈕**更新雲端索引後再重新帶入。",
+          "summary": "在「流程」點該聖詩或啟應文段落 → 確認編號 → 按**「同步聖詩索引並載入」／「同步啟應文索引並載入」**，就會更新雲端索引並自動下載帶入原始 PPTX。",
           "steps": [
             {
-              "title": "選取聖詩或啟應文段落",
-              "text": "先在**「流程」**點選缺少素材的聖詩或啟應文段落。",
+              "title": "1. 選取聖詩或啟應文段落",
+              "text": "先在**「流程」**點選缺少素材的段落（例如會前聖詩、聖詩一、聖詩二、啟應文、祈禱詩、奉獻、頌榮或阿們頌）。",
               "selector": "#flow-list",
               "fallbackSelector": "#mobile-pane-tabs"
             },
             {
-              "title": "使用索引同步功能",
-              "text": "切到「編輯」區執行對應的同步按鈕（僅更新 metadata 索引，不刪除也不傳送 PPTX 檔案），再重新帶入。",
-              "selector": "#editor-form",
-              "fallbackSelector": "#calendar-load"
+              "title": "2. 確認或補填編號",
+              "text": "切到「編輯」確認**「行事曆輸入值（資料庫索引）」**中的聖詩或啟應文編號是否正確，也可直接手動輸入。",
+              "selector": "#editor-form [data-key=\"sourceValue\"]",
+              "fallbackSelector": "#editor-form",
+              "fallbackHint": "請先在「流程」點選聖詩或啟應文段落，編輯區就會出現編號欄位。"
+            },
+            {
+              "title": "3. 按下同步索引並載入",
+              "text": "點擊**「同步聖詩索引並載入」**（啟應文為**「同步啟應文索引並載入」**）。系統會掃描雲端索引、一併同步其他尚未載入的同類型編號，顯示新增／更新／未變更摘要後直接下載解析原始 PPTX 帶入投影片。",
+              "selector": "#load-library-section",
+              "fallbackSelector": "#editor-form",
+              "fallbackHint": "請先在「流程」點選聖詩或啟應文段落，編輯區就會出現同步並載入按鈕。"
             }
           ],
+          "note": "同步只會更新 metadata 索引，**不會刪除既有資料，也不會上傳 PPTX 檔案**；若回應逾時或冷卻，仍會重讀既有索引並嘗試帶入。",
           "next": ["wppt-reminder-modal", "wppt-quick-flow"]
         },
         {

@@ -66,6 +66,20 @@
       accentDeep: '#004522',
       surfaceSoft: '#eaf5ee',
       spot: '#3b9ed4'
+    },
+    LKC_SpiritualGifts: {
+      accent: '#1e6b58',
+      accentBright: '#3a8c77',
+      accentDeep: '#064e3b',
+      surfaceSoft: '#e7f0ec',
+      spot: '#d4a63a'
+    },
+    LKC_SpiritualGifts_Directory: {
+      accent: '#1e6b58',
+      accentBright: '#3a8c77',
+      accentDeep: '#064e3b',
+      surfaceSoft: '#e7f0ec',
+      spot: '#d4a63a'
     }
   };
 

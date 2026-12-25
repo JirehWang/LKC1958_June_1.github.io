@@ -1,0 +1,316 @@
+{
+  "system": "LKC_SpiritualGifts",
+  "title": "恩賜評量小天使",
+  "version": "2026-12-25",
+  "views": [
+    {
+      "id": "quiz",
+      "title": "問卷作答",
+      "shortTitle": "問卷作答",
+      "match": {
+        "visibleSelector": "#quizView:not(.hidden)"
+      },
+      "tasks": [
+        {
+          "id": "sg-quiz-name",
+          "label": "開始填寫前要先輸入姓名嗎？",
+          "summary": "是的，送出前需填寫姓名。若當期有開放名單下拉選單，可點右側箭頭或輸入關鍵字選取。",
+          "steps": [
+            {
+              "title": "輸入或選取姓名",
+              "text": "請在此填入您的姓名；若出現右側下拉箭頭，也可以直接點開從清單選取。",
+              "selectors": [
+                "#userName",
+                "#nameDropdownToggle"
+              ]
+            }
+          ],
+          "next": ["sg-quiz-repeat", "sg-quiz-scale"]
+        },
+        {
+          "id": "sg-quiz-repeat",
+          "label": "之前評量過了，再測一次要改別的名字嗎？",
+          "summary": "不需要。直接輸入同一個本名即可，之後查詢頁會依日期時間完整列出歷次紀錄。",
+          "steps": [
+            {
+              "title": "維持使用同一個本名",
+              "text": "重複評量時填入相同姓名，系統會保留每次紀錄，方便日後回顧變化。",
+              "selector": "#userName"
+            }
+          ],
+          "next": ["sg-quiz-name", "sg-quiz-submit"]
+        },
+        {
+          "id": "sg-quiz-scale",
+          "label": "115 題怎麼答？0／1／2／4 分代表什麼？",
+          "summary": "問卷共 5 頁、每頁 23 題。請依「現在真實的自己」直覺點選 0、1、2 或 4 對應的敘述選項。",
+          "steps": [
+            {
+              "title": "依直覺點選符合程度的選項",
+              "text": "每題只要點選一個最貼近現況的選項即可（0 為完全不符合，4 為非常符合）。",
+              "selector": "#questionsContainer"
+            }
+          ],
+          "next": ["sg-quiz-progress", "sg-quiz-paging"]
+        },
+        {
+          "id": "sg-quiz-progress",
+          "label": "怎麼知道還有幾題沒寫、在哪一頁漏題？",
+          "summary": "可查看頂部進度條與頁籤，有漏題時點下方「跳至未答題」就能直接捲動定位。",
+          "steps": [
+            {
+              "title": "1. 查看作答進度與頁籤",
+              "text": "這裡會即時顯示已作答題數與百分比；尚未填完的頁籤會有標示提醒。",
+              "selector": "#stickyProgress"
+            },
+            {
+              "title": "2. 快速跳至未答題",
+              "text": "當頁面中有漏題時，點選「跳至未答題」按鈕即可直接跳到下一道未作答的題目。",
+              "selector": "#jumpMissingBtn",
+              "fallbackSelector": "#pageTabs",
+              "fallbackHint": "目前沒有出現「跳至未答題」按鈕，代表本頁已填寫完畢或尚未觸發漏題檢查，可切換上方頁籤確認其他頁。"
+            }
+          ],
+          "next": ["sg-quiz-paging", "sg-quiz-submit"]
+        },
+        {
+          "id": "sg-quiz-paging",
+          "label": "怎麼切換上一頁／下一頁？",
+          "summary": "使用底部的**上一頁／下一頁**按鈕，或直接點擊上方第 1～5 頁的頁籤自由跳頁。",
+          "steps": [
+            {
+              "title": "使用底部換頁按鈕",
+              "text": "點選「上一頁」或「下一頁」依序作答；也可以點擊上方頁籤直接跳到特定頁數。",
+              "selectors": [
+                "#prevPageBtn",
+                "#nextPageBtn"
+              ]
+            }
+          ],
+          "next": ["sg-quiz-progress", "sg-quiz-submit"]
+        },
+        {
+          "id": "sg-quiz-draft",
+          "label": "中途不小心關掉網頁，需要重頭填嗎？",
+          "summary": "不用擔心，填答進度會保留在這台裝置的瀏覽器裡，下次打開可以接著寫。確定想全部重來才按「清除草稿」。",
+          "steps": [
+            {
+              "title": "需要清空時再按清除草稿",
+              "text": "平時不必按它，進度會自動留存在這台裝置；只有在想把答案全部重填時，才點擊右上角「清除草稿」。",
+              "selector": "#clearDraftBtn"
+            }
+          ],
+          "next": ["sg-quiz-scale", "sg-quiz-submit"]
+        },
+        {
+          "id": "sg-quiz-submit",
+          "label": "最後一頁填完怎麼送出看結果？",
+          "summary": "切到第 5 頁並確認姓名與 115 題皆已完成後，按下**「送出並查看結果」**。",
+          "steps": [
+            {
+              "title": "送出並查看結果",
+              "text": "第 5 頁底部會顯示「送出並查看結果」按鈕。點擊後系統會儲存本次評量並立即呈現您的前三名恩賜。",
+              "selector": "#submitBtn",
+              "fallbackSelector": "#nextPageBtn",
+              "fallbackHint": "目前尚未到第 5 頁，請先按「下一頁」或點上方頁籤切到最後一頁。"
+            }
+          ],
+          "next": ["sg-quiz-progress", "sg-quiz-name"]
+        }
+      ]
+    },
+    {
+      "id": "result",
+      "title": "評量結果",
+      "shortTitle": "評量結果",
+      "match": {
+        "visibleSelector": "#resultView:not(.hidden)"
+      },
+      "tasks": [
+        {
+          "id": "sg-res-top",
+          "label": "怎麼看懂前三名恩賜與事工配對推薦？",
+          "summary": "上方列出得分最高的**前 3 名代表性恩賜**（點標題可展開說明），下方則依前 5 高分恩賜推薦適合的事工分類。",
+          "steps": [
+            {
+              "title": "1. 展開前三名恩賜說明",
+              "text": "點擊各恩賜卡片標題即可展開或收合詳細定義與經文參考。",
+              "selector": "#topGiftsContainer"
+            },
+            {
+              "title": "2. 查看事工分類配對推薦",
+              "text": "系統依您的前 5 高分恩賜，列出最相符的教會事工方向供參考與禱告。",
+              "selector": "#ministriesContainer"
+            }
+          ],
+          "next": ["sg-res-all", "sg-res-save"]
+        },
+        {
+          "id": "sg-res-all",
+          "label": "怎麼查看 23 項恩賜的完整分數與定義？",
+          "summary": "捲動到下方長條圖清單，**點擊任一列**就會彈出該項恩賜的完整說明。",
+          "steps": [
+            {
+              "title": "點擊任一恩賜列看說明",
+              "text": "這裡由高至低列出 23 項恩賜的分數，點選任何一項即可打開說明視窗。",
+              "selector": "#allBarsContainer"
+            }
+          ],
+          "next": ["sg-res-top", "sg-res-save"]
+        },
+        {
+          "id": "sg-res-save",
+          "label": "怎麼把結果保存下來或傳給牧者／小組長？",
+          "summary": "點**「複製結果摘要」**可直接貼到訊息軟體，或點**「下載 CSV」**保存完整 23 項分數檔案。",
+          "steps": [
+            {
+              "title": "複製摘要或下載檔案",
+              "text": "選擇「複製結果摘要」快速分享重點，或按「下載 CSV」將完整分數保存到裝置。",
+              "selectors": [
+                "#copySummaryBtn",
+                "#downloadCsvBtn"
+              ]
+            }
+          ],
+          "next": ["sg-res-edit", "sg-res-retake"]
+        },
+        {
+          "id": "sg-res-edit",
+          "label": "剛送出發現有題目選錯，可以回去改嗎？",
+          "summary": "可以。點擊**「返回修改作答」**就能回到原本的問卷內容，微調後重新送出。",
+          "steps": [
+            {
+              "title": "返回修改作答",
+              "text": "按此按鈕會保留您剛才填寫的所有答案，方便修改後再次送出。",
+              "selector": "#backToEditBtn"
+            }
+          ],
+          "next": ["sg-res-retake", "sg-res-save"]
+        },
+        {
+          "id": "sg-res-retake",
+          "label": "想重新做一次空白評量怎麼按？",
+          "summary": "點擊**「重新填寫」**並確認操作，系統就會清空目前這份作答並回到第 1 頁。",
+          "steps": [
+            {
+              "title": "點擊重新填寫",
+              "text": "點選後會跳出確認視窗，確認後才清空目前作答並開始新的空白評量。",
+              "selector": "#retakeBtn"
+            }
+          ],
+          "next": ["sg-res-edit", "sg-res-save"]
+        }
+      ]
+    },
+    {
+      "id": "query",
+      "title": "歷次結果查詢",
+      "shortTitle": "結果查詢",
+      "match": {
+        "pathnameIncludes": "query.html"
+      },
+      "tasks": [
+        {
+          "id": "sg-q-search",
+          "label": "怎麼查詢自己的歷次恩賜評量紀錄？",
+          "summary": "輸入中文姓名後按**「查詢結果」**（數字與英文字母不計入），系統會列出您最新與過往的測驗結果。",
+          "steps": [
+            {
+              "title": "1. 輸入姓名並點擊查詢",
+              "text": "請輸入與填寫問卷時相同的中文姓名，再按「查詢結果」。",
+              "selectors": [
+                "#nameInput",
+                "#searchBtn"
+              ]
+            },
+            {
+              "title": "2. 查看查詢結果",
+              "text": "查到紀錄後，這裡會呈現您的前三名恩賜、事工推薦與完整分數。",
+              "selector": "#resultSection",
+              "fallbackSelector": "#emptyGuide",
+              "fallbackHint": "請先在上方輸入姓名並點擊「查詢結果」，結果就會顯示在這個區域。"
+            }
+          ],
+          "next": ["sg-q-switch", "sg-q-share"]
+        },
+        {
+          "id": "sg-q-switch",
+          "label": "同一人測驗過好幾次，怎麼切換查看不同日期？",
+          "summary": "若查到兩筆以上紀錄，畫面會出現**「選擇測驗時間」**區塊，可用下拉選單或標籤切換各次結果。",
+          "steps": [
+            {
+              "title": "切換不同日期的紀錄",
+              "text": "點選下拉選單或日期標籤，就能自由比較您不同時期的評量變化。",
+              "selector": "#recordSelectorCard",
+              "fallbackSelector": "#resultSection",
+              "fallbackHint": "只有同一姓名存在兩筆以上紀錄時，才會出現「選擇測驗時間」切換列。"
+            }
+          ],
+          "next": ["sg-q-share", "sg-q-scores"]
+        },
+        {
+          "id": "sg-q-share",
+          "label": "怎麼把自己的查詢結果分享給別人看？",
+          "summary": "查詢完成後，可按**「複製結果摘要」**貼上文字，或按**「複製分享連結」**讓對方直接開啟您的結果。",
+          "steps": [
+            {
+              "title": "複製摘要或分享連結",
+              "text": "兩顆按鈕分別用來複製重點文字與專屬查詢連結。",
+              "selectors": [
+                "#copySummaryBtn",
+                "#copyLinkBtn"
+              ],
+              "fallbackSelector": "#searchForm",
+              "fallbackHint": "請先輸入姓名並查詢成功，結果上方就會出現這兩個分享按鈕。"
+            }
+          ],
+          "next": ["sg-q-switch", "sg-q-scores"]
+        },
+        {
+          "id": "sg-q-notfound",
+          "label": "查不到紀錄怎麼辦？",
+          "summary": "請確認中文姓名是否與作答時完全一致；若剛送出不久，可稍候幾秒再按一次「查詢結果」。",
+          "steps": [
+            {
+              "title": "檢查姓名後重新查詢",
+              "text": "系統只比對中文姓名（不含數字與英文字母），請確認沒有錯別字或多餘字元後重按查詢。",
+              "selectors": [
+                "#nameInput",
+                "#searchBtn"
+              ]
+            }
+          ],
+          "next": ["sg-q-quiz"]
+        },
+        {
+          "id": "sg-q-scores",
+          "label": "怎麼查看某一項恩賜的詳細說明？",
+          "summary": "捲動到下方**「23 項恩賜分數總覽」**，點擊任一張恩賜卡片即可開啟說明視窗。",
+          "steps": [
+            {
+              "title": "點擊任一恩賜卡片",
+              "text": "每張卡片顯示該項恩賜分數，點一下即可閱讀定義與相關說明。",
+              "selector": "#scoreGridContainer",
+              "fallbackSelector": "#emptyGuide",
+              "fallbackHint": "請先查詢您的紀錄，23 項恩賜卡片會顯示於下方。"
+            }
+          ],
+          "next": ["sg-q-share", "sg-q-switch"]
+        },
+        {
+          "id": "sg-q-quiz",
+          "label": "想直接回去填寫新問卷怎麼點？",
+          "summary": "點擊頁首右上角的返回連結即可前往問卷作答頁。",
+          "steps": [
+            {
+              "title": "前往問卷作答頁",
+              "text": "點此連結就能直接開始填寫新的恩賜評量。",
+              "selector": "a.hero-link[href=\"./\"]"
+            }
+          ],
+          "next": ["sg-q-search"]
+        }
+      ]
+    }
+  ]
+}

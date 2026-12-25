@@ -13,6 +13,8 @@ const WORSHIP_PPT_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_WorshipPPT.j
 const MASTER_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_MasterSchedule.json');
 const NEW_FAMILY_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_NewFamily.json');
 const WORSHIP_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_worship.json');
+const GIFTS_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_SpiritualGifts.json');
+const GIFTS_DIR_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_SpiritualGifts_Directory.json');
 const INDEX_PATH = path.join(ROOT_DIR, 'apps', 'LKC_SundayserviceAttendance', 'index.html');
 const WORSHIP_PPT_INDEX_PATH = path.join(ROOT_DIR, 'apps', 'LKC_WorshipPPT', 'index.html');
 const NEW_FAMILY_INDEX_PATH = path.join(ROOT_DIR, 'apps', 'LKC_NewFamily', 'index.html');
@@ -20,6 +22,10 @@ const NEW_FAMILY_BOARD_PATH = path.join(ROOT_DIR, 'apps', 'LKC_NewFamily', 'boar
 const WORSHIP_PAGES = ['index.html', 'admin.html', 'worship_songs.html'].map(f =>
   path.join(ROOT_DIR, 'apps', 'LKC_worship', f)
 );
+const GIFTS_PUBLIC_PAGES = ['index.html', 'query.html'].map(f =>
+  path.join(ROOT_DIR, 'apps', 'LKC_SpiritualGifts', f)
+);
+const GIFTS_DIR_PAGE = path.join(ROOT_DIR, 'apps', 'LKC_SpiritualGifts', 'directory.html');
 const MASTER_PAGES = ['calendar.html', 'types.html', 'dashboard.html'].map(f =>
   path.join(ROOT_DIR, 'apps', 'LKC_MasterSchedule', f)
 );
@@ -412,6 +418,17 @@ test('LKC_WorshipPPT index.html mounts help-bot.js with matching data path', () 
   assert.match(html, /src="\.\.\/\.\.\/help-bot\.js"/);
   assert.match(html, /data-help-system="LKC_WorshipPPT"/);
   assert.match(html, /data-help-src="\.\.\/\.\.\/help-data\/LKC_WorshipPPT\.json"/);
+
+  const data = JSON.parse(fs.readFileSync(WORSHIP_PPT_DATA_PATH, 'utf8'));
+  const reminderTask = data.views[0].tasks.find(t => t.id === 'wppt-reminder-modal');
+  assert.equal(reminderTask.steps.length, 2);
+  assert.equal(reminderTask.steps[1].selector, '#load-library-section');
+  assert.match(reminderTask.steps[1].text, /同步聖詩索引並載入/);
+
+  const syncTask = data.views[0].tasks.find(t => t.id === 'wppt-library-sync');
+  assert.equal(syncTask.steps.length, 3);
+  assert.equal(syncTask.steps[1].selector, '#editor-form [data-key="sourceValue"]');
+  assert.equal(syncTask.steps[2].selector, '#load-library-section');
 });
 
 test('LKC_MasterSchedule help JSON passes strict schema, link, and final-step highlight invariants', () => {
@@ -561,8 +578,94 @@ test('detectActiveViewId matches LKC_worship multi-page URLs and admin SPA tabs'
   }
 });
 
+test('LKC_SpiritualGifts help JSONs pass schema, final-step highlight, and DESIGN.md isolation invariants', () => {
+  const pubRaw = fs.readFileSync(GIFTS_DATA_PATH, 'utf8');
+  const pubData = JSON.parse(pubRaw);
+  assert.deepEqual(HelpBot.validateHelpData(pubData), []);
+  assert.equal(pubData.system, 'LKC_SpiritualGifts');
+  assert.equal(pubData.views.length, 3);
+
+  // Strict isolation per DESIGN.md: public quiz/query help must not leak directory or internal tech labels
+  for (const forbidden of ['directory.html', '恩賜分類資料庫', '測驗人清單', 'GitHub Pages', '自動暫存草稿']) {
+    assert.equal(pubRaw.includes(forbidden), false, `Public LKC_SpiritualGifts.json must not contain "${forbidden}"`);
+  }
+
+  const dirData = JSON.parse(fs.readFileSync(GIFTS_DIR_DATA_PATH, 'utf8'));
+  assert.deepEqual(HelpBot.validateHelpData(dirData), []);
+  assert.equal(dirData.system, 'LKC_SpiritualGifts_Directory');
+  assert.equal(dirData.views.length, 2);
+
+  for (const [label, data] of [['public', pubData], ['directory', dirData]]) {
+    const missingFinal = [];
+    for (const view of data.views) {
+      for (const task of view.tasks) {
+        const hasAnyTarget = task.steps.some(s =>
+          s && typeof s === 'object' && (s.selector || (Array.isArray(s.selectors) && s.selectors.length > 0))
+        );
+        if (!hasAnyTarget) continue;
+        const last = task.steps[task.steps.length - 1];
+        const lastHasTarget = last && typeof last === 'object' &&
+          (last.selector || (Array.isArray(last.selectors) && last.selectors.length > 0));
+        if (!lastHasTarget) missingFinal.push(`${label}:${view.id}:${task.id}`);
+      }
+    }
+    assert.deepEqual(missingFinal, []);
+  }
+});
+
+test('LKC_SpiritualGifts pages mount strictly isolated help JSON files', () => {
+  for (const pagePath of GIFTS_PUBLIC_PAGES) {
+    const html = fs.readFileSync(pagePath, 'utf8');
+    assert.match(html, /src="\.\.\/\.\.\/help-bot\.js"/, `Missing help-bot.js in ${pagePath}`);
+    assert.match(html, /data-help-system="LKC_SpiritualGifts"/, `Missing system attr in ${pagePath}`);
+    assert.match(html, /data-help-src="\.\.\/\.\.\/help-data\/LKC_SpiritualGifts\.json"/, `Missing src attr in ${pagePath}`);
+  }
+  const dirHtml = fs.readFileSync(GIFTS_DIR_PAGE, 'utf8');
+  assert.match(dirHtml, /src="\.\.\/\.\.\/help-bot\.js"/);
+  assert.match(dirHtml, /data-help-system="LKC_SpiritualGifts_Directory"/);
+  assert.match(dirHtml, /data-help-src="\.\.\/\.\.\/help-data\/LKC_SpiritualGifts_Directory\.json"/);
+});
+
+test('detectActiveViewId matches LKC_SpiritualGifts URLs and SPA views', () => {
+  const pubData = JSON.parse(fs.readFileSync(GIFTS_DATA_PATH, 'utf8'));
+  const dirData = JSON.parse(fs.readFileSync(GIFTS_DIR_DATA_PATH, 'utf8'));
+
+  // query.html matches by pathname
+  {
+    const { doc, win } = createMockDoc();
+    win.location = { pathname: '/apps/LKC_SpiritualGifts/query.html' };
+    const bot = HelpBot.createController({ document: doc, window: win, data: pubData });
+    bot.open();
+    assert.equal(bot.getState().activeViewId, 'query');
+  }
+
+  // index.html toggles between quiz and result via .hidden
+  for (const [visibleSelector, expectedView] of [
+    ['#quizView:not(.hidden)', 'quiz'],
+    ['#resultView:not(.hidden)', 'result']
+  ]) {
+    const { doc, win } = createMockDoc({ visibleSelectors: [{ selector: visibleSelector }] });
+    win.location = { pathname: '/apps/LKC_SpiritualGifts/index.html' };
+    const bot = HelpBot.createController({ document: doc, window: win, data: pubData });
+    bot.open();
+    assert.equal(bot.getState().activeViewId, expectedView);
+  }
+
+  // directory.html toggles between directory and roster via .hidden
+  for (const [visibleSelector, expectedView] of [
+    ['#directorySection:not(.hidden)', 'directory'],
+    ['#rosterSection:not(.hidden)', 'roster']
+  ]) {
+    const { doc, win } = createMockDoc({ visibleSelectors: [{ selector: visibleSelector }] });
+    win.location = { pathname: '/apps/LKC_SpiritualGifts/directory.html' };
+    const bot = HelpBot.createController({ document: doc, window: win, data: dirData });
+    bot.open();
+    assert.equal(bot.getState().activeViewId, expectedView);
+  }
+});
+
 test('no help-data JSON contains raw markdown backticks in user-facing text', () => {
-  for (const filePath of [DATA_PATH, GROUP_DATA_PATH, MINISTRY_DATA_PATH, BULLETIN_DATA_PATH, WORSHIP_PPT_DATA_PATH, MASTER_DATA_PATH, NEW_FAMILY_DATA_PATH, WORSHIP_DATA_PATH]) {
+  for (const filePath of [DATA_PATH, GROUP_DATA_PATH, MINISTRY_DATA_PATH, BULLETIN_DATA_PATH, WORSHIP_PPT_DATA_PATH, MASTER_DATA_PATH, NEW_FAMILY_DATA_PATH, WORSHIP_DATA_PATH, GIFTS_DATA_PATH, GIFTS_DIR_DATA_PATH]) {
     const raw = fs.readFileSync(filePath, 'utf8');
     assert.equal(raw.includes('`'), false, `Found raw backtick in ${path.basename(filePath)}`);
   }
@@ -577,8 +680,14 @@ test('every integrated system has a distinct matching Little Angel color theme',
     'LKC_WorshipPPT',
     'LKC_MasterSchedule',
     'LKC_NewFamily',
-    'LKC_worship'
+    'LKC_worship',
+    'LKC_SpiritualGifts'
   ];
+  // Directory intentionally shares the SpiritualGifts brand palette
+  assert.deepEqual(
+    HelpBot.resolveTheme('LKC_SpiritualGifts_Directory'),
+    HelpBot.resolveTheme('LKC_SpiritualGifts')
+  );
   const accents = new Set();
   for (const key of systems) {
     const t = HelpBot.resolveTheme(key);

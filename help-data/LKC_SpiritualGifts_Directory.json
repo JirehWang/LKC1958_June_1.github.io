@@ -1,0 +1,218 @@
+{
+  "system": "LKC_SpiritualGifts_Directory",
+  "title": "恩賜資料庫小天使",
+  "version": "2026-12-25",
+  "views": [
+    {
+      "id": "directory",
+      "title": "恩賜分類總覽",
+      "shortTitle": "恩賜總覽",
+      "match": {
+        "visibleSelector": "#directorySection:not(.hidden)"
+      },
+      "tasks": [
+        {
+          "id": "sgd-search",
+          "label": "怎麼搜尋某位會友或某項恩賜？",
+          "summary": "在上方搜尋框輸入**人名**或**恩賜名稱**，下方卡片會即時篩選並標示命中的成員。",
+          "steps": [
+            {
+              "title": "1. 輸入關鍵字搜尋",
+              "text": "輸入姓名或恩賜關鍵字即可即時過濾。",
+              "selector": "#searchInput"
+            },
+            {
+              "title": "2. 查看篩選結果",
+              "text": "符合條件的恩賜卡片與成員名單會顯示在這裡，命中的姓名會自動醒目標示。",
+              "selector": "#giftsGrid"
+            }
+          ],
+          "next": ["sgd-category", "sgd-member"]
+        },
+        {
+          "id": "sgd-category",
+          "label": "怎麼只看某一個事工分類（例如關懷、教學、行政）？",
+          "summary": "點擊**「事工分類」**列中的任一標籤即可篩選，再點「全部」恢復完整總覽。",
+          "steps": [
+            {
+              "title": "點選事工分類標籤",
+              "text": "選擇想檢視的教會事工方向，快速盤點對應恩賜的成員。",
+              "selector": "#categoryChips"
+            }
+          ],
+          "next": ["sgd-rank", "sgd-sort"]
+        },
+        {
+          "id": "sgd-rank",
+          "label": "「前三高／前二高／僅第一高」篩選有什麼差別？",
+          "summary": "用來決定每個人要以第幾高分的恩賜列在名單上；**同分並列會一併保留**，人數也會即時重算。",
+          "steps": [
+            {
+              "title": "切換名次範圍",
+              "text": "預設為「前三高」；若想找最顯著的恩賜，可切換為「前二高」或「僅第一高」。",
+              "selectors": [
+                "button[data-rank=\"3\"]",
+                "button[data-rank=\"2\"]",
+                "button[data-rank=\"1\"]"
+              ]
+            }
+          ],
+          "next": ["sgd-sort", "sgd-export"]
+        },
+        {
+          "id": "sgd-sort",
+          "label": "怎麼調整卡片排序方式？",
+          "summary": "可切換**「人數多→少」**快速看教會整體分布，或切回**「原順序」**對照問卷 1～23 項編號。",
+          "steps": [
+            {
+              "title": "切換卡片排序",
+              "text": "點選「人數多→少」或「原順序」即時重新排列下方卡片。",
+              "selectors": [
+                "button[data-sort=\"count\"]",
+                "button[data-sort=\"index\"]"
+              ]
+            }
+          ],
+          "next": ["sgd-rank", "sgd-category"]
+        },
+        {
+          "id": "sgd-member",
+          "label": "怎麼查看某位成員的完整恩賜與歷次紀錄？",
+          "summary": "直接點擊恩賜卡片裡的**成員姓名標籤**，就會開啟該員的個人查詢頁檢視完整 23 項分數。",
+          "steps": [
+            {
+              "title": "點擊成員姓名標籤",
+              "text": "點選任何一位會友的名字，即可檢視該員完整恩賜與歷次測驗紀錄。",
+              "selector": "#giftsGrid"
+            }
+          ],
+          "next": ["sgd-search", "sgd-export"]
+        },
+        {
+          "id": "sgd-export",
+          "label": "怎麼把單項恩賜名單複製下來，或整份匯出 CSV？",
+          "summary": "單項恩賜可按卡片右上角**「複製」**；要整份存進 Excel 則點上方**「匯出 CSV」**。",
+          "steps": [
+            {
+              "title": "1. 複製單項恩賜名單",
+              "text": "點擊任一張恩賜卡片右上角的「複製」按鈕，即可複製該項恩賜的成員清單。",
+              "selector": "#giftsGrid .copy-mini-btn",
+              "fallbackSelector": "#giftsGrid",
+              "fallbackHint": "資料載入後，每張恩賜卡片右上角都會有「複製」按鈕。"
+            },
+            {
+              "title": "2. 或整份匯出 CSV",
+              "text": "點擊「匯出 CSV」即可下載目前篩選條件下的完整分類總表。",
+              "selector": "#exportCsvBtn"
+            }
+          ],
+          "next": ["sgd-refresh", "sgd-rank"]
+        },
+        {
+          "id": "sgd-refresh",
+          "label": "有會友剛送出問卷，怎麼取得最新名單？",
+          "summary": "點擊上方**「重新整理」**按鈕即可抓取最新資料，圖例列右側會顯示最後更新時間。",
+          "steps": [
+            {
+              "title": "重新整理資料",
+              "text": "按下「重新整理」取得最新完成的評量紀錄。",
+              "selector": "#refreshBtn"
+            }
+          ],
+          "next": ["sgd-search", "sgd-export"]
+        }
+      ]
+    },
+    {
+      "id": "roster",
+      "title": "測驗人清單",
+      "shortTitle": "測驗人清單",
+      "match": {
+        "visibleSelector": "#rosterSection:not(.hidden)"
+      },
+      "tasks": [
+        {
+          "id": "sgr-toggle",
+          "label": "「啟用測驗名單限制」勾選後會怎樣？",
+          "summary": "勾選後，問卷頁**僅允許清單內的姓名填寫送出**（改為搜尋下拉選單，後端同步阻擋）；取消勾選則恢復所有人自由填寫。",
+          "steps": [
+            {
+              "title": "切換測驗名單限制開關",
+              "text": "勾選或取消後會立即自動儲存，右側標籤會顯示目前是否啟用。",
+              "selector": "#rosterToggleCard"
+            }
+          ],
+          "next": ["sgr-add", "sgr-remove"]
+        },
+        {
+          "id": "sgr-add",
+          "label": "怎麼新增單筆或整批測驗人員？",
+          "summary": "在輸入框貼上姓名（多人可用換行、逗號或頓號分隔），再按**「加入清單」**即可自動去重並儲存。",
+          "steps": [
+            {
+              "title": "1. 輸入單筆或多筆姓名",
+              "text": "可直接貼上多人名單，系統會自動去除重複姓名與多餘空白。",
+              "selector": "#rosterAddInput"
+            },
+            {
+              "title": "2. 加入清單並自動儲存",
+              "text": "按下「加入清單」後會立刻儲存生效。",
+              "selector": "#rosterAddBtn"
+            }
+          ],
+          "next": ["sgr-remove", "sgr-toggle"]
+        },
+        {
+          "id": "sgr-remove",
+          "label": "怎麼從名單中搜尋或移除某個人？",
+          "summary": "可先用篩選欄快速找到姓名，再點該姓名標籤上的 **×** 移除，變更會自動儲存。",
+          "steps": [
+            {
+              "title": "1. 篩選清單內的姓名",
+              "text": "輸入姓名關鍵字縮小顯示範圍。",
+              "selector": "#rosterSearchInput"
+            },
+            {
+              "title": "2. 點擊標籤上的 × 移除",
+              "text": "找到目標姓名後點擊 × 即可移出名單，系統會自動儲存。",
+              "selector": "#rosterChips"
+            }
+          ],
+          "next": ["sgr-add", "sgr-count"]
+        },
+        {
+          "id": "sgr-count",
+          "label": "怎麼確認目前共有多少人、名單是否最新？",
+          "summary": "查看清單上方人數統計，或按**「重新讀取」**與伺服器重新同步最新名單。",
+          "steps": [
+            {
+              "title": "查看人數與重新讀取",
+              "text": "左側顯示目前名單總人數，右側「重新讀取」可手動同步最新資料。",
+              "selectors": [
+                "#rosterCountText",
+                "#rosterReloadBtn"
+              ]
+            }
+          ],
+          "next": ["sgr-tabs", "sgr-add"]
+        },
+        {
+          "id": "sgr-tabs",
+          "label": "怎麼切回恩賜分類總覽？",
+          "summary": "點擊頂部的**「恩賜分類總覽」**或**「測驗人清單」**分頁標籤即可隨時切換。",
+          "steps": [
+            {
+              "title": "切換資料庫分頁",
+              "text": "在兩個檢視之間自由切換。",
+              "selectors": [
+                "#tabDirectoryBtn",
+                "#tabRosterBtn"
+              ]
+            }
+          ],
+          "next": ["sgr-toggle", "sgr-count"]
+        }
+      ]
+    }
+  ]
+}
