@@ -43,7 +43,10 @@
       --radius-lg: 16px;
       --radius-md: 12px;
     }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { overflow-x: clip; }
     body {
+      margin: 0;
       font-family: var(--font-sans);
       background-color: var(--bg-primary);
       color: var(--text-primary);
@@ -51,11 +54,11 @@
         radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.05) 0px, transparent 50%),
         radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.03) 0px, transparent 50%);
       background-attachment: fixed;
-      min-height: 100vh;
+      min-height: 100dvh;
     }
     .app-container {
       width: 100%;
-      padding: 15px;
+      padding: 20px 16px 32px;
       margin-right: auto;
       margin-left: auto;
       transition: max-width 0.3s ease;
@@ -64,9 +67,26 @@
       max-width: 550px;
       margin: 0 auto;
     }
+    .nav-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .nav-title {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      margin: 0;
+    }
     .nav-card { 
       cursor: pointer; 
-      transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); 
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      will-change: transform;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, box-shadow 200ms ease, border-color 180ms ease; 
       height: 96px; 
       display: flex; 
       flex-direction: row !important; 
@@ -80,6 +100,7 @@
       -webkit-backdrop-filter: blur(20px);
       box-shadow: 0 8px 32px 0 rgba(15, 42, 53, 0.02);
       padding: 0 48px 0 24px; 
+      margin-bottom: 14px;
       position: relative;
       overflow: hidden;
     }
@@ -121,31 +142,39 @@
       width: 4px; height: 48px;
       background: var(--theme-color);
       border-radius: 0 4px 4px 0;
-      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      transform-origin: center;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
     }
     .nav-card:hover { 
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.55) 100%); 
-      transform: translateY(-4px); 
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.62) 100%); 
+      transform: translateY(-2px); 
       box-shadow: 
-        0 20px 40px rgba(15, 42, 53, 0.05), 
-        0 0 0 1px color-mix(in srgb, var(--theme-color) 12%, transparent);
-      border-color: rgba(255, 255, 255, 0.7);
+        0 14px 28px rgba(15, 42, 53, 0.06), 
+        0 0 0 1px color-mix(in srgb, var(--theme-color) 14%, transparent);
+      border-color: rgba(255, 255, 255, 0.78);
+    }
+    .nav-card:active {
+      transform: scale(0.985);
+      transition-duration: 90ms;
+    }
+    .nav-card:focus-visible {
+      outline: 2.5px solid var(--theme-color);
+      outline-offset: 2px;
     }
     .nav-card:hover::before {
-      top: 16px;
-      height: 64px;
-      box-shadow: 0 0 16px var(--theme-color);
+      transform: scaleY(1.25);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--theme-color) 70%, transparent);
     }
     .nav-icon-wrapper {
       margin-right: 18px;
       font-size: 1.8rem;
-      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
       display: flex;
       align-items: center;
       justify-content: center;
     }
     .nav-card:hover .nav-icon-wrapper {
-      transform: scale(1.18) rotate(5deg);
+      transform: scale(1.08);
     }
     .nav-text-group {
       display: flex;
@@ -159,26 +188,25 @@
       letter-spacing: -0.2px;
     }
     .nav-subtitle {
-      font-size: 0.68rem;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      text-transform: uppercase;
-      letter-spacing: 1.2px;
-      font-weight: 600;
+      font-size: 0.78rem;
+      font-family: var(--font-sans);
+      letter-spacing: 0.02em;
+      font-weight: 500;
       color: var(--text-secondary);
-      opacity: 0.7;
+      opacity: 0.86;
     }
     .nav-arrow { 
       font-size: 1.3rem; 
       opacity: 0.25; 
-      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1); 
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, color 180ms ease; 
       color: var(--text-secondary); 
       position: absolute;
       right: 24px;
       top: 50%;
       transform: translateY(-50%);
     }
-    .nav-card:hover .nav-arrow { 
-      opacity: 1; 
+    .nav-card:hover .nav-arrow, .nav-card:active .nav-arrow { 
+      opacity: 0.95; 
       transform: translateX(4px) translateY(-50%); 
       color: var(--theme-color); 
     }
@@ -240,6 +268,35 @@
     html.qr-entry-mode #content-area {
       display: block !important;
     }
+    @keyframes viewFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #main-nav, .page-section.is-entering {
+      animation: viewFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #main-nav .nav-card {
+      animation: viewFadeIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #main-nav .nav-card:nth-of-type(1) { animation-delay: 20ms; }
+    #main-nav .nav-card:nth-of-type(2) { animation-delay: 45ms; }
+    #main-nav .nav-card:nth-of-type(3) { animation-delay: 70ms; }
+    #main-nav .nav-card:nth-of-type(4) { animation-delay: 95ms; }
+    #main-nav .nav-card:nth-of-type(5) { animation-delay: 120ms; }
+    #main-nav .nav-card:nth-of-type(6) { animation-delay: 145ms; }
+    #back-to-home-btn {
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, border-color 160ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #back-to-home-btn:active { transform: scale(0.97); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
   <link rel="stylesheet" href="../../modern-web-enhancements.css">
   <script src="../../modern-dialog.js" defer></script>
@@ -248,15 +305,8 @@
   <div class="app-container">
     
     <div id="main-nav">
-      <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="fw-bold mb-0 text-dark" style="font-size: 1.6rem; letter-spacing: -0.5px;">⛪ 主日出席點名系統</h2>
-        <a href="https://www.canva.com/design/DAHCGu-ynJs/eI1qlAREHLG-vLxNELzXxg/view?utm_content=DAHCGu-ynJs&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=h30d97a479b" 
-           target="_blank"
-           rel="noopener noreferrer"
-           class="text-secondary text-decoration-none border-bottom border-secondary pb-0" 
-           style="font-size: 0.85rem;" title="查看系統操作說明">
-           📖 操作說明
-        </a>
+      <div class="nav-header">
+        <h2 class="nav-title">⛪ 主日出席點名系統</h2>
       </div>
       
       <div class="card nav-card mb-3" onclick="loadAttendancePage('台語')" style="--theme-color: var(--color-teal);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
@@ -264,7 +314,7 @@
           <div class="nav-icon-wrapper">🎤</div>
           <div class="nav-text-group">
             <span class="nav-text">主日點名系統</span>
-            <span class="nav-subtitle">Sunday Attendance Roll Call</span>
+            <span class="nav-subtitle">現場掃碼與多機同步點名</span>
           </div>
         </div>
         <span class="nav-arrow">→</span>
@@ -276,7 +326,7 @@
           <div class="nav-icon-wrapper">👥</div>
           <div class="nav-text-group">
             <span class="nav-text">會友名單管理</span>
-            <span class="nav-subtitle">Member Directory Management</span>
+            <span class="nav-subtitle">維護會友資料與個人卡片</span>
           </div>
         </div>
         <span class="nav-arrow">→</span>
@@ -287,7 +337,7 @@
           <div class="nav-icon-wrapper">📊</div>
           <div class="nav-text-group">
             <span class="nav-text">出席統計查詢</span>
-            <span class="nav-subtitle">Attendance Statistics</span>
+            <span class="nav-subtitle">依日期與群組查詢並匯出</span>
           </div>
         </div>
         <span class="nav-arrow">→</span>
@@ -298,7 +348,7 @@
           <div class="nav-icon-wrapper">📈</div>
           <div class="nav-text-group">
             <span class="nav-text">趨勢分析圖表</span>
-            <span class="nav-subtitle">Attendance Trend Charts</span>
+            <span class="nav-subtitle">檢視主日出席人數變化</span>
           </div>
         </div>
         <span class="nav-arrow">→</span>
@@ -309,7 +359,7 @@
           <div class="nav-icon-wrapper">🏛️</div>
           <div class="nav-text-group">
             <span class="nav-text">會員大會點名系統</span>
-            <span class="nav-subtitle">AGM Roll Call (6 Categories)</span>
+            <span class="nav-subtitle">六大類報到與成會門檻計算</span>
           </div>
         </div>
         <span class="nav-arrow">→</span>
@@ -320,7 +370,7 @@
           <div class="nav-icon-wrapper">📺</div>
           <div class="nav-text-group">
             <span class="nav-text">會員大會即時觀看</span>
-            <span class="nav-subtitle">Read-only Live Viewer</span>
+            <span class="nav-subtitle">台上唯讀同步報到人數</span>
           </div>
         </div>
         <span class="nav-arrow">→</span>
@@ -401,10 +451,21 @@
     }
   }
 
+  function animateSectionEnter(el) {
+    if (!el) return;
+    el.classList.remove('is-entering');
+    void el.offsetWidth;
+    el.classList.add('is-entering');
+  }
+
   function prepareContentArea() {
     document.getElementById('main-nav').style.display = 'none';
     document.getElementById('content-area').style.display = 'block';
-    document.querySelectorAll('.page-section').forEach(sec => sec.style.display = 'none');
+    document.querySelectorAll('.page-section').forEach(sec => {
+      sec.style.display = 'none';
+      sec.classList.remove('is-entering');
+    });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   function cleanUrlParams() {
@@ -431,8 +492,11 @@
      if (typeof stopAutoSync === "function") stopAutoSync();
      if (typeof stopAgmCheckinPolling === "function") stopAgmCheckinPolling();
      if (typeof stopAgmViewerPolling === "function") stopAgmViewerPolling();
-    document.getElementById('main-nav').style.display = 'block';
-     document.getElementById('content-area').style.display = 'none';
+    const mainNav = document.getElementById('main-nav');
+    mainNav.style.display = 'block';
+    animateSectionEnter(mainNav);
+    document.getElementById('content-area').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'instant' });
      autoJumpConfig.active = false;
      window.AGM_ENTRY_SESSION_ID = '';
      cleanUrlParams();
@@ -440,7 +504,9 @@
 
   async function loadAttendancePage(type) {
     prepareContentArea();
-    document.getElementById('page-ATTENDANCE').style.display = 'block';
+    const attSec = document.getElementById('page-ATTENDANCE');
+    attSec.style.display = 'block';
+    animateSectionEnter(attSec);
     await loadPageContent('ATTENDANCE', 'attendance');
     if (typeof initAttendancePage === "function") initAttendancePage(type);
   }
@@ -451,6 +517,7 @@
     const target = document.getElementById('page-' + pageId);
     if (!target) return;
     target.style.display = 'block';
+    animateSectionEnter(target);
 
     const fileMap = { MEMBERS: 'members', STATS: 'STATS', TREND_CHART: 'Chart', AGM_ATTENDANCE: 'agm_attendance', AGM_VIEWER: 'agm_viewer' };
     await loadPageContent(pageId, fileMap[pageId]);
@@ -519,6 +586,17 @@
     document.addEventListener('show.bs.modal', function() { document.body.classList.add('modal-open'); });
     document.addEventListener('hidden.bs.modal', function() { syncModalScrollLock(); });
     window.syncModalScrollLock = syncModalScrollLock;
+
+    // Idle-prefetch subpage fragments so first tap opens immediately
+    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+      const warm = () => {
+        ['attendance', 'members', 'STATS', 'Chart', 'agm_attendance', 'agm_viewer'].forEach(name => {
+          fetch(name + '.html?v=' + _appVer, { priority: 'low' }).catch(() => {});
+        });
+      };
+      if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2500 });
+      else setTimeout(warm, 1200);
+    }
   };
 </script>
 </body>
