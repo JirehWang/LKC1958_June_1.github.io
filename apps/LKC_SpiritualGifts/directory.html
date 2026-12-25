@@ -277,12 +277,192 @@
       gap: 14px;
     }
 
+    /* Main View Tabs */
+    .view-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 5px;
+      border-radius: var(--radius-md);
+      background: rgba(16, 32, 26, 0.05);
+      border: 1px solid var(--border);
+    }
+
+    .view-tab {
+      flex: 1;
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .view-tab.active {
+      background: var(--surface);
+      color: var(--brand-deep);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .view-tab-count {
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-mist);
+      color: var(--brand-deep);
+    }
+
+    /* Roster Management Panel */
+    .roster-toggle-card {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      margin-bottom: 16px;
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
+
+    .roster-toggle-card.is-enabled {
+      border-color: var(--brand);
+      background: linear-gradient(90deg, rgba(231, 240, 236, 0.72), #ffffff);
+    }
+
+    .roster-check-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      flex: 1 1 280px;
+    }
+
+    .roster-checkbox {
+      width: 22px;
+      height: 22px;
+      margin: 2px 0 0;
+      accent-color: var(--brand-deep);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .roster-toggle-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--brand-deep);
+      display: block;
+    }
+
+    .roster-toggle-desc {
+      font-size: 13px;
+      color: var(--ink-muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .roster-state-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+      align-self: center;
+    }
+
+    .roster-state-pill.on { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); }
+    .roster-state-pill.off { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
+
+    .roster-add-area {
+      width: 100%;
+      min-height: 76px;
+      padding: 10px 13px;
+      font-family: inherit;
+      font-size: 14.5px;
+      color: var(--ink);
+      background: var(--surface-soft);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      resize: vertical;
+      outline: none;
+    }
+
+    .roster-add-area:focus {
+      background: #ffffff;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(30, 107, 88, 0.14);
+    }
+
+    .roster-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin: 12px 0;
+    }
+
+    .roster-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 6px;
+    }
+
+    .roster-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px 6px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .roster-remove-btn {
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(16, 32, 26, 0.08);
+      color: var(--ink-secondary);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .roster-remove-btn:hover {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
     @media (max-width: 640px) {
       .bento-stats { gap: 8px; }
       .stat-card { padding: 12px 10px; border-radius: var(--radius-md); }
       .search-row .field-input { flex: 1 1 100%; }
       .search-row .btn { flex: 1; }
       .gifts-grid, .skeleton-grid { grid-template-columns: 1fr; }
+      .view-tab { font-size: 13px; padding: 9px 8px; }
     }
   </style>
 </head>
@@ -302,6 +482,7 @@
         <h1>恩賜分類資料庫</h1>
         <p>依 23 項屬靈恩賜自動歸類成員，僅採計每人分數的<strong>前三高（可並列）</strong>。同名者依純中文字自動歸戶並採用最新一筆評量；點擊任一人名可檢視完整歷次紀錄。</p>
         <div class="hero-actions">
+          <span id="heroRosterBadge" class="hero-badge">名單限制載入中…</span>
           <a class="hero-link" href="./query.html">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
             依姓名查詢
@@ -330,6 +511,15 @@
         </article>
       </section>
 
+      <div class="view-tabs" role="tablist" aria-label="資料庫檢視切換">
+        <button type="button" id="tabDirectoryBtn" class="view-tab active" role="tab" aria-selected="true">恩賜分類總覽</button>
+        <button type="button" id="tabRosterBtn" class="view-tab" role="tab" aria-selected="false">
+          測驗人清單
+          <span id="tabRosterCount" class="view-tab-count">—</span>
+        </button>
+      </div>
+
+      <section id="directorySection">
       <div class="bezel anim-in">
         <section class="panel">
           <div class="controls-stack">
@@ -385,6 +575,48 @@
       </div>
 
       <div id="giftsGrid" class="gifts-grid"></div>
+      </section>
+
+      <!-- 測驗人清單管理區 -->
+      <section id="rosterSection" class="hidden anim-in">
+        <div class="bezel">
+          <div class="panel">
+            <div id="rosterToggleCard" class="roster-toggle-card">
+              <label class="roster-check-label" for="rosterEnabledCheckbox">
+                <input id="rosterEnabledCheckbox" class="roster-checkbox" type="checkbox" />
+                <span>
+                  <span class="roster-toggle-title">啟用測驗名單限制</span>
+                  <span class="roster-toggle-desc">勾選後，整個恩賜評量問卷僅允許下方名單內的人員填寫送出（前端改為模糊查找下拉選單，後端同步驗證阻擋）。取消勾選則開放所有人自由填寫。</span>
+                </span>
+              </label>
+              <span id="rosterStatePill" class="roster-state-pill off">未啟用</span>
+            </div>
+
+            <div id="rosterAlert" class="alert hidden" role="status"></div>
+
+            <div style="margin-bottom:16px;">
+              <label class="field-label" for="rosterAddInput" style="display:block;margin-bottom:6px;">新增測驗人員（可單筆或批次貼上）</label>
+              <textarea id="rosterAddInput" class="roster-add-area" placeholder="輸入姓名，多人可用換行、逗號（,）或頓號（、）分隔，例如：&#10;王小明、李小華&#10;陳大安"></textarea>
+              <div class="roster-toolbar">
+                <span class="hint-text">自動去除重複與空白；新增或移除後請記得點擊「儲存名單設定」。</span>
+                <button type="button" id="rosterAddBtn" class="btn btn-secondary btn-sm">加入清單</button>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border);padding-top:14px;">
+              <div class="search-row" style="margin-bottom:10px;">
+                <input id="rosterSearchInput" class="field-input" type="search" placeholder="篩選清單內的姓名" aria-label="篩選清單內的姓名" />
+                <button type="button" id="rosterReloadBtn" class="btn btn-secondary btn-sm">重新讀取</button>
+                <button type="button" id="rosterSaveBtn" class="btn btn-primary btn-sm">儲存名單設定</button>
+              </div>
+              <div class="hint-text tabular" style="margin-bottom:8px;">
+                目前名單：<strong id="rosterCountText">0</strong> 人<span id="rosterDirtyBadge" class="hidden" style="color:var(--warn);font-weight:700;margin-left:8px;">● 尚有未儲存變更</span>
+              </div>
+              <div id="rosterChips" class="roster-chips"></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="page-footer">林口教會 · 恩賜分類資料庫</footer>
@@ -412,6 +644,24 @@
         statusAlert: $('statusAlert'),
         loadingSkeleton: $('loadingSkeleton'),
         giftsGrid: $('giftsGrid'),
+        heroRosterBadge: $('heroRosterBadge'),
+        tabDirectoryBtn: $('tabDirectoryBtn'),
+        tabRosterBtn: $('tabRosterBtn'),
+        tabRosterCount: $('tabRosterCount'),
+        directorySection: $('directorySection'),
+        rosterSection: $('rosterSection'),
+        rosterToggleCard: $('rosterToggleCard'),
+        rosterEnabledCheckbox: $('rosterEnabledCheckbox'),
+        rosterStatePill: $('rosterStatePill'),
+        rosterAlert: $('rosterAlert'),
+        rosterAddInput: $('rosterAddInput'),
+        rosterAddBtn: $('rosterAddBtn'),
+        rosterSearchInput: $('rosterSearchInput'),
+        rosterReloadBtn: $('rosterReloadBtn'),
+        rosterSaveBtn: $('rosterSaveBtn'),
+        rosterCountText: $('rosterCountText'),
+        rosterDirtyBadge: $('rosterDirtyBadge'),
+        rosterChips: $('rosterChips'),
         toast: $('toast')
       };
 
@@ -420,7 +670,11 @@
         selectedCategory: 'ALL',
         maxRank: 3,
         sortBy: 'count',
-        keyword: ''
+        keyword: '',
+        rosterEnabled: false,
+        rosterNames: [],
+        rosterDirty: false,
+        rosterSearch: ''
       };
 
       let toastTimer = null;
@@ -709,11 +963,185 @@
         });
       });
 
+      function rosterKey(name) {
+        const cjk = extractCjk(name);
+        return cjk ? ('cjk:' + cjk) : ('raw:' + String(name || '').trim().toLowerCase());
+      }
+
+      function setRosterAlert(type, msg) {
+        els.rosterAlert.className = `alert alert-${type}`;
+        els.rosterAlert.textContent = msg;
+      }
+
+      function hideRosterAlert() {
+        els.rosterAlert.className = 'alert hidden';
+      }
+
+      function renderRoster() {
+        const enabled = !!state.rosterEnabled;
+        els.rosterEnabledCheckbox.checked = enabled;
+        els.rosterToggleCard.classList.toggle('is-enabled', enabled);
+        els.rosterStatePill.className = 'roster-state-pill ' + (enabled ? 'on' : 'off');
+        els.rosterStatePill.textContent = enabled ? '限制已啟用' : '未啟用（自由填寫）';
+
+        els.tabRosterCount.textContent = `${state.rosterNames.length} 人`;
+        els.rosterCountText.textContent = state.rosterNames.length;
+        els.heroRosterBadge.textContent = enabled
+          ? `名單限制：已啟用（${state.rosterNames.length} 人）`
+          : `名單限制：未啟用`;
+        els.rosterDirtyBadge.classList.toggle('hidden', !state.rosterDirty);
+
+        const q = state.rosterSearch.trim();
+        const qCjk = extractCjk(q);
+        const qLower = q.toLowerCase();
+        const visible = state.rosterNames.filter(nm => {
+          if (!q) return true;
+          if (qCjk && extractCjk(nm).includes(qCjk)) return true;
+          return nm.toLowerCase().includes(qLower);
+        });
+
+        els.rosterChips.innerHTML = '';
+        if (!visible.length) {
+          els.rosterChips.innerHTML = `<span class="empty-msg">${state.rosterNames.length ? '找不到符合篩選的姓名。' : '目前尚未加入任何測驗人員。'}</span>`;
+          return;
+        }
+        visible.forEach(nm => {
+          const chip = document.createElement('span');
+          chip.className = 'roster-chip';
+          chip.innerHTML = `<span>${escapeHtml(nm)}</span><button type="button" class="roster-remove-btn" aria-label="移除 ${escapeHtml(nm)}">×</button>`;
+          chip.querySelector('.roster-remove-btn').addEventListener('click', () => {
+            state.rosterNames = state.rosterNames.filter(x => x !== nm);
+            state.rosterDirty = true;
+            renderRoster();
+          });
+          els.rosterChips.appendChild(chip);
+        });
+      }
+
+      async function loadRoster() {
+        const gasUrl = (CONFIG.gasUrl || '').trim();
+        if (!gasUrl) return;
+        els.rosterReloadBtn.disabled = true;
+        try {
+          const resp = await fetch(`${gasUrl}?action=getRoster`, { method: 'GET', redirect: 'follow' });
+          const data = await resp.json();
+          if (!resp.ok || !data || !data.ok) {
+            throw new Error((data && data.error) || `HTTP ${resp.status}`);
+          }
+          state.rosterEnabled = !!data.enabled;
+          state.rosterNames = Array.isArray(data.names) ? data.names : [];
+          state.rosterDirty = false;
+          hideRosterAlert();
+          renderRoster();
+        } catch (err) {
+          els.heroRosterBadge.textContent = '名單狀態讀取失敗';
+          setRosterAlert('err', `讀取測驗名單失敗（${err.message}）。`);
+        } finally {
+          els.rosterReloadBtn.disabled = false;
+        }
+      }
+
+      async function saveRoster(toastOverride) {
+        const gasUrl = (CONFIG.gasUrl || '').trim();
+        if (!gasUrl) return;
+        els.rosterSaveBtn.disabled = true;
+        els.rosterEnabledCheckbox.disabled = true;
+        setRosterAlert('info', '正在儲存測驗名單設定至 Google 試算表…');
+        try {
+          const resp = await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'saveRoster',
+              enabled: state.rosterEnabled,
+              names: state.rosterNames
+            })
+          });
+          const data = await resp.json();
+          if (!resp.ok || !data || !data.ok) {
+            throw new Error((data && data.error) || `HTTP ${resp.status}`);
+          }
+          state.rosterEnabled = !!data.enabled;
+          state.rosterNames = Array.isArray(data.names) ? data.names : [];
+          state.rosterDirty = false;
+          renderRoster();
+          const msg = toastOverride || `已儲存名單設定（${state.rosterEnabled ? '限制已啟用' : '未啟用限制'}，共 ${state.rosterNames.length} 人）`;
+          setRosterAlert('ok', msg);
+          showToast('已儲存測驗名單');
+        } catch (err) {
+          setRosterAlert('err', `儲存失敗（${err.message}），請重試。`);
+        } finally {
+          els.rosterSaveBtn.disabled = false;
+          els.rosterEnabledCheckbox.disabled = false;
+        }
+      }
+
+      function switchTab(tab) {
+        const isDir = tab === 'directory';
+        els.tabDirectoryBtn.classList.toggle('active', isDir);
+        els.tabDirectoryBtn.setAttribute('aria-selected', String(isDir));
+        els.tabRosterBtn.classList.toggle('active', !isDir);
+        els.tabRosterBtn.setAttribute('aria-selected', String(!isDir));
+        els.directorySection.classList.toggle('hidden', !isDir);
+        els.rosterSection.classList.toggle('hidden', isDir);
+      }
+
+      els.tabDirectoryBtn.addEventListener('click', () => switchTab('directory'));
+      els.tabRosterBtn.addEventListener('click', () => switchTab('roster'));
+
+      els.rosterEnabledCheckbox.addEventListener('change', () => {
+        state.rosterEnabled = els.rosterEnabledCheckbox.checked;
+        renderRoster();
+        saveRoster(state.rosterEnabled
+          ? `已啟用測驗名單限制（目前名單共 ${state.rosterNames.length} 人）`
+          : '已關閉測驗名單限制，問卷目前開放自由填寫。');
+      });
+
+      els.rosterAddBtn.addEventListener('click', () => {
+        const raw = els.rosterAddInput.value;
+        const parts = raw.split(/[\r\n,，、;；]+/).map(s => s.trim()).filter(Boolean);
+        if (!parts.length) {
+          showToast('請先輸入要加入的姓名');
+          return;
+        }
+        const existingKeys = new Set(state.rosterNames.map(rosterKey));
+        let added = 0;
+        let skipped = 0;
+        parts.forEach(p => {
+          const nm = p.slice(0, 60);
+          const k = rosterKey(nm);
+          if (existingKeys.has(k)) {
+            skipped++;
+          } else {
+            existingKeys.add(k);
+            state.rosterNames.push(nm);
+            added++;
+          }
+        });
+        els.rosterAddInput.value = '';
+        if (added > 0) {
+          state.rosterDirty = true;
+          renderRoster();
+          setRosterAlert('warn', `已加入 ${added} 人${skipped ? `（略過重複 ${skipped} 人）` : ''}，請點擊「儲存名單設定」生效。`);
+        } else {
+          showToast(`輸入的 ${skipped} 筆皆已在名單中`);
+        }
+      });
+
+      els.rosterSearchInput.addEventListener('input', () => {
+        state.rosterSearch = els.rosterSearchInput.value;
+        renderRoster();
+      });
+
+      els.rosterReloadBtn.addEventListener('click', loadRoster);
+      els.rosterSaveBtn.addEventListener('click', () => saveRoster());
+
       els.refreshBtn.addEventListener('click', loadDirectory);
       els.exportCsvBtn.addEventListener('click', exportCsv);
 
       buildCategoryChips();
       loadDirectory();
+      loadRoster();
     })();
   </script>
 </body>

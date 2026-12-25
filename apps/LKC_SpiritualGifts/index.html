@@ -21,6 +21,92 @@
 
     .req { color: var(--danger); margin-left: 4px; }
 
+    /* Searchable Fuzzy Roster Combobox */
+    .combobox {
+      position: relative;
+      width: 100%;
+    }
+
+    .combobox-input {
+      padding-right: 40px;
+    }
+
+    .combobox-toggle {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .combobox-toggle:hover {
+      background: rgba(16, 32, 26, 0.06);
+      color: var(--brand-deep);
+    }
+
+    .combobox-list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      max-height: 240px;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      z-index: 35;
+      padding: 5px;
+      margin: 0;
+      list-style: none;
+    }
+
+    .combobox-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14.5px;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color 120ms ease;
+    }
+
+    .combobox-item:hover,
+    .combobox-item.active {
+      background: var(--surface-mist);
+      color: var(--brand-deep);
+      font-weight: 600;
+    }
+
+    .combobox-empty {
+      padding: 12px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      text-align: center;
+    }
+
+    .roster-status {
+      margin: 7px 0 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      min-height: 18px;
+    }
+
+    .roster-status.ok { color: var(--ok); }
+    .roster-status.err { color: var(--danger); }
+    .roster-status.muted { color: var(--ink-muted); font-weight: 500; }
+
     .sticky-progress {
       position: sticky;
       top: 0;
@@ -366,8 +452,15 @@
               <label class="field-label" for="userName">我的名字是<span class="req">*</span></label>
               <button type="button" id="clearDraftBtn" class="btn btn-ghost">清除草稿</button>
             </div>
-            <input id="userName" class="field-input" type="text" maxlength="60" placeholder="請輸入姓名" autocomplete="name" />
-            <p class="hint-text" style="margin:8px 0 0;">重複評量直接輸入同一個名字即可，查詢頁會依測驗時間列出歷次紀錄。請依「現在真實的自己」直覺作答。</p>
+            <div class="combobox" id="nameCombobox">
+              <input id="userName" class="field-input combobox-input" type="text" maxlength="60" placeholder="請輸入姓名" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nameDropdown" />
+              <button type="button" id="nameDropdownToggle" class="combobox-toggle hidden" aria-label="展開測驗名單下拉選單">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <ul id="nameDropdown" class="combobox-list hidden" role="listbox"></ul>
+            </div>
+            <p id="rosterStatusHint" class="roster-status muted"></p>
+            <p class="hint-text" style="margin:4px 0 0;">重複評量直接輸入同一個名字即可，查詢頁會依測驗時間列出歷次紀錄。請依「現在真實的自己」直覺作答。</p>
           </div>
         </div>
 
@@ -481,7 +574,11 @@
         answers: new Array(DATA.questions.length).fill(''),
         currentPage: 0,
         lastSubmittedSignature: '',
-        isSubmitting: false
+        isSubmitting: false,
+        rosterLoaded: false,
+        rosterEnabled: false,
+        rosterNames: [],
+        activeOptionIdx: -1
       };
 
       const scoreMap = {};
@@ -494,6 +591,10 @@
         quizView: $('quizView'),
         resultView: $('resultView'),
         userName: $('userName'),
+        nameCombobox: $('nameCombobox'),
+        nameDropdownToggle: $('nameDropdownToggle'),
+        nameDropdown: $('nameDropdown'),
+        rosterStatusHint: $('rosterStatusHint'),
         clearDraftBtn: $('clearDraftBtn'),
         answeredCount: $('answeredCount'),
         progressPct: $('progressPct'),
@@ -866,6 +967,140 @@
         }
       }
 
+      function extractCjk(str) {
+        const m = String(str || '').match(/[\u4e00-\u9fff\u3400-\u4dbf]+/g);
+        return m ? m.join('') : '';
+      }
+
+      function rosterKey(name) {
+        const cjk = extractCjk(name);
+        return cjk ? ('cjk:' + cjk) : ('raw:' + String(name || '').trim().toLowerCase());
+      }
+
+      function findRosterMatch(rawName) {
+        const target = String(rawName || '').trim();
+        if (!target) return null;
+        const tKey = rosterKey(target);
+        return state.rosterNames.find(n => rosterKey(n) === tKey) || null;
+      }
+
+      function getFilteredRosterNames(query) {
+        const q = String(query || '').trim();
+        if (!q) return state.rosterNames;
+        const qCjk = extractCjk(q);
+        const qLower = q.toLowerCase();
+        return state.rosterNames.filter(n => {
+          if (qCjk && extractCjk(n).includes(qCjk)) return true;
+          return n.toLowerCase().includes(qLower);
+        });
+      }
+
+      function updateRosterHint(strict = false) {
+        if (!state.rosterLoaded) {
+          els.rosterStatusHint.className = 'roster-status muted';
+          els.rosterStatusHint.textContent = '';
+          els.nameDropdownToggle.classList.add('hidden');
+          return;
+        }
+        if (!state.rosterEnabled) {
+          els.rosterStatusHint.className = 'roster-status muted';
+          els.rosterStatusHint.textContent = '';
+          els.nameDropdownToggle.classList.add('hidden');
+          els.userName.placeholder = '請輸入姓名';
+          return;
+        }
+        els.nameDropdownToggle.classList.remove('hidden');
+        els.userName.placeholder = '請輸入或選擇測驗名單中的姓名';
+        const val = els.userName.value.trim();
+        if (!val) {
+          els.rosterStatusHint.className = 'roster-status muted';
+          els.rosterStatusHint.textContent = `本次僅開放測驗名單內人員填寫（共 ${state.rosterNames.length} 人），可輸入關鍵字模糊搜尋。`;
+          els.userName.classList.remove('invalid');
+          return;
+        }
+        const matched = findRosterMatch(val);
+        if (matched) {
+          els.rosterStatusHint.className = 'roster-status ok';
+          els.rosterStatusHint.textContent = `✓ 已符合測驗名單：${matched}`;
+          els.userName.classList.remove('invalid');
+          return;
+        }
+        const partialCount = getFilteredRosterNames(val).length;
+        if (!strict && partialCount > 0) {
+          els.rosterStatusHint.className = 'roster-status muted';
+          els.rosterStatusHint.textContent = `找到 ${partialCount} 位符合關鍵字的測驗人員，請從下拉選單點選確認。`;
+          els.userName.classList.remove('invalid');
+        } else {
+          els.rosterStatusHint.className = 'roster-status err';
+          els.rosterStatusHint.textContent = '此姓名不在本次測驗名單中，請從下拉選單選擇或聯繫同工新增。';
+          els.userName.classList.add('invalid');
+        }
+      }
+
+      function closeDropdown() {
+        els.nameDropdown.classList.add('hidden');
+        els.userName.setAttribute('aria-expanded', 'false');
+        state.activeOptionIdx = -1;
+      }
+
+      function renderDropdown(query) {
+        if (!state.rosterEnabled) {
+          closeDropdown();
+          return;
+        }
+        const matches = getFilteredRosterNames(query);
+        els.nameDropdown.innerHTML = '';
+        state.activeOptionIdx = -1;
+
+        if (!matches.length) {
+          const li = document.createElement('li');
+          li.className = 'combobox-empty';
+          li.textContent = '找不到符合的姓名，請聯繫同工加入名單';
+          els.nameDropdown.appendChild(li);
+        } else {
+          matches.forEach((nm, idx) => {
+            const li = document.createElement('li');
+            li.className = 'combobox-item';
+            li.role = 'option';
+            li.dataset.name = nm;
+            li.dataset.idx = String(idx);
+            li.textContent = nm;
+            li.addEventListener('mousedown', e => {
+              e.preventDefault();
+              selectRosterName(nm);
+            });
+            els.nameDropdown.appendChild(li);
+          });
+        }
+        els.nameDropdown.classList.remove('hidden');
+        els.userName.setAttribute('aria-expanded', 'true');
+      }
+
+      function selectRosterName(nm) {
+        els.userName.value = nm;
+        state.name = nm;
+        saveDraft();
+        closeDropdown();
+        updateRosterHint();
+      }
+
+      async function loadRoster() {
+        const gasUrl = (CONFIG.gasUrl || '').trim();
+        if (!gasUrl) return;
+        try {
+          const resp = await fetch(`${gasUrl}?action=getRoster`, { method: 'GET', redirect: 'follow' });
+          const data = await resp.json();
+          if (resp.ok && data && data.ok) {
+            state.rosterLoaded = true;
+            state.rosterEnabled = !!data.enabled;
+            state.rosterNames = Array.isArray(data.names) ? data.names : [];
+            updateRosterHint();
+          }
+        } catch (e) {
+          // 網路暫時異常時仍由後端 submit API 進行最終驗證
+        }
+      }
+
       async function handleSubmit() {
         if (state.isSubmitting) return;
         const trimmedName = els.userName.value.trim();
@@ -875,7 +1110,22 @@
           showValidationError('請先填寫「我的名字是」再送出。');
           els.userName.scrollIntoView({ behavior: 'smooth', block: 'center' });
           els.userName.focus();
+          if (state.rosterEnabled) renderDropdown('');
           return;
+        }
+        if (state.rosterEnabled) {
+          const matched = findRosterMatch(trimmedName);
+          if (!matched) {
+            els.userName.classList.add('invalid');
+            updateRosterHint(true);
+            showValidationError(`「${trimmedName}」不在目前的測驗名單中，請從下拉選單選擇姓名或聯繫同工新增。`);
+            els.userName.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            els.userName.focus();
+            renderDropdown(trimmedName);
+            return;
+          }
+          state.name = matched;
+          els.userName.value = matched;
         }
         els.userName.classList.remove('invalid');
 
@@ -962,8 +1212,61 @@
 
       els.userName.addEventListener('input', () => {
         state.name = els.userName.value;
-        if (state.name.trim()) els.userName.classList.remove('invalid');
+        if (state.name.trim() && !state.rosterEnabled) els.userName.classList.remove('invalid');
         saveDraft();
+        if (state.rosterEnabled) {
+          updateRosterHint();
+          renderDropdown(els.userName.value);
+        }
+      });
+
+      els.userName.addEventListener('focus', () => {
+        if (state.rosterEnabled) renderDropdown(els.userName.value);
+      });
+
+      els.userName.addEventListener('blur', () => {
+        setTimeout(() => {
+          closeDropdown();
+          if (state.rosterEnabled) updateRosterHint(true);
+        }, 120);
+      });
+
+      els.userName.addEventListener('keydown', e => {
+        if (!state.rosterEnabled || els.nameDropdown.classList.contains('hidden')) return;
+        const items = Array.from(els.nameDropdown.querySelectorAll('.combobox-item'));
+        if (!items.length) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          state.activeOptionIdx = (state.activeOptionIdx + 1) % items.length;
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          state.activeOptionIdx = (state.activeOptionIdx - 1 + items.length) % items.length;
+        } else if (e.key === 'Enter' && state.activeOptionIdx >= 0) {
+          e.preventDefault();
+          selectRosterName(items[state.activeOptionIdx].dataset.name);
+          return;
+        } else if (e.key === 'Escape') {
+          closeDropdown();
+          return;
+        } else {
+          return;
+        }
+        items.forEach((el, i) => el.classList.toggle('active', i === state.activeOptionIdx));
+        items[state.activeOptionIdx].scrollIntoView({ block: 'nearest' });
+      });
+
+      els.nameDropdownToggle.addEventListener('click', () => {
+        if (!state.rosterEnabled) return;
+        if (els.nameDropdown.classList.contains('hidden')) {
+          renderDropdown('');
+          els.userName.focus();
+        } else {
+          closeDropdown();
+        }
+      });
+
+      document.addEventListener('click', e => {
+        if (!els.nameCombobox.contains(e.target)) closeDropdown();
       });
 
       els.questionsContainer.addEventListener('click', e => {
@@ -1051,6 +1354,7 @@
       loadDraft();
       els.userName.value = state.name;
       renderCurrentPage();
+      loadRoster();
     })();
   </script>
 </body>

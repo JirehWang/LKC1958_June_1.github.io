@@ -746,6 +746,7 @@ flowchart LR
     SheetRaw -->|"ARRAYFORMULA / SWITCH"| SheetMap["對照表"]
     SheetMap -->|"SUM（每 23 欄）"| SheetCalc["計算表"]
     SheetCalc --> SG_GAS
+    SheetRoster["Google Sheets<br/>測驗名單（全域開關 + 允許名單）"] <-->|"getRoster / saveRoster<br/>submit 強制驗證"| SG_GAS
     SheetFeat["恩賜特徵 / 工作表7"] -.->|"靜態匯出至 data.js"| Quiz
     SheetFeat -.->|"靜態匯出至 data.js"| QueryPage
     SheetFeat -.->|"靜態匯出至 data.js"| DirPage
@@ -754,6 +755,7 @@ flowchart LR
 - **前後端完全分離（無 Firebase / Supabase）**：問卷頁（`index.html`）、查詢頁（`query.html`）與恩賜分類資料庫（`directory.html`）皆託管於 GitHub Pages（`index.html` 與 `directory.html` 登錄於 `admin.html`，`query.html` 可直接由該兩頁連入），共用靜態 `data.js` 顯示 23 項恩賜說明與 7 大事工分類；`directory.html` 為獨立管理連結，不於會友端問卷頁或查詢頁中顯示入口。
 - **GAS 純 API 化**：GAS 指令碼 `1oqg5rOTLjAd0xRSO1bh38NQab_mAo5j8FsxPoFwU3SxkTA4lh45f3KP0` 同時支援 `POST`（`ping` / `submit` / `getTopGifts` / `getGiftDirectory`）與 `GET ?action=...`（`ping` / `getTopGifts` / `getGiftDirectory`）；原有 `gift.js` + `index.html` 僅保留作為舊 `/exec` 網址的相容備援。
 - **恩賜分類資料庫**：`getGiftDirectory` 依純中文字歸戶後取每人最新一筆評量（排除 0 分），只歸類該員分數前三高（含並列）的恩賜；前端支援依 7 大事工分類篩選、名次範圍（`#1` / `#1–#2` / `#1–#3`）、關鍵字搜尋（人名或恩賜）、複製單項名單與匯出 CSV（事工邀請格式），點擊人名可直接跳轉查詢該員完整歷次紀錄。
+- **測驗名單全域限制**：`directory.html` 內建「測驗人清單」分頁，寫入 `測驗名單` 分頁（`B1` 全域開關 `啟用名單限制` + 名單列）；當開關勾選啟用時，問卷頁 `index.html` 的姓名欄自動切換為純中文模糊查找下拉選單，且前後端（`Code.gs` `doPost submit`）同步阻擋不在名單內的送出。
 - **資料寫入與自動計算**：`LockService` 防併發驗證 115 題選項後寫入 `恩賜評量`；`對照表` 與 `計算表` 透過試算表公式自動更新，若 `計算表` 該列尚未預填 `SUM` 公式，`Code.gs` 會自動自上一列補齊公式。
 - **同名歷次紀錄查詢（無 UUID）**：使用者填寫與查詢皆直接使用本名（無需再加 `1 / 2 / 3`）；查詢 API 以中文字序列模糊比對（忽略數字、英文字母、空白與符號，如 `王以勒`、`王以勒1`、`王以勒2` 皆歸為同一人；純英數姓名則採不分大小寫精確比對），依時間新到舊回傳所有紀錄，前端可依完整日期時間（下拉選單／快選標籤）與 `?name=...&t=...` 分享連結切換指定測驗紀錄。
 - **離線與備援**：即使暫時無法連線 GAS，問卷端仍可完成本機計分、複製摘要與匯出相容 `恩賜評量` 117 欄格式的 CSV。

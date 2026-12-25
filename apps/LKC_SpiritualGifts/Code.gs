@@ -10,6 +10,7 @@
 var SG_SPREADSHEET_ID = '1UdkOPR943TlqVXwLjtjtAa3lM-7A6C7S83GXkOsCO6Y';
 var SG_RESPONSE_SHEET = '恩賜評量';
 var SG_CALC_SHEET = '計算表';
+var SG_ROSTER_SHEET = '測驗名單';
 var SG_QUESTION_COUNT = 115;
 var SG_EXPECTED_COLS = 2 + SG_QUESTION_COUNT; // 時間戳記 + 我的名字是 + 115 題
 var SG_VALID_SCORES = {
@@ -38,6 +39,9 @@ function handleSgGet_(e) {
     if (action === 'getgiftdirectory' || action === 'directory') {
       var includeAll = String((e && e.parameter && e.parameter.mode) || '').trim().toLowerCase() === 'all';
       return sgJsonResponse_(buildSgGiftDirectory_(includeAll));
+    }
+    if (action === 'getroster' || action === 'roster') {
+      return sgJsonResponse_(getSgRoster_());
     }
     return sgJsonResponse_({
       ok: false,
@@ -77,6 +81,21 @@ function doPost(e) {
     if (action === 'getgiftdirectory' || action === 'directory') {
       var postAll = String(payload.mode || '').trim().toLowerCase() === 'all';
       return sgJsonResponse_(buildSgGiftDirectory_(postAll));
+    }
+
+    if (action === 'getroster' || action === 'roster') {
+      return sgJsonResponse_(getSgRoster_());
+    }
+
+    if (action === 'saveroster') {
+      locked = lock.tryLock(15000);
+      if (!locked) {
+        return sgJsonResponse_({
+          ok: false,
+          error: '系統忙碌中，請稍後再試一次。'
+        });
+      }
+      return sgJsonResponse_(saveSgRoster_(payload));
     }
 
     if (action !== 'submit') {
@@ -123,6 +142,17 @@ function doPost(e) {
     }
 
     var ss = getSgSpreadsheet_();
+
+    // 後端強制驗證：若已啟用「測驗名單」限制，禁止不在名單中的人送出
+    var roster = readSgRosterFromSpreadsheet_(ss);
+    if (roster.enabled && !isSgNameInRoster_(name, roster.names)) {
+      return sgJsonResponse_({
+        ok: false,
+        code: 'NOT_IN_ROSTER',
+        error: '「' + name + '」不在目前的測驗名單中，無法送出。請從下拉選單選擇姓名，或聯繫同工新增。'
+      });
+    }
+
     var sheet = ss.getSheetByName(SG_RESPONSE_SHEET);
     if (!sheet) {
       return sgJsonResponse_({
@@ -420,6 +450,132 @@ function buildSgGiftDirectory_(includeAllRecords) {
     totalRecords: allRecords.length,
     gifts: giftList
   };
+}
+
+function getSgRoster_() {
+  var ss = getSgSpreadsheet_();
+  return readSgRosterFromSpreadsheet_(ss);
+}
+
+function readSgRosterFromSpreadsheet_(ss) {
+  var sheet = ss.getSheetByName(SG_ROSTER_SHEET);
+  if (!sheet) {
+    return { ok: true, enabled: false, updatedAt: '', count: 0, names: [] };
+  }
+  var lastRow = Math.max(sheet.getLastRow(), 3);
+  var values = sheet.getRange(1, 1, lastRow, 2).getValues();
+  var enabledRaw = values.length > 0 ? values[0][1] : false;
+  var enabled = parseSgBool_(enabledRaw);
+  var updatedVal = values.length > 1 ? values[1][1] : '';
+  var updatedAt = updatedVal instanceof Date && !isNaN(updatedVal.getTime())
+    ? updatedVal.toISOString()
+    : String(updatedVal || '');
+
+  var seen = {};
+  var names = [];
+  for (var r = 3; r < values.length; r++) {
+    var nm = String(values[r][0] == null ? '' : values[r][0]).trim();
+    if (!nm) continue;
+    var key = sgRosterKey_(nm);
+    if (!seen[key]) {
+      seen[key] = true;
+      names.push(nm);
+    }
+  }
+  return {
+    ok: true,
+    enabled: enabled,
+    updatedAt: updatedAt,
+    count: names.length,
+    names: names
+  };
+}
+
+function saveSgRoster_(payload) {
+  var ss = getSgSpreadsheet_();
+  var sheet = ss.getSheetByName(SG_ROSTER_SHEET);
+  if (!sheet) {
+    sheet = ss.insertSheet(SG_ROSTER_SHEET);
+  }
+
+  var existingTimeMap = {};
+  var prevLast = sheet.getLastRow();
+  if (prevLast >= 4) {
+    var prevRows = sheet.getRange(4, 1, prevLast - 3, 2).getValues();
+    for (var p = 0; p < prevRows.length; p++) {
+      var prevName = String(prevRows[p][0] == null ? '' : prevRows[p][0]).trim();
+      if (prevName) {
+        existingTimeMap[sgRosterKey_(prevName)] = prevRows[p][1];
+      }
+    }
+  }
+
+  var enabled = parseSgBool_(payload.enabled);
+  var rawNames = Array.isArray(payload.names) ? payload.names : [];
+  var nowIso = new Date().toISOString();
+
+  var seen = {};
+  var cleanNames = [];
+  var rows = [];
+  for (var i = 0; i < rawNames.length; i++) {
+    var nm = String(rawNames[i] == null ? '' : rawNames[i]).trim();
+    if (!nm || nm.length > 60) continue;
+    var key = sgRosterKey_(nm);
+    if (seen[key]) continue;
+    seen[key] = true;
+    cleanNames.push(nm);
+    var addedAt = existingTimeMap[key] || nowIso;
+    if (addedAt instanceof Date && !isNaN(addedAt.getTime())) {
+      addedAt = addedAt.toISOString();
+    }
+    rows.push([nm, String(addedAt)]);
+  }
+
+  sheet.getRange(1, 1, 3, 2).setValues([
+    ['啟用名單限制', enabled],
+    ['最後更新', nowIso],
+    ['姓名', '加入時間']
+  ]);
+
+  if (prevLast >= 4) {
+    sheet.getRange(4, 1, prevLast - 3, 2).clearContent();
+  }
+  if (rows.length > 0) {
+    sheet.getRange(4, 1, rows.length, 2).setValues(rows);
+  }
+
+  SpreadsheetApp.flush();
+
+  return {
+    ok: true,
+    enabled: enabled,
+    updatedAt: nowIso,
+    count: cleanNames.length,
+    names: cleanNames
+  };
+}
+
+function parseSgBool_(val) {
+  if (val === true) return true;
+  if (val === false || val === null || val === undefined) return false;
+  var s = String(val).trim().toLowerCase();
+  return s === 'true' || s === '1' || s === 'yes' || s === 'y' || s === '是' || s === '啟用';
+}
+
+function sgRosterKey_(name) {
+  var cjk = extractSgCjkKey_(name);
+  return cjk ? ('cjk:' + cjk) : ('raw:' + String(name || '').trim().toLowerCase());
+}
+
+function isSgNameInRoster_(candidateName, rosterNames) {
+  var targetKey = sgRosterKey_(candidateName);
+  if (!targetKey || targetKey === 'raw:') return false;
+  for (var i = 0; i < rosterNames.length; i++) {
+    if (sgRosterKey_(rosterNames[i]) === targetKey) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function extractSgCjkKey_(str) {
