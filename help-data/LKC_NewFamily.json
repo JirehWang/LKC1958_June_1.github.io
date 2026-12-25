@@ -1,0 +1,401 @@
+{
+  "system": "LKC_NewFamily",
+  "title": "新家人小天使",
+  "version": "2026-12-25",
+  "views": [
+    {
+      "id": "auth",
+      "title": "同工驗證登入",
+      "shortTitle": "登入驗證",
+      "match": {
+        "visibleSelector": "#staffAuthGate"
+      },
+      "tasks": [
+        {
+          "id": "nf-auth-code",
+          "label": "為什麼要輸入同工驗證碼？多久要重打一次？",
+          "summary": "為了保護新家人個資，進入管理頁前需先驗證身分；驗證成功後可維持 **12 小時**。",
+          "steps": [
+            {
+              "title": "輸入同工驗證碼並登入",
+              "text": "在輸入框填入同工驗證碼，再按下綠色**「進入管理系統」**按鈕。",
+              "selectors": [
+                "#staffAuthCodeInput",
+                "#staffAuthSubmitBtn"
+              ]
+            }
+          ],
+          "next": ["nf-auth-board"]
+        },
+        {
+          "id": "nf-auth-board",
+          "label": "沒有驗證碼，只想看有哪些新家人正在關懷？",
+          "summary": "可直接開啟單向唯讀的**「新家人關懷中公佈欄 ↗」**，僅顯示 5 個公開欄位不含敏感個資。",
+          "steps": [
+            {
+              "title": "開啟公開公佈欄",
+              "text": "點擊下方**「新家人關懷中公佈欄 ↗」**按鈕即可檢視。",
+              "selector": ".auth-board-link",
+              "fallbackSelector": "#careBoardOpenLink"
+            }
+          ],
+          "next": ["nf-auth-code"]
+        }
+      ]
+    },
+    {
+      "id": "form",
+      "title": "表單填寫",
+      "shortTitle": "表單填寫",
+      "match": {
+        "visibleSelector": "#formPanel"
+      },
+      "tasks": [
+        {
+          "id": "nf-form-submit",
+          "label": "我要登記一位新的新家人",
+          "summary": "填入**姓名**、**聚會別**與**首次來訪日**等資訊後，按**「送出表單」**即可列入「追蹤中」。",
+          "steps": [
+            {
+              "title": "1. 輸入姓名",
+              "text": "輸入新家人姓名（系統會自動比對主日會友名單）。",
+              "selector": "#name"
+            },
+            {
+              "title": "2. 選擇聚會別與來訪日",
+              "text": "分別確認**聚會別**與**首次來訪日**。",
+              "selectors": [
+                "#meeting",
+                "#date"
+              ]
+            },
+            {
+              "title": "3. 送出表單",
+              "text": "確認欄位都填好後，按下綠色**「送出表單」**即可列入追蹤中。",
+              "selector": "#submitBtn"
+            }
+          ],
+          "next": ["nf-form-member-badge", "nf-form-peace-visit", "nf-form-reset"]
+        },
+        {
+          "id": "nf-form-member-badge",
+          "label": "輸入姓名旁邊跳出「已為會友」是什麼意思？",
+          "summary": "代表系統在**主日會友名單**找到同名會友，送出表單時會自動帶入他的點名編號。",
+          "steps": [
+            {
+              "title": "姓名與會友徽章",
+              "text": "從下拉選單選到既有會友時，右側會顯示**「已為會友」**徽章。",
+              "selectors": [
+                "#name",
+                "#memberBadge"
+              ]
+            }
+          ],
+          "next": ["nf-form-submit"]
+        },
+        {
+          "id": "nf-form-peace-visit",
+          "label": "「請安拜訪」勾選框是什麼用途？",
+          "summary": "勾選後會將這位新家人的初始落戶狀態標記為**「請安拜訪」**。",
+          "steps": [
+            {
+              "title": "勾選請安拜訪",
+              "text": "若同工已完成或安排請安拜訪，可勾選此欄位後再送出表單。",
+              "selector": "label[for=\"peaceVisit\"]"
+            },
+            {
+              "title": "送出表單",
+              "text": "確認資訊無誤後按下**「送出表單」**。",
+              "selector": "#submitBtn"
+            }
+          ],
+          "next": ["nf-form-submit"]
+        },
+        {
+          "id": "nf-form-reset",
+          "label": "填錯想全部重填怎麼辦？",
+          "summary": "點擊表單左下角的**「清除」**按鈕即可一次清空重填。",
+          "steps": [
+            {
+              "title": "清除或送出按鈕",
+              "text": "按左邊**「清除」**清空表單；確認無誤則按右邊**「送出表單」**。",
+              "selectors": [
+                "#newFamilyForm button[type=\"reset\"]",
+                "#submitBtn"
+              ]
+            }
+          ],
+          "next": ["nf-form-submit"]
+        }
+      ]
+    },
+    {
+      "id": "tracking",
+      "title": "追蹤中",
+      "shortTitle": "追蹤中",
+      "match": {
+        "visibleSelector": "#trackingPanel"
+      },
+      "tasks": [
+        {
+          "id": "nf-trk-search",
+          "label": "怎麼找特定新家人或某段期間的來訪紀錄？",
+          "summary": "輸入**姓名搜尋**或**起訖日期**後按**「查詢」**；也可點表格表頭的篩選鈕做 Excel 式篩選。",
+          "steps": [
+            {
+              "title": "輸入姓名或日期範圍",
+              "text": "填入要查詢的起始與結束日期（或姓名關鍵字）。",
+              "selectors": [
+                "#trackingStartDate",
+                "#trackingEndDate"
+              ]
+            },
+            {
+              "title": "按下查詢",
+              "text": "點擊綠色**「查詢」**按鈕刷新列表。",
+              "selector": "#trackingSearchBtn"
+            }
+          ],
+          "next": ["nf-trk-add-member", "nf-trk-columns"]
+        },
+        {
+          "id": "nf-trk-add-member",
+          "label": "怎麼把追蹤中的新家人「加入會友名單」？會傳送備註嗎？",
+          "summary": "勾選個案 → 按**「加入會友名單」** → 選點名場次送出；基於個資保護，**只會傳送「姓名」與「性別」**，不會傳送備註。",
+          "steps": [
+            {
+              "title": "1. 勾選要加入的新家人",
+              "text": "先在下方追蹤列表中勾選一或多筆個案。",
+              "selector": "#trackingContent"
+            },
+            {
+              "title": "2. 點擊加入會友名單",
+              "text": "按下工具列的**「加入會友名單」**按鈕，選擇當天要併入的點名場次。",
+              "selector": "#addMembersBtn"
+            },
+            {
+              "title": "3. 確認送出",
+              "text": "在場次選擇視窗中按**「確認送出」**，即可同時加入會友清單與當天點名紀錄。",
+              "selector": "#sessionConfirmBtn",
+              "fallbackSelector": "#addMembersBtn",
+              "fallbackHint": "先勾選資料並點「加入會友名單」打開場次視窗，下方就是「確認送出」。"
+            }
+          ],
+          "next": ["nf-trk-close", "nf-trk-edit-delete"]
+        },
+        {
+          "id": "nf-trk-close",
+          "label": "新家人穩定了，怎麼批次「結案」？",
+          "summary": "勾選要結案的個案，點擊紅色**「確認結案」**，資料就會移至「已結案」分頁。",
+          "steps": [
+            {
+              "title": "1. 勾選要結案的個案",
+              "text": "在列表最左側勾選已穩定聚會、準備結案的新家人。",
+              "selector": "#trackingContent"
+            },
+            {
+              "title": "2. 點擊確認結案",
+              "text": "按下紅色**「確認結案」**按鈕並於提示框確認。",
+              "selector": "#closeBtn"
+            }
+          ],
+          "next": ["nf-trk-add-member", "nf-trk-edit-delete"]
+        },
+        {
+          "id": "nf-trk-columns",
+          "label": "表格欄位太多，手機不好滑，可以隱藏不常用的嗎？",
+          "summary": "點擊**「⚙️ 欄位設定」**即可自訂顯示哪些欄位（至少需保留 1 欄）。",
+          "steps": [
+            {
+              "title": "開啟欄位設定",
+              "text": "按下**「⚙️ 欄位設定」**按鈕勾選要顯示的欄位，儲存後即生效。",
+              "selector": "#trackingSettingsBtn"
+            }
+          ],
+          "next": ["nf-trk-search"]
+        },
+        {
+          "id": "nf-trk-edit-delete",
+          "label": "怎麼修改某一筆追蹤資料，或永久刪除？",
+          "summary": "在該列操作選單點**編輯**修改後按儲存，或選**刪除**（刪除後無法復原）。",
+          "steps": [
+            {
+              "title": "找到該筆追蹤資料",
+              "text": "在列表該列操作選單點擊「編輯」即可更新資料，或選擇「刪除」。",
+              "selector": "#trackingContent"
+            }
+          ],
+          "note": "刪除追蹤資料無法復原；若是新家人已穩定聚會，請改用**「確認結案」**保留完整歷史。",
+          "next": ["nf-trk-close"]
+        },
+        {
+          "id": "nf-trk-topbar-actions",
+          "label": "怎麼開啟公開公佈欄或登出系統？",
+          "summary": "系統標題下方提供**「新家人關懷中公佈欄 ↗」**與**「登出」**兩顆快捷按鈕。",
+          "steps": [
+            {
+              "title": "公佈欄與登出按鈕",
+              "text": "左邊可開新分頁查看唯讀公佈欄；離開共用電腦時請點右邊**「登出」**。",
+              "selectors": [
+                "#careBoardOpenLink",
+                "#staffLogoutBtn"
+              ]
+            }
+          ],
+          "next": ["nf-trk-search"]
+        }
+      ]
+    },
+    {
+      "id": "closed",
+      "title": "已結案",
+      "shortTitle": "已結案",
+      "match": {
+        "visibleSelector": "#closedPanel"
+      },
+      "tasks": [
+        {
+          "id": "nf-cls-recent",
+          "label": "為什麼剛進來只看到近一年的已結案資料？",
+          "summary": "為了加快畫面開啟速度，系統會**優先載入近一年資料**；更早的紀錄會在背景自動補齊。",
+          "steps": [
+            {
+              "title": "查看已結案列表",
+              "text": "背景載入完成後，即可搭配上方日期與姓名條件查詢更早年度。",
+              "selector": "#closedContent"
+            },
+            {
+              "title": "執行查詢",
+              "text": "條件調整完按下綠色**「查詢」**。",
+              "selector": "#closedSearchBtn"
+            }
+          ],
+          "next": ["nf-cls-export", "nf-cls-edit"]
+        },
+        {
+          "id": "nf-cls-export",
+          "label": "怎麼把已結案名單匯出成 Excel？",
+          "summary": "先設好篩選條件並按**「查詢」**，再按**「匯出 Excel」**即可下載篩選後的名單。",
+          "steps": [
+            {
+              "title": "1. 設定日期區間並查詢",
+              "text": "調整要匯出的起始與結束日期。",
+              "selectors": [
+                "#closedStartDate",
+                "#closedEndDate"
+              ]
+            },
+            {
+              "title": "2. 按下查詢",
+              "text": "先點綠色**「查詢」**確認列表顯示正確資料。",
+              "selector": "#closedSearchBtn"
+            },
+            {
+              "title": "3. 匯出 Excel",
+              "text": "按下**「匯出 Excel」**下載試算表檔案。",
+              "selector": "#closedExportBtn"
+            }
+          ],
+          "next": ["nf-cls-recent"]
+        },
+        {
+          "id": "nf-cls-edit",
+          "label": "已經結案的資料還能修改嗎？",
+          "summary": "**可以！** 在列表中找到該筆資料並點選編輯，即可更新落戶狀態、備註或相關欄位。",
+          "steps": [
+            {
+              "title": "在列表中編輯",
+              "text": "點擊目標資料列的編輯操作，修改後按儲存即可。",
+              "selector": "#closedContent"
+            }
+          ],
+          "next": ["nf-cls-export"]
+        }
+      ]
+    },
+    {
+      "id": "analysis",
+      "title": "落戶分析",
+      "shortTitle": "落戶分析",
+      "match": {
+        "visibleSelector": "#analysisPanel"
+      },
+      "tasks": [
+        {
+          "id": "nf-ana-quick",
+          "label": "怎麼快速看整年、上下半年或某一季（Q1～Q4）的落戶分析？",
+          "summary": "先輸入**年度** → 點**快捷範圍鈕（全年／上下半年／Q1～Q4）** → 按**「查看落戶分析」**。",
+          "steps": [
+            {
+              "title": "1. 輸入年度",
+              "text": "先確認要統計的年份。",
+              "selector": "#analysisYear"
+            },
+            {
+              "title": "2. 點快捷日期範圍",
+              "text": "直接點**全年、上半年、下半年、Q1～Q4**，日期框會自動帶入。",
+              "selector": ".quick-ranges"
+            },
+            {
+              "title": "3. 查看落戶分析",
+              "text": "按下綠色**「查看落戶分析」**打開統計報表視窗。",
+              "selector": "#analysisOpenBtn"
+            }
+          ],
+          "next": ["nf-ana-overdue", "nf-ana-export-diff"]
+        },
+        {
+          "id": "nf-ana-overdue",
+          "label": "怎麼只找出「尚未落戶完成」的新家人？",
+          "summary": "勾選**「只顯示 尚未落戶完成」**，或搭配「落戶狀態」下拉選單進一步篩選。",
+          "steps": [
+            {
+              "title": "勾選未完成落戶篩選",
+              "text": "勾選**「只顯示 尚未落戶完成」**即可快速列出仍需追蹤的新家人。",
+              "selector": "label[for=\"analysisOverdueFilter\"]"
+            },
+            {
+              "title": "查看分析結果",
+              "text": "篩選後按下**「查看落戶分析」**檢視統計摘要。",
+              "selector": "#analysisOpenBtn"
+            }
+          ],
+          "next": ["nf-ana-quick", "nf-ana-export-diff"]
+        },
+        {
+          "id": "nf-ana-export-diff",
+          "label": "「匯出明細 XLSX」跟「匯出統計 XLSX」差在哪？",
+          "summary": "**明細 XLSX** 是逐筆個案清單；**統計 XLSX** 在「查看落戶分析」視窗內，是年度彙整統計表。",
+          "steps": [
+            {
+              "title": "匯出明細 XLSX",
+              "text": "要下載逐筆個案與備註明細，直接點上方**「匯出明細 XLSX」**。",
+              "selector": "#analysisExportDetailBtn"
+            },
+            {
+              "title": "匯出統計 XLSX",
+              "text": "要下載彙整統計表，請先點**「查看落戶分析」**，再按視窗內的「匯出統計 XLSX」。",
+              "selector": "#analysisExportSummaryBtn",
+              "fallbackSelector": "#analysisOpenBtn",
+              "fallbackHint": "先點「查看落戶分析」打開統計視窗，下方就會出現「匯出統計 XLSX」。"
+            }
+          ],
+          "next": ["nf-ana-quick", "nf-ana-columns"]
+        },
+        {
+          "id": "nf-ana-columns",
+          "label": "分析頁的表格也可以調整顯示欄位嗎？",
+          "summary": "**可以！** 點右上角**「⚙️ 欄位設定」**即可自訂分析表要顯示的欄位。",
+          "steps": [
+            {
+              "title": "開啟分析欄位設定",
+              "text": "按下**「⚙️ 欄位設定」**按鈕勾選想顯示的欄位。",
+              "selector": "#analysisSettingsBtn"
+            }
+          ],
+          "next": ["nf-ana-quick"]
+        }
+      ]
+    }
+  ]
+}

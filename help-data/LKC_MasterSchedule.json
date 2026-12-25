@@ -1,0 +1,411 @@
+{
+  "system": "LKC_MasterSchedule",
+  "title": "行事曆小天使",
+  "version": "2026-12-25",
+  "views": [
+    {
+      "id": "calendar",
+      "title": "教會行事曆主頁",
+      "shortTitle": "月曆主頁",
+      "match": {
+        "pathnameIncludes": "calendar.html",
+        "visibleSelector": "#calendar"
+      },
+      "tasks": [
+        {
+          "id": "cal-search",
+          "label": "怎麼快速找到某場聚會、講員或經文？",
+          "summary": "在頂部**「🔍 關鍵字搜尋」**輸入標題、講員、經文或內容，也可搭配類型色塊縮小範圍。",
+          "steps": [
+            {
+              "title": "輸入關鍵字搜尋",
+              "text": "輸入聚會名稱、講員或經文關鍵字，下方月曆會即時過濾。",
+              "selector": "#eventSearchInput"
+            },
+            {
+              "title": "搭配顯示類型色塊",
+              "text": "也可以開關下方各類型的彩色標籤進一步篩選。",
+              "selector": "#typeChipsContainer"
+            }
+          ],
+          "next": ["cal-filter-chips", "cal-edit-event"]
+        },
+        {
+          "id": "cal-filter-chips",
+          "label": "行事曆事件太多太亂，怎麼只看某幾類？",
+          "summary": "點擊**「📂 顯示類型」**中的彩色標籤即可開關該類別，也可用右側**全選／全不選**一鍵切換。",
+          "steps": [
+            {
+              "title": "點擊彩色類型標籤",
+              "text": "點一下要隱藏或顯示的類型標籤（灰底代表目前隱藏）。",
+              "selector": "#typeChipsContainer"
+            },
+            {
+              "title": "或一鍵全選／全不選",
+              "text": "快速切換全部顯示或全部隱藏，方便單獨挑選想看的類型。",
+              "selectors": [
+                "button[onclick=\"toggleAllChips(true)\"]",
+                "button[onclick=\"toggleAllChips(false)\"]"
+              ]
+            }
+          ],
+          "next": ["cal-search", "cal-open-dashboard"]
+        },
+        {
+          "id": "cal-add-event",
+          "label": "怎麼新增一筆新的行程或聚會？",
+          "summary": "展開右上角**「🛠️ 功能列表」** → 點**「➕ 新增事項」** → 填完後按**「💾 儲存」**。",
+          "steps": [
+            {
+              "title": "1. 展開功能列表",
+              "text": "點擊右上角**「🛠️ 功能列表」**按鈕展開選單。",
+              "selector": "#btnToggleMenu"
+            },
+            {
+              "title": "2. 點擊新增事項",
+              "text": "在選單中點選綠色**「➕ 新增事項」**。",
+              "selector": "button[onclick*=\"openAddEventModal\"]",
+              "fallbackSelector": "#btnToggleMenu",
+              "fallbackHint": "先點右上角「🛠️ 功能列表」展開選單，就會看到「➕ 新增事項」。"
+            },
+            {
+              "title": "3. 填寫欄位並儲存",
+              "text": "選擇事項類型、日期並填妥欄位後，按下右下角**「💾 儲存」**。",
+              "selector": "#eventModal button[onclick=\"saveEvent()\"]",
+              "fallbackSelector": "#btnToggleMenu"
+            }
+          ],
+          "next": ["cal-auto-title", "cal-batch-add"]
+        },
+        {
+          "id": "cal-auto-title",
+          "label": "「行程標題」留空會怎樣？",
+          "summary": "可以留空！系統會**自動取第一個欄位**當作月曆顯示文字；**講道資訊**會自動組成 **講題(講員)**。",
+          "steps": [
+            {
+              "title": "行程標題選填欄位",
+              "text": "打開新增／編輯視窗後，「行程標題」若不填也沒關係，系統會自動產生簡潔標題。",
+              "selector": "#evf_title",
+              "fallbackSelector": "#btnToggleMenu",
+              "fallbackHint": "點「🛠️ 功能列表」→「➕ 新增事項」即可看到選填的行程標題欄位。"
+            }
+          ],
+          "next": ["cal-add-event", "cal-edit-event"]
+        },
+        {
+          "id": "cal-edit-event",
+          "label": "怎麼修改、複製或刪除已經排好的活動？",
+          "summary": "直接點擊月曆上的該筆事件，在詳情視窗即可按**「✏️ 編輯」／「📋 複製」／「🗑️ 刪除」**。",
+          "steps": [
+            {
+              "title": "1. 點擊月曆上的事件",
+              "text": "在月曆畫面中點選你想處理的那一筆活動。",
+              "selector": "#calendar"
+            },
+            {
+              "title": "2. 選擇編輯、複製或刪除",
+              "text": "彈出詳情視窗後，下方按鈕分別可進行**刪除**、**複製成新事項**或**進入編輯**。",
+              "selectors": [
+                "#evd_deleteBtn",
+                "#evd_duplicateBtn",
+                "#evd_editBtn"
+              ],
+              "fallbackSelector": "#calendar",
+              "fallbackHint": "先點月曆上的任一活動打開詳情視窗，下方就會出現這三顆按鈕。"
+            }
+          ],
+          "next": ["cal-cache-sync", "cal-add-event"]
+        },
+        {
+          "id": "cal-batch-add",
+          "label": "每週重複的聚會怎麼一次批量建立？",
+          "summary": "用**「📅 批量新增」**一次產生多個日期並套用相同類型與欄位。",
+          "steps": [
+            {
+              "title": "1. 展開功能列表並開批量新增",
+              "text": "點右上**「🛠️ 功能列表」** → 選**「📅 批量新增」**。",
+              "selector": "button[onclick*=\"openBatchModal\"]",
+              "fallbackSelector": "#btnToggleMenu",
+              "fallbackHint": "先點右上角「🛠️ 功能列表」展開選單。"
+            },
+            {
+              "title": "2. 產生日期",
+              "text": "選起訖日期與星期幾後，按**「產生日期」**（可點標籤上的 ✕ 移除個別日期）。",
+              "selector": "button[onclick=\"batchGenerateDates()\"]",
+              "fallbackSelector": "#btnToggleMenu"
+            },
+            {
+              "title": "3. 選類型並批量建立",
+              "text": "選好類型並填寫共用欄位後，按下右下角**「💾 批量建立」**。",
+              "selector": "button[onclick=\"confirmBatchAdd()\"]",
+              "fallbackSelector": "#btnToggleMenu"
+            }
+          ],
+          "next": ["cal-ai-parse", "cal-excel-import"]
+        },
+        {
+          "id": "cal-ai-parse",
+          "label": "收到一段講道排程文字，怎麼用 AI 幫我批次建立？",
+          "summary": "展開**「🛠️ 功能列表」** → **「🤖 AI 解析」** → 選頂層類型貼文字 → **開始解析** → **批量建立**。",
+          "steps": [
+            {
+              "title": "1. 展開功能列表並點 AI 解析",
+              "text": "點右上**「🛠️ 功能列表」** → 選黃色**「🤖 AI 解析」**。",
+              "selector": "button[onclick*=\"openAiModal\"]",
+              "fallbackSelector": "#btnToggleMenu"
+            },
+            {
+              "title": "2. 開始 AI 解析",
+              "text": "先選擇預期頂層類型並貼上原始文字，再按**「🤖 開始解析」**。",
+              "selector": "button[onclick=\"runAiParse()\"]",
+              "fallbackSelector": "#btnToggleMenu"
+            },
+            {
+              "title": "3. 核對預覽並批量建立",
+              "text": "檢查預覽結果正確後，按下**「💾 批量建立」**寫入行事曆。",
+              "selector": "#ai_confirmBtn",
+              "fallbackSelector": "#btnToggleMenu"
+            }
+          ],
+          "next": ["cal-excel-import", "cal-batch-add"]
+        },
+        {
+          "id": "cal-excel-import",
+          "label": "怎麼用 Excel 批次匯入整季／整年行程？",
+          "summary": "建議先**下載行程模板**填寫，再點**「📤 上傳 Excel 行程」**自動辨識並預覽匯入。",
+          "steps": [
+            {
+              "title": "1. 下載標準行程模板",
+              "text": "點**「🛠️ 功能列表」** → **「📥 下載行程模板」**，挑對應種類下載填寫。",
+              "selector": "button[onclick*=\"openTemplateDownloadModal\"]",
+              "fallbackSelector": "#btnToggleMenu"
+            },
+            {
+              "title": "2. 上傳填好的 Excel",
+              "text": "填完後點**「📤 上傳 Excel 行程」**（辨識不到種類時會彈窗讓你手動選擇）。",
+              "selector": "button[onclick*=\"excelUploadInput\"]",
+              "fallbackSelector": "#btnToggleMenu"
+            },
+            {
+              "title": "3. 預覽無誤後確認建立",
+              "text": "檢查預覽表格正確後，按下**「💾 確認建立」**。",
+              "selector": "#excelConfirmBtn",
+              "fallbackSelector": "#btnToggleMenu"
+            }
+          ],
+          "next": ["cal-ai-parse", "cal-batch-add"]
+        },
+        {
+          "id": "cal-cache-sync",
+          "label": "修改講道資訊後，敬拜團或佈告欄會一起更新嗎？",
+          "summary": "**會！** 每次新增、修改或刪除事項後，系統會**自動清除行事曆與敬拜團快取**，並同步更新本機佈告欄快取。",
+          "steps": [
+            {
+              "title": "在月曆確認最新內容",
+              "text": "儲存成功後月曆會自動重新整理；若右上角有轉圈圖示代表資料同步中，請稍候片刻。",
+              "selector": "#calendar"
+            }
+          ],
+          "next": ["cal-edit-event", "cal-open-dashboard"]
+        },
+        {
+          "id": "cal-open-dashboard",
+          "label": "想看某類別一覽表並匯出 Excel 要去哪？",
+          "summary": "展開右上角**「🛠️ 功能列表」**，點選**「📊 類別 Dashboard」**即可依日期彙整與匯出 XLSX。",
+          "steps": [
+            {
+              "title": "前往類別 Dashboard",
+              "text": "點右上**「🛠️ 功能列表」** → 選**「📊 類別 Dashboard」**。",
+              "selector": "#actionMenu a[href=\"dashboard.html\"]",
+              "fallbackSelector": "#btnToggleMenu",
+              "fallbackHint": "先點右上角「🛠️ 功能列表」展開選單，第一項就是「類別 Dashboard」。"
+            }
+          ],
+          "next": ["cal-open-types"]
+        },
+        {
+          "id": "cal-open-types",
+          "label": "想新增聚會類型或修改填寫欄位要去哪？",
+          "summary": "展開右上角**「🛠️ 功能列表」**，點選**「⚙️ 事項類型管理」**即可維護類型樹與自訂欄位。",
+          "steps": [
+            {
+              "title": "前往事項類型管理",
+              "text": "點右上**「🛠️ 功能列表」** → 選**「⚙️ 事項類型管理」**。",
+              "selector": "#actionMenu a[href=\"types.html\"]",
+              "fallbackSelector": "#btnToggleMenu",
+              "fallbackHint": "先點右上角「🛠️ 功能列表」展開選單，第二項就是「事項類型管理」。"
+            }
+          ],
+          "next": ["cal-open-dashboard"]
+        }
+      ]
+    },
+    {
+      "id": "types",
+      "title": "事項類型管理",
+      "shortTitle": "類型管理",
+      "match": {
+        "pathnameIncludes": "types.html",
+        "visibleSelector": "#typesContainer"
+      },
+      "tasks": [
+        {
+          "id": "typ-add-root",
+          "label": "怎麼新增一種新的事項類型？",
+          "summary": "點擊右上角**「＋ 新增頂層類型」**輸入名稱、圖示與顏色；**子類型**則在對應父類型卡片內新增。",
+          "steps": [
+            {
+              "title": "點擊新增頂層類型",
+              "text": "按下藍色**「＋ 新增頂層類型」**按鈕建立新主類別。",
+              "selector": "button[onclick=\"openAddTypeModal('')\"]"
+            },
+            {
+              "title": "在類型樹維護子類型與欄位",
+              "text": "建立後會在下方樹狀清單出現，可繼續新增子類型或設定欄位。",
+              "selector": "#typesContainer"
+            }
+          ],
+          "next": ["typ-inherited-fields", "typ-back"]
+        },
+        {
+          "id": "typ-inherited-fields",
+          "label": "子類型會自動有父類型的欄位嗎？不想用怎麼辦？",
+          "summary": "**會自動繼承！** 在子類型的欄位設定區可以直接開關個別繼承欄位，不需重複建立。",
+          "steps": [
+            {
+              "title": "查看並管理欄位定義",
+              "text": "在下方類型卡片中展開該子類型的欄位列表，即可新增、排序或停用繼承來的欄位。",
+              "selector": "#typesContainer"
+            }
+          ],
+          "next": ["typ-add-root", "typ-migration"]
+        },
+        {
+          "id": "typ-migration",
+          "label": "「🔄 遷移舊資料」是做什麼的？平時要按嗎？",
+          "summary": "這是用來把**舊結構試算表轉成新結構**的維運工具，**一般日常操作不需要按**。",
+          "steps": [
+            {
+              "title": "遷移舊資料按鈕（維運專用）",
+              "text": "只有系統移轉時才需要使用這個黃色按鈕，平時請保持不動即可。",
+              "selector": "button[onclick=\"runMigration()\"]"
+            }
+          ],
+          "next": ["typ-back"]
+        },
+        {
+          "id": "typ-back",
+          "label": "怎麼回到月曆主畫面？",
+          "summary": "點擊右上角**「← 返回行事曆主頁」**即可回到月曆檢視。",
+          "steps": [
+            {
+              "title": "返回行事曆主頁",
+              "text": "按下**「← 返回行事曆主頁」**返回。",
+              "selector": "a[href=\"index.html\"]"
+            }
+          ],
+          "next": ["typ-add-root"]
+        }
+      ]
+    },
+    {
+      "id": "dashboard",
+      "title": "行程彙整 Dashboard",
+      "shortTitle": "行程彙整",
+      "match": {
+        "pathnameIncludes": "dashboard.html",
+        "visibleSelector": "#rangePreset"
+      },
+      "tasks": [
+        {
+          "id": "dsh-pick-cat",
+          "label": "怎麼查看某個主／子類別的行程彙整表？",
+          "summary": "依序選擇右上角的**「主類別」**與**「子類別」**，下方表格就會自動列出每個日期一列的行程彙整。",
+          "steps": [
+            {
+              "title": "選擇主類別與子類別",
+              "text": "先選**主類別**，若底下有子分類再接著選擇**子類別**。",
+              "selectors": [
+                "#categoryRootSelect",
+                "#categoryChildSelect"
+              ]
+            },
+            {
+              "title": "查看下方彙整表格",
+              "text": "資料載入完成後即可在下方表格檢視該類別所有行程。",
+              "selector": "#scheduleTable",
+              "fallbackSelector": "#categoryRootSelect"
+            }
+          ],
+          "next": ["dsh-quarter", "dsh-export"]
+        },
+        {
+          "id": "dsh-quarter",
+          "label": "怎麼快速切到本月、今年或特定季度（Q1～Q4）？",
+          "summary": "可用**「時間範圍」**下拉選單快速切換，或直接點擊 **Q1 / Q2 / Q3 / Q4** 快捷按鈕。",
+          "steps": [
+            {
+              "title": "使用時間範圍預設選單",
+              "text": "可快速切換本月、最近 30 天、最近 90 天、今年或自訂日期。",
+              "selector": "#rangePreset"
+            },
+            {
+              "title": "或點擊季度快捷鈕",
+              "text": "直接點選 **Q1、Q2、Q3 或 Q4** 就會立即載入該季行程。",
+              "selector": ".quarter-shortcuts-buttons"
+            }
+          ],
+          "next": ["dsh-custom-range", "dsh-export"]
+        },
+        {
+          "id": "dsh-custom-range",
+          "label": "怎麼查自訂的起訖日期區間？",
+          "summary": "修改**開始日期／結束日期**後，務必按下右側**「套用範圍」**。",
+          "steps": [
+            {
+              "title": "修改起訖日期",
+              "text": "分別設定想查詢的**開始日期**與**結束日期**。",
+              "selectors": [
+                "#rangeStart",
+                "#rangeEnd"
+              ]
+            },
+            {
+              "title": "按下套用範圍",
+              "text": "點擊**「套用範圍」**按鈕重新彙整資料。",
+              "selector": "#applyRangeButton"
+            }
+          ],
+          "next": ["dsh-export", "dsh-quarter"]
+        },
+        {
+          "id": "dsh-export",
+          "label": "怎麼把這份彙整表匯出成 Excel (.xlsx)？",
+          "summary": "確認類別與區間載入完成後，點擊右側**「↓ 匯出區間 XLSX」**按鈕。",
+          "steps": [
+            {
+              "title": "點擊匯出區間 XLSX",
+              "text": "資料載入完成後按鈕會啟用，點擊即可下載該區間的 Excel 檔案。",
+              "selector": "#exportButton",
+              "fallbackSelector": "#categoryRootSelect"
+            }
+          ],
+          "next": ["dsh-pick-cat", "dsh-custom-range"]
+        },
+        {
+          "id": "dsh-back",
+          "label": "怎麼回到行事曆月曆畫面？",
+          "summary": "點擊右上角**「← 返回行事曆」**連結即可返回月曆頁。",
+          "steps": [
+            {
+              "title": "返回行事曆",
+              "text": "按下右上角**「← 返回行事曆」**返回。",
+              "selector": ".back-link"
+            }
+          ],
+          "next": ["dsh-pick-cat"]
+        }
+      ]
+    }
+  ]
+}

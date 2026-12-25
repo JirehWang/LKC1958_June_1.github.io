@@ -1,0 +1,562 @@
+{
+  "system": "LKC_MinistrySchedule",
+  "title": "事工管理小天使",
+  "version": "2026-12-25",
+  "views": [
+    {
+      "id": "adminMain",
+      "title": "目錄大廳",
+      "shortTitle": "目錄大廳",
+      "match": {
+        "visibleSelector": "#adminMain"
+      },
+      "tasks": [
+        {
+          "id": "min-home-search",
+          "label": "怎麼快速找到我的小組或事工排班表？",
+          "summary": "使用頂部**搜尋框**輸入名稱，或點選**「全部／聚會型／事工型」**分類標籤快速篩選。",
+          "steps": [
+            {
+              "title": "輸入關鍵字搜尋",
+              "text": "在搜尋框輸入小組、事工名稱或分類。",
+              "selector": "#groupSearch"
+            },
+            {
+              "title": "切換分類篩選",
+              "text": "可點選**「全部」**、**「聚會型」**或**「事工型」**縮小範圍。",
+              "selector": "#adminMain .sanctuary-tabs"
+            },
+            {
+              "title": "點選目標分頁卡片",
+              "text": "在下方目錄清單中點擊你要檢視或編輯的排班分頁。",
+              "selector": "#groupButtons"
+            }
+          ],
+          "next": ["min-home-boards", "min-home-create"]
+        },
+        {
+          "id": "min-home-boards",
+          "label": "「小組佈告欄」、「聚會總表」、「服事總表」差在哪？",
+          "summary": "佈告欄看**未來 7 天公開聚會卡片**；兩個總表則彙整完整排班資料並**支援下載 Excel**。",
+          "steps": [
+            {
+              "title": "公開小組佈告欄",
+              "text": "點**「小組佈告欄 ↗」**可開新分頁瀏覽未來 7 天全教會各小組聚會服事卡片。",
+              "selector": "button[onclick*=\"groupboard.html\"]"
+            },
+            {
+              "title": "聚會總表與服事總表",
+              "text": "點**「聚會總表」**看小組／團契彙整；點**「服事總表」**看各項教會事工彙整，皆可下載 Excel。",
+              "selectors": [
+                "button[onclick*=\"smallGroup\"]",
+                "button[onclick*=\"others\"]"
+              ]
+            }
+          ],
+          "next": ["min-home-search", "min-home-create"]
+        },
+        {
+          "id": "min-home-create",
+          "label": "我要建立一個新的排班分頁",
+          "summary": "點擊右上方**「＋ 建立新分頁」**按鈕，可建立聚會型或事工型排班表。",
+          "steps": [
+            {
+              "title": "點擊建立新分頁",
+              "text": "點選右上角金色**「＋ 建立新分頁」**按鈕進入建立表單。",
+              "selector": "button[onclick*=\"createSection\"]"
+            }
+          ],
+          "next": ["min-create-templates", "min-create-members-only"]
+        },
+        {
+          "id": "min-home-url-enc",
+          "label": "為什麼網址裡的 ?id=... 會自動變成 enc_...？",
+          "summary": "這是系統的**防外洩自動加密保護**，防止明文代碼直接暴露在網址列，完全不影響正常使用。",
+          "steps": [
+            {
+              "title": "正常點選分頁使用即可",
+              "text": "分享給同工的連結也會預先加密，直接點下方分頁清單或貼上加密連結即可開啟。",
+              "selector": "#groupButtons"
+            }
+          ],
+          "next": ["min-home-search", "min-rep-unlock"]
+        },
+        {
+          "id": "min-home-status-count",
+          "label": "怎麼查看目前有幾個分頁啟用中或已停用？",
+          "summary": "大廳上方右側的統計卡片會即時顯示**總分頁／啟用中／已停用**數量。",
+          "steps": [
+            {
+              "title": "查看右上統計指標",
+              "text": "這裡會即時顯示所有分頁的啟用與停用總數。",
+              "selector": "#adminMain .sanctuary-metrics"
+            },
+            {
+              "title": "在清單確認個別狀態",
+              "text": "下方分頁卡片會分別標示每個分頁的分類與狀態。",
+              "selector": "#groupButtons"
+            }
+          ],
+          "next": ["min-home-search"]
+        }
+      ]
+    },
+    {
+      "id": "createSection",
+      "title": "建立新排班表",
+      "shortTitle": "建立分頁",
+      "match": {
+        "visibleSelector": "#createSection"
+      },
+      "tasks": [
+        {
+          "id": "min-create-templates",
+          "label": "「聚會型模板」和「事工型模板」差在哪？",
+          "summary": "小組／團契每週聚會選**聚會型模板**；音控、招待、新家人等教會服事選**事工型模板**。",
+          "steps": [
+            {
+              "title": "選擇表格類型",
+              "text": "在「表格類型」下拉選單挑選**「聚會型模板」**或**「事工型模板」**（建立後仍可到「表格欄位設定」調整欄位）。",
+              "selector": "#templateSelect"
+            },
+            {
+              "title": "確認建立",
+              "text": "填完 ID 與名稱後，按下綠色**「確認建立」**按鈕。",
+              "selectors": [
+                "#createGroupForm button[type=\"submit\"]",
+                "#createGroupForm button[type=\"button\"]"
+              ]
+            }
+          ],
+          "next": ["min-create-members-only", "min-create-clusters"]
+        },
+        {
+          "id": "min-create-members-only",
+          "label": "有些事工不用排班、只想記錄成員名單怎麼設？",
+          "summary": "選**事工型模板**後，在「事工進階設定」將是否排班改成**不需要排班 (僅維護同工/小組名單)**。",
+          "steps": [
+            {
+              "title": "先選事工型模板",
+              "text": "只有選擇**「事工型模板」**時才會出現進階設定區。",
+              "selector": "#templateSelect"
+            },
+            {
+              "title": "改為不需要排班",
+              "text": "在「事工進階設定」中把「是否排班」改選**「不需要排班 (僅維護同工/小組名單)」**。",
+              "selector": "#ministryOptionsContainer",
+              "fallbackSelector": "#templateSelect",
+              "fallbackHint": "先選擇「事工型模板」後，下方就會展開進階設定區塊。"
+            },
+            {
+              "title": "確認建立",
+              "text": "確認欄位都填妥後按下**「確認建立」**。",
+              "selector": "#createGroupForm button[type=\"submit\"]"
+            }
+          ],
+          "next": ["min-create-clusters", "min-create-id-rule"]
+        },
+        {
+          "id": "min-create-clusters",
+          "label": "這個事工要排「小組群」而不是排個人怎麼設？",
+          "summary": "選**事工型模板**後，將「排班/名單對象」改選**排小組群**，系統會自動從小組點名系統撈取清單。",
+          "steps": [
+            {
+              "title": "選擇排小組群",
+              "text": "在進階設定中把「排班/名單對象」改為**「排小組群」**。",
+              "selector": "#ministryOptionsContainer",
+              "fallbackSelector": "#templateSelect",
+              "fallbackHint": "先在「表格類型」選擇「事工型模板」後，進階設定就會出現。"
+            },
+            {
+              "title": "確認建立",
+              "text": "設定完成後按下**「確認建立」**。",
+              "selector": "#createGroupForm button[type=\"submit\"]"
+            }
+          ],
+          "next": ["min-create-members-only", "min-create-id-rule"]
+        },
+        {
+          "id": "min-create-id-rule",
+          "label": "ID（網址參數）要怎麼填？之後能改嗎？",
+          "summary": "建議填**簡短英數字（例如 VN01）**；日後修改代碼會讓**舊的分享連結失效**。",
+          "steps": [
+            {
+              "title": "填寫 ID 與顯示名稱",
+              "text": "在 ID 填系統辨識用代碼、在「顯示名稱」填給大家看的中文名稱。",
+              "selectors": [
+                "#newId",
+                "#newName"
+              ]
+            },
+            {
+              "title": "確認建立",
+              "text": "選完模板後按下**「確認建立」**。",
+              "selector": "#createGroupForm button[type=\"submit\"]"
+            }
+          ],
+          "note": "日後若修改分頁代碼，先前分享給同工的舊網址將無法再開啟。",
+          "next": ["min-create-templates"]
+        }
+      ]
+    },
+    {
+      "id": "reportSection",
+      "title": "排班表編輯區",
+      "shortTitle": "排班編輯",
+      "match": {
+        "visibleSelector": "#reportSection"
+      },
+      "tasks": [
+        {
+          "id": "min-rep-unlock",
+          "label": "打開後只看到佈告欄預覽，怎麼解鎖編輯？",
+          "summary": "在預覽視窗右下角點**「⚙️ 進入編輯 (需輸入 ID)」**，輸入專屬 ID 即可立即解鎖。",
+          "steps": [
+            {
+              "title": "開啟預覽佈告欄視窗",
+              "text": "若視窗已關閉，可點右上方**「預覽佈告欄」**重新打開。",
+              "selector": "button[onclick=\"showBulletinBoard()\"]"
+            },
+            {
+              "title": "點擊進入編輯解鎖",
+              "text": "按下彈窗右下角黃色**「⚙️ 進入編輯 (需輸入 ID)」**按鈕，輸入專屬 ID（本機 0ms 驗證）。",
+              "selector": "#modalCloseBtn",
+              "fallbackSelector": "button[onclick=\"showBulletinBoard()\"]",
+              "fallbackHint": "打開「預覽佈告欄」視窗後，右下角就是黃色解鎖按鈕。"
+            }
+          ],
+          "next": ["min-rep-save", "min-rep-bulletin-excel"]
+        },
+        {
+          "id": "min-rep-save",
+          "label": "我改完表格內容了，要去哪裡按儲存？",
+          "summary": "修改任何表格格子後，一定要按右上角藍色**「儲存變更」**才會寫回資料庫。",
+          "steps": [
+            {
+              "title": "核對排班表格內容",
+              "text": "確認修改後的日期與人員都正確無誤。",
+              "selector": "#dynamicFormContainer"
+            },
+            {
+              "title": "點擊儲存變更",
+              "text": "按下右上角藍色**「儲存變更」**按鈕存檔。",
+              "selector": "#saveScheduleDataBtn"
+            }
+          ],
+          "note": "欄位設定、同工名單、組員身分、講道設定各自彈窗內有獨立儲存鈕，別忘了按！",
+          "next": ["min-rep-date-filter", "min-rep-bulletin-excel"]
+        },
+        {
+          "id": "min-rep-date-filter",
+          "label": "為什麼舊日期或明年日期不見了？",
+          "summary": "系統預設只顯示**「近3個月」**；展開日期篩選列即可改看整季、全年或全部資料。",
+          "steps": [
+            {
+              "title": "展開日期篩選列",
+              "text": "若日期工具列收合著，先點右側**「日期設定」切換按鈕**展開。",
+              "selector": "#dateFilterToggle"
+            },
+            {
+              "title": "切換近3個月／季度／全年",
+              "text": "可點綠色**「近3個月」**關閉限制，或選年度與季度後按**「套用季度」／「全年」**。",
+              "selectors": [
+                "#recentThreeMonthsToggle",
+                "#dateQuickYear",
+                "#dateQuickQuarter"
+              ],
+              "fallbackSelector": "#dateFilterToggle",
+              "fallbackHint": "先點「展開日期設定」就會看到近3個月、年度與季度選單。"
+            },
+            {
+              "title": "執行篩選或清除",
+              "text": "自訂區間後按**「篩選」**，或按**「清除」**顯示全部資料。",
+              "selectors": [
+                "button[onclick=\"filterByDate()\"]",
+                "button[onclick=\"clearDateFilter()\"]"
+              ],
+              "fallbackSelector": "#dateFilterToggle"
+            }
+          ],
+          "next": ["min-rep-quarter", "min-rep-save"]
+        },
+        {
+          "id": "min-rep-quarter",
+          "label": "我要一次新增一整季的聚會日期",
+          "summary": "展開**「🛠️ 功能區」** → 點**「新增一季聚會」** → 選年／季／星期，系統會自動補齊空白列。",
+          "steps": [
+            {
+              "title": "展開功能區",
+              "text": "先點中間的**「🛠️ 功能區」**展開 4 張快捷操作卡。",
+              "selector": "#toggleActionsBtn"
+            },
+            {
+              "title": "點擊新增一季聚會",
+              "text": "點選**「新增一季聚會」**卡片（既有相同日期會自動略過不重複產生）。",
+              "selector": "button[onclick=\"openQuarterModal()\"]",
+              "fallbackSelector": "#toggleActionsBtn",
+              "fallbackHint": "先點「🛠️ 功能區」展開後，左邊第一張就是「新增一季聚會」。"
+            },
+            {
+              "title": "產生日期並儲存",
+              "text": "選好年度、季度、星期（也可勾「使用 AI 進行排班」或「套用講道」）後按**「產生日期」**，最後回主畫面按「儲存變更」。",
+              "selector": "#quarterModal button[onclick=\"generateQuarterRows()\"]",
+              "fallbackSelector": "#saveScheduleDataBtn",
+              "fallbackHint": "按下「產生日期」後，別忘了回到主畫面點右上「儲存變更」。"
+            }
+          ],
+          "next": ["min-rep-ai-paste", "min-rep-save"]
+        },
+        {
+          "id": "min-rep-ai-paste",
+          "label": "怎麼把 LINE 貼來的排班文字交給 AI 自動填入？",
+          "summary": "展開**「🛠️ 功能區」** → 點**「貼上聚會表內容」** → 貼上文字後按**「AI 解析」**。",
+          "steps": [
+            {
+              "title": "展開功能區",
+              "text": "先點**「🛠️ 功能區」**展開快捷按鈕列。",
+              "selector": "#toggleActionsBtn"
+            },
+            {
+              "title": "開啟貼上聚會表內容",
+              "text": "點擊**「貼上聚會表內容」**卡片。",
+              "selector": "button[onclick=\"openAiScheduleModal()\"]",
+              "fallbackSelector": "#toggleActionsBtn"
+            },
+            {
+              "title": "貼上文字並按 AI 解析",
+              "text": "貼上 LINE/Word/Excel 文字（或排班條件）後點擊**「AI 解析」**，核對結果正確再回主畫面按**「儲存變更」**。",
+              "selector": "#aiScheduleModal button[onclick=\"processAI()\"]",
+              "fallbackSelector": "#saveScheduleDataBtn"
+            }
+          ],
+          "next": ["min-rep-ai-rule", "min-rep-ai-limit", "min-rep-save"]
+        },
+        {
+          "id": "min-rep-ai-rule",
+          "label": "怎麼先設定 AI 排班規則（例：誰不能連排兩週）？",
+          "summary": "在**「貼上聚會表內容」**視窗裡點**「設定班表規則」**，AI 之後解析都會自動套用。",
+          "steps": [
+            {
+              "title": "打開貼上聚會表內容",
+              "text": "展開功能區後點**「貼上聚會表內容」**。",
+              "selector": "button[onclick=\"openAiScheduleModal()\"]",
+              "fallbackSelector": "#toggleActionsBtn"
+            },
+            {
+              "title": "開啟並儲存班表規則",
+              "text": "點視窗內的**「設定班表規則」**輸入條件，完成後按**「儲存規則」**。",
+              "selector": "button[onclick=\"openScheduleRuleModal()\"]",
+              "fallbackSelector": "#toggleActionsBtn",
+              "fallbackHint": "打開「貼上聚會表內容」視窗後，上方就是「設定班表規則」按鈕。"
+            }
+          ],
+          "next": ["min-rep-ai-paste", "min-rep-ai-limit"]
+        },
+        {
+          "id": "min-rep-ai-limit",
+          "label": "AI 出現「今日使用次數已達上限」怎麼辦？",
+          "summary": "AI 為全教會共用每日配額，額度用完時可改用 **Excel 匯出填寫再匯入**，或直接手動編輯表格。",
+          "steps": [
+            {
+              "title": "改用 Excel 匯出與匯入",
+              "text": "展開功能區後，先點**「匯出」**下載空白 Excel 填好，再點**「匯入」**一次帶回表格。",
+              "selectors": [
+                "button[onclick=\"exportBlankTemplate()\"]",
+                "button[onclick*=\"xlsxImportInput\"]"
+              ],
+              "fallbackSelector": "#toggleActionsBtn",
+              "fallbackHint": "先點「🛠️ 功能區」展開即可看到匯出與匯入按鈕。"
+            },
+            {
+              "title": "最後記得儲存變更",
+              "text": "匯入或手動填寫完成後，按右上角**「儲存變更」**。",
+              "selector": "#saveScheduleDataBtn"
+            }
+          ],
+          "next": ["min-rep-excel-io", "min-rep-save"]
+        },
+        {
+          "id": "min-rep-excel-io",
+          "label": "怎麼用 Excel 批次填寫或匯入排班表？",
+          "summary": "先點**「匯出」**下載含目前欄位的空白 Excel，填完後再按**「匯入」**上傳（日期需 yyyy/mm/dd）。",
+          "steps": [
+            {
+              "title": "下載模板與匯入 Excel",
+              "text": "展開功能區後，點**「匯出」**拿模板；填好後點**「匯入」**選擇 .xlsx / .xls 檔。",
+              "selectors": [
+                "button[onclick=\"exportBlankTemplate()\"]",
+                "button[onclick*=\"xlsxImportInput\"]"
+              ],
+              "fallbackSelector": "#toggleActionsBtn"
+            },
+            {
+              "title": "儲存匯入結果",
+              "text": "確認表格資料都正確帶入後，按右上角**「儲存變更」**寫入資料庫。",
+              "selector": "#saveScheduleDataBtn"
+            }
+          ],
+          "note": "匯入的 Excel 必須包含**「日期」**欄位，且日期格式需符合 **yyyy/mm/dd**。",
+          "next": ["min-rep-date-format", "min-rep-save"]
+        },
+        {
+          "id": "min-rep-fields",
+          "label": "我要新增／停用表格欄位，或調整欄位順序",
+          "summary": "進**「聚會表設定」→「表格欄位設定」**調整後儲存；提醒**「日期」為必要欄位不可停用**。",
+          "steps": [
+            {
+              "title": "開啟聚會表設定",
+              "text": "展開功能區後點**「聚會表設定」**卡片。",
+              "selector": "button[onclick=\"openScheduleSettingsModal()\"]",
+              "fallbackSelector": "#toggleActionsBtn"
+            },
+            {
+              "title": "打開表格欄位設定",
+              "text": "點視窗內的**「表格欄位設定」**按鈕。",
+              "selector": "button[onclick=\"openFieldSettingsModal()\"]",
+              "fallbackSelector": "#toggleActionsBtn"
+            },
+            {
+              "title": "儲存設定並回主畫面儲存",
+              "text": "欄位調整完按彈窗內**「儲存設定」**，回到主畫面後記得再按一次右上角**「儲存變更」**。",
+              "selector": "#saveScheduleDataBtn"
+            }
+          ],
+          "next": ["min-rep-member-dropdown", "min-rep-save"]
+        },
+        {
+          "id": "min-rep-member-dropdown",
+          "label": "為什麼欄位下拉名單沒出現人？（或想關掉下拉）",
+          "summary": "每個欄位是否顯示下拉名單，只由**「表格欄位設定」裡的「使用名單」開關**決定。",
+          "steps": [
+            {
+              "title": "開啟表格欄位設定",
+              "text": "進**「聚會表設定」→「表格欄位設定」**，開關該欄位的「使用名單」後按儲存。",
+              "selector": "button[onclick=\"openFieldSettingsModal()\"]",
+              "fallbackSelector": "#toggleActionsBtn",
+              "fallbackHint": "先點「🛠️ 功能區」→「聚會表設定」→「表格欄位設定」。"
+            }
+          ],
+          "note": "聚會型模板啟用「使用名單」時，會統一帶入 **generalMembers（一般同工）**；小羊不列入排班名單。",
+          "next": ["min-rep-members-vs-roles", "min-rep-fields"]
+        },
+        {
+          "id": "min-rep-members-vs-roles",
+          "label": "「管理同工名單」和「設定組員身分」差在哪？",
+          "summary": "前者只管理**此分頁的可排班名單**；後者（小組／團契專用）會**即時寫回主日會友名單**並同步小組系統。",
+          "steps": [
+            {
+              "title": "開啟聚會表設定",
+              "text": "展開功能區後點**「聚會表設定」**。",
+              "selector": "button[onclick=\"openScheduleSettingsModal()\"]",
+              "fallbackSelector": "#toggleActionsBtn"
+            },
+            {
+              "title": "選擇管理同工名單或設定組員身分",
+              "text": "在設定視窗內點選對應按鈕維護名單，並記得按下彈窗內的**儲存按鈕**。",
+              "selectors": [
+                "#manageMembersBtn",
+                "#manageGroupRolesBtn"
+              ],
+              "fallbackSelector": "#toggleActionsBtn",
+              "fallbackHint": "先打開「聚會表設定」視窗，上方就會看到這兩顆按鈕。"
+            }
+          ],
+          "next": ["min-rep-member-dropdown", "min-rep-mode"]
+        },
+        {
+          "id": "min-rep-mode",
+          "label": "已建好的事工怎麼改成「不需要排班」或改「排小組群」？",
+          "summary": "進**「聚會表設定」→「事工模式與對象」**切換下拉後按**「套用」**即可，既有資料會保留。",
+          "steps": [
+            {
+              "title": "開啟聚會表設定",
+              "text": "展開功能區後點**「聚會表設定」**。",
+              "selector": "button[onclick=\"openScheduleSettingsModal()\"]",
+              "fallbackSelector": "#toggleActionsBtn"
+            },
+            {
+              "title": "調整模式／對象並套用",
+              "text": "在「事工模式與對象」選擇**需要排班／不需要排班**以及**排人員／排小組群**，最後按藍色**「套用」**。",
+              "selectors": [
+                "#scheduleModeSelect",
+                "#scheduleTargetSelect",
+                "#scheduleModeSection button[onclick=\"saveScheduleMode()\"]"
+              ],
+              "fallbackSelector": "#toggleActionsBtn",
+              "fallbackHint": "先打開「聚會表設定」視窗，事工型分頁會在下方顯示「事工模式與對象」。"
+            }
+          ],
+          "next": ["min-rep-fields", "min-rep-save"]
+        },
+        {
+          "id": "min-rep-sermon",
+          "label": "怎麼自動帶入每週講道主題與經文？",
+          "summary": "在**「聚會表設定」→「講道資訊連動設定」**開啟開關並選擇語言類別即可自動同步。",
+          "steps": [
+            {
+              "title": "開啟聚會表設定",
+              "text": "展開功能區後點**「聚會表設定」**。",
+              "selector": "button[onclick=\"openScheduleSettingsModal()\"]",
+              "fallbackSelector": "#toggleActionsBtn"
+            },
+            {
+              "title": "啟用並選擇語言類別",
+              "text": "打開**「啟用講道資訊連動」**開關，選擇**華語/聯合**或**台語/聯合**。",
+              "selectors": [
+                "#useSermonToggle",
+                "#sermonTypeSelect"
+              ],
+              "fallbackSelector": "#toggleActionsBtn"
+            },
+            {
+              "title": "儲存設定或手動同步",
+              "text": "按下**「儲存設定」**，也可點**「同步最新講道資料」**立即刷新。",
+              "selectors": [
+                "#sermonSettingsSection button[onclick=\"saveSermonSettings()\"]",
+                "#sermonSettingsSection button[onclick=\"forceSyncSermonData()\"]"
+              ],
+              "fallbackSelector": "#toggleActionsBtn"
+            }
+          ],
+          "next": ["min-rep-quarter", "min-rep-save"]
+        },
+        {
+          "id": "min-rep-date-format",
+          "label": "日期跳出「不符格式」怎麼辦？",
+          "summary": "本系統所有手動輸入、AI 解析與 Excel 匯入的日期都要統一為 **yyyy/mm/dd**（例：2026/12/27）。",
+          "steps": [
+            {
+              "title": "檢查表格內的日期欄位",
+              "text": "將不符格式的日期改成 **yyyy/mm/dd**（例如 2026/12/27）後再儲存或重新匯入。",
+              "selector": "#dynamicFormContainer"
+            },
+            {
+              "title": "點擊儲存變更",
+              "text": "修正完成後按下**「儲存變更」**。",
+              "selector": "#saveScheduleDataBtn"
+            }
+          ],
+          "next": ["min-rep-excel-io", "min-rep-save"]
+        },
+        {
+          "id": "min-rep-bulletin-excel",
+          "label": "怎麼下載整張排班表 Excel 或預覽佈告欄？",
+          "summary": "點右上方**「預覽佈告欄」**即可看到佈告欄實際排版，並點右下**「📥 下載 Excel」**。",
+          "steps": [
+            {
+              "title": "先確認已儲存最新內容",
+              "text": "若剛修改過表格，請先按**「儲存變更」**。",
+              "selector": "#saveScheduleDataBtn"
+            },
+            {
+              "title": "開啟預覽佈告欄",
+              "text": "點擊**「預覽佈告欄」**即可檢視排版，並於視窗內下載 Excel。",
+              "selector": "button[onclick=\"showBulletinBoard()\"]"
+            }
+          ],
+          "next": ["min-rep-save", "min-rep-unlock"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,877 @@
+{
+  "system": "LKC_SundayserviceAttendance",
+  "title": "主日出席小天使",
+  "version": "2026-12-25",
+  "hideOnVisibleSelectors": [
+    "#page-AGM_VIEWER"
+  ],
+  "views": [
+    {
+      "id": "home",
+      "title": "主選單",
+      "shortTitle": "主選單",
+      "match": {
+        "visibleSelector": "#main-nav"
+      },
+      "tasks": [
+        {
+          "id": "home-go-attendance",
+          "label": "我要做現場主日點名，要點哪個？",
+          "summary": "請點選**「主日點名系統」**卡片，可手動勾選或開相機掃 QR Code 報到。",
+          "steps": [
+            {
+              "title": "點選主日點名系統",
+              "text": "點選**「主日點名系統」**卡片，進入現場掃碼與多機同步點名畫面。",
+              "selector": "#main-nav .nav-card[onclick*=\"loadAttendancePage\"]"
+            },
+            {
+              "title": "進入後也可點小天使",
+              "text": "進入畫面後，若還需要操作教學，隨時可再點右下角**小天使按鈕**看該頁步驟。",
+              "selector": ".lkc-hb-fab"
+            }
+          ],
+          "next": ["home-go-members", "att-manual-checkin"]
+        },
+        {
+          "id": "home-go-members",
+          "label": "我要改會友資料、停用或下載 QR 卡片？",
+          "summary": "請點選**「會友名單管理」**卡片，內含常態會友、不統計名單與和會獨立會員名單。",
+          "steps": [
+            {
+              "title": "點選會友名單管理",
+              "text": "點選**「會友名單管理」**卡片，即可編輯資料、設為不統計、預覽卡片或產生分享 QR。",
+              "selector": "#main-nav .nav-card[onclick*=\"'MEMBERS'\"]"
+            }
+          ],
+          "next": ["mem-cannot-delete", "mem-card-vs-share"]
+        },
+        {
+          "id": "home-go-stats",
+          "label": "我要查某段時間的出席率或匯出名單？",
+          "summary": "請點選**「出席統計查詢」**卡片，可查區間或單日出席並匯出 Excel（CSV）。",
+          "steps": [
+            {
+              "title": "點選出席統計查詢",
+              "text": "點選**「出席統計查詢」**卡片，依日期、類別與群組篩選出席明細並匯出 CSV。",
+              "selector": "#main-nav .nav-card[onclick*=\"'STATS'\"]"
+            }
+          ],
+          "next": ["home-go-chart", "stats-range-low-rate"]
+        },
+        {
+          "id": "home-go-chart",
+          "label": "我要看聚會人數變化折線圖？",
+          "summary": "請點選**「趨勢分析圖表」**卡片，可切換禮拜或主日學並下載 Excel 或 PNG 圖檔。",
+          "steps": [
+            {
+              "title": "點選趨勢分析圖表",
+              "text": "點選**「趨勢分析圖表」**卡片，檢視各時期主日出席人數變化趨勢。",
+              "selector": "#main-nav .nav-card[onclick*=\"'TREND_CHART'\"]"
+            }
+          ],
+          "next": ["stats-export", "home-go-stats"]
+        },
+        {
+          "id": "home-go-agm",
+          "label": "我要辦會員大會（和會）點名，怎麼開始？",
+          "summary": "台下報到人員請進**「會員大會點名系統」**；台上投影請開**「會員大會即時觀看」**。",
+          "steps": [
+            {
+              "title": "進入會員大會點名系統",
+              "text": "點選**「會員大會點名系統」**卡片，先建立場次 QR、登記請假與報到。",
+              "selector": "#main-nav .nav-card[onclick*=\"'AGM_ATTENDANCE'\"]"
+            },
+            {
+              "title": "台上投影使用唯讀觀看頁",
+              "text": "台上螢幕改開**「會員大會即時觀看」**卡片，每 5 秒同步顯示報到人數與成會進度（唯讀不誤觸）。",
+              "selector": "#main-nav .nav-card[onclick*=\"'AGM_VIEWER'\"]"
+            }
+          ],
+          "next": ["agm-full-flow"]
+        }
+      ]
+    },
+    {
+      "id": "attendance",
+      "title": "主日點名系統",
+      "shortTitle": "主日點名",
+      "match": {
+        "visibleSelector": "#page-ATTENDANCE"
+      },
+      "tasks": [
+        {
+          "id": "att-manual-checkin",
+          "label": "我要開始點名（手動勾選）",
+          "summary": "先確認**類別、群組與日期**，點選名單卡片變青綠後，最後一定要按**「確認送出」**。",
+          "steps": [
+            {
+              "title": "選擇點名類別",
+              "text": "在**「📂 點名類別」**下拉選單選擇要點的聚會類別（例如：禮拜、主日學）。",
+              "selector": "#categorySelect",
+              "hiddenHint": "若你是掃門口場次 QR 進入，類別已自動鎖定，可跳過此步。"
+            },
+            {
+              "title": "選擇場次／群組",
+              "text": "在**「📌 選擇群組」**下拉選單選擇本次要點名的場次或班級。",
+              "selector": "#groupSelect",
+              "hiddenHint": "若你是掃門口場次 QR 進入，群組已自動鎖定，可跳過此步。"
+            },
+            {
+              "title": "點選會友卡片",
+              "text": "直接點會友名字卡片，卡片變成**青綠色「手動」**代表已暫存預點名。",
+              "selector": "#attendanceListBody"
+            },
+            {
+              "title": "確認送出",
+              "text": "全部點完（並確認新朋友人數）後，按下綠色**「確認送出」**按鈕才算正式存檔。",
+              "selector": "#submitBtn"
+            }
+          ],
+          "note": "只點卡片但沒按**「確認送出」**，紀錄還留在暫存區，不會寫入正式統計。",
+          "next": ["att-card-colors", "att-qr-scan", "att-undo-revoke"]
+        },
+        {
+          "id": "att-qr-scan",
+          "label": "我要用手機掃 QR Code 報到",
+          "summary": "點選頂部**「開啟相機」**，將會友實體卡片上的 QR Code 對準鏡頭即可自動勾選。",
+          "steps": [
+            {
+              "title": "開啟掃描相機",
+              "text": "點擊右上角藍綠色**「開啟相機」**按鈕，並允許瀏覽器使用相機權限。",
+              "selector": "#scanBtn"
+            },
+            {
+              "title": "切換前／後鏡頭或靜音",
+              "text": "掃描視窗打開後，可點右上角**「🔄 切換鏡頭」**或**「🔔」**提示音開關。",
+              "selectors": [
+                "#scannerSwitchCamBtn",
+                "#scannerSoundBtn"
+              ],
+              "fallbackSelector": "#scanBtn",
+              "fallbackHint": "先點「開啟相機」後，視窗內右上角會出現切換鏡頭與提示音按鈕。"
+            },
+            {
+              "title": "掃完記得正式送出",
+              "text": "掃到的會友會變成**深藍色「QR」**卡片；報到結束後記得按下**「確認送出」**。",
+              "selector": "#submitBtn"
+            }
+          ],
+          "next": ["att-card-colors", "att-venue-qr"]
+        },
+        {
+          "id": "att-card-colors",
+          "label": "卡片為什麼有好幾種顏色？",
+          "summary": "不同顏色代表目前這筆點名是在**預點名、已送出，還是另一台手機正在操作**。",
+          "steps": [
+            {
+              "title": "查看名單卡片區",
+              "text": "對照下方顏色說明，就能快速分辨每位會友目前的狀態。",
+              "selector": "#attendanceListBody"
+            }
+          ],
+          "legend": [
+            { "color": "#ffffff", "text": "**白底**：尚未點名" },
+            { "color": "#0891b2", "text": "**青綠底＋「手動」**：本機手動預點名（尚未送出）" },
+            { "color": "#2563eb", "text": "**深藍底＋「QR」**：掃 QR 預點名（尚未送出）" },
+            { "color": "#d1fae5", "text": "**淺綠底＋「✓」**：已正式送出存檔（點它可撤銷）" },
+            { "color": "#e2e8f0", "text": "**灰底＋「🔒」**：其他裝置操作中（持有 10 分鐘鎖定）" },
+            { "color": "#4f46e5", "text": "**紫色狀態列「💤 休眠中」**：20 秒未操作自動暫停，點一下醒來" }
+          ],
+          "next": ["att-locked-card", "att-undo-revoke", "att-sleep-badge"]
+        },
+        {
+          "id": "att-undo-revoke",
+          "label": "我按錯了，怎麼取消／撤銷點名？",
+          "summary": "看卡片是**「還沒送出」**還是**「已送出綠底 ✓」**，兩種取消方式不同。",
+          "steps": [
+            {
+              "title": "還沒送出（青綠／深藍卡片）",
+              "text": "直接**再點一次**同一張卡片，就會取消勾選回到白底。",
+              "selector": "#attendanceListBody"
+            },
+            {
+              "title": "已經送出（淺綠底＋「✓」）",
+              "text": "點擊該張**淺綠色「✓」卡片**，系統會跳出「確定要撤銷 […] 的送出紀錄嗎？」視窗，按確認才會撤銷。",
+              "selector": "#attendanceListBody"
+            }
+          ],
+          "note": "如果是灰色 **🔒 鎖頭**卡片，代表是別台手機預點名的，需由原本那台取消或等 10 分鐘鎖定到期。",
+          "next": ["att-locked-card", "att-card-colors"]
+        },
+        {
+          "id": "att-locked-card",
+          "label": "為什麼某個人灰色有 🔒 鎖頭，不能點？",
+          "summary": "表示**另一台同工手機剛勾選了他**，系統會鎖定 **10 分鐘**避免兩台手機同時覆蓋。",
+          "steps": [
+            {
+              "text": "請確認是否由門口的另一台手機誤點；若需要取消，請由**原本勾選的那台裝置**操作。"
+            },
+            {
+              "text": "如果找不到原本那台裝置，等 **10 分鐘租約過期**後，即可重新操作。"
+            }
+          ],
+          "next": ["att-card-colors", "att-submit-error"]
+        },
+        {
+          "id": "att-sleep-badge",
+          "label": "人數上面變紫色「💤 休眠中」是當機了嗎？",
+          "summary": "不是當機！超過 **20 秒沒有操作**，系統會自動休眠以節省流量與配額。",
+          "steps": [
+            {
+              "title": "點擊畫面喚醒",
+              "text": "只要輕觸這個紫色狀態列或畫面任一處，就會自動醒來並重新抓取最新點名狀態。",
+              "selector": "#presentCountBadge"
+            }
+          ],
+          "next": ["att-manual-checkin", "att-submit-error"]
+        },
+        {
+          "id": "att-edit-date",
+          "label": "我要補登之前某天（非今天）的點名",
+          "summary": "先點日期旁邊的 **✏️ 解鎖圖示**確認，才能修改補登日期。",
+          "hideInQrLockMode": true,
+          "steps": [
+            {
+              "title": "解鎖日期編輯",
+              "text": "點擊日期旁邊的 **「✏️」** 按鈕，並在確認視窗按確定。",
+              "selector": "#unlockDateBtn",
+              "hiddenHint": "若你是掃門口場次 QR 進入，鎖定模式會禁止修改日期，請改從主選單進入。"
+            },
+            {
+              "title": "選擇目標日期",
+              "text": "選擇要補登的日期後，系統會自動載入那一天的點名狀態；選完後日期會立刻重新鎖定防誤觸。",
+              "selector": "#attendanceDateInput"
+            },
+            {
+              "title": "勾選並送出",
+              "text": "確認名單正確後，按下**「確認送出」**存檔。",
+              "selector": "#submitBtn"
+            }
+          ],
+          "note": "透過**場次 QR Code** 進入的畫面無法修改日期，請先回到主選單再重新點進來。",
+          "next": ["att-venue-qr", "att-manual-checkin"]
+        },
+        {
+          "id": "att-cant-find-member",
+          "label": "點名名單裡找不到某位會友，怎麼辦？",
+          "summary": "先用搜尋框確認；若真的沒有新會友可現場**「➕ 新增會友」**，或檢查是否被放在不統計名單。",
+          "steps": [
+            {
+              "title": "用搜尋框查找",
+              "text": "在**「搜尋姓名...」**輸入關鍵字確認。清掉搜尋後會自動回到你剛剛滑到的位置！",
+              "selector": "#attSearchInput"
+            },
+            {
+              "title": "現場快速新增會友",
+              "text": "確定是新會友不在名單內，點右側**「➕ 新增會友」**填寫姓名與性別即可加入。",
+              "selector": "button[onclick=\"openAttendanceAddModal()\"]"
+            },
+            {
+              "title": "舊會友搜不到請回主選單確認",
+              "text": "如果是舊會友但搜不到，請先點**「← 回主選單」**，進入「會友名單管理」→「⏸️ 不統計名單」確認他是否被排除統計。",
+              "selector": "#back-to-home-btn",
+              "hiddenHint": "若你是掃場次 QR 進入的鎖定模式，畫面上會隱藏「回主選單」按鈕，請請管理員確認名單。"
+            }
+          ],
+          "next": ["att-new-friends", "mem-missing-in-general"]
+        },
+        {
+          "id": "att-new-friends",
+          "label": "怎麼填寫新朋友人數？",
+          "summary": "在畫面底部左側輸入**新(男)**、**新(女)**人數，最後一起按**「確認送出」**。",
+          "steps": [
+            {
+              "title": "輸入新朋友（男）",
+              "text": "在**「👦 新(男)」**欄位輸入當場新增的男性新朋友人數。",
+              "selector": "#newFriendsMale"
+            },
+            {
+              "title": "輸入新朋友（女）",
+              "text": "在**「👧 新(女)」**欄位輸入當場新增的女性新朋友人數。",
+              "selector": "#newFriendsFemale"
+            },
+            {
+              "title": "送出存檔",
+              "text": "按下**「確認送出」**，系統會把名單出席與新朋友人數一併儲存。",
+              "selector": "#submitBtn"
+            }
+          ],
+          "note": "如果勾選名單是 0 人、新朋友也填 0 人仍按送出，會把當天已記錄的新朋友數量**歸零**喔！",
+          "next": ["att-manual-checkin"]
+        },
+        {
+          "id": "att-venue-qr",
+          "label": "我要做一張「貼在門口給同工掃的場次 QR」",
+          "summary": "選好要鎖定的類別與群組後，按**「📥 下載場次 QR」**就能印出貼在門口。",
+          "hideInQrLockMode": true,
+          "steps": [
+            {
+              "title": "先選好目標類別與群組",
+              "text": "確認上方**「📂 點名類別」**和**「📌 選擇群組」**都已選到正確場次。",
+              "selector": "#groupSelectRow"
+            },
+            {
+              "title": "下載場次 QR",
+              "text": "點擊**「📥 下載場次 QR」**即可下載自動跳轉卡圖檔，方便列印貼在門口。",
+              "selector": "button[onclick=\"triggerVenueDownload()\"]",
+              "hiddenHint": "此按鈕僅在一般入口模式顯示；掃場次 QR 進入的鎖定模式不會顯示。"
+            }
+          ],
+          "note": "同工掃這張 QR 進入後，畫面會**鎖定該場次並隱藏選單、改日期與新增群組按鈕**，避免現場誤點。",
+          "next": ["att-qr-scan", "att-edit-date"]
+        },
+        {
+          "id": "att-submit-error",
+          "label": "按「確認送出」出現「已被其他裝置更新」或「Firebase 尚未取得 ACK」？",
+          "summary": "多半是**網路暫時不穩**或**另一台裝置剛好同步更新**，先重整確認狀態再重送即可。",
+          "steps": [
+            {
+              "title": "查看狀態列喚醒同步",
+              "text": "確認網路連線正常後，若上方出現紫色休眠列，先點一下喚醒並等待重新抓取最新狀態。",
+              "selector": "#presentCountBadge"
+            },
+            {
+              "title": "核對名單勾選狀態",
+              "text": "確認尚未送出的會友仍正確勾選在名單中。",
+              "selector": "#attendanceListBody"
+            },
+            {
+              "title": "重新按下確認送出",
+              "text": "確認無誤後，再按一次綠色**「確認送出」**按鈕。",
+              "selector": "#submitBtn"
+            }
+          ],
+          "note": "若一直跳出 Firebase 認證／服務帳號設定錯誤，請截圖聯繫管理員檢查後台設定。",
+          "next": ["att-sleep-badge", "att-locked-card"]
+        }
+      ]
+    },
+    {
+      "id": "members",
+      "title": "會友名單管理",
+      "shortTitle": "會友管理",
+      "match": {
+        "visibleSelector": "#page-MEMBERS"
+      },
+      "roles": [
+        { "id": "general", "label": "常態／不統計名單", "activeSelector": "#viewGeneralMembers" },
+        { "id": "official", "label": "和會獨立會員 (6大類)", "activeSelector": "#viewOfficialMembers" }
+      ],
+      "tasks": [
+        {
+          "id": "mem-cannot-delete",
+          "label": "為什麼某位會友寫「不可刪除」？",
+          "role": "general",
+          "summary": "系統有**刪除保護**：只要這位會友**曾被主日點名、在小組成員名單裡，或主檔有小組欄位**，就不能硬刪除。",
+          "steps": [
+            {
+              "title": "找到該會友並點編輯",
+              "text": "在名單中找到該列，右邊若顯示灰色「不可刪除」，請改點**「編輯」**。",
+              "selector": "#memberTableBody"
+            },
+            {
+              "title": "開啟不統計並儲存",
+              "text": "在編輯視窗最下方開啟**「不列入主日出席率統計」**開關，再按**「確認儲存」**。",
+              "selectors": [
+                "#editIsExcluded_Mem",
+                "#saveMemBtn"
+              ],
+              "fallbackSelector": "#memberTableBody",
+              "fallbackHint": "先點列表中的「編輯」打開視窗，即可看到「不列入主日出席率統計」開關與「確認儲存」。"
+            },
+            {
+              "title": "移至不統計名單分頁",
+              "text": "儲存後他會自動移到頂部**「⏸️ 不統計名單」**分頁，既不會影響出席率，也完整保留歷史紀錄。",
+              "selector": "#btnViewExcluded"
+            }
+          ],
+          "note": "要徹底避免重複或誤刪歷史出席，請優先用「不統計」取代硬刪除。",
+          "next": ["mem-missing-in-general", "mem-edit-group"]
+        },
+        {
+          "id": "mem-missing-in-general",
+          "label": "某位會友從常態名單不見了？",
+          "role": "general",
+          "summary": "最常見原因是他已被勾選為**「不列入主日出席率統計」**，改到另一個分頁查看即可。",
+          "steps": [
+            {
+              "title": "切換到不統計名單",
+              "text": "點擊上方**「⏸️ 不統計名單」**分頁，就會看到所有暫不統計的會友。",
+              "selector": "#btnViewExcluded"
+            },
+            {
+              "title": "搜尋確認",
+              "text": "也可在搜尋框輸入姓名、小組或代碼快速查找。",
+              "selector": "#memberSearchInput"
+            }
+          ],
+          "next": ["mem-cannot-delete", "att-cant-find-member"]
+        },
+        {
+          "id": "mem-edit-group",
+          "label": "怎麼改會友的「所屬小組」或小組身分？",
+          "role": "general",
+          "summary": "所屬小組與身分統一由**「小組系統（LKC_Group）」**管理，不能在主日名單這裡直接修改。",
+          "steps": [
+            {
+              "title": "開啟會友編輯視窗",
+              "text": "點擊該會友的「編輯」按鈕後，視窗下方會有**「小組系統」**的直達連結。",
+              "selector": "#memberTableBody"
+            },
+            {
+              "title": "前往小組系統調整",
+              "text": "在編輯視窗內點**「小組系統」**連結，調整所屬小組與身分後，主日會友名單會自動同步。",
+              "selector": "#memberListModal a[href*=\"LKC_Group\"]",
+              "fallbackSelector": "#memberTableBody",
+              "fallbackHint": "先點列表中該會友的「編輯」按鈕，視窗下方就會出現「小組系統」連結。"
+            }
+          ],
+          "next": ["mem-cannot-delete", "mem-general-vs-official"]
+        },
+        {
+          "id": "mem-card-vs-share",
+          "label": "「預覽實體卡片」和「分享卡片 QR」有什麼不一樣？",
+          "role": "general",
+          "summary": "一個是**現場點名掃的卡片**，另一個是**傳給本人下載名卡 JPG 的連結**，兩者分開互不干擾。",
+          "steps": [
+            {
+              "title": "打開 QR / 卡片視窗",
+              "text": "先點會友「編輯」→ 再點系統編號旁的**「📷 顯示 QR / 卡片」**。",
+              "selector": "#btnShowQrCode",
+              "hiddenHint": "請先點列表中的任一位會友「編輯」，視窗內就會看到「📷 顯示 QR / 卡片」。"
+            },
+            {
+              "title": "預覽實體卡片",
+              "text": "上方選**「🖼️ 預覽實體卡片」**：這張卡片上印的 QR 是給**主日／和會點名掃描**用的，可下載 JPG 或存到雲端。",
+              "selector": "label[for=\"typeCard\"]",
+              "fallbackSelector": "#btnShowQrCode",
+              "fallbackHint": "打開會友編輯視窗內的「📷 顯示 QR / 卡片」後，即可切換兩種模式。"
+            },
+            {
+              "title": "分享卡片 QR",
+              "text": "上方改選**「🔗 分享卡片 QR」**：會產生一個安全分享連結，對方掃描就能打開並下載自己的名卡 JPG。",
+              "selector": "label[for=\"typeShare\"]",
+              "fallbackSelector": "#btnShowQrCode",
+              "fallbackHint": "打開「📷 顯示 QR / 卡片」視窗後即可切換到此分頁。"
+            }
+          ],
+          "next": ["mem-mobile-download"]
+        },
+        {
+          "id": "mem-mobile-download",
+          "label": "手機按下載個人卡片 JPG 沒反應怎麼辦？",
+          "role": "general",
+          "summary": "部分手機瀏覽器（尤其 LINE 內建瀏覽器）不支援直接下載檔案，**長按圖片儲存**即可。",
+          "steps": [
+            {
+              "text": "按下下載後若系統沒有跳出儲存選單，瀏覽器會直接開啟卡片圖片。"
+            },
+            {
+              "text": "在卡片圖片上**長按 1～2 秒**，選擇**「儲存影像」**或「下載圖片」到手機相簿。"
+            },
+            {
+              "text": "若是在 LINE 內開啟，建議點右下角選單改用**「以預設瀏覽器（Safari / Chrome）開啟」**。"
+            }
+          ],
+          "next": ["mem-card-vs-share"]
+        },
+        {
+          "id": "mem-excel-filter",
+          "label": "怎麼像 Excel 一樣依某欄位排序或篩選？",
+          "role": "all",
+          "summary": "直接點**表格深色標題列的任一欄位名稱**，就會彈出 Excel 式排序與勾選篩選選單。",
+          "steps": [
+            {
+              "title": "點擊欄位標題",
+              "text": "例如點**「所屬小組」**、**「性別」**或**「狀態」**標題，可升／降冪排列，也能搜尋並勾選多個選項。",
+              "selector": "#viewGeneralMembers .col-filter-trigger",
+              "fallbackSelector": "#viewOfficialMembers .col-filter-trigger"
+            },
+            {
+              "title": "管理已套用的篩選條件",
+              "text": "套用後表格上方會出現「目前條件」標籤，點 **✕** 可單獨移除，或按**「清除全部」**還原。",
+              "selector": "#generalActiveFiltersBar",
+              "fallbackSelector": "#viewGeneralMembers .col-filter-trigger",
+              "fallbackHint": "套用至少一個欄位篩選後，表格上方就會顯示條件標籤與「清除全部」按鈕。"
+            }
+          ],
+          "next": ["mem-general-vs-official"]
+        },
+        {
+          "id": "mem-general-vs-official",
+          "label": "「常態會友名單」跟「和會獨立會員名單 (6大類)」差在哪？",
+          "role": "all",
+          "summary": "兩份是不同用途的名單，**日常點名用常態，會員大會表決資格用獨立會員**。",
+          "steps": [
+            {
+              "title": "常態會友名單",
+              "text": "平時主日點名、出席統計與個人卡片分享使用的完整會友名單。",
+              "selector": "#btnViewGeneral"
+            },
+            {
+              "title": "和會獨立會員名單 (6大類)",
+              "text": "專用於會員大會（和會）資格分類：應到、準會員、在外教派、外出、未陪餐、未陪餐籍在。",
+              "selector": "#btnViewOfficial"
+            }
+          ],
+          "next": ["mem-official-sync-uid", "mem-official-seed"]
+        },
+        {
+          "id": "mem-official-sync-uid",
+          "label": "和會名單「執行姓名對應與編號鎖定」會不會蓋掉舊編號？",
+          "role": "official",
+          "summary": "**不會覆寫！** 只有編號是空白的會員才會自動補寫，已經有編號的會自動鎖定跳過。",
+          "steps": [
+            {
+              "title": "切換到和會獨立會員名單",
+              "text": "先點頂部**「📋 和會獨立會員名單 (6大類)」**分頁。",
+              "selector": "#btnViewOfficial"
+            },
+            {
+              "title": "執行對應與鎖定",
+              "text": "點擊黃色**「⚡ 執行姓名對應與編號鎖定」**按鈕，完成後會顯示新增對應、已鎖定跳過與未查獲筆數。",
+              "selector": "button[onclick=\"syncOfficialUIDsAction()\"]",
+              "fallbackSelector": "#btnViewOfficial",
+              "fallbackHint": "先切換至「和會獨立會員名單 (6大類)」分頁後，右上方就會看到這個黃色按鈕。"
+            }
+          ],
+          "next": ["mem-official-seed", "agm-full-flow"]
+        },
+        {
+          "id": "mem-official-seed",
+          "label": "為什麼「🌱 補載/初始化手冊名單」按了沒作用？",
+          "role": "official",
+          "summary": "系統目前已**停用預設補載覆蓋功能**，以保護既有正式資料不被重置。",
+          "steps": [
+            {
+              "title": "補載按鈕位置",
+              "text": "點擊**「🌱 補載/初始化手冊名單」**時若跳出停用提示，這是正常保護機制。",
+              "selector": "button[onclick=\"seedOfficialDataAction()\"]",
+              "fallbackSelector": "#btnViewOfficial"
+            },
+            {
+              "title": "改為手動新增／編輯",
+              "text": "要調整名單，請直接在下方**會員表格**手動新增、編輯或停用個別會員。",
+              "selector": "#officialMemberTableBody",
+              "fallbackSelector": "#btnViewOfficial"
+            }
+          ],
+          "next": ["mem-official-sync-uid"]
+        }
+      ]
+    },
+    {
+      "id": "stats",
+      "title": "出席統計查詢",
+      "shortTitle": "統計查詢",
+      "match": {
+        "visibleSelector": "#page-STATS"
+      },
+      "tasks": [
+        {
+          "id": "stats-range-low-rate",
+          "label": "怎麼查某段時間出席率低於 X% 的人？",
+          "summary": "用**「區間統計」**填好起訖日期，把**出席率門檻 (%)** 調成你要的值再按查詢。",
+          "steps": [
+            {
+              "title": "切換到區間統計",
+              "text": "確認上方選在**「📅 區間統計」**。",
+              "selector": "label[for=\"modeRange\"]"
+            },
+            {
+              "title": "填入起訖日期",
+              "text": "分別設定**開始日期**與**結束日期**。",
+              "selectors": [
+                "#rangeInputArea .col-6"
+              ],
+              "fallbackSelector": "#statsStart"
+            },
+            {
+              "title": "設定出席率門檻",
+              "text": "在**「出席率門檻 (%)」**輸入數字（例如 50，代表只顯示低於 50% 的人；100 代表全部）。",
+              "selector": "#threshold"
+            },
+            {
+              "title": "開始查詢",
+              "text": "確認類別／群組後按下**「🔍 開始查詢」**。",
+              "selector": "button[onclick=\"fetchStatsData()\"]"
+            }
+          ],
+          "next": ["stats-trend-drop", "stats-export", "stats-base-source"]
+        },
+        {
+          "id": "stats-single-day",
+          "label": "怎麼查某一天誰有來？",
+          "summary": "切換到**「📆 單日檢視」**，選好日期後直接按查詢即可。",
+          "steps": [
+            {
+              "title": "切到單日檢視",
+              "text": "點上方**「📆 單日檢視」**。",
+              "selector": "label[for=\"modeSingle\"]"
+            },
+            {
+              "title": "選擇日期",
+              "text": "點選要查看的那一天日期。",
+              "selector": "#statsSingleDate",
+              "fallbackSelector": "label[for=\"modeSingle\"]",
+              "fallbackHint": "先切到「📆 單日檢視」後，日期選擇框就會出現。"
+            },
+            {
+              "title": "執行查詢",
+              "text": "按下**「🔍 開始查詢」**即可列出當日出席名單與新朋友數。",
+              "selector": "button[onclick=\"fetchStatsData()\"]"
+            }
+          ],
+          "next": ["stats-export", "stats-base-source"]
+        },
+        {
+          "id": "stats-base-source",
+          "label": "「依據全體會友」跟「依據正式會員」差在哪？",
+          "summary": "這會決定查詢與匯出時的**名單範圍與出席率分母**。",
+          "steps": [
+            {
+              "title": "選擇名單過濾基準",
+              "text": "在**「名單過濾基準」**下拉選單切換：**會友名單**（全部統計中會友）或**會員名單**（和會正式會員）。",
+              "selector": "#baseSheetSource"
+            },
+            {
+              "title": "切換後重新查詢",
+              "text": "切換名單基準後記得重新按**「🔍 開始查詢」**，匯出的 Excel 檔名也會標示你選的名單來源。",
+              "selector": "button[onclick=\"fetchStatsData()\"]"
+            }
+          ],
+          "next": ["stats-range-low-rate", "mem-general-vs-official"]
+        },
+        {
+          "id": "stats-trend-drop",
+          "label": "怎麼找出近期出席變少的人？",
+          "summary": "查詢區間資料後，若該群組有顯示黃色**「📈 出席頻率變化分析」**按鈕，就能自動抓出出席下滑名單。",
+          "steps": [
+            {
+              "title": "先完成區間查詢",
+              "text": "先選好類別、群組與日期，按**「🔍 開始查詢」**。",
+              "selector": "button[onclick=\"fetchStatsData()\"]"
+            },
+            {
+              "title": "開啟頻率變化分析",
+              "text": "點黃色**「📈 出席頻率變化分析」**按鈕。",
+              "selector": "#trendAnalysisRow",
+              "hiddenHint": "此按鈕為條件顯示，需先查詢支援趨勢分析的群組（區間模式）後才會出現。"
+            },
+            {
+              "title": "設定分析週數與衰退門檻",
+              "text": "可調整**分析近期週數（至少 3 週）**與**衰退幅度門檻 (%)**。",
+              "selectors": [
+                "#trendRecentWeeks",
+                "#trendDropThreshold"
+              ],
+              "fallbackSelector": "#trendAnalysisRow",
+              "fallbackHint": "打開「📈 出席頻率變化分析」視窗後即可調整週數與門檻。"
+            },
+            {
+              "title": "匯出分析結果",
+              "text": "確認分析結果後，點擊視窗內的**「📥 匯出 Excel」**下載 CSV。",
+              "selector": "#trendModal button[onclick=\"exportTrendCSV()\"]",
+              "fallbackSelector": "#trendAnalysisRow",
+              "fallbackHint": "打開「📈 出席頻率變化分析」視窗後，右上即可看到匯出按鈕。"
+            }
+          ],
+          "next": ["stats-export", "stats-range-low-rate"]
+        },
+        {
+          "id": "stats-export",
+          "label": "統計結果怎麼匯出成 Excel？",
+          "summary": "先按**「🔍 開始查詢」**取得資料後，再點綠色**「📥 匯出 Excel」**下載 CSV 檔。",
+          "steps": [
+            {
+              "title": "先確認畫面已有查詢結果",
+              "text": "若還沒查詢，請先點**「🔍 開始查詢」**。",
+              "selector": "button[onclick=\"fetchStatsData()\"]"
+            },
+            {
+              "title": "點匯出 Excel",
+              "text": "點綠色**「📥 匯出 Excel」**按鈕，會下載可用 Excel 開啟的 CSV 檔案。",
+              "selector": "button[onclick=\"exportToCSV()\"]"
+            }
+          ],
+          "next": ["stats-range-low-rate", "home-go-chart"]
+        }
+      ]
+    },
+    {
+      "id": "chart",
+      "title": "趨勢分析圖表",
+      "shortTitle": "趨勢圖表",
+      "match": {
+        "visibleSelector": "#page-TREND_CHART"
+      },
+      "tasks": [
+        {
+          "id": "chart-switch-cat",
+          "label": "怎麼切換禮拜與主日學的趨勢圖？",
+          "summary": "點右上角的**「⛪ 禮拜」**或**「📖 主日學」**即可即時切換。",
+          "steps": [
+            {
+              "title": "切換聚會類別",
+              "text": "點擊**「⛪ 禮拜」**或**「📖 主日學」**，下方長條與折線圖會自動重新繪製。",
+              "selectors": [
+                "label[for=\"catWorship\"]",
+                "label[for=\"catSundaySchool\"]"
+              ]
+            },
+            {
+              "title": "設定日期區間",
+              "text": "如果需要縮小或拉長期間，修改**「📅 開始日期」**與**「📅 結束日期」**。",
+              "selectors": [
+                "#page-TREND_CHART .col-md-3:has(#chartStartDate)",
+                "#page-TREND_CHART .col-md-3:has(#chartEndDate)"
+              ],
+              "fallbackSelector": "#chartStartDate"
+            },
+            {
+              "title": "按下篩選區間",
+              "text": "日期選好後，按下藍綠色**「🔍 篩選區間」**按鈕重新繪製圖表。",
+              "selector": "#page-TREND_CHART button[onclick=\"refreshCurrentChart()\"]"
+            }
+          ],
+          "next": ["chart-export"]
+        },
+        {
+          "id": "chart-export",
+          "label": "怎麼下載趨勢圖的 Excel 數據或圖片？",
+          "summary": "兩顆按鈕分開：**「📥 匯出 Excel」**抓數據表格，**「🖼️ 圖表」**抓 PNG 圖片。",
+          "steps": [
+            {
+              "title": "匯出 Excel 數據 (.xlsx)",
+              "text": "點擊綠色**「📥 匯出 Excel」**，會把日期、會友、新朋友與各組人數匯成試算表。",
+              "selector": "button[onclick=\"exportToExcel()\"]"
+            },
+            {
+              "title": "下載圖表圖片 (PNG)",
+              "text": "點擊**「🖼️ 圖表」**按鈕，可直接存成簡報可用的 PNG 圖檔。",
+              "selector": "button[onclick=\"downloadChartImage()\"]"
+            }
+          ],
+          "next": ["chart-switch-cat", "home-go-stats"]
+        }
+      ]
+    },
+    {
+      "id": "agm_attendance",
+      "title": "會員大會點名系統",
+      "shortTitle": "會員大會",
+      "match": {
+        "visibleSelector": "#page-AGM_ATTENDANCE"
+      },
+      "tasks": [
+        {
+          "id": "agm-full-flow",
+          "label": "第一次辦會員大會，完整步驟是什麼？",
+          "summary": "照這 **5 步**走，三台裝置（兩台掃描＋一台台上觀看）就會同步到同一個場次！",
+          "steps": [
+            {
+              "title": "1. 輸入會議主題",
+              "text": "確認**「📅 會議主題」**欄位（例：2026年度會員大會）。",
+              "selector": "#agmMeetingTitle"
+            },
+            {
+              "title": "2. 建立場次 QR",
+              "text": "點藍色**「建立場次 QR」**按鈕產生本次專屬場次。",
+              "selector": "#agmCreateSessionBtn"
+            },
+            {
+              "title": "3. 下載場次 QR 給台下手機",
+              "text": "按**「下載場次 QR」**交給台下兩台掃描手機，掃碼後就會進入同一個場次。",
+              "selector": "button[onclick=\"downloadAgmSessionQr()\"]"
+            },
+            {
+              "title": "4. 開啟台上唯讀觀看",
+              "text": "台上螢幕點**「開啟唯讀觀看」**，每 5 秒同步顯示報到人數與成會門檻。",
+              "selector": "button[onclick=\"openAgmViewer()\"]"
+            },
+            {
+              "title": "5. 報到完送出紀錄",
+              "text": "全數報到確認後，點綠色**「🚀 送出點名紀錄」**正式存檔。",
+              "selector": "button[onclick=\"submitAgmCheckins()\"]"
+            }
+          ],
+          "next": ["agm-leave-quorum", "agm-popup-blocked", "agm-reset-vs-submit"]
+        },
+        {
+          "id": "agm-need-session",
+          "label": "為什麼跳出「請先建立或選擇場次」？",
+          "summary": "為了讓多台手機同步到同一次會議，**必須先建好場次或從下拉選取**才能點名或掃描。",
+          "steps": [
+            {
+              "title": "建立新場次或選既有場次",
+              "text": "如果是新會議，按**「建立場次 QR」**；如果別人已經建好了，請從**「已建立場次」**下拉選單選取。",
+              "selector": "#agmSessionSelect"
+            }
+          ],
+          "next": ["agm-full-flow"]
+        },
+        {
+          "id": "agm-leave-quorum",
+          "label": "有人提前請假，怎麼登記？成會門檻怎麼算？",
+          "summary": "切到**「📝 請假模式」**點人名標記請假；系統會從**應到會員**扣除後重算超過 50% 門檻。",
+          "steps": [
+            {
+              "title": "開啟請假模式",
+              "text": "點上方**「📝 請假模式」**按鈕（按鈕會變成「✅ 返回點名模式」）。",
+              "selector": "#agmLeaveModeBtn"
+            },
+            {
+              "title": "點選請假會員",
+              "text": "點擊請假的會員卡片標記為黃底「請假」。登記完成記得再按一次按鈕**返回點名模式**！",
+              "selector": "#agmListBody"
+            },
+            {
+              "title": "查看成會進度",
+              "text": "橫幅會即時顯示：法定門檻 ＝ **floor(有效應到人數 ÷ 2) + 1**。",
+              "selector": "#agmQuorumBanner"
+            }
+          ],
+          "next": ["agm-full-flow", "agm-reset-vs-submit"]
+        },
+        {
+          "id": "agm-popup-blocked",
+          "label": "點「QR 掃描」或「開啟唯讀觀看」沒打開視窗？",
+          "summary": "多半是**瀏覽器阻擋了彈出視窗**，允許此網站彈出視窗後再按一次即可。",
+          "steps": [
+            {
+              "text": "注意瀏覽器網址列或底部是否出現「已封鎖彈出式視窗」提示，點選**「一律允許」**。"
+            },
+            {
+              "title": "重新點擊開啟",
+              "text": "設定允許後，再按一次**「📷 QR 掃描」**或**「開啟唯讀觀看」**。",
+              "selectors": [
+                "button[onclick=\"toggleAgmScanner()\"]",
+                "button[onclick=\"openAgmViewer()\"]"
+              ]
+            }
+          ],
+          "next": ["agm-full-flow"]
+        },
+        {
+          "id": "agm-reset-vs-submit",
+          "label": "「重設簽到」跟「送出點名紀錄」差在哪？",
+          "summary": "**重設簽到會清空目前暫存**（小心按）；**送出點名紀錄**才會把結果正式寫入資料庫。",
+          "steps": [
+            {
+              "title": "送出點名紀錄",
+              "text": "確認實到與請假都正確後，按綠色**「🚀 送出點名紀錄」**正式存檔並清除本場次暫存。",
+              "selector": "button[onclick=\"submitAgmCheckins()\"]"
+            },
+            {
+              "title": "重設簽到（謹慎使用）",
+              "text": "只有確定要**全部歸零重來**時，才按紅色**「🧹 重設簽到」**。",
+              "selector": "button[onclick=\"resetAgmCheckins()\"]"
+            }
+          ],
+          "note": "目前**至少要有 1 位會員簽到**才能送出；送出前也請確認網路正常以取得同步確認。",
+          "next": ["agm-full-flow", "agm-leave-quorum"]
+        }
+      ]
+    }
+  ]
+}

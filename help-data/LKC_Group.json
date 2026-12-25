@@ -1,0 +1,635 @@
+{
+  "system": "LKC_Group",
+  "title": "小組點名小天使",
+  "version": "2026-12-25",
+  "views": [
+    {
+      "id": "home",
+      "title": "主首頁大廳",
+      "shortTitle": "首頁大廳",
+      "match": {
+        "pathnameIncludes": "index.html",
+        "visibleSelector": ".page-home"
+      },
+      "tasks": [
+        {
+          "id": "grp-home-enter",
+          "label": "我要幫自己小組點名，怎麼進去？",
+          "summary": "切換到對應頁籤，找到自己的小組按鈕後輸入**專屬代碼**即可進入。",
+          "steps": [
+            {
+              "title": "切換小組類型",
+              "text": "先確認上方頁籤選在**「一般小組」**或**「幸福小組」**。",
+              "selectors": [
+                "#tab-regular",
+                "#tab-happy"
+              ]
+            },
+            {
+              "title": "搜尋小組名稱",
+              "text": "可直接在搜尋框輸入關鍵字快速篩選小組。",
+              "selector": "#regularGroupSearch",
+              "fallbackSelector": "#happyGroupSearch"
+            },
+            {
+              "title": "點選小組進入驗證",
+              "text": "點擊小組名稱卡片，輸入**小組代碼**即可進入點名頁（30 分鐘內免重輸）。",
+              "selector": "#regular-group-list",
+              "fallbackSelector": "#happy-group-list"
+            }
+          ],
+          "next": ["grp-home-cache-link", "grp-home-weekly"]
+        },
+        {
+          "id": "grp-home-cache-link",
+          "label": "為什麼不用打密碼就直接進去了？（或怎麼做快速連結？）",
+          "summary": "系統會記住你驗證過的小組代碼 **30 分鐘**，也能用專屬網址 ?id=代碼 直接秒進。",
+          "steps": [
+            {
+              "title": "30 分鐘免重輸與快速連結",
+              "text": "首次驗證成功後，系統會在本機暫存加密代碼 **30 分鐘**，點同一小組可直接秒進；也可把 **?id=小組代碼** 的專屬網址存成手機桌面捷徑或 LINE 記事本。",
+              "selector": "#regular-group-list",
+              "fallbackSelector": "#happy-group-list"
+            }
+          ],
+          "note": "專屬連結請只分享給本組小組長或點名同工，勿公開張貼。",
+          "next": ["grp-home-enter", "grp-home-admin-links"]
+        },
+        {
+          "id": "grp-home-weekly",
+          "label": "怎麼查本週全教會各小組有幾個人聚會？",
+          "summary": "點選頂部的**「本週人數」**按鈕，就會列出本週已送出點名的小組與新朋友數。",
+          "steps": [
+            {
+              "title": "點選本週人數",
+              "text": "點擊上方導覽列的**「本週人數」**按鈕，即可查看統計區間、各組人數與新朋友徽章。",
+              "selector": "button[onclick=\"openWeeklyReport()\"]"
+            }
+          ],
+          "next": ["grp-home-admin-links", "grp-home-enter"]
+        },
+        {
+          "id": "grp-home-create-regular",
+          "label": "我要建立一個新的「一般小組」",
+          "summary": "切到**「一般小組」**頁籤，點虛線**「創建新小組」**卡片並設定名稱與至少 4 碼的代碼。",
+          "steps": [
+            {
+              "title": "切換到一般小組",
+              "text": "確認上方頁籤選在**「一般小組」**。",
+              "selector": "#tab-regular"
+            },
+            {
+              "title": "點擊創建新小組",
+              "text": "點清單中虛線的**「＋ 創建新小組」**按鈕，輸入名稱並設定**至少 4 碼的小組編號（密碼）**。",
+              "selector": "#regular-group-list .create-tag",
+              "fallbackSelector": "#tab-regular"
+            }
+          ],
+          "next": ["grp-home-create-happy", "grp-home-setup-hierarchy"]
+        },
+        {
+          "id": "grp-home-create-happy",
+          "label": "我要建立一個新的「幸福小組」（可繼承同工嗎？）",
+          "summary": "可以！建幸福小組時可從**「同工名單來源」**直接繼承原本一般小組的同工名單。",
+          "steps": [
+            {
+              "title": "切換到幸福小組頁籤",
+              "text": "先點上方**「幸福小組」**頁籤。",
+              "selector": "#tab-happy"
+            },
+            {
+              "title": "點擊創建新幸福小組",
+              "text": "點粉紅虛線**「＋ 創建新幸福小組」**，在「同工名單來源」選擇要繼承的常規小組，並設定代碼（至少 4 碼）。",
+              "selector": "#happy-group-list .create-tag",
+              "fallbackSelector": "#tab-happy"
+            }
+          ],
+          "next": ["grp-home-happy-archive", "grp-home-create-regular"]
+        },
+        {
+          "id": "grp-home-setup-hierarchy",
+          "label": "怎麼建立「牧區」或「小組群」？",
+          "summary": "點右上**「群組建立」**往左展開子按鈕，即可選擇**建立牧區**或**建立小組群**。",
+          "steps": [
+            {
+              "title": "展開群組建立選單",
+              "text": "點擊上方**「群組建立」**按鈕，左側會滑出兩個建立選項。",
+              "selector": "button[onclick=\"toggleSetupCollapse()\"]"
+            },
+            {
+              "title": "選擇建立牧區或建立小組群",
+              "text": "最高權限可點**「建立牧區」**；管理員與小組長可點**「建立小組群」**（僅能拉入無小組群歸屬的小組）。",
+              "selectors": [
+                "button[onclick=\"toggleAccordion('district')\"]",
+                "button[onclick=\"toggleAccordion('cluster')\"]"
+              ],
+              "fallbackSelector": "button[onclick=\"toggleSetupCollapse()\"]",
+              "fallbackHint": "先點「群組建立」展開子按鈕，就會看到「建立牧區」與「建立小組群」。"
+            }
+          ],
+          "note": "建立牧區僅限最高權限密碼；小組群可由小組長驗證自己小組代碼建立。",
+          "next": ["grp-home-create-regular", "grp-home-admin-links"]
+        },
+        {
+          "id": "grp-home-happy-archive",
+          "label": "怎麼看以前已結案的幸福小組紀錄？",
+          "summary": "在**「幸福小組」**頁籤點擊**「讀取歷史紀錄」**，選擇封存檔即可查看名單與點名矩陣。",
+          "steps": [
+            {
+              "title": "切換到幸福小組頁籤",
+              "text": "先點上方**「幸福小組」**頁籤。",
+              "selector": "#tab-happy"
+            },
+            {
+              "title": "點擊讀取歷史紀錄",
+              "text": "點擊右側**「讀取歷史紀錄」**按鈕，再從下拉選單挑選歷史封存檔。",
+              "selector": "button[onclick=\"openArchiveHistory()\"]",
+              "fallbackSelector": "#tab-happy",
+              "fallbackHint": "先切到「幸福小組」頁籤後，清單右上方就會出現「讀取歷史紀錄」按鈕。"
+            }
+          ],
+          "next": ["grp-home-create-happy"]
+        },
+        {
+          "id": "grp-home-admin-links",
+          "label": "我要進後台改密碼／隱藏小組，或查出席統計要去哪？",
+          "summary": "頂部右側同時提供**「後台管理」**與**「統計中心」**入口。",
+          "steps": [
+            {
+              "title": "選擇後台管理或統計中心",
+              "text": "要改小組名稱、代碼、狀態或小組群請點**「後台管理」**；要查出席率與匯出報表請點**「統計中心」**。",
+              "selectors": [
+                "button[onclick*=\"manage.html\"]",
+                "button[onclick*=\"stats.html\"]"
+              ]
+            }
+          ],
+          "next": ["grp-home-weekly", "grp-home-setup-hierarchy"]
+        }
+      ]
+    },
+    {
+      "id": "group",
+      "title": "小組點名與進度",
+      "shortTitle": "小組點名",
+      "match": {
+        "pathnameIncludes": "group.html",
+        "visibleSelector": ".page-group"
+      },
+      "tasks": [
+        {
+          "id": "grp-att-checkin",
+          "label": "我要開始這次小組點名",
+          "summary": "確認**聚會日期** → 勾選出席組員 → 最後一定要按**「送出點名」**。",
+          "steps": [
+            {
+              "title": "確認聚會日期",
+              "text": "檢查並選擇本次聚會的正確日期。",
+              "selector": "#attendanceDate",
+              "hiddenHint": "若此小組尚未建立名單，請先點「🚀 建立成員名單與身分」。"
+            },
+            {
+              "title": "勾選出席組員",
+              "text": "在名單中逐一點選本次有出席的組員。",
+              "selector": "#memberList"
+            },
+            {
+              "title": "按下送出點名",
+              "text": "若有額外參加者或新朋友填完後，按下藍色**「送出點名」**按鈕存檔。",
+              "selector": ".attendance-submit-btn"
+            }
+          ],
+          "next": ["grp-att-extra", "grp-att-new-friend", "grp-att-edit-record"]
+        },
+        {
+          "id": "grp-att-init",
+          "label": "剛建好小組還沒名單怎麼辦？",
+          "summary": "未建立名單時畫面會出現紅色**「🚀 建立成員名單與身分」**按鈕，點開即可開始新增成員。",
+          "steps": [
+            {
+              "title": "點擊建立成員名單與身分",
+              "text": "點擊**「🚀 建立成員名單與身分」**按鈕，逐一新增組員並指派身分後儲存。",
+              "selector": ".btn-init",
+              "fallbackSelector": ".attendance-manage-btn",
+              "fallbackHint": "這個小組已經有成員名單囉！若要新增或修改請點「管理名單與身分」。"
+            }
+          ],
+          "next": ["grp-att-manage-roster", "grp-att-checkin"]
+        },
+        {
+          "id": "grp-att-extra",
+          "label": "別組的人或主日會友這次臨時來，怎麼點名？",
+          "summary": "使用**「額外加入當次出席（主日會友名單）」**搜尋加入；**只算這次出席，不會改動本組正式名單**。",
+          "steps": [
+            {
+              "title": "搜尋或展開主日會友清單",
+              "text": "輸入姓名或編號模糊查找，也可點右側 **▼** 展開主日會友清單挑選加入。",
+              "selectors": [
+                "#extraMemberSearch",
+                "#extraPickerToggleBtn"
+              ]
+            },
+            {
+              "title": "送出點名",
+              "text": "加入後會出現在上方勾選區（取消勾選也不算本組缺席），最後一樣按下**「送出點名」**。",
+              "selector": ".attendance-submit-btn"
+            }
+          ],
+          "next": ["grp-att-new-friend", "grp-att-checkin"]
+        },
+        {
+          "id": "grp-att-new-friend",
+          "label": "這次有新朋友來，怎麼登記？",
+          "summary": "在「新朋友」輸入姓名並按**「＋ 新增」**（或 Enter）逐筆加入，最後按**「送出點名」**。",
+          "steps": [
+            {
+              "title": "輸入並新增新朋友",
+              "text": "在輸入框打上新朋友姓名，點擊**「＋ 新增」**按鈕加入本次名單（可加多位）。",
+              "selectors": [
+                "#newFriendInput",
+                ".new-friend-add-btn"
+              ]
+            },
+            {
+              "title": "送出點名",
+              "text": "確認新朋友清單正確後，按下**「送出點名」**一起儲存。",
+              "selector": ".attendance-submit-btn"
+            }
+          ],
+          "next": ["grp-att-extra", "grp-att-checkin"]
+        },
+        {
+          "id": "grp-att-manage-roster",
+          "label": "我要新增／移除組員，或改組員身分（小羊／同工／BEST）",
+          "summary": "點**「管理名單與身分」**新增或調整身分，最後一定要按**「💾 儲存變更」**。",
+          "steps": [
+            {
+              "title": "開啟管理名單與身分",
+              "text": "點擊右上方**「管理名單與身分」**按鈕。",
+              "selector": ".attendance-manage-btn"
+            },
+            {
+              "title": "新增組員與選擇身分",
+              "text": "輸入姓名（會自動帶出主日會友建議，找不到新人也能直接打字）、選擇身分，再按**「➕ 新增」**。",
+              "selector": ".edit-add-box",
+              "fallbackSelector": ".attendance-manage-btn",
+              "fallbackHint": "先點「管理名單與身分」打開視窗，上方就會出現新增列。"
+            },
+            {
+              "title": "儲存變更",
+              "text": "調整完身分或移除名單後，一定要按綠色**「💾 儲存變更」**才會真正更新。",
+              "selector": "#saveMemberListBtn",
+              "fallbackSelector": ".attendance-manage-btn",
+              "fallbackHint": "先點「管理名單與身分」打開視窗後，右下角就是「💾 儲存變更」。"
+            }
+          ],
+          "next": ["grp-att-reorder", "grp-att-checkin"]
+        },
+        {
+          "id": "grp-att-reorder",
+          "label": "怎麼調整點名名單上的排列順序？",
+          "summary": "在**「管理名單與身分」**裡按住每人旁邊的**拖曳手把**上下移動，儲存後點名頁順序就會更新。",
+          "steps": [
+            {
+              "title": "開啟管理名單與身分",
+              "text": "先點**「管理名單與身分」**按鈕打開編輯視窗。",
+              "selector": ".attendance-manage-btn"
+            },
+            {
+              "title": "按住拖曳手把排序",
+              "text": "在名單列中按住左側**拖曳手把**上下移動（支援手機觸控拖曳）。",
+              "selector": "#editMemberList",
+              "fallbackSelector": ".attendance-manage-btn",
+              "fallbackHint": "打開「管理名單與身分」後，就可以拖曳每個人旁的把手調整順序。"
+            },
+            {
+              "title": "儲存新順序",
+              "text": "排好後按下綠色**「💾 儲存變更」**套用新順序。",
+              "selector": "#saveMemberListBtn",
+              "fallbackSelector": ".attendance-manage-btn"
+            }
+          ],
+          "next": ["grp-att-manage-roster"]
+        },
+        {
+          "id": "grp-att-edit-record",
+          "label": "我上次點名漏勾／點錯了，怎麼修改或刪除？",
+          "summary": "滑到下方**「近期聚會紀錄」（最近 3 次）**，點該日期紀錄即可補點、改日期或刪除。",
+          "steps": [
+            {
+              "title": "找到近期聚會紀錄",
+              "text": "往下滑到**「近期聚會紀錄」**表格，點擊你要修改的那一天紀錄。",
+              "selector": "#progressSection"
+            },
+            {
+              "title": "儲存修改或刪除紀錄",
+              "text": "在彈窗內調整日期、出席或新朋友後按**「💾 儲存修改」**；若要整筆刪除請按**「🗑️ 刪除紀錄」**。",
+              "selectors": [
+                "#edit-attendance-modal button[onclick=\"deleteAttendanceRecord()\"]",
+                "#edit-attendance-modal button[onclick=\"submitAttendanceEdit()\"]"
+              ],
+              "fallbackSelector": "#progressSection",
+              "fallbackHint": "點擊近期紀錄中的任一天，視窗內右下就會出現「刪除紀錄」與「儲存修改」。"
+            }
+          ],
+          "note": "**刪除紀錄後無法復原**；若只是少點某人，直接勾選補上並按「💾 儲存修改」即可。",
+          "next": ["grp-att-stats", "grp-att-checkin"]
+        },
+        {
+          "id": "grp-att-conclude",
+          "label": "幸福小組結束了，怎麼「結案封存」？",
+          "summary": "幸福小組結案時可勾選要**升級為正式會友的 BEST** 並指派常規小組，同工出席也會同步寫回原屬小組。",
+          "steps": [
+            {
+              "title": "點擊結案封存",
+              "text": "點擊右上角粉紅色**「結案封存」**按鈕。",
+              "selector": "#concludeBtn",
+              "hiddenHint": "此按鈕僅在「幸福小組」顯示；一般小組不會出現。"
+            },
+            {
+              "title": "勾選 BEST 並確認結案",
+              "text": "在清單中勾選要升級為正式會友的 BEST 並指派一般小組，最後按下**「💾 確認結案」**。",
+              "selector": "#concludeModal button[onclick=\"submitHappyConclude()\"]",
+              "fallbackSelector": "#concludeBtn",
+              "fallbackHint": "點「結案封存」打開視窗後，下方就是「💾 確認結案」按鈕。"
+            }
+          ],
+          "note": "結案封存後**無法再對本組進行點名與名單修改**，請確認所有聚會都已紀錄完成。",
+          "next": ["grp-att-edit-record", "grp-att-stats"]
+        },
+        {
+          "id": "grp-att-schedule",
+          "label": "怎麼從點名頁去排聚會表？",
+          "summary": "點擊右上方**「前往排聚會表」**按鈕，會直接跳轉到該組的事工排班表。",
+          "steps": [
+            {
+              "title": "前往排聚會表",
+              "text": "點擊上方**「前往排聚會表」**即可開啟排班畫面。",
+              "selector": "#scheduleBtn",
+              "hiddenHint": "若此組尚未取得代碼或未連動排班表，此按鈕不會顯示。"
+            }
+          ],
+          "next": ["grp-att-stats", "grp-att-checkin"]
+        },
+        {
+          "id": "grp-att-stats",
+          "label": "怎麼看本組更早的歷史出席率？",
+          "summary": "點選「近期聚會紀錄」右上的**「完整統計中心」**，可查自訂區間與匯出 Excel。",
+          "steps": [
+            {
+              "title": "前往完整統計中心",
+              "text": "點擊紫色**「完整統計中心」**按鈕即可進入統計查詢頁。",
+              "selector": "button[onclick=\"goToFullStats()\"]",
+              "fallbackSelector": "#progressSection"
+            }
+          ],
+          "next": ["grp-att-edit-record", "grp-att-checkin"]
+        }
+      ]
+    },
+    {
+      "id": "manage",
+      "title": "系統後台管理",
+      "shortTitle": "後台管理",
+      "match": {
+        "pathnameIncludes": "manage.html",
+        "visibleSelector": ".page-manage"
+      },
+      "tasks": [
+        {
+          "id": "grp-mgr-login",
+          "label": "沒有最高權限，可以用自己小組代碼登入後台嗎？",
+          "summary": "可以！輸入自己小組代碼登入後會進入**「小組權限 - 小組管理員」**，可管理自己那組與旗下小組群。",
+          "steps": [
+            {
+              "title": "輸入代碼並登入",
+              "text": "輸入小組代碼（或最高權限密碼），按 Enter 或點擊**「🔓 登入管理」**。",
+              "selectors": [
+                "#adminInput",
+                "button[onclick=\"verifyAdmin()\"]"
+              ],
+              "fallbackSelector": "#permission-badge",
+              "fallbackHint": "你已經登入囉！上方徽章顯示你目前的權限等級。"
+            },
+            {
+              "title": "確認權限等級",
+              "text": "登入後上方徽章會顯示**「👑 最高權限 - 系統管理員」**或**「👤 小組權限 - 小組管理員」**。",
+              "selector": "#permission-badge",
+              "fallbackSelector": "#adminInput"
+            }
+          ],
+          "next": ["grp-mgr-edit", "grp-mgr-cluster"]
+        },
+        {
+          "id": "grp-mgr-edit",
+          "label": "怎麼修改小組名稱或專屬代碼？",
+          "summary": "點該列「編輯」→ 改名或改代碼（**至少 4 碼、區分大小寫**，留空代表不改代碼）→ 按**「💾 儲存修改」**。",
+          "steps": [
+            {
+              "title": "切換常規／幸福並找到小組",
+              "text": "在上方切換**「常規小組管理」**或**「幸福小組管理」**。",
+              "selectors": [
+                "#btn-tab-regular",
+                "#btn-tab-happy"
+              ],
+              "fallbackSelector": "#adminInput",
+              "fallbackHint": "請先輸入代碼登入後台，即可看到管理頁籤。"
+            },
+            {
+              "title": "點擊該列編輯並儲存",
+              "text": "點擊右側「編輯」修改名稱／代碼後，按下視窗最下方**「💾 儲存修改」**。",
+              "selector": "#edit-group-modal button[onclick=\"saveGroupEdit()\"]",
+              "fallbackSelector": "#groupsTable",
+              "fallbackHint": "請先在表格右側點該組的「編輯」，視窗內下方就是「💾 儲存修改」。"
+            }
+          ],
+          "note": "修改小組名稱會**同步重命名後端資料庫分頁**，送出後請稍候幾秒勿重複點擊。",
+          "next": ["grp-mgr-hide", "grp-mgr-hidden-code"]
+        },
+        {
+          "id": "grp-mgr-hide",
+          "label": "想讓某個小組暫時不出現在首頁，但不刪紀錄？",
+          "summary": "在編輯視窗將狀態設定改為**「🚫 隱藏」**即可，歷史紀錄會完整保留。",
+          "steps": [
+            {
+              "title": "選擇目標小組編輯",
+              "text": "在表格找到該小組並點擊右側「編輯」。",
+              "selector": "#groupsTable",
+              "fallbackSelector": "#adminInput"
+            },
+            {
+              "title": "切換狀態並儲存",
+              "text": "在「狀態設定」改選**「🚫 隱藏」**，最後按**「💾 儲存修改」**。",
+              "selectors": [
+                "#editNewStatus",
+                "#edit-group-modal button[onclick=\"saveGroupEdit()\"]"
+              ],
+              "fallbackSelector": "#groupsTable",
+              "fallbackHint": "打開編輯視窗後，將「狀態設定」改成「隱藏」並按「儲存修改」。"
+            }
+          ],
+          "next": ["grp-mgr-edit", "grp-mgr-admin-delete"]
+        },
+        {
+          "id": "grp-mgr-cluster",
+          "label": "小組長怎麼把自己旗下小組群加人或移出？",
+          "summary": "在下方**「我管理的小組群成員」**面板可拉入無歸屬小組，或移出既有小組。",
+          "steps": [
+            {
+              "title": "選擇無歸屬小組並加入",
+              "text": "在「拉入無歸屬小組」下拉選取小組後，點擊**「➕ 加入我管理的小組群」**。",
+              "selectors": [
+                "#unassignedGroupsSelect",
+                "button[onclick=\"addSetupGroupToMyCluster()\"]"
+              ],
+              "fallbackSelector": "#cluster-management-panel",
+              "fallbackHint": "此面板會在具備小組群權限的小組長登入後顯示於表格下方。"
+            }
+          ],
+          "note": "從小組群移除的小組，會**自動清空其小組群與所屬牧區歸屬**。",
+          "next": ["grp-mgr-login", "grp-mgr-edit"]
+        },
+        {
+          "id": "grp-mgr-admin-delete",
+          "label": "最高管理員怎麼結案或徹底刪除已結束的小組？",
+          "summary": "僅**最高權限管理員**可在表格操作欄執行「結案」，以及對**已結案小組**執行「徹底刪除」。",
+          "steps": [
+            {
+              "title": "於表格操作欄執行",
+              "text": "登入最高權限後，表格最右側「操作」欄會依狀態顯示結案或徹底刪除按鈕。",
+              "selector": "#groupsTable",
+              "fallbackSelector": "#adminInput"
+            }
+          ],
+          "note": "**徹底刪除會永久刪掉名單與點名紀錄分頁，無法復原！** 只是暫時停用請改用「隱藏」。",
+          "next": ["grp-mgr-hide", "grp-mgr-edit"]
+        },
+        {
+          "id": "grp-mgr-hidden-code",
+          "label": "為什麼「代碼」欄位顯示 •••• (已隱藏)？",
+          "summary": "這是權限與安全保護，避免代碼在畫面上外洩；編輯時**留空代表不修改原代碼**。",
+          "steps": [
+            {
+              "title": "查看表格代碼欄",
+              "text": "非明文顯示時，若你只想改名稱或狀態，編輯視窗的「新代碼」欄位**直接留空**再按儲存即可。",
+              "selector": "#groupsTable",
+              "fallbackSelector": "#adminInput"
+            }
+          ],
+          "next": ["grp-mgr-edit"]
+        }
+      ]
+    },
+    {
+      "id": "stats",
+      "title": "統計與報表中心",
+      "shortTitle": "統計中心",
+      "match": {
+        "pathnameIncludes": "stats.html",
+        "visibleSelector": ".page-stats"
+      },
+      "tasks": [
+        {
+          "id": "grp-stats-query",
+          "label": "我要查組員出席率或每週出席人次",
+          "summary": "輸入**編號** → 選**報表類型** → 選**查詢區間** → 按**「🔍 開始分析」**。",
+          "steps": [
+            {
+              "title": "輸入編號驗證身分",
+              "text": "輸入小組編號（或最高權限代碼），右側徽章會自動顯示識別結果。",
+              "selectors": [
+                "#groupCode",
+                "#idResult"
+              ]
+            },
+            {
+              "title": "選擇報表類型",
+              "text": "切換**「👤 組員出席率」**或**「📅 每週出席人次」**。",
+              "selectors": [
+                "label[for=\"typeMember\"]",
+                "label[for=\"typeWeekly\"]"
+              ]
+            },
+            {
+              "title": "選擇查詢區間",
+              "text": "設定開始日期與結束日期。",
+              "selectors": [
+                "#startDate",
+                "#endDate"
+              ]
+            },
+            {
+              "title": "開始分析",
+              "text": "點擊綠色**「🔍 開始分析」**按鈕載入報表。",
+              "selector": "button[onclick=\"loadStats()\"]"
+            }
+          ],
+          "next": ["grp-stats-export", "grp-stats-queue", "grp-stats-encrypted"]
+        },
+        {
+          "id": "grp-stats-encrypted",
+          "label": "網址裡的代碼為什麼變成 enc_... 或輸入框變 ******？",
+          "summary": "這是系統的**防外洩加密保護**，會自動隱藏明文代碼，完全不影響查詢。",
+          "steps": [
+            {
+              "title": "確認識別狀態即可",
+              "text": "只要右側徽章顯示**「✅ 小組：…」**或**「🛡️ 最高權限模式」**，就可以直接選區間查詢。",
+              "selectors": [
+                "#groupCode",
+                "#idResult"
+              ]
+            }
+          ],
+          "next": ["grp-stats-query", "grp-stats-queue"]
+        },
+        {
+          "id": "grp-stats-queue",
+          "label": "剛打完代碼直接按「開始分析」會不會失敗？",
+          "summary": "**不會！** 系統內建自動排隊機制，會等代碼驗證完成後直接幫你把報表查出來。",
+          "steps": [
+            {
+              "title": "直接按下開始分析",
+              "text": "輸入完編號不用刻意停下來等，直接按綠色**「🔍 開始分析」**即可。",
+              "selector": "button[onclick=\"loadStats()\"]"
+            }
+          ],
+          "next": ["grp-stats-query", "grp-stats-export"]
+        },
+        {
+          "id": "grp-stats-export",
+          "label": "怎麼把統計表下載成 Excel？",
+          "summary": "先按**「🔍 開始分析」**出現資料列後，再點藍色**「📥 匯出報表」**。",
+          "steps": [
+            {
+              "title": "先執行查詢",
+              "text": "確認表格裡已有分析數據；若還沒有請先點**「🔍 開始分析」**。",
+              "selector": "button[onclick=\"loadStats()\"]"
+            },
+            {
+              "title": "下載 Excel 報表",
+              "text": "點擊藍色**「📥 匯出報表」**按鈕即可匯出。",
+              "selector": "button[onclick=\"exportToExcel()\"]"
+            }
+          ],
+          "next": ["grp-stats-query"]
+        },
+        {
+          "id": "grp-stats-all-members",
+          "label": "為什麼我看不到「📋 總小組成員清單」？",
+          "summary": "這份跨組總清單只有**最高權限管理員代碼**驗證後才會顯示。",
+          "steps": [
+            {
+              "title": "需以最高權限代碼登入",
+              "text": "在「驗證身分」輸入最高權限代碼後，報表類型列才會出現「📋 總小組成員清單」。",
+              "selectors": [
+                "#groupCode",
+                "#idResult"
+              ]
+            }
+          ],
+          "next": ["grp-stats-query"]
+        }
+      ]
+    }
+  ]
+}

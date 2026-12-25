@@ -250,6 +250,10 @@
       box-shadow: 0 6px 25px rgba(0, 96, 48, 0.35);
     }
 
+    /* 避開右下角固定「儲存所有曲目」按鈕 */
+    #lkc-help-bot-root {
+      --lkc-hb-bottom: 86px;
+    }
     .table-scroll-wrapper {
       background: transparent;
       border: none;
@@ -336,5 +340,6 @@
 <script src="../../supabase/supabase-config.js"></script>
 <script src="worship-supabase.js"></script>
 <script src="worship_songs.js?v=20260830_supabase"></script>
+<script src="../../help-bot.js" data-help-system="LKC_worship" data-help-src="../../help-data/LKC_worship.json" defer></script>
 </body>
 </html>

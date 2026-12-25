@@ -1,0 +1,373 @@
+{
+  "system": "LKC_WorshipPPT",
+  "title": "禮拜PPT小天使",
+  "version": "2026-12-25",
+  "views": [
+    {
+      "id": "workspace",
+      "title": "禮拜 PPT 工作台",
+      "shortTitle": "工作台",
+      "match": {
+        "pathnameIncludes": "index.html",
+        "visibleSelector": ".workspace"
+      },
+      "roles": [
+        { "id": "flow", "label": "基本流程" },
+        { "id": "content", "label": "內容與素材" },
+        { "id": "layout", "label": "版面與設定" }
+      ],
+      "tasks": [
+        {
+          "id": "wppt-quick-flow",
+          "label": "每週製作禮拜 PPT 的最快標準流程是什麼？",
+          "role": "flow",
+          "summary": "照這 **5 步**完成：選模板與日期 →（選填）背景圖 → **行事曆帶入** → 核對預覽 → **匯出 PPTX**。",
+          "steps": [
+            {
+              "title": "1. 選擇製作模板與禮拜日期",
+              "text": "先確認上方**「製作模板」**（台語／聯合－台語／聯合－華語）與**「禮拜日期」**。",
+              "selectors": [
+                "#template-selector",
+                "#service-date"
+              ]
+            },
+            {
+              "title": "2. 上傳背景圖片（選填）",
+              "text": "若本週有特定主視覺，點擊**「背景圖」**上傳 PNG / JPG / WebP。",
+              "selector": ".topbar-core label.upload"
+            },
+            {
+              "title": "3. 點擊行事曆帶入",
+              "text": "按下**「行事曆帶入」**，同時拉取講道資訊、週報消息、經文與聖詩／啟應文。",
+              "selector": "#calendar-load"
+            },
+            {
+              "title": "4. 預覽並確認整份投影片",
+              "text": "使用預覽區的**「上一頁／下一頁」**快速翻閱每張投影片（手機請先切到「預覽」分頁）。",
+              "selectors": [
+                "#page-prev",
+                "#slide-count",
+                "#page-next"
+              ],
+              "fallbackSelector": "#mobile-pane-tabs",
+              "fallbackHint": "手機版請先點上方「預覽」分頁，就能使用上一頁／下一頁翻閱。"
+            },
+            {
+              "title": "5. 匯出 PPTX 簡報",
+              "text": "全部確認無誤後，按下右上角**「匯出 PPTX」**下載真正可編輯的 .pptx 檔案。",
+              "selector": "#export-ppt"
+            }
+          ],
+          "next": ["wppt-templates", "wppt-reminder-modal", "wppt-native-export"]
+        },
+        {
+          "id": "wppt-templates",
+          "label": "「台語」、「聯合－台語」、「聯合－華語」模板有什麼差？",
+          "role": "flow",
+          "summary": "三個模板的流程、草稿與版面群組**彼此獨立隔離**；聯合華語的全心敬拜、奉獻與獻上感恩直接採用內建 16:9 原圖。",
+          "steps": [
+            {
+              "title": "切換製作模板",
+              "text": "從頂部下拉選單切換**台語**、**聯合－台語**或**聯合－華語**即可載入對應流程與草稿。",
+              "selector": "#template-selector"
+            }
+          ],
+          "next": ["wppt-quick-flow", "wppt-draft-local"]
+        },
+        {
+          "id": "wppt-mobile-tabs",
+          "label": "手機上畫面怎麼只看到一欄？怎麼切換流程、編輯、預覽？",
+          "role": "flow",
+          "summary": "手機版為了閱讀清楚會一次顯示一欄，點擊頂部**「流程／編輯／預覽」**分頁即可自由切換。",
+          "steps": [
+            {
+              "title": "點擊工作區切換分頁",
+              "text": "在這裡切換**「流程」**（選段落／勾選頁面）、**「編輯」**（改文字／上傳 PPT）與**「預覽」**（看整份投影片）。",
+              "selector": "#mobile-pane-tabs",
+              "fallbackSelector": ".flow-panel",
+              "fallbackHint": "桌機螢幕較寬，三欄會同時並列顯示，不需額外切換。"
+            }
+          ],
+          "next": ["wppt-preview-nav", "wppt-quick-flow"]
+        },
+        {
+          "id": "wppt-preview-nav",
+          "label": "怎麼切換上一頁／下一頁預覽完整投影片？",
+          "role": "flow",
+          "summary": "使用預覽區右上角的**「上一頁／下一頁」**即可逐張檢查整份 PPT（手機請先切到預覽分頁）。",
+          "steps": [
+            {
+              "title": "前後翻頁預覽",
+              "text": "點擊**「上一頁」**或**「下一頁」**查看目前投影片在整份 PPT 的頁碼與實際排版。",
+              "selectors": [
+                "#page-prev",
+                "#slide-count",
+                "#page-next"
+              ],
+              "fallbackSelector": "#mobile-pane-tabs",
+              "fallbackHint": "手機版請先點上方「預覽」分頁，就能看到上一頁／下一頁按鈕。"
+            }
+          ],
+          "next": ["wppt-mobile-tabs", "wppt-native-export"]
+        },
+        {
+          "id": "wppt-draft-local",
+          "label": "為什麼「儲存草稿」完換別台電腦打開看不到？",
+          "role": "flow",
+          "summary": "**儲存草稿**只存在目前這個瀏覽器的本機（方便臨時恢復）；真正給全教會共用的是已解鎖同步的**版面參數**。",
+          "steps": [
+            {
+              "title": "儲存本機草稿",
+              "text": "按下**「儲存草稿」**會將目前內容與背景保留在這台瀏覽器中。",
+              "selector": "#save-draft"
+            },
+            {
+              "title": "如需跨電腦共用版面",
+              "text": "請改點**「版面參數」**並輸入密碼解鎖，儲存的參數組才會同步給全教會。",
+              "selector": "#layout-panel-open"
+            }
+          ],
+          "next": ["wppt-layout-lock", "wppt-native-export"]
+        },
+        {
+          "id": "wppt-native-export",
+          "label": "匯出的 PPTX 是圖片截圖嗎？進 PowerPoint 還能改字嗎？",
+          "role": "flow",
+          "summary": "**不是截圖！** 匯出的是真正的 **16:9 原生 .pptx**（聖詩與啟應文也會保留原生物件），打開後仍可直接微調文字。",
+          "steps": [
+            {
+              "title": "點擊匯出 PPTX",
+              "text": "按下**「匯出 PPTX」**即可產生並下載完整可編輯簡報檔。",
+              "selector": "#export-ppt"
+            }
+          ],
+          "next": ["wppt-quick-flow", "wppt-output-scale"]
+        },
+        {
+          "id": "wppt-bg-color",
+          "label": "背景圖片怎麼換？支援純色底嗎？",
+          "role": "content",
+          "summary": "上傳圖片請點**「背景圖」**；若只想改純色底，請點**「設定」**調整「投影片底色」。",
+          "steps": [
+            {
+              "title": "上傳圖片背景（選填）",
+              "text": "點擊**「背景圖」**上傳 PNG、JPG 或 WebP 圖片。",
+              "selector": ".topbar-core label.upload"
+            },
+            {
+              "title": "或改用純色背景",
+              "text": "點上方**「設定」**展開選單，即可在「投影片底色」挑選顏色。",
+              "selector": "#topbar-more-btn"
+            },
+            {
+              "title": "挑選純色底色",
+              "text": "點擊色塊選擇喜歡的純色背景，系統會立即套用到預覽與匯出。",
+              "selector": "#background-color",
+              "fallbackSelector": "#topbar-more-btn",
+              "fallbackHint": "先點上方「設定」展開選單，就會看到「投影片底色」。"
+            }
+          ],
+          "next": ["wppt-opacity-lock", "wppt-quick-flow"]
+        },
+        {
+          "id": "wppt-reminder-modal",
+          "label": "帶入後跳出「資料提醒」警告視窗，是壞掉了嗎？",
+          "role": "content",
+          "summary": "**不是錯誤！** 只是提醒你行事曆、週報、經文或聖詩庫哪些項目目前空白或找不到素材，仍可繼續編輯與匯出。",
+          "steps": [
+            {
+              "title": "依提醒到對應段落補齊",
+              "text": "關閉提醒視窗後，在**「流程」**找到對應段落（例如讚美、報告、經文或聖詩）即可手動補填。",
+              "selector": "#flow-list",
+              "fallbackSelector": "#mobile-pane-tabs"
+            }
+          ],
+          "next": ["wppt-library-sync", "wppt-quick-flow"]
+        },
+        {
+          "id": "wppt-pastor-ppt",
+          "label": "怎麼把牧師給的講道 PPT 放進去？",
+          "role": "content",
+          "summary": "在「流程」點選**講道**段落，到「編輯」上傳牧師的 **.pptx 檔（必須為 16:9 比例）**，也可勾選套用禮拜背景。",
+          "steps": [
+            {
+              "title": "1. 選擇講道段落",
+              "text": "先在**「流程」**清單點選講道段落。",
+              "selector": "#flow-list",
+              "fallbackSelector": "#mobile-pane-tabs",
+              "fallbackHint": "手機版請先切到「流程」分頁並點選講道段落。"
+            },
+            {
+              "title": "2. 上傳 16:9 PPTX 並選擇背景",
+              "text": "在「編輯」區上傳牧師的 .pptx 檔案，並可決定是否勾選**「套用禮拜背景」**。",
+              "selectors": [
+                "#pastor-ppt-upload",
+                "#pastor-ppt-apply-background"
+              ],
+              "fallbackSelector": "#editor-form",
+              "fallbackHint": "請先在流程點選「講道」段落後，編輯區就會出現牧師講道 PPT 上傳欄。"
+            }
+          ],
+          "note": "上傳的講道 PPT 只接受 **.pptx 格式且必須為 16:9 比例**，不符合時系統會阻擋並提示。",
+          "next": ["wppt-quick-flow", "wppt-preview-nav"]
+        },
+        {
+          "id": "wppt-car-notice",
+          "label": "某週不需要「移車提醒頁」怎麼拿掉？",
+          "role": "content",
+          "summary": "在「流程」點選**移車提醒**段落，於「編輯」取消勾選**「匯出 PPTX 時包含此頁」**即可。",
+          "steps": [
+            {
+              "title": "選取移車提醒段落",
+              "text": "先在**「流程」**清單中找到並點選移車提醒頁。",
+              "selector": "#flow-list",
+              "fallbackSelector": "#mobile-pane-tabs"
+            },
+            {
+              "title": "切換匯出包含開關",
+              "text": "在編輯區取消勾選**「匯出 PPTX 時包含此頁」**即可略過此頁（也可直接在這裡修改提醒文字）。",
+              "selector": "#car-notice-export-toggle",
+              "fallbackSelector": "#editor-form",
+              "fallbackHint": "請先點選流程中的移車提醒頁，編輯區就會出現此開關。"
+            }
+          ],
+          "next": ["wppt-native-export"]
+        },
+        {
+          "id": "wppt-library-sync",
+          "label": "找不到某首聖詩或啟應文 PPT 素材怎麼辦？",
+          "role": "content",
+          "summary": "在「流程」點該聖詩或啟應文段落，到「編輯」按**索引同步按鈕**更新雲端索引後再重新帶入。",
+          "steps": [
+            {
+              "title": "選取聖詩或啟應文段落",
+              "text": "先在**「流程」**點選缺少素材的聖詩或啟應文段落。",
+              "selector": "#flow-list",
+              "fallbackSelector": "#mobile-pane-tabs"
+            },
+            {
+              "title": "使用索引同步功能",
+              "text": "切到「編輯」區執行對應的同步按鈕（僅更新 metadata 索引，不刪除也不傳送 PPTX 檔案），再重新帶入。",
+              "selector": "#editor-form",
+              "fallbackSelector": "#calendar-load"
+            }
+          ],
+          "next": ["wppt-reminder-modal", "wppt-quick-flow"]
+        },
+        {
+          "id": "wppt-layout-group",
+          "label": "怎麼調整某一頁（或多頁）的字級與版面？",
+          "role": "layout",
+          "summary": "在「流程」**勾選要一起調整的頁面** → 點上方**「版面參數」** → 調整後按**「儲存參數組」**。",
+          "steps": [
+            {
+              "title": "1. 在流程勾選目標頁面",
+              "text": "在**「流程」**清單中勾選想套用同一組版面參數的一或多頁。",
+              "selector": "#flow-list",
+              "fallbackSelector": "#mobile-pane-tabs"
+            },
+            {
+              "title": "2. 開啟版面參數面板",
+              "text": "點擊上方**「版面參數」**按鈕打開浮動調整面板。",
+              "selector": "#layout-panel-open"
+            },
+            {
+              "title": "3. 儲存參數組",
+              "text": "調整完成後按下**「儲存參數組」**（若未解鎖會先保存在本機草稿）。",
+              "selector": "#layout-save-group",
+              "fallbackSelector": "#layout-panel-open",
+              "fallbackHint": "先點上方「版面參數」打開面板，底部就會看到「儲存參數組」。"
+            }
+          ],
+          "next": ["wppt-layout-lock", "wppt-output-scale"]
+        },
+        {
+          "id": "wppt-layout-lock",
+          "label": "「版面參數」的「解鎖」是什麼？重整怎麼又鎖住了？",
+          "role": "layout",
+          "summary": "為避免誤改全教會共用設定，版面設定**預設鎖定**，且密碼驗證只在記憶體保留，**重新整理會自動鎖回**。",
+          "steps": [
+            {
+              "title": "開啟版面參數面板",
+              "text": "先點上方**「版面參數」**按鈕。",
+              "selector": "#layout-panel-open"
+            },
+            {
+              "title": "點擊解鎖或鎖定",
+              "text": "點擊面板內的**「解鎖」**輸入密碼後，變更才會同步至全教會雲端；不確定時可保持鎖定先做本機測試。",
+              "selector": "#layout-lock-toggle",
+              "fallbackSelector": "#layout-panel-open",
+              "fallbackHint": "打開「版面參數」面板後，右上角就是「解鎖／鎖定」按鈕。"
+            }
+          ],
+          "next": ["wppt-opacity-lock", "wppt-firebase-localhost"]
+        },
+        {
+          "id": "wppt-opacity-lock",
+          "label": "為什麼「樂譜白底透明度」滑桿灰色不能拉？",
+          "role": "layout",
+          "summary": "樂譜白底透明度（40～80%）為**全教會共用參數**，需先在「版面參數」輸入密碼解鎖才能調整。",
+          "steps": [
+            {
+              "title": "先解鎖版面參數",
+              "text": "點上方**「版面參數」** → 按**「解鎖」**輸入密碼。",
+              "selector": "#layout-panel-open"
+            },
+            {
+              "title": "可設定整份聖詩同步",
+              "text": "若希望全部聖詩頁一起套用同一透明度，可點上方**「設定」**勾選「聖詩頁白底透明度同步」。",
+              "selector": "#topbar-more-btn"
+            },
+            {
+              "title": "勾選同步開關",
+              "text": "勾選**「聖詩頁白底透明度同步」**後，滑桿調整放開即會自動儲存至雲端。",
+              "selector": "#sync-hymn-opacity-global",
+              "fallbackSelector": "#topbar-more-btn",
+              "fallbackHint": "先點上方「設定」展開選單，就能勾選同步開關。"
+            }
+          ],
+          "next": ["wppt-layout-lock", "wppt-bg-color"]
+        },
+        {
+          "id": "wppt-output-scale",
+          "label": "整份 PPT 的文字或圖片想統一放大／縮小怎麼設？",
+          "role": "layout",
+          "summary": "點上方**「設定」** → 調整 **PPT 輸出比例（80～120%）** → 按下**「儲存比例」**即可。",
+          "steps": [
+            {
+              "title": "展開設定選單",
+              "text": "點擊右上角齒輪圖示的**「設定」**按鈕。",
+              "selector": "#topbar-more-btn"
+            },
+            {
+              "title": "調整文字／圖片比例並儲存",
+              "text": "設定文字 % 與圖片 %（80～120%）後，按下**「儲存比例」**（解鎖後才會同步全教會）。",
+              "selectors": [
+                "#lg-output-text-scale",
+                "#lg-output-image-scale",
+                "#layout-save-output-scale"
+              ],
+              "fallbackSelector": "#topbar-more-btn",
+              "fallbackHint": "先點上方「設定」展開選單，下方就是 PPT 輸出比例控制區。"
+            }
+          ],
+          "next": ["wppt-layout-lock", "wppt-native-export"]
+        },
+        {
+          "id": "wppt-firebase-localhost",
+          "label": "本機測試時解鎖跳出「Firebase 網域限制」怎麼辦？",
+          "role": "layout",
+          "summary": "請把瀏覽器網址列的 127.0.0.1 改成 **localhost** 開啟，即可正常解鎖雲端設定。",
+          "steps": [
+            {
+              "title": "改用 localhost 後再解鎖",
+              "text": "系統通常會自動把 127.0.0.1 轉向 localhost；若仍遇到限制，確認網址為 localhost 後再點**「版面參數」**解鎖。",
+              "selector": "#layout-panel-open"
+            }
+          ],
+          "next": ["wppt-layout-lock"]
+        }
+      ]
+    }
+  ]
+}

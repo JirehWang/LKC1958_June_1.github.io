@@ -1,0 +1,532 @@
+{
+  "system": "LKC_SundayBulletin",
+  "title": "週報管理小天使",
+  "version": "2026-12-25",
+  "views": [
+    {
+      "id": "index",
+      "title": "週報主編輯器",
+      "shortTitle": "週報主頁",
+      "match": {
+        "pathnameIncludes": "index.html",
+        "visibleSelector": "#btnFetchAll"
+      },
+      "tasks": [
+        {
+          "id": "bul-idx-flow",
+          "label": "每週做週報的最快標準流程是什麼？",
+          "summary": "照這 **4 步**操作：選主日日期 → **全部帶入** → 補充手動欄位與上傳資料 → **匯出 Word**。",
+          "steps": [
+            {
+              "title": "1. 選擇本週主日日期",
+              "text": "先確認頂部**「主日日期」**選到正確的禮拜日。",
+              "selector": "#bulletinDate"
+            },
+            {
+              "title": "2. 一鍵全部帶入",
+              "text": "點擊**「⬇ 全部帶入」**，同時拉取行事曆、服事排班、敬拜曲目、主日與小組人數。",
+              "selector": "#btnFetchAll"
+            },
+            {
+              "title": "3. 切換頁籤核對與補充",
+              "text": "依序點選 8 個頁籤檢查自動帶入內容，並補填標記「手動」的欄位或載入上傳讚美／報告。",
+              "selector": ".tabs-nav"
+            },
+            {
+              "title": "4. 匯出 Word 檔",
+              "text": "全部核對完成後，按下黃色**「📄 匯出 Word」**下載 .docx 檔。",
+              "selector": "#btnExportWord"
+            }
+          ],
+          "next": ["bul-idx-service-type", "bul-idx-load-uploads", "bul-idx-drafts"]
+        },
+        {
+          "id": "bul-idx-service-type",
+          "label": "「聯合禮拜」要怎麼切換成單欄程序？",
+          "summary": "在「主日程序」頁籤把**禮拜類型**改選「聯合禮拜」，再選要以台語或華語程序為主。",
+          "steps": [
+            {
+              "title": "切換到主日程序頁籤",
+              "text": "先確認目前停在**「主日程序」**頁籤。",
+              "selector": ".tabs-nav .tab-btn[data-tab=\"service\"]"
+            },
+            {
+              "title": "切換禮拜類型與程序",
+              "text": "將「禮拜類型」改選**「聯合禮拜」**，右側會出現「聯合程序」可再選**以台語程序**或**以華語程序**。",
+              "selectors": [
+                "#serviceTypePrimary",
+                "#serviceTypeSecondaryWrap"
+              ],
+              "fallbackSelector": "#serviceTypePrimary"
+            }
+          ],
+          "next": ["bul-idx-flow", "bul-idx-export"]
+        },
+        {
+          "id": "bul-idx-attendance-date",
+          "label": "聚會統計帶進來的是哪一天的數字？",
+          "summary": "主日禮拜抓**上週日（主日日期減 7 天）**；小組聚會抓**上週日到上週六**的週間紀錄。",
+          "steps": [
+            {
+              "title": "查看聚會統計頁籤",
+              "text": "切換到**「聚會統計」**頁籤即可核對主日禮拜與各小組帶入人數。",
+              "selector": ".tabs-nav .tab-btn[data-tab=\"attendance\"]"
+            },
+            {
+              "title": "需要重抓時可單獨帶入",
+              "text": "若剛剛才補完點名，可點此頁右上**「⬇ 自動帶入」**重新抓取。",
+              "selector": "#tab-attendance button[onclick*=\"fetchAttendanceTab\"]",
+              "fallbackSelector": ".tabs-nav .tab-btn[data-tab=\"attendance\"]",
+              "fallbackHint": "先切到「聚會統計」頁籤，右上角就會出現「⬇ 自動帶入」。"
+            }
+          ],
+          "next": ["bul-idx-manual-fields", "bul-idx-single-fetch"]
+        },
+        {
+          "id": "bul-idx-manual-fields",
+          "label": "為什麼有些欄位寫「手動」，全部帶入沒填入？",
+          "summary": "像啟應文、回應聖詩、頌榮、主日學班級人數與奉獻金額等，目前需**人工確認填入**；活動預告會自動抓未來 3 個月。",
+          "steps": [
+            {
+              "title": "切換頁籤補填手動欄位",
+              "text": "有標示「手動」的小標籤就是需要人工填寫或核對的項目（例如主日學各班人數與奉獻報告）。",
+              "selector": ".tabs-nav"
+            }
+          ],
+          "next": ["bul-idx-load-uploads", "bul-idx-export"]
+        },
+        {
+          "id": "bul-idx-load-uploads",
+          "label": "怎麼把讚美上傳、報告上傳的資料帶進週報？",
+          "summary": "先在**讚美／報告上傳頁**儲存或上傳後，回週報主頁點各頁籤的**「⬇ 載入上傳…」**即可帶入。",
+          "steps": [
+            {
+              "title": "如需先去上傳可從右上開啟",
+              "text": "右上角可直接新開**「🎵 讚美上傳」**或**「📢 報告上傳」**頁面。",
+              "selectors": [
+                "a[href=\"praise.html\"]",
+                "a[href=\"reports.html\"]"
+              ]
+            },
+            {
+              "title": "回到對應頁籤按載入",
+              "text": "在「主日程序」點**「⬇ 載入上傳讚美」**；在「本會消息／教界消息／關懷代禱」點**「⬇ 載入上傳消息／代禱」**。",
+              "selector": "#tab-service button[onclick*=\"loadUploadedChoirSong\"]",
+              "fallbackSelector": ".tabs-nav"
+            }
+          ],
+          "next": ["bul-idx-single-fetch", "bul-idx-flow"]
+        },
+        {
+          "id": "bul-idx-single-fetch",
+          "label": "只改了某一部分，不想全部重抓怎麼辦？",
+          "summary": "每個自動資料頁籤右上角都有**單獨的帶入按鈕**，不會覆蓋其他頁籤已經手動改好的內容。",
+          "steps": [
+            {
+              "title": "切換到想重抓的頁籤",
+              "text": "先點選對應頁籤（主日程序／服事人員／聚會統計／活動預告），再按該頁右上的**「⬇ 自動帶入」／「⬇ 同工帶入」**。",
+              "selector": ".tabs-nav"
+            }
+          ],
+          "next": ["bul-idx-attendance-date", "bul-idx-drafts"]
+        },
+        {
+          "id": "bul-idx-drafts",
+          "label": "怕編輯到一半關掉不見，草稿怎麼存和還原？",
+          "summary": "系統**每 60 秒會自動存檔**到本機；也可按**「💾 儲存草稿」**手動備份（上限 10 筆）。",
+          "steps": [
+            {
+              "title": "手動儲存或載入草稿",
+              "text": "點右上**「💾 儲存草稿」**立即留存目前進度；要復原時點**「📂 載入草稿」**選擇時間點。",
+              "selectors": [
+                "#btnSaveDraft",
+                "#btnLoadDraft"
+              ]
+            }
+          ],
+          "next": ["bul-idx-export", "bul-idx-flow"]
+        },
+        {
+          "id": "bul-idx-supabase",
+          "label": "右上角 ⚡ Supabase 徽章是什麼？",
+          "summary": "這是雲端資料庫的**連線狀態指示**，不會影響你手動編輯或匯出 Word。",
+          "steps": [
+            {
+              "title": "查看右上連線狀態",
+              "text": "顯示綠色代表 Supabase 連線正常，可快速讀取雲端資料。",
+              "selector": "#supabaseStatusBadge"
+            }
+          ],
+          "next": ["bul-idx-flow"]
+        },
+        {
+          "id": "bul-idx-export",
+          "label": "全部核對完了，怎麼匯出 Word 檔？",
+          "summary": "點右上角黃色**「📄 匯出 Word」**按鈕，系統會直接在瀏覽器產生並下載 .docx 檔。",
+          "steps": [
+            {
+              "title": "點擊匯出 Word",
+              "text": "按下**「📄 匯出 Word」**即可下載排版好的 Word 檔案。",
+              "selector": "#btnExportWord"
+            }
+          ],
+          "next": ["bul-idx-drafts", "bul-idx-flow"]
+        }
+      ]
+    },
+    {
+      "id": "reports",
+      "title": "報告與代禱上傳",
+      "shortTitle": "報告上傳",
+      "match": {
+        "pathnameIncludes": "reports.html",
+        "visibleSelector": "#btnAiProofread"
+      },
+      "tasks": [
+        {
+          "id": "bul-rep-upload",
+          "label": "填寫並上傳本週消息與代禱的步驟？",
+          "summary": "選好**主日日期** → 填寫消息（各最多 10 則）與關懷代禱 → 按右下綠色**「☁️ 上傳至雲端」**。",
+          "steps": [
+            {
+              "title": "1. 確認主日日期",
+              "text": "先選對本週的**主日日期**（⚠️ 換日期會自動清空表單，請先選日期再填字）。",
+              "selector": "#bulletinDate"
+            },
+            {
+              "title": "2. 填寫本會／教界消息與代禱",
+              "text": "分別填寫本會消息、教界消息（空白欄不會顯示）以及關懷代禱內容。",
+              "selector": ".upload-body .section-title"
+            },
+            {
+              "title": "3. 上傳至雲端",
+              "text": "確認內容正確後，按下右下角綠色**「☁️ 上傳至雲端」**按鈕存檔。",
+              "selector": "#btnSaveCloud"
+            }
+          ],
+          "next": ["bul-rep-ai-proofread", "bul-rep-copy-other", "bul-rep-clear-warn"]
+        },
+        {
+          "id": "bul-rep-ai-proofread",
+          "label": "怎麼用 AI 幫我檢查錯字？",
+          "summary": "點上方**「AI 檢查錯字」**，確認修改建議後可**勾選套用**或**一鍵套用全部**，最後記得上傳。",
+          "steps": [
+            {
+              "title": "點擊 AI 檢查錯字",
+              "text": "按下藍色標題列中的**「AI 檢查錯字」**按鈕開始校對。",
+              "selector": "#btnAiProofread"
+            },
+            {
+              "title": "套用建議後上傳雲端",
+              "text": "檢查 AI 建議並點「套用勾選」或「一鍵套用全部」，完成後務必按**「☁️ 上傳至雲端」**。",
+              "selector": "#aiBulkActions",
+              "fallbackSelector": "#btnSaveCloud",
+              "fallbackHint": "執行「AI 檢查錯字」後上方會出現批次套用列，最後記得按「☁️ 上傳至雲端」。"
+            }
+          ],
+          "next": ["bul-rep-upload"]
+        },
+        {
+          "id": "bul-rep-copy-other",
+          "label": "想沿用上週的消息改一改，怎麼快速複製？",
+          "summary": "點**「📅 套用其他日期資料」**（預設往前推 7 天，可改其他日期），按下**「確認載入」**即可。",
+          "steps": [
+            {
+              "title": "展開套用其他日期",
+              "text": "點擊下方**「📅 套用其他日期資料」**按鈕。",
+              "selector": "#btnShowLoadOther",
+              "fallbackSelector": "#otherDaySelectWrap"
+            },
+            {
+              "title": "選日期並確認載入",
+              "text": "確認來源日期後按**「確認載入」**，修改完記得再按「☁️ 上傳至雲端」。",
+              "selectors": [
+                "#otherBulletinDate",
+                "#btnConfirmLoadOther"
+              ],
+              "fallbackSelector": "#btnShowLoadOther",
+              "fallbackHint": "點「📅 套用其他日期資料」後就會出現日期框與「確認載入」。"
+            }
+          ],
+          "next": ["bul-rep-upload", "bul-rep-load-cloud"]
+        },
+        {
+          "id": "bul-rep-clear-warn",
+          "label": "切換主日日期時，剛剛打的字怎麼突然清空了？",
+          "summary": "為了避免誤把別週的消息存錯日期，**切換上方主日日期時會自動清空表單**。",
+          "steps": [
+            {
+              "title": "先選好主日日期再填寫",
+              "text": "建議每次進來**先確認「主日日期」**再打字；換日期前請務必先按下「☁️ 上傳至雲端」。",
+              "selectors": [
+                "#bulletinDate",
+                "#btnSaveCloud"
+              ]
+            }
+          ],
+          "next": ["bul-rep-load-cloud", "bul-rep-upload"]
+        },
+        {
+          "id": "bul-rep-load-cloud",
+          "label": "怎麼把某一天的舊內容拉回來改？",
+          "summary": "選好目標**主日日期**後，按左下角**「📂 載入該日雲端暫存」**即可叫回該日已上傳資料。",
+          "steps": [
+            {
+              "title": "選對日期並載入雲端暫存",
+              "text": "先確認主日日期，再點擊**「📂 載入該日雲端暫存」**按鈕。",
+              "selectors": [
+                "#bulletinDate",
+                "#btnLoadCloud"
+              ]
+            },
+            {
+              "title": "修改完重新上傳",
+              "text": "調整完成後按下**「☁️ 上傳至雲端」**覆蓋更新。",
+              "selector": "#btnSaveCloud"
+            }
+          ],
+          "next": ["bul-rep-copy-other", "bul-rep-upload"]
+        }
+      ]
+    },
+    {
+      "id": "praise",
+      "title": "讚美歌曲上傳",
+      "shortTitle": "讚美上傳",
+      "match": {
+        "pathnameIncludes": "praise.html",
+        "visibleSelector": "#btnParsePraisePaste"
+      },
+      "tasks": [
+        {
+          "id": "bul-prs-save-vs-bind",
+          "label": "「儲存／更新歌曲」和「指定為本日歌曲」差在哪？",
+          "summary": "**儲存／更新歌曲**只保存歌曲本體；**指定為本日歌曲**才會把這首歌綁定到選定的主日日期，讓週報與 PPT 抓到！",
+          "steps": [
+            {
+              "title": "1. 先儲存歌曲本體",
+              "text": "填完歌名與曲後，先按綠色**「☁️ 儲存／更新歌曲」**寫入歌庫。",
+              "selector": "#btnSaveCloud"
+            },
+            {
+              "title": "2. 確認日期並指定為本日歌曲",
+              "text": "確認上方有選主日日期，再按**「📅 指定為本日歌曲」**完成日期綁定。",
+              "selector": "#btnBindPraiseDate"
+            }
+          ],
+          "note": "只存歌曲但沒綁定日期，週報與禮拜 PPT 產生器不會自動帶出這首歌喔！",
+          "next": ["bul-prs-required", "bul-prs-unbind"]
+        },
+        {
+          "id": "bul-prs-required",
+          "label": "哪些欄位一定要填？純演奏曲要填歌詞嗎？",
+          "summary": "只有**「歌名」與「曲」必填**；主日日期、詞、台語譯詞、編曲、演出者與歌詞**皆可留白**。",
+          "steps": [
+            {
+              "title": "填寫必填欄位：歌名",
+              "text": "先輸入**讚美歌曲名稱（必填）**。",
+              "selector": "#songTitle"
+            },
+            {
+              "title": "填寫必填欄位：曲",
+              "text": "再填寫**「曲（必填）」**（作曲者或原曲來源）；純演奏曲不需填詞或歌詞。",
+              "selector": "#songComposer"
+            },
+            {
+              "title": "儲存／更新歌曲",
+              "text": "填妥後點擊**「☁️ 儲存／更新歌曲」**。",
+              "selector": "#btnSaveCloud"
+            }
+          ],
+          "next": ["bul-prs-save-vs-bind", "bul-prs-lyrics-format"]
+        },
+        {
+          "id": "bul-prs-paste",
+          "label": "收到一串文字或 PPT 內容，怎麼不用手動重打？",
+          "summary": "貼進頂部的文字框並按**「✨ 辨識並填入欄位」**，系統會自動拆解歌名、署名、演出者與歌詞。",
+          "steps": [
+            {
+              "title": "貼上收到的文字並辨識",
+              "text": "將歌詞／PPT 文字貼進框內，點擊**「✨ 辨識並填入欄位」**（辨識後不會自動儲存）。",
+              "selectors": [
+                "#praisePasteText",
+                "#btnParsePraisePaste"
+              ]
+            },
+            {
+              "title": "核對欄位後按儲存",
+              "text": "確認欄位都正確後，按下綠色**「☁️ 儲存／更新歌曲」**。",
+              "selector": "#btnSaveCloud"
+            }
+          ],
+          "next": ["bul-prs-save-vs-bind", "bul-prs-required"]
+        },
+        {
+          "id": "bul-prs-lookup",
+          "label": "以前唱過的歌，怎麼快速找出來重複使用？",
+          "summary": "在「讚美歌曲名稱」輸入關鍵字或點下拉箭頭 **⌄** 挑選，系統會自動帶入過往歌曲資料。",
+          "steps": [
+            {
+              "title": "查找過往歌曲",
+              "text": "輸入關鍵字或按右側 **⌄** 展開清單；若沒看到新歌可按**「↻ 重新查詢」**。",
+              "selectors": [
+                "#songTitle",
+                "#btnToggleSongHistory",
+                "#btnRefreshSongHistory"
+              ]
+            },
+            {
+              "title": "選取後直接指定為本日歌曲",
+              "text": "確認資料無誤且主日日期正確後，按**「📅 指定為本日歌曲」**即可綁定。",
+              "selector": "#btnBindPraiseDate"
+            }
+          ],
+          "next": ["bul-prs-save-vs-bind", "bul-prs-unbind"]
+        },
+        {
+          "id": "bul-prs-lyrics-format",
+          "label": "歌詞排版有什麼規則？",
+          "summary": "**段落之間請空一行**，禮拜 PPT 產生器才能正確自動分頁；演奏組曲可用「／」分隔多首曲目。",
+          "steps": [
+            {
+              "title": "編輯歌詞欄位",
+              "text": "在歌詞框中，每一段之間**留一個空白行**；右上角也會自動顯示最長一列的字數供排版參考。",
+              "selector": "#songLyrics"
+            },
+            {
+              "title": "儲存／更新歌曲",
+              "text": "編輯完成後按**「☁️ 儲存／更新歌曲」**。",
+              "selector": "#btnSaveCloud"
+            }
+          ],
+          "next": ["bul-prs-save-vs-bind"]
+        },
+        {
+          "id": "bul-prs-unbind",
+          "label": "這週換歌了，怎麼取消原本綁定的日期？",
+          "summary": "選到該主日日期後按**「清除本日歌曲」**即可解除綁定，**不會刪掉歌曲本體**。",
+          "steps": [
+            {
+              "title": "確認主日日期與綁定狀態",
+              "text": "先確認上方顯示目前綁定的是你要解除的那天。",
+              "selectors": [
+                "#bulletinDate",
+                "#praiseDateBindingStatus"
+              ]
+            },
+            {
+              "title": "點擊清除本日歌曲",
+              "text": "按下**「清除本日歌曲」**即可解除該日綁定。",
+              "selector": "#btnUnbindPraiseDate"
+            }
+          ],
+          "next": ["bul-prs-save-vs-bind", "bul-prs-delete"]
+        },
+        {
+          "id": "bul-prs-delete",
+          "label": "想把某首歌從歌庫徹底刪除怎麼辦？",
+          "summary": "載入該歌曲後按紅色**「🗑️ 刪除歌曲」**即可永久移除；若只是本週不用請改按「清除本日歌曲」。",
+          "steps": [
+            {
+              "title": "點擊刪除歌曲",
+              "text": "確認選到的是要刪除的歌曲後，按下紅色**「🗑️ 刪除歌曲」**並確認。",
+              "selector": "#btnDeleteSong"
+            }
+          ],
+          "note": "刪除歌曲無法復原；如果只是想換掉某個主日的歌，請改用「清除本日歌曲」。",
+          "next": ["bul-prs-unbind"]
+        }
+      ]
+    },
+    {
+      "id": "steward",
+      "title": "週報 AI 管家",
+      "shortTitle": "AI 管家",
+      "match": {
+        "pathnameIncludes": "steward.html",
+        "visibleSelector": "#taskWizard"
+      },
+      "tasks": [
+        {
+          "id": "bul-stw-flow",
+          "label": "週報 AI 管家要怎麼用？（3 步驟）",
+          "summary": "① 選任務並鎖定 → ② 貼文字或選文件整理 → ③ **另開已預填原頁**檢查並手動儲存。",
+          "steps": [
+            {
+              "title": "第 1 步：選擇區塊並鎖定任務",
+              "text": "用下拉選單選擇要整理「讚美歌曲」或「報告與代禱」，再按**「確認任務並提供資料」**。",
+              "selectors": [
+                "#taskDomain",
+                "#btnLockTask"
+              ],
+              "fallbackSelector": "#sourcePanel"
+            },
+            {
+              "title": "第 2 步：提供文字或文件並整理",
+              "text": "貼上訊息文字或選擇 TXT / MD / CSV / DOCX 文件後，按下**「✦ 整理成草稿」**。",
+              "selectors": [
+                "#sourceText",
+                "#sourceFile",
+                "#btnAnalyze"
+              ],
+              "fallbackSelector": "#btnLockTask",
+              "fallbackHint": "先完成第 1 步鎖定任務後，第 2 步輸入區就會展開。"
+            },
+            {
+              "title": "第 3 步：另開已填好的原功能頁",
+              "text": "整理完成後點**「另開已填好的原功能頁」**，檢查修改並自行按儲存／綁定／上傳。",
+              "selector": "#btnTransfer",
+              "fallbackSelector": "#btnLockTask",
+              "fallbackHint": "完成整理後就會出現第 3 步的交接按鈕。"
+            }
+          ],
+          "next": ["bul-stw-files", "bul-stw-not-saved", "bul-stw-ttl"]
+        },
+        {
+          "id": "bul-stw-files",
+          "label": "可以上傳什麼檔案？原始檔案會被上傳嗎？",
+          "summary": "支援 **TXT、Markdown、CSV、DOCX**（單檔上限 **8 MB**）；**只在瀏覽器讀取文字，不會上傳或保存原始檔**。",
+          "steps": [
+            {
+              "title": "在來源區選擇文件",
+              "text": "完成第 1 步鎖定任務後，即可在右側拖入或點選「選擇文件」。",
+              "selector": "#sourceFile",
+              "fallbackSelector": "#btnLockTask",
+              "fallbackHint": "請先完成第 1 步並按「確認任務並提供資料」，才會出現選檔區。"
+            }
+          ],
+          "next": ["bul-stw-flow", "bul-stw-not-saved"]
+        },
+        {
+          "id": "bul-stw-not-saved",
+          "label": "整理完就已經存進週報了嗎？",
+          "summary": "**還沒有！** AI 管家只負責整理和預填，**一定要開啟原功能頁檢查後自己儲存**。",
+          "steps": [
+            {
+              "title": "開啟原功能頁完成儲存",
+              "text": "按下**「另開已填好的原功能頁」**後：讚美需按「儲存／更新歌曲」＋「指定為本日歌曲」；報告需按「上傳至雲端」。",
+              "selector": "#btnTransfer",
+              "fallbackSelector": "#btnLockTask",
+              "fallbackHint": "整理完成後按下第 3 步的「另開已填好的原功能頁」即可完成最後確認與儲存。"
+            }
+          ],
+          "next": ["bul-stw-ttl", "bul-stw-flow"]
+        },
+        {
+          "id": "bul-stw-ttl",
+          "label": "交接的預填資料會保留多久？",
+          "summary": "預填資料暫存在目前瀏覽器工作階段**最多 30 分鐘**，逾期或關閉分頁後需重新整理。",
+          "steps": [
+            {
+              "title": "30 分鐘內完成交接與儲存",
+              "text": "整理完成後建議立刻點**「另開已填好的原功能頁」**確認並寫入雲端。",
+              "selector": "#btnTransfer",
+              "fallbackSelector": "#taskWizard"
+            }
+          ],
+          "next": ["bul-stw-not-saved", "bul-stw-flow"]
+        }
+      ]
+    }
+  ]
+}
