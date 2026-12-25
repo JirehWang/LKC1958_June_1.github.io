@@ -1,0 +1,369 @@
+/* LKC_MasterSchedule — 「磐石」(The Rock / Cornerstone) Shared Theme Layer */
+
+:root {
+  --rk-canvas: #f5f3ee;
+  --rk-canvas-deep: #ece9e1;
+  --rk-surface: rgba(255, 254, 250, 0.88);
+  --rk-surface-solid: #fffdfa;
+  --rk-surface-soft: #f1eee8;
+  --rk-line: rgba(61, 76, 92, 0.13);
+  --rk-line-strong: rgba(61, 76, 92, 0.24);
+
+  /* Brand Mineral Palette */
+  --rk-slate: #3d4c5c;
+  --rk-slate-deep: #2a3541;
+  --rk-slate-soft: rgba(61, 76, 92, 0.08);
+  --rk-ochre: #8c7250;
+  --rk-ochre-soft: #f4eee4;
+  --rk-jade: #3c6e5c;
+  --rk-jade-hover: #2f5849;
+  --rk-fjord: #3b6282;
+  --rk-fjord-hover: #2f4f6a;
+  --rk-amber: #9e6c2b;
+  --rk-amber-hover: #835821;
+  --rk-terra: #9b4444;
+  --rk-terra-hover: #7f3535;
+
+  /* Text Tokens */
+  --rk-ink: #222931;
+  --rk-ink-soft: #434e5a;
+  --rk-muted: #616c78;
+
+  /* Typography */
+  --rk-font-display: 'Noto Serif TC', Georgia, serif;
+  --rk-font-ui: 'Plus Jakarta Sans', 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+
+  /* Radii & Shadows */
+  --rk-radius-card: 18px;
+  --rk-radius-md: 12px;
+  --rk-shadow-soft: 0 10px 28px -10px rgba(34, 41, 49, 0.09), 0 2px 6px rgba(34, 41, 49, 0.04);
+  --rk-shadow-elev: 0 18px 40px -16px rgba(34, 41, 49, 0.14);
+}
+
+/* Override Bootstrap / legacy page-level purple primary tokens */
+:root {
+  --primary-color: var(--rk-slate);
+  --primary-hover: var(--rk-slate-deep);
+  --bg-color: var(--rk-canvas);
+  --card-bg: var(--rk-surface-solid);
+  --text-dark: var(--rk-ink);
+  --text-muted: var(--rk-muted);
+  --border-color: rgba(61, 76, 92, 0.14);
+  --font-family: var(--rk-font-ui);
+}
+
+html, body {
+  min-height: 100%;
+}
+
+body {
+  position: relative;
+  background-color: var(--rk-canvas) !important;
+  background-image:
+    radial-gradient(ellipse 72% 48% at 14% 0%, rgba(140, 114, 80, 0.08), transparent 62%),
+    radial-gradient(ellipse 68% 54% at 88% 4%, rgba(61, 76, 92, 0.075), transparent 64%),
+    linear-gradient(180deg, #f7f5f0 0%, #f2efe8 55%, #edeae2 100%) !important;
+  background-attachment: fixed !important;
+  color: var(--rk-ink);
+  font-family: var(--rk-font-ui);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Fine-line SVG Watermarks: Layered Rock Peaks, Strata & Cornerstone ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.62;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-position: right -16px bottom -12px, left -12px bottom -14px, right -14px top -10px;
+  background-size: 560px auto, 420px auto, 340px auto;
+  /* 1) Bottom-right: layered sculpted rock cliffs & strata lines */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 320' fill='none'%3E%3Cg stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M48 318 L148 214 L224 236 L338 92 L416 146 L488 74 L564 176 L564 322 Z' fill='%233d4c5c' fill-opacity='0.045' stroke='%233d4c5c' stroke-opacity='0.22' stroke-width='1.35'/%3E%3Cpath d='M138 320 L238 206 L306 228 L398 124 L468 172 L564 118 L564 322 Z' fill='%238c7250' fill-opacity='0.045' stroke='%238c7250' stroke-opacity='0.22' stroke-width='1.2'/%3E%3Cpath d='M338 92 L350 166 L326 238 L334 316' stroke='%233d4c5c' stroke-opacity='0.18' stroke-width='1.1'/%3E%3Cpath d='M488 74 L478 136 L496 208 L472 316' stroke='%233d4c5c' stroke-opacity='0.16' stroke-width='1.05'/%3E%3Cpath d='M148 214 L168 258 L156 318' stroke='%233d4c5c' stroke-opacity='0.15' stroke-width='1'/%3E%3Cpath d='M22 304 C135 280 250 294 378 264 C448 248 510 254 562 238' stroke='%233d4c5c' stroke-opacity='0.17' stroke-width='1.1'/%3E%3Cpath d='M78 318 C184 298 292 310 412 282 C472 268 524 272 562 262' stroke='%238c7250' stroke-opacity='0.20' stroke-width='1'/%3E%3Cpath d='M262 184 C308 166 364 176 420 156' stroke='%233d4c5c' stroke-opacity='0.14' stroke-width='0.95'/%3E%3Cpath d='M404 198 C452 182 508 188 556 172' stroke='%238c7250' stroke-opacity='0.18' stroke-width='0.95'/%3E%3Ccircle cx='338' cy='92' r='2.4' fill='%238c7250' fill-opacity='0.35'/%3E%3Ccircle cx='488' cy='74' r='2.2' fill='%233d4c5c' fill-opacity='0.28'/%3E%3C/g%3E%3C/svg%3E"),
+    /* 2) Bottom-left: stepped cornerstone blocks & engraved contour arcs */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 260' fill='none'%3E%3Cg stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 168 L62 132 L148 158 L148 258 L0 258 Z' fill='%233d4c5c' fill-opacity='0.04' stroke='%233d4c5c' stroke-opacity='0.19' stroke-width='1.2'/%3E%3Cpath d='M62 132 L62 258' stroke='%233d4c5c' stroke-opacity='0.15' stroke-width='1'/%3E%3Cpath d='M104 258 L104 186 L194 156 L264 182 L264 258 Z' fill='%238c7250' fill-opacity='0.045' stroke='%238c7250' stroke-opacity='0.2' stroke-width='1.15'/%3E%3Cpath d='M194 156 L194 258' stroke='%238c7250' stroke-opacity='0.15' stroke-width='0.95'/%3E%3Cpath d='M0 202 C92 184 186 210 296 198 C346 192 384 204 416 214' stroke='%233d4c5c' stroke-opacity='0.14' stroke-width='1'/%3E%3Cpath d='M0 232 C108 214 218 236 338 222 C372 218 396 226 418 236' stroke='%238c7250' stroke-opacity='0.17' stroke-width='0.95'/%3E%3C/g%3E%3C/svg%3E"),
+    /* 3) Top-right: subtle geological contour arcs */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 200' fill='none'%3E%3Cg stroke-linecap='round'%3E%3Cpath d='M48 -8 C108 62 198 58 264 114 C298 142 320 166 346 184' stroke='%233d4c5c' stroke-opacity='0.12' stroke-width='1.1'/%3E%3Cpath d='M92 -10 C152 46 232 42 290 92 C316 114 330 132 346 146' stroke='%238c7250' stroke-opacity='0.14' stroke-width='1'/%3E%3Cpath d='M148 -10 C196 30 258 28 310 68 C326 80 338 92 348 102' stroke='%233d4c5c' stroke-opacity='0.1' stroke-width='0.95'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Lift all app content above the fixed watermark layer */
+body > *:not(.loading-overlay):not(.modal):not(.modal-backdrop) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ─── Shared Cornerstone Brand Lockup & Emblem ─── */
+.rk-brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.rk-brand-emblem {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #47586a 0%, #2f3b47 100%);
+  color: #f6f1e8;
+  border: 1px solid rgba(140, 114, 80, 0.35);
+  box-shadow: 0 8px 18px -6px rgba(42, 53, 65, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.rk-brand-emblem svg {
+  width: 24px;
+  height: 24px;
+}
+
+.rk-eyebrow {
+  display: block;
+  margin: 0 0 3px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rk-ochre);
+}
+
+.rk-hero-title {
+  margin: 0;
+  font-family: var(--rk-font-display) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.015em !important;
+  color: var(--rk-slate-deep) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+.rk-subtitle {
+  margin-top: 2px;
+  font-size: 0.85rem;
+  color: var(--rk-muted);
+}
+
+/* Inline crisp stroke SVG icon utility */
+.rk-svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -2px;
+}
+
+.rk-svg-sm {
+  width: 13.5px;
+  height: 13.5px;
+}
+
+/* Pill action button */
+.rk-pill-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease !important;
+}
+
+.rk-pill-btn:hover {
+  transform: translateY(-1px);
+}
+
+/* ─── Modals: Carved Stone Header + Rock Peak Watermark ─── */
+.modal-content {
+  background-color: var(--rk-surface-solid) !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 150' fill='none'%3E%3Cg stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 150 L96 86 L146 102 L206 38 L262 96 L262 152 Z' fill='%233d4c5c' fill-opacity='0.035' stroke='%233d4c5c' stroke-opacity='0.14' stroke-width='1.1'/%3E%3Cpath d='M92 150 L158 92 L214 114 L262 72 L262 152 Z' fill='%238c7250' fill-opacity='0.035' stroke='%238c7250' stroke-opacity='0.15' stroke-width='1'/%3E%3Cpath d='M16 138 C98 122 174 134 256 112' stroke='%233d4c5c' stroke-opacity='0.12' stroke-width='0.95'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right -6px bottom -6px !important;
+  background-size: 240px auto !important;
+  border: 1px solid rgba(61, 76, 92, 0.16) !important;
+  border-radius: 20px !important;
+  overflow: hidden;
+  box-shadow: 0 26px 56px -18px rgba(34, 41, 49, 0.28) !important;
+}
+
+.modal-header {
+  background: linear-gradient(118deg, #2d3946 0%, #3d4c5c 62%, #55616d 100%) !important;
+  border-bottom: 2px solid rgba(140, 114, 80, 0.55) !important;
+  color: #f7f4ee !important;
+  padding: 1.15rem 1.45rem !important;
+}
+
+.modal-header .modal-title,
+.modal-header .modal-title span {
+  color: #f7f4ee !important;
+  font-family: var(--rk-font-display) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.015em !important;
+}
+
+.modal-header .btn-close {
+  filter: invert(1) grayscale(1) brightness(1.8);
+  opacity: 0.8;
+}
+
+.modal-header .btn-close:hover {
+  opacity: 1;
+}
+
+.modal-footer {
+  background: rgba(245, 243, 238, 0.72) !important;
+  border-top: 1px solid var(--rk-line) !important;
+}
+
+/* Mineral Bootstrap button overrides */
+.btn-primary {
+  background-color: var(--rk-slate) !important;
+  border-color: var(--rk-slate) !important;
+  color: #f9f7f3 !important;
+}
+.btn-primary:hover, .btn-primary:focus {
+  background-color: var(--rk-slate-deep) !important;
+  border-color: var(--rk-slate-deep) !important;
+  color: #fff !important;
+  box-shadow: 0 6px 14px -6px rgba(42, 53, 65, 0.45) !important;
+}
+
+.btn-outline-primary {
+  border-color: rgba(61, 76, 92, 0.32) !important;
+  color: var(--rk-slate) !important;
+  background-color: rgba(255, 254, 250, 0.9) !important;
+}
+.btn-outline-primary:hover {
+  border-color: var(--rk-slate) !important;
+  background-color: var(--rk-slate) !important;
+  color: #fff !important;
+}
+
+.btn-outline-secondary {
+  border-color: rgba(61, 76, 92, 0.22) !important;
+  color: var(--rk-ink-soft) !important;
+  background-color: rgba(255, 254, 250, 0.86) !important;
+}
+.btn-outline-secondary:hover {
+  border-color: var(--rk-ochre) !important;
+  background-color: var(--rk-ochre-soft) !important;
+  color: var(--rk-ink) !important;
+}
+
+.btn-outline-dark {
+  border-color: rgba(42, 53, 65, 0.28) !important;
+  color: var(--rk-slate-deep) !important;
+  background-color: rgba(255, 254, 250, 0.9) !important;
+}
+.btn-outline-dark:hover {
+  background-color: var(--rk-slate-deep) !important;
+  border-color: var(--rk-slate-deep) !important;
+  color: #f7f4ee !important;
+}
+
+.btn-success {
+  background-color: var(--rk-jade) !important;
+  border-color: var(--rk-jade) !important;
+  color: #f8faf8 !important;
+}
+.btn-success:hover {
+  background-color: var(--rk-jade-hover) !important;
+  border-color: var(--rk-jade-hover) !important;
+}
+
+.btn-outline-success {
+  border-color: rgba(60, 110, 92, 0.42) !important;
+  color: var(--rk-jade) !important;
+  background-color: transparent !important;
+}
+.btn-outline-success:hover {
+  background-color: var(--rk-jade) !important;
+  border-color: var(--rk-jade) !important;
+  color: #fff !important;
+}
+
+.btn-info {
+  background-color: var(--rk-fjord) !important;
+  border-color: var(--rk-fjord) !important;
+  color: #f6f9fb !important;
+}
+.btn-info:hover {
+  background-color: var(--rk-fjord-hover) !important;
+  border-color: var(--rk-fjord-hover) !important;
+  color: #fff !important;
+}
+
+.btn-warning {
+  background-color: var(--rk-amber) !important;
+  border-color: var(--rk-amber) !important;
+  color: #fffcf7 !important;
+}
+.btn-warning:hover {
+  background-color: var(--rk-amber-hover) !important;
+  border-color: var(--rk-amber-hover) !important;
+  color: #fff !important;
+}
+
+.btn-dark {
+  background-color: var(--rk-slate-deep) !important;
+  border-color: var(--rk-slate-deep) !important;
+  color: #f7f4ee !important;
+}
+.btn-dark:hover {
+  background-color: #1f2831 !important;
+  border-color: #1f2831 !important;
+}
+
+.btn-outline-danger {
+  border-color: rgba(155, 68, 68, 0.4) !important;
+  color: var(--rk-terra) !important;
+}
+.btn-outline-danger:hover {
+  background-color: var(--rk-terra) !important;
+  border-color: var(--rk-terra) !important;
+  color: #fff !important;
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: var(--rk-slate) !important;
+  box-shadow: 0 0 0 3.5px rgba(61, 76, 92, 0.14) !important;
+}
+
+@media (max-width: 720px) {
+  body::before {
+    opacity: 0.42;
+    background-size: 360px auto, 280px auto, 220px auto;
+  }
+
+  .rk-brand-emblem {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+    border-radius: 12px;
+  }
+
+  .rk-brand-emblem svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

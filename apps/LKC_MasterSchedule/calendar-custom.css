@@ -1,75 +1,178 @@
-/* 教會行事曆 - 改版精緻化視覺設計與運載狀態樣式 */
+/* 教會行事曆 — 「磐石」(The Rock) FullCalendar 與主面板專屬樣式 */
 
-body {
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.03) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.02) 0px, transparent 50%) !important;
-  background-attachment: fixed !important;
-}
-
-/* 頂部標題與選單列精緻化 */
+/* 頂部標題與選單列 */
 .header-section {
   position: relative !important;
-  z-index: 10 !important;
-  background: rgba(255, 255, 255, 0.6) !important;
+  z-index: 20 !important;
+  background: var(--rk-surface, rgba(255, 254, 250, 0.88)) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid var(--rk-line, rgba(61, 76, 92, 0.14)) !important;
+  border-top: 3px solid var(--rk-slate, #3d4c5c) !important;
+  border-radius: 20px !important;
+  padding: 1.15rem 1.45rem !important;
+  margin-bottom: 1.15rem !important;
+  box-shadow: var(--rk-shadow-soft, 0 10px 28px -10px rgba(34, 41, 49, 0.09)) !important;
+}
+
+.header-section h3.fw-bold.mb-1 {
+  font-family: var(--rk-font-display, 'Noto Serif TC', serif) !important;
+  font-size: clamp(1.32rem, 2.2vw, 1.62rem) !important;
+  color: var(--rk-slate-deep, #2a3541) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  letter-spacing: 0.02em !important;
+}
+
+/* Filter Card & Chips */
+.card.mb-3.border-0.shadow-sm {
+  border-radius: 18px !important;
+  border: 1px solid var(--rk-line, rgba(61, 76, 92, 0.13)) !important;
+  background: var(--rk-surface, rgba(255, 254, 250, 0.86)) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
-  border: 1px solid rgba(226, 232, 240, 0.8) !important;
-  border-radius: 16px !important;
-  padding: 1.25rem 1.5rem !important;
-  margin-bottom: 1.5rem !important;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.01) !important;
+  box-shadow: var(--rk-shadow-soft, 0 10px 28px -10px rgba(34, 41, 49, 0.07)) !important;
+  margin-bottom: 1.15rem !important;
 }
 
-h3.fw-bold.mb-1 {
-  background: linear-gradient(135deg, #1e293b 0%, #475569 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+.rk-filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--rk-slate, #3d4c5c);
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-/* FullCalendar 主框體美化 */
+.rk-search-input {
+  max-width: 300px;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(61, 76, 92, 0.2) !important;
+  padding: 0.42rem 0.95rem !important;
+}
+
+.filter-chip {
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  padding: 0.38rem 0.88rem !important;
+  border-radius: 999px !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1.5px solid var(--chip-color, var(--rk-slate)) !important;
+  background-color: var(--chip-bg, rgba(61, 76, 92, 0.09)) !important;
+  color: var(--chip-text-color, var(--rk-slate-deep)) !important;
+  box-shadow: var(--chip-shadow, none) !important;
+}
+
+.filter-chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px var(--chip-hover-shadow, rgba(61, 76, 92, 0.14)) !important;
+}
+
+.filter-chip.off {
+  opacity: 0.52;
+  filter: grayscale(65%);
+  background-color: #eeece6 !important;
+  color: #6d747d !important;
+  border: 1.5px dashed rgba(61, 76, 92, 0.26) !important;
+  box-shadow: none !important;
+}
+
+/* FullCalendar 主框體 */
 #calendar {
-  border-radius: 20px !important;
-  padding: 2rem !important;
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.03) !important;
-  border: 1px solid var(--border-color) !important;
+  background: rgba(255, 254, 250, 0.91) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border-radius: 22px !important;
+  padding: 1.75rem !important;
+  box-shadow: var(--rk-shadow-soft, 0 14px 36px -14px rgba(34, 41, 49, 0.11)) !important;
+  border: 1px solid var(--rk-line, rgba(61, 76, 92, 0.14)) !important;
 }
 
 /* FullCalendar Toolbar & Headers */
+.fc .fc-toolbar {
+  margin-bottom: 1.35rem !important;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
 .fc-toolbar-title {
-  font-size: 1.6rem !important;
-  font-weight: 800 !important;
-  letter-spacing: -0.02em !important;
+  font-family: var(--rk-font-display, 'Noto Serif TC', serif) !important;
+  font-size: clamp(1.35rem, 2.2vw, 1.72rem) !important;
+  font-weight: 700 !important;
+  color: var(--rk-slate-deep, #2a3541) !important;
+  letter-spacing: 0.02em !important;
+  font-variant-numeric: tabular-nums;
 }
 
 .fc .fc-button {
   font-weight: 600 !important;
-  font-size: 1rem !important;
+  font-size: 0.9rem !important;
+  padding: 0.48rem 0.95rem !important;
   border-radius: 10px !important;
+  transition: all 0.16s ease !important;
+}
+
+.fc .fc-button-primary {
+  background-color: #fffdfa !important;
+  border: 1px solid rgba(61, 76, 92, 0.2) !important;
+  color: var(--rk-slate-deep, #2a3541) !important;
+  box-shadow: 0 1px 2px rgba(34, 41, 49, 0.05) !important;
+}
+
+.fc .fc-button-primary:hover {
+  background-color: var(--rk-ochre-soft, #f4eee4) !important;
+  border-color: rgba(140, 114, 80, 0.45) !important;
+  color: var(--rk-slate-deep, #2a3541) !important;
+}
+
+.fc .fc-button-primary:disabled {
+  background-color: #f3f1ec !important;
+  border-color: rgba(61, 76, 92, 0.12) !important;
+  color: #9aa2aa !important;
 }
 
 .fc .fc-button-active {
-  background-color: #4f46e5 !important;
-  border-color: #4f46e5 !important;
-  box-shadow: 0 4px 10px rgba(79, 70, 233, 0.15) !important;
+  background-color: var(--rk-slate, #3d4c5c) !important;
+  border-color: var(--rk-slate, #3d4c5c) !important;
+  color: #f8f6f2 !important;
+  box-shadow: 0 4px 12px rgba(42, 53, 65, 0.24) !important;
+}
+
+.fc .fc-button-active:hover {
+  background-color: var(--rk-slate-deep, #2a3541) !important;
+  border-color: var(--rk-slate-deep, #2a3541) !important;
+  color: #fff !important;
+}
+
+.fc .fc-theme-standard td,
+.fc .fc-theme-standard th {
+  border-color: rgba(61, 76, 92, 0.11) !important;
 }
 
 .fc .fc-col-header-cell {
-  background-color: #f8fafc !important;
-  padding: 0.85rem 0 !important;
+  background-color: #f0ede6 !important;
+  padding: 0.72rem 0 !important;
   font-weight: 700 !important;
-  font-size: 0.95rem !important;
-  border-bottom: 2px solid var(--border-color) !important;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.9rem !important;
+  color: var(--rk-slate, #3d4c5c) !important;
+  border-bottom: 2px solid rgba(140, 114, 80, 0.32) !important;
+  letter-spacing: 0.06em;
 }
 
 .fc-day-today {
-  background-color: rgba(99, 102, 241, 0.02) !important;
+  background-color: rgba(140, 114, 80, 0.065) !important;
 }
 
 .fc-day-today .fc-daygrid-day-number {
-  background-color: var(--primary-color) !important;
+  background-color: var(--rk-slate, #3d4c5c) !important;
+  color: #f9f7f3 !important;
   border-radius: 50% !important;
   width: 28px !important;
   height: 28px !important;
@@ -77,26 +180,34 @@ h3.fw-bold.mb-1 {
   align-items: center !important;
   justify-content: center !important;
   margin: 4px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 0 2px rgba(140, 114, 80, 0.35);
 }
 
-/* FullCalendar Events styling (半透明卡片樣式) */
+.fc-daygrid-day-number {
+  font-size: 0.96rem !important;
+  color: var(--rk-ink-soft, #434e5a) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* FullCalendar Events styling */
 .fc-event {
   cursor: pointer !important;
   border: none !important;
-  padding: 0px !important;
+  padding: 0 !important;
   border-radius: 8px !important;
-  font-size: 0.92rem !important;
+  font-size: 0.88rem !important;
   font-weight: 600 !important;
-  margin-top: 4px !important;
-  margin-bottom: 4px !important;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.01) !important;
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  margin-top: 3px !important;
+  margin-bottom: 3px !important;
+  box-shadow: none !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
   background: transparent !important;
 }
 
 .fc-event:hover {
-  transform: translateY(-1.5px) scale(1.015) !important;
-  box-shadow: 0 6px 12px -3px rgba(0, 0, 0, 0.07) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 5px 12px -4px rgba(34, 41, 49, 0.14) !important;
 }
 
 .custom-event-card {
@@ -106,9 +217,9 @@ h3.fw-bold.mb-1 {
   height: 100%;
   overflow: hidden;
   border-radius: 8px;
-  background-color: var(--card-bg-opacity);
-  border-left: 3.5px solid var(--event-theme-color);
-  padding: 6px 10px;
+  background-color: var(--card-bg-opacity, rgba(61, 76, 92, 0.08));
+  border-left: 3.5px solid var(--event-theme-color, var(--rk-slate));
+  padding: 5px 9px;
 }
 
 .custom-event-card::before {
@@ -116,108 +227,106 @@ h3.fw-bold.mb-1 {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background-color: var(--event-theme-color);
-  margin-right: 0.45rem;
+  background-color: var(--event-theme-color, var(--rk-slate));
+  margin-right: 0.42rem;
   display: inline-block;
   flex-shrink: 0;
 }
 
 .custom-event-card .title-text {
   font-weight: 600;
-  color: #334155;
-  font-size: 0.88rem;
+  color: var(--rk-ink, #222931);
+  font-size: 0.85rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .custom-event-card .icon-span {
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   margin-right: 0.25rem;
   display: inline-flex;
   align-items: center;
 }
 
-/* Global Buttons & Form Controls facelifts */
+/* Global Buttons */
 .btn {
   border-radius: 10px !important;
   font-weight: 600 !important;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
 .btn:hover {
   transform: translateY(-1px) !important;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05) !important;
+  box-shadow: 0 4px 10px rgba(34, 41, 49, 0.09) !important;
 }
 
-.btn-outline-primary {
-  border-color: #cbd5e1 !important;
-  color: #334155 !important;
-  background-color: #fff !important;
-}
-
-.btn-outline-primary:hover {
-  border-color: var(--primary-color) !important;
-  color: var(--primary-color) !important;
-  background-color: #fff !important;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.1) !important;
-}
-
-/* Filter Card & Chips (Glassmorphism & Glow Selected) */
-.card.mb-3.border-0.shadow-sm {
+/* Dropdown menu */
+.action-dropdown-menu {
+  background: rgba(255, 254, 250, 0.96) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(61, 76, 92, 0.16) !important;
   border-radius: 16px !important;
-  border: 1px solid rgba(226, 232, 240, 0.8) !important;
-  background: rgba(255, 255, 255, 0.7) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.01), 0 4px 6px -4px rgba(0, 0, 0, 0.01) !important;
+  padding: 0.7rem !important;
+  box-shadow: 0 18px 36px -12px rgba(34, 41, 49, 0.18) !important;
+  min-width: 210px !important;
 }
 
-.filter-chip {
-  cursor: pointer;
-  user-select: none;
-  font-size: 0.75rem !important;
-  font-weight: 700 !important;
-  padding: 0.45rem 0.9rem !important;
-  border-radius: 30px !important;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  border: 2px solid var(--chip-color) !important;
-  background-color: var(--chip-bg) !important;
-  color: var(--chip-text-color) !important;
-  box-shadow: var(--chip-shadow) !important;
+.rk-btn-template {
+  background-color: var(--rk-ochre) !important;
+  border-color: var(--rk-ochre) !important;
+  color: #fffdf9 !important;
 }
 
-.filter-chip:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 15px var(--chip-hover-shadow) !important;
+.rk-btn-template:hover {
+  background-color: #745d40 !important;
+  border-color: #745d40 !important;
+  color: #fff !important;
 }
 
-.filter-chip.off {
-  opacity: 0.55;
-  filter: grayscale(60%);
-  background-color: #f1f5f9 !important;
-  color: #64748b !important;
-  border: 1.5px dashed #cbd5e1 !important;
-  box-shadow: none !important;
+/* Event detail display rows */
+.field-row-display {
+  padding: 0.62rem 0.92rem;
+  background: #f5f3ee;
+  border: 1px solid rgba(61, 76, 92, 0.1);
+  border-radius: 10px;
 }
 
-/* Modals styling */
-.modal-content {
-  border-radius: 20px !important;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
+.field-row-display:hover {
+  background: #ece8df;
+}
+
+.field-row-display .label {
+  color: var(--rk-slate, #3d4c5c);
+}
+
+/* Batch Modal Step Cards */
+#batchModal .card.border-info {
+  border-color: rgba(59, 98, 130, 0.35) !important;
+}
+#batchModal .card-header.bg-info {
+  background-color: var(--rk-fjord, #3b6282) !important;
+}
+#batchModal .card.border-success {
+  border-color: rgba(60, 110, 92, 0.35) !important;
+}
+#batchModal .card-header.bg-success {
+  background-color: var(--rk-jade, #3c6e5c) !important;
+}
+#batchModal .card.border-warning {
+  border-color: rgba(158, 108, 43, 0.35) !important;
+}
+#batchModal .card-header.bg-warning {
+  background-color: #f3e8d4 !important;
+  color: #5b3e18 !important;
 }
 
 /* ─── 全域運算載入中遮罩 (Global Loading Overlay) ─── */
 .loading-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: rgba(255, 255, 255, 0.45);
+  inset: 0;
+  background-color: rgba(245, 243, 238, 0.62);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: none;
@@ -225,7 +334,7 @@ h3.fw-bold.mb-1 {
   justify-content: center;
   z-index: 99999;
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.24s ease;
 }
 
 .loading-overlay.show {
@@ -234,19 +343,16 @@ h3.fw-bold.mb-1 {
 }
 
 .loading-card {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 254, 250, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(61, 76, 92, 0.16);
   border-radius: 20px;
-  padding: 2.25rem 3rem;
-  box-shadow: 
-    0 20px 25px -5px rgba(0, 0, 0, 0.05),
-    0 10px 10px -5px rgba(0, 0, 0, 0.03),
-    0 0 40px rgba(99, 102, 241, 0.1);
+  padding: 2.1rem 2.8rem;
+  box-shadow: 0 24px 48px -18px rgba(34, 41, 49, 0.2);
   text-align: center;
-  transform: scale(0.9);
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform: scale(0.94);
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .loading-overlay.show .loading-card {
@@ -255,44 +361,66 @@ h3.fw-bold.mb-1 {
 
 .spinner-glow {
   position: relative;
-  width: 60px;
-  height: 60px;
-  margin: 0 auto 1.25rem auto;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 1.1rem auto;
 }
 
-.spinner-glow::before, .spinner-glow::after {
+.spinner-glow::before,
+.spinner-glow::after {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   border-radius: 50%;
   border: 3px solid transparent;
-  border-top-color: var(--primary-color);
-  animation: spin 1s linear infinite;
+  border-top-color: var(--rk-slate, #3d4c5c);
+  animation: rk-spin 1s linear infinite;
 }
 
 .spinner-glow::after {
-  border-top-color: #10b981;
-  animation: spin 1.5s linear infinite;
-  opacity: 0.6;
+  border-top-color: var(--rk-ochre, #8c7250);
+  animation: rk-spin 1.5s linear infinite;
+  opacity: 0.72;
 }
 
 .loading-text {
+  font-family: var(--rk-font-display, 'Noto Serif TC', serif);
   font-weight: 700;
-  color: #334155;
+  color: var(--rk-slate-deep, #2a3541);
   font-size: 1.05rem;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.2rem;
 }
 
 .loading-subtext {
-  color: var(--text-muted);
+  color: var(--rk-muted, #616c78);
   font-size: 0.82rem;
   font-weight: 500;
 }
 
-@keyframes spin {
+@keyframes rk-spin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
+}
+
+@media (max-width: 720px) {
+  .container-fluid {
+    padding: 0.9rem !important;
+  }
+
+  .header-section {
+    padding: 1rem !important;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  #calendar {
+    padding: 0.95rem !important;
+    border-radius: 16px !important;
+    overflow-x: auto;
+  }
+
+  .rk-search-input {
+    max-width: 100%;
+    flex: 1 1 180px;
+  }
 }

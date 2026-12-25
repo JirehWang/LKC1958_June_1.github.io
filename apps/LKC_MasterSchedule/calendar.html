@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/locales/zh-tw.global.min.js"></script>
@@ -345,7 +345,8 @@
       text-align: left;
     }
   </style>
-  <link rel="stylesheet" href="calendar-custom.css">
+  <link rel="stylesheet" href="rock-theme.css?v=20261225_rock">
+  <link rel="stylesheet" href="calendar-custom.css?v=20261225_rock">
   <link rel="stylesheet" href="../../modern-web-enhancements.css">
   <script src="../../modern-dialog.js" defer></script>
   <script src="../../help-bot.js" data-help-system="LKC_MasterSchedule" data-help-src="../../help-data/LKC_MasterSchedule.json" defer></script>
@@ -363,23 +364,33 @@
 
 <div class="container-fluid py-3">
   <div class="header-section d-flex justify-content-between align-items-center">
-    <div>
-      <h3 class="fw-bold mb-1 d-flex align-items-center gap-2">
-        <span>📅 教會行事曆</span>
-        <span id="calendarQuickIndicator" class="spinner-border spinner-border-sm text-primary" role="status" style="display: none; width: 1.1rem; height: 1.1rem;" title="資料同步中..."></span>
-      </h3>
-      <div class="text-muted small">月曆視圖 + 彩色分類 + 動態欄位</div>
+    <div class="rk-brand-lockup">
+      <span class="rk-brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 19 8.5 6.5l4.2 5L16 5.5 21 19Z"/>
+            <path d="M8.5 6.5 9.8 19"/>
+            <path d="M16 5.5 14.8 19"/>
+          </svg>
+        </span>
+      <div>
+        <span class="rk-eyebrow">Linkou Church · Master Schedule</span>
+        <h3 class="fw-bold mb-1 rk-hero-title d-flex align-items-center gap-2">
+          <span>教會行事曆</span>
+          <span id="calendarQuickIndicator" class="spinner-border spinner-border-sm text-secondary" role="status" style="display: none; width: 1.05rem; height: 1.05rem;" title="資料同步中..."></span>
+        </h3>
+        <div class="rk-subtitle">月曆視圖 ・ 彩色分類 ・ 動態欄位</div>
+      </div>
     </div>
     <div class="position-relative">
-      <button class="btn btn-outline-primary btn-sm" id="btnToggleMenu" onclick="toggleActionMenu(event)">🛠️ 功能列表</button>
+      <button class="btn btn-outline-primary btn-sm rk-pill-btn px-3" id="btnToggleMenu" onclick="toggleActionMenu(event)"><svg class="rk-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>功能列表</button>
       <div id="actionMenu" class="action-dropdown-menu">
-        <a href="dashboard.html" class="btn btn-outline-dark btn-sm">📊 類別 Dashboard</a>
-        <a href="types.html" class="btn btn-outline-primary btn-sm">⚙️ 事項類型管理</a>
-        <button class="btn btn-success btn-sm" onclick="openAddEventModal(); toggleActionMenu(event)">➕ 新增事項</button>
-        <button class="btn btn-info btn-sm" onclick="openBatchModal(); toggleActionMenu(event)">📅 批量新增</button>
-        <button class="btn btn-warning btn-sm" onclick="openAiModal(); toggleActionMenu(event)">🤖 AI 解析</button>
-        <button class="btn btn-dark btn-sm" onclick="document.getElementById('excelUploadInput').click(); toggleActionMenu(event)">📤 上傳 Excel 行程</button>
-        <button class="btn btn-secondary btn-sm text-white" onclick="openTemplateDownloadModal(); toggleActionMenu(event)" style="background:#6366f1; border-color:#6366f1;">📥 下載行程模板</button>
+        <a href="dashboard.html" class="btn btn-outline-dark btn-sm"><svg class="rk-svg rk-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>類別 Dashboard</a>
+        <a href="types.html" class="btn btn-outline-primary btn-sm"><svg class="rk-svg rk-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17m10-10 2.1-2.1"/></svg>事項類型管理</a>
+        <button class="btn btn-success btn-sm" onclick="openAddEventModal(); toggleActionMenu(event)"><svg class="rk-svg rk-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新增事項</button>
+        <button class="btn btn-info btn-sm" onclick="openBatchModal(); toggleActionMenu(event)"><svg class="rk-svg rk-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>批量新增</button>
+        <button class="btn btn-warning btn-sm" onclick="openAiModal(); toggleActionMenu(event)"><svg class="rk-svg rk-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.5l-6.1 1.7L12 18l-1.9-5.8L4 10.5l6.1-1.7Z"/></svg>AI 解析</button>
+        <button class="btn btn-dark btn-sm" onclick="document.getElementById('excelUploadInput').click(); toggleActionMenu(event)"><svg class="rk-svg rk-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>上傳 Excel 行程</button>
+        <button class="btn rk-btn-template btn-sm" onclick="openTemplateDownloadModal(); toggleActionMenu(event)"><svg class="rk-svg rk-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>下載行程模板</button>
       </div>
       <input type="file" id="excelUploadInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleExcelUpload(event)">
     </div>
@@ -389,11 +400,11 @@
   <div class="card mb-3 border-0 shadow-sm">
     <div class="card-body py-2 px-3">
       <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
-        <span class="text-muted small fw-bold">🔍 關鍵字搜尋：</span>
-        <input type="search" id="eventSearchInput" class="form-control form-control-sm" style="max-width: 280px;" placeholder="搜尋標題、講員、經文或內容..." oninput="onSearchInputChange(this.value)">
+        <span class="text-muted small fw-bold"><span class="rk-filter-label"><svg class="rk-svg rk-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>關鍵字搜尋：</span></span>
+        <input type="search" id="eventSearchInput" class="form-control form-control-sm rk-search-input" placeholder="搜尋標題、講員、經文或內容..." oninput="onSearchInputChange(this.value)">
       </div>
       <div class="d-flex align-items-center gap-2 flex-wrap">
-        <span class="text-muted small fw-bold me-2">📂 顯示類型：</span>
+        <span class="text-muted small fw-bold me-2"><span class="rk-filter-label"><svg class="rk-svg rk-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>顯示類型：</span></span>
         <div id="typeChipsContainer" class="d-flex flex-wrap gap-2 flex-grow-1">
           <span class="text-muted small">載入中...</span>
         </div>
@@ -419,19 +430,19 @@
 
         <div class="row g-3 mb-3">
           <div class="col-md-7">
-            <label class="form-label fw-bold">📂 事項類型 *</label>
+            <label class="form-label fw-bold">事項類型 *</label>
             <select id="evf_typeId" class="form-select" onchange="onTypeChanged()">
               <option value="">-- 選擇類型 --</option>
             </select>
           </div>
           <div class="col-md-5">
-            <label class="form-label fw-bold">📅 日期 *</label>
+            <label class="form-label fw-bold">日期 *</label>
             <input type="date" id="evf_date" class="form-control">
           </div>
         </div>
 
         <div class="mb-3">
-          <label class="form-label fw-bold">🏷️ 行程標題（選填）</label>
+          <label class="form-label fw-bold">行程標題（選填）</label>
           <input type="text" id="evf_title" class="form-control" placeholder="月曆上顯示的文字；留空 = 自動取第一個欄位（講道資訊為 講題(講員)）">
         </div>
 
@@ -442,8 +453,8 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-light border" data-bs-dismiss="modal">取消</button>
-        <button type="button" class="btn btn-outline-danger me-auto" id="evf_deleteBtn" style="display:none;" onclick="deleteEvent()">🗑️ 刪除</button>
-        <button type="button" class="btn btn-primary" onclick="saveEvent()">💾 儲存</button>
+        <button type="button" class="btn btn-outline-danger me-auto" id="evf_deleteBtn" style="display:none;" onclick="deleteEvent()">刪除</button>
+        <button type="button" class="btn btn-primary" onclick="saveEvent()">儲存</button>
       </div>
     </div>
   </div>
@@ -460,9 +471,9 @@
       <div class="modal-body" id="eventDetailBody"></div>
       <div class="modal-footer">
         <button type="button" class="btn btn-light border" data-bs-dismiss="modal">關閉</button>
-        <button type="button" class="btn btn-outline-danger" id="evd_deleteBtn" onclick="confirmDeleteFromDetail()">🗑️ 刪除</button>
-        <button type="button" class="btn btn-outline-secondary" id="evd_duplicateBtn" onclick="duplicateFromDetail()">📋 複製</button>
-        <button type="button" class="btn btn-primary" id="evd_editBtn" onclick="editFromDetail()">✏️ 編輯</button>
+        <button type="button" class="btn btn-outline-danger" id="evd_deleteBtn" onclick="confirmDeleteFromDetail()">刪除</button>
+        <button type="button" class="btn btn-outline-secondary" id="evd_duplicateBtn" onclick="duplicateFromDetail()">複製</button>
+        <button type="button" class="btn btn-primary" id="evd_editBtn" onclick="editFromDetail()">編輯</button>
       </div>
     </div>
   </div>
@@ -473,7 +484,7 @@
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content border-0 shadow-lg">
       <div class="modal-header" style="background:#e8f4ff;">
-        <h5 class="modal-title fw-bold">📅 批量新增事項</h5>
+        <h5 class="modal-title fw-bold"><svg class="rk-svg rk-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>批量新增事項</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
@@ -519,13 +530,13 @@
           <div class="card-header bg-success text-white py-2"><b>步驟 2 — 選類型與標題</b></div>
           <div class="card-body">
             <div class="mb-2">
-              <label class="form-label small fw-bold">📂 事項類型 *</label>
+              <label class="form-label small fw-bold">事項類型 *</label>
               <select id="batch_typeId" class="form-select form-select-sm" onchange="onBatchTypeChanged()">
                 <option value="">-- 選擇類型 --</option>
               </select>
             </div>
             <div>
-              <label class="form-label small fw-bold">🏷️ 行程標題（選填，套用到所有日期）</label>
+              <label class="form-label small fw-bold">行程標題（選填，套用到所有日期）</label>
               <input type="text" id="batch_title" class="form-control form-control-sm" placeholder="月曆上顯示的文字；留空 = 自動取第一個欄位（講道資訊為 講題(講員)）">
             </div>
           </div>
@@ -544,7 +555,7 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-light border" data-bs-dismiss="modal">取消</button>
         <span class="text-muted small me-auto" id="batch_summary"></span>
-        <button type="button" class="btn btn-primary" onclick="confirmBatchAdd()">💾 批量建立</button>
+        <button type="button" class="btn btn-primary" onclick="confirmBatchAdd()">批量建立</button>
       </div>
     </div>
   </div>
@@ -555,30 +566,30 @@
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content border-0 shadow-lg">
       <div class="modal-header" style="background:#fff5e6;">
-        <h5 class="modal-title fw-bold">🤖 AI 解析貼上文字</h5>
+        <h5 class="modal-title fw-bold"><svg class="rk-svg rk-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.5l-6.1 1.7L12 18l-1.9-5.8L4 10.5l6.1-1.7Z"/></svg>AI 解析貼上文字</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
         <div class="mb-3">
-          <label class="form-label fw-bold">📂 預期類型 *</label>
+          <label class="form-label fw-bold">預期類型 *</label>
           <select id="ai_rootTypeId" class="form-select">
             <option value="">-- 選擇頂層類型 --</option>
           </select>
           <div class="form-text">AI 會依此類型的欄位定義來解析</div>
         </div>
         <div class="mb-3">
-          <label class="form-label fw-bold">📝 貼上原始文字</label>
+          <label class="form-label fw-bold">貼上原始文字</label>
           <textarea id="ai_rawText" class="form-control" rows="8"
             placeholder="把講道排程、課表、會議紀要等貼進來，AI 會嘗試擷取出多筆事項"></textarea>
         </div>
-        <button class="btn btn-warning w-100" onclick="runAiParse()">🤖 開始解析</button>
+        <button class="btn btn-warning w-100" onclick="runAiParse()">開始解析</button>
 
         <hr>
         <div id="ai_resultPreview"></div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-light border" data-bs-dismiss="modal">取消</button>
-        <button type="button" class="btn btn-primary" id="ai_confirmBtn" style="display:none;" onclick="confirmAiBatchAdd()">💾 批量建立</button>
+        <button type="button" class="btn btn-primary" id="ai_confirmBtn" style="display:none;" onclick="confirmAiBatchAdd()">批量建立</button>
       </div>
     </div>
   </div>
@@ -589,11 +600,11 @@
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content border-0 shadow-lg">
       <div class="modal-header" style="background:#f0f4ff;">
-        <h5 class="modal-title fw-bold">📥 下載行程 Excel 模板</h5>
+        <h5 class="modal-title fw-bold">下載行程 Excel 模板</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body py-4">
-        <p class="text-muted small mb-3">請選擇您要下載的行程種類範本。填寫完成後，點選「<b>📤 上傳 Excel 行程</b>」，系統將依檔案名稱自動辨識種類並批次建立事項：</p>
+        <p class="text-muted small mb-3">請選擇您要下載的行程種類範本。填寫完成後，點選「<b><svg class="rk-svg rk-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>上傳 Excel 行程</b>」，系統將依檔案名稱自動辨識種類並批次建立事項：</p>
         <div id="templateDownloadList" class="d-flex flex-column gap-3">
           <div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>載入行程種類中...</div>
         </div>
@@ -610,7 +621,7 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow-lg">
       <div class="modal-header" style="background:#fff7ed;">
-        <h5 class="modal-title fw-bold">🔍 確認 Excel 行程種類</h5>
+        <h5 class="modal-title fw-bold">確認 Excel 行程種類</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body py-3">
@@ -637,14 +648,14 @@
   <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content border-0 shadow-lg">
       <div class="modal-header bg-dark text-white">
-        <h5 class="modal-title fw-bold">📤 Excel 匯入預覽</h5>
+        <h5 class="modal-title fw-bold">Excel 匯入預覽</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body" id="excelPreviewBody"></div>
       <div class="modal-footer">
         <button type="button" class="btn btn-light border" data-bs-dismiss="modal">取消</button>
         <span class="me-auto text-muted small" id="excelPreviewSummary"></span>
-        <button type="button" class="btn btn-primary" id="excelConfirmBtn" onclick="confirmExcelImport()">💾 確認建立</button>
+        <button type="button" class="btn btn-primary" id="excelConfirmBtn" onclick="confirmExcelImport()">確認建立</button>
       </div>
     </div>
   </div>
