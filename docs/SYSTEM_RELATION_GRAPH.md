@@ -751,7 +751,7 @@ flowchart LR
     SheetFeat -.->|"靜態匯出至 data.js"| DirPage
 ```
 
-- **前後端完全分離（無 Firebase / Supabase）**：問卷頁（`index.html`）、查詢頁（`query.html`）與恩賜分類資料庫（`directory.html`）皆託管於 GitHub Pages（並登錄於 `admin.html`），共用靜態 `data.js` 顯示 23 項恩賜說明與 7 大事工分類；`directory.html` 為獨立管理連結，不於會友端問卷頁或查詢頁中顯示入口。
+- **前後端完全分離（無 Firebase / Supabase）**：問卷頁（`index.html`）、查詢頁（`query.html`）與恩賜分類資料庫（`directory.html`）皆託管於 GitHub Pages（`index.html` 與 `directory.html` 登錄於 `admin.html`，`query.html` 可直接由該兩頁連入），共用靜態 `data.js` 顯示 23 項恩賜說明與 7 大事工分類；`directory.html` 為獨立管理連結，不於會友端問卷頁或查詢頁中顯示入口。
 - **GAS 純 API 化**：GAS 指令碼 `1oqg5rOTLjAd0xRSO1bh38NQab_mAo5j8FsxPoFwU3SxkTA4lh45f3KP0` 同時支援 `POST`（`ping` / `submit` / `getTopGifts` / `getGiftDirectory`）與 `GET ?action=...`（`ping` / `getTopGifts` / `getGiftDirectory`）；原有 `gift.js` + `index.html` 僅保留作為舊 `/exec` 網址的相容備援。
 - **恩賜分類資料庫**：`getGiftDirectory` 依純中文字歸戶後取每人最新一筆評量（排除 0 分），只歸類該員分數前三高（含並列）的恩賜；前端支援依 7 大事工分類篩選、名次範圍（`#1` / `#1–#2` / `#1–#3`）、關鍵字搜尋（人名或恩賜）、複製單項名單與匯出 CSV（事工邀請格式），點擊人名可直接跳轉查詢該員完整歷次紀錄。
 - **資料寫入與自動計算**：`LockService` 防併發驗證 115 題選項後寫入 `恩賜評量`；`對照表` 與 `計算表` 透過試算表公式自動更新，若 `計算表` 該列尚未預填 `SUM` 公式，`Code.gs` 會自動自上一列補齊公式。
