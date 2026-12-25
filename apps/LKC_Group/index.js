@@ -117,12 +117,15 @@ async function fetchGroups() {
             };
             happyListContainer.appendChild(createHappyBtn);
         } else {
-            regListContainer.innerHTML = `<p>讀取失敗：${res.message || '未知錯誤'}</p>`;
-            happyListContainer.innerHTML = `<p>讀取失敗：${res.message || '未知錯誤'}</p>`;
+            const msg = String(res.message || '未知錯誤').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+            const html = `<div class="group-empty-state"><p>讀取失敗：${msg}</p><button type="button" class="retry-wheat-btn" onclick="fetchGroups()">重新載入</button></div>`;
+            regListContainer.innerHTML = html;
+            happyListContainer.innerHTML = html;
         }
     } catch (e) {
-        regListContainer.innerHTML = '<p>讀取失敗，請重新整理頁面</p>';
-        happyListContainer.innerHTML = '<p>讀取失敗，請重新整理頁面</p>';
+        const html = '<div class="group-empty-state"><p>無法取得小組清單，請確認網路連線後再試一次。</p><button type="button" class="retry-wheat-btn" onclick="fetchGroups()">重新載入</button></div>';
+        regListContainer.innerHTML = html;
+        happyListContainer.innerHTML = html;
     } finally {
         hideLoading();
     }

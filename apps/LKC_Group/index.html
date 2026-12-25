@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>小組點名系統 - 主首頁</title>
-    <link rel="stylesheet" href="style.css?v=20260831_v6_data">
+    <link rel="stylesheet" href="style.css?v=20261225_wheat_polish">
     <link rel="manifest" href="../../manifest.json">
   <link rel="stylesheet" href="../../modern-web-enhancements.css">
   <script src="../../modern-dialog.js" defer></script>
@@ -18,10 +18,10 @@
     
     <div class="page-shell shell-wide" style="width: 100%; max-width: 100%; margin: 0 auto; padding: 0 20px; box-sizing: border-box;">
         <div class="header">
-            <div style="width: 100%; display: flex; justify-content: flex-start; align-items: center; margin-bottom: 15px;">
+            <div class="home-header-title">
                 <h1 style="margin: 0;">⛪ 小組點名系統</h1>
             </div>
-            <div style="width: 100%; display: flex; justify-content: flex-end; align-items: stretch; gap: 12px;">
+            <div class="home-actions-row">
                 <!-- 往左展開的子按鈕容器 -->
                 <div id="setupSubButtons" style="display: flex; gap: 8px; opacity: 0; max-width: 0; overflow: hidden; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); align-items: center; margin-right: 0;">
                     <button class="stats-link tab-btn" onclick="toggleAccordion('district')">🏰 建立牧區</button>
@@ -93,8 +93,8 @@
     <div class="page-shell shell-wide shell-home-content" style="width: 100%; max-width: 100%; margin: 0 auto; padding: 0 20px; box-sizing: border-box;">
         <!-- Tab 頁籤切換 -->
         <div class="tabs-container" style="display: flex; gap: 10px; margin-top: 20px; border-bottom: 2px solid #ddd; padding-bottom: 8px;">
-            <button id="tab-regular" class="tab-select-btn active" onclick="switchTab('regular')" style="padding: 10px 20px; border: none; background: none; font-size: 16px; font-weight: bold; cursor: pointer; border-radius: 8px 8px 0 0;">⛪ 一般常設小組</button>
-            <button id="tab-happy" class="tab-select-btn" onclick="switchTab('happy')" style="padding: 10px 20px; border: none; background: none; font-size: 16px; font-weight: bold; cursor: pointer; border-radius: 8px 8px 0 0;">🍀 幸福小組專區</button>
+            <button id="tab-regular" class="tab-select-btn active" onclick="switchTab('regular')">⛪ 一般小組</button>
+            <button id="tab-happy" class="tab-select-btn" onclick="switchTab('happy')">🍀 幸福小組</button>
         </div>
 
         <!-- 一般常設小組區塊 -->
@@ -216,7 +216,7 @@
     <script src="../../supabase/supabase-config.js?v=20260906_v5_history_restored"></script>
     <script src="../LKC_SundayserviceAttendance/attendance-supabase.js?v=20261220_group_source"></script>
     <script src="group-supabase.js?v=20261220_group_source"></script>
-    <script src="index.js?v=20260906_v5_history_restored"></script>
+    <script src="index.js?v=20261225_wheat_polish"></script>
     <script>
       // 自動在彈出視窗顯示時鎖定底層 body 捲動
       (function() {
