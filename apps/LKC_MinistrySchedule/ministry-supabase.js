@@ -109,15 +109,19 @@
       const pageId = decryptId(rawId).trim();
       const rawName = String(payload.groupName || payload.name || '').trim();
       const pageName = decryptId(rawName).trim();
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pageId);
 
       const publicPageCols = 'uuid,page_name,template_type,status,schedule_target,created_at,updated_at';
       let pageQuery = sb.from('ministry_pages').select(publicPageCols);
-      if (pageId && pageName) {
-        pageQuery = pageQuery.or(`uuid.eq.${pageId},page_name.eq.${pageName},page_name.eq.${pageId}`);
-      } else if (pageId) {
-        pageQuery = pageQuery.or(`uuid.eq.${pageId},page_name.eq.${pageId}`);
-      } else if (pageName) {
+      const pageFilters = [];
+      if (isUuid) pageFilters.push(`uuid.eq.${pageId}`);
+      if (pageName) pageFilters.push(`page_name.eq.${pageName}`);
+      if (pageId && pageId !== pageName && !isUuid) pageFilters.push(`page_name.eq.${pageId}`);
+      if (pageFilters.length === 0) return null;
+      if (pageFilters.length === 1 && !isUuid && pageName) {
         pageQuery = pageQuery.eq('page_name', pageName);
+      } else {
+        pageQuery = pageQuery.or(pageFilters.join(','));
       }
 
       const { data: pageList, error: pageErr } = await pageQuery;
@@ -125,11 +129,14 @@
 
       let page = (pageList && pageList.length > 0) ? pageList[0] : null;
 
-      // 若未找到但有指定 pageName 或 pageId，檢查 groups 表（不讀取私密代碼欄位）
-      if (!page && (pageName || pageId)) {
+      // 若未找到但有指定 pageName 或 uuid，檢查 groups 表（不讀取私密代碼欄位）
+      if (!page && (pageName || isUuid)) {
+        const groupFilters = [];
+        if (pageName) groupFilters.push(`name.eq.${pageName}`);
+        if (isUuid) groupFilters.push(`uuid.eq.${pageId}`);
         const { data: group } = await sb.from('groups')
           .select('uuid,name,status,group_type,associated_group')
-          .or(`name.eq.${pageName || pageId},uuid.eq.${pageId}`)
+          .or(groupFilters.join(','))
           .maybeSingle();
 
         if (group) {
@@ -146,26 +153,12 @@
         }
       }
 
-      // 若仍然未找到且允許 autoCreate
-      if (!page && payload.autoCreate && (pageName || pageId)) {
-        const newPageName = pageName || pageId;
-        const newPageId = pageId || pageName;
-        page = {
-          uuid: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('page_' + Date.now()),
-          page_name: newPageName,
-          page_id: newPageId,
-          template_type: 'gathering',
-          status: '顯示',
-          schedule_target: '',
-          custom_members: []
-        };
-        await sb.from('ministry_pages').upsert(page, { onConflict: 'page_name' });
-      }
-
+      // 若仍找不到（例如舊書籤只帶不透明代碼如 ?id=MS02），交回權威 GAS
+      // ministry_getPageConfig（支援代碼比對與 ScriptLock 冪等 ensure），
+      // 絕不可直接用代碼字串建立幽靈分頁！
       if (!page) {
-        return { status: 'error', message: '查無此排班分頁' };
+        return null;
       }
-
       const effectivePageName = page.page_name;
 
       // 平行查詢欄位、排班矩陣、組員名冊與講道行事曆

@@ -598,7 +598,8 @@ window.onload = async () => {
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const autoCreate = urlParams.get('from') === 'group' || urlParams.get('autoCreate') === '1';
-      const data = await fetchAPI('getPageConfig', { id: currentId, autoCreate: autoCreate });
+      const urlGroupName = (urlParams.get('name') || '').trim();
+      const data = await fetchAPI('getPageConfig', { id: currentId, groupName: urlGroupName, autoCreate: autoCreate });
       await prepareClustersAndRender(data);
 
       // 如果未解鎖，才顯示佈告欄 (預覽模式)
