@@ -9,26 +9,29 @@
   <style>
     /* Premium CSS Variables & Styling */
     :root {
-      --lkc-green: #059669;
-      --lkc-green-hover: #047857;
-      --lkc-green-light: rgba(5, 150, 105, 0.08);
-      --lkc-green-glow: rgba(5, 150, 105, 0.15);
-      
-      --bg-gradient: radial-gradient(circle at top left, #f0fdf4 0%, #f8fafc 100%);
-      --card-bg: rgba(255, 255, 255, 0.85);
-      --card-border: rgba(255, 255, 255, 0.6);
-      --card-shadow: rgba(0, 96, 48, 0.04);
-      
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --text-light: #64748b;
-      
-      --tab-bg: #e2e8f0;
+      --lkc-green: #1f5c43;
+      --lkc-green-hover: #173d31;
+      --lkc-green-light: rgba(31, 92, 67, 0.08);
+      --lkc-green-glow: rgba(179, 139, 72, 0.16);
+
+      --bg-gradient:
+        radial-gradient(56% 48% at 10% 0%, rgba(31, 92, 67, 0.09), transparent 62%),
+        radial-gradient(50% 42% at 94% 92%, rgba(179, 139, 72, 0.10), transparent 64%),
+        linear-gradient(170deg, #f9f6ef 0%, #f3efe6 100%);
+      --card-bg: rgba(255, 253, 249, 0.88);
+      --card-border: rgba(216, 210, 198, 0.85);
+      --card-shadow: rgba(18, 43, 33, 0.06);
+
+      --text-main: #1c1b18;
+      --text-muted: #534e45;
+      --text-light: #787164;
+
+      --tab-bg: #ebe6db;
       --tab-active-bg: #ffffff;
-      --tab-text: #475569;
-      
-      --border-color: rgba(15, 23, 42, 0.08);
-      --toggle-bg: #f1f5f9;
+      --tab-text: #5c574d;
+
+      --border-color: rgba(28, 27, 24, 0.10);
+      --toggle-bg: #efeae0;
       --toggle-btn-bg: #ffffff;
     }
 
@@ -72,9 +75,32 @@
       flex-direction: column;
       align-items: center;
       padding: 40px 20px;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-repeat: no-repeat;
+      background-position: right -16px bottom -12px, left -36px bottom -8px;
+      background-size: 360px 300px, 240px 200px;
+      opacity: 0.42;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 300' fill='none' stroke='%231f5c43' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='216' cy='116' r='82' stroke='%23b38b48' stroke-width='0.9' stroke-dasharray='4 7' opacity='0.28'/%3E%3Cpath d='M210 248c-10 20-28 34-54 46M222 248c10 20 28 34 54 44M216 248c-2 18-6 34-10 48' opacity='0.38'/%3E%3Cpath d='M209 248c3-28 3-54 0-80-2-16-8-28-18-40M223 248c-3-28-2-54 2-80 2-16 9-28 20-40M216 248c0-32 0-62 1-94 0-18 1-36 0-52' opacity='0.52' stroke-width='1.35'/%3E%3Cpath d='M210 176c-22-8-44-20-62-38M222 172c24-8 46-22 64-40M212 152c-28-14-50-34-64-56M220 150c28-14 50-34 66-56M214 132c-16-22-26-44-30-66M218 130c16-22 26-44 32-64' opacity='0.44'/%3E%3Cpath d='M148 138c-8-12-18-14-26-8 6 12 16 16 26 8ZM286 132c8-12 18-14 26-8-6 12-16 16-26 8ZM148 96c-6-12-16-14-24-8 4 12 14 16 24 8ZM286 94c6-12 16-14 24-8-4 12-14 16-24 8ZM184 66c-2-12-12-18-20-16 0 12 8 18 20 16ZM250 66c2-12 12-18 20-16 0 12-8 18-20 16ZM217 86c0-14 8-22 16-22 2 14-6 22-16 22ZM215 86c0-14-8-22-16-22-2 14 6 22 16 22Z' opacity='0.46'/%3E%3Ccircle cx='216' cy='58' r='2.8' fill='%23b38b48' stroke='none' opacity='0.58'/%3E%3Ccircle cx='174' cy='92' r='2.4' fill='%23b38b48' stroke='none' opacity='0.48'/%3E%3Ccircle cx='258' cy='92' r='2.4' fill='%23b38b48' stroke='none' opacity='0.48'/%3E%3Ccircle cx='160' cy='124' r='2.2' fill='%23b38b48' stroke='none' opacity='0.42'/%3E%3Ccircle cx='272' cy='124' r='2.2' fill='%23b38b48' stroke='none' opacity='0.42'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 200' fill='none' stroke='%23a67f3d' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 198c18-46 52-84 96-110 26-16 54-26 84-30' opacity='0.42'/%3E%3Cpath d='M80 128c-6-20-2-38 8-54' opacity='0.30'/%3E%3Cpath d='M120 88c16-14 34-18 52-14' opacity='0.30'/%3E%3Cpath d='M90 74c-4-14 4-24 14-24 4 14-4 24-14 24Z' opacity='0.38'/%3E%3Cpath d='M172 74c12-10 22-8 28 2-10 10-22 10-28-2Z' opacity='0.34'/%3E%3Ccircle cx='144' cy='60' r='2.2' fill='%231f5c43' stroke='none' opacity='0.38'/%3E%3C/svg%3E");
+    }
+
+    [data-theme="dark"] body::before {
+      opacity: 0.18;
+      filter: brightness(1.8);
     }
 
     .container {
+      position: relative;
+      z-index: 1;
       width: 100%;
       max-width: 800px;
       display: flex;
