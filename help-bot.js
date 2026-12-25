@@ -87,6 +87,20 @@
       accentDeep: '#064e3b',
       surfaceSoft: '#e7f0ec',
       spot: '#d4a63a'
+    },
+    LKC_VideoSync: {
+      accent: '#0f766e',
+      accentBright: '#0d9488',
+      accentDeep: '#0b5b55',
+      surfaceSoft: '#e6f7f5',
+      spot: '#2dd4bf'
+    },
+    LKC_VideoSync_Host: {
+      accent: '#0f766e',
+      accentBright: '#0d9488',
+      accentDeep: '#0b5b55',
+      surfaceSoft: '#e6f7f5',
+      spot: '#2dd4bf'
     }
   };
 
@@ -1036,6 +1050,10 @@
 
       if (doc.addEventListener) {
         doc.addEventListener('keydown', onKeyDown);
+        doc.addEventListener('fullscreenchange', syncVisibility);
+        doc.addEventListener('webkitfullscreenchange', syncVisibility);
+        doc.addEventListener('mozfullscreenchange', syncVisibility);
+        doc.addEventListener('MSFullscreenChange', syncVisibility);
       }
       if (win && win.addEventListener) {
         win.addEventListener('resize', scheduleTourReposition, { passive: true });
@@ -1133,10 +1151,21 @@
       return data.views[0].id;
     }
 
+    function isFullscreenActive() {
+      return Boolean(
+        doc.fullscreenElement ||
+        doc.webkitFullscreenElement ||
+        doc.mozFullScreenElement ||
+        doc.msFullscreenElement ||
+        queryVisible(doc, win, '.is-pseudo-fullscreen') ||
+        (doc.body && doc.body.classList && doc.body.classList.contains('is-fs-locked'))
+      );
+    }
+
     function syncVisibility() {
       if (!els.fab) return;
-      // Built-in guard for AGM viewer page before data loads
-      var builtinHide = Boolean(queryVisible(doc, win, '#page-AGM_VIEWER'));
+      // Built-in guard for AGM viewer page and fullscreen presentation mode
+      var builtinHide = Boolean(queryVisible(doc, win, '#page-AGM_VIEWER') || isFullscreenActive());
       var hidden = Boolean(builtinHide || detectHiddenByRule());
       state.hiddenByRule = hidden;
       els.fab.hidden = hidden;

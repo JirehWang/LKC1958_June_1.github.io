@@ -16,6 +16,8 @@ const WORSHIP_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_worship.json');
 const WORSHIP_ADMIN_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_worship_admin.json');
 const GIFTS_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_SpiritualGifts.json');
 const GIFTS_DIR_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_SpiritualGifts_Directory.json');
+const VIDEO_SYNC_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_VideoSync.json');
+const VIDEO_SYNC_HOST_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_VideoSync_Host.json');
 const INDEX_PATH = path.join(ROOT_DIR, 'apps', 'LKC_SundayserviceAttendance', 'index.html');
 const WORSHIP_PPT_INDEX_PATH = path.join(ROOT_DIR, 'apps', 'LKC_WorshipPPT', 'index.html');
 const NEW_FAMILY_INDEX_PATH = path.join(ROOT_DIR, 'apps', 'LKC_NewFamily', 'index.html');
@@ -27,6 +29,8 @@ const GIFTS_PUBLIC_PAGES = ['index.html', 'query.html'].map(f =>
   path.join(ROOT_DIR, 'apps', 'LKC_SpiritualGifts', f)
 );
 const GIFTS_DIR_PAGE = path.join(ROOT_DIR, 'apps', 'LKC_SpiritualGifts', 'directory.html');
+const VIDEO_SYNC_VIEWER_PAGE = path.join(ROOT_DIR, 'apps', 'LKC_VideoSync', 'index.html');
+const VIDEO_SYNC_HOST_PAGE = path.join(ROOT_DIR, 'apps', 'LKC_VideoSync', 'host.html');
 const MASTER_PAGES = ['calendar.html', 'types.html', 'dashboard.html'].map(f =>
   path.join(ROOT_DIR, 'apps', 'LKC_MasterSchedule', f)
 );
@@ -738,8 +742,110 @@ test('detectActiveViewId matches LKC_SpiritualGifts URLs and SPA views', () => {
   }
 });
 
+test('LKC_VideoSync help JSONs split viewer from host and enforce final-step highlights', () => {
+  const viewerRaw = fs.readFileSync(VIDEO_SYNC_DATA_PATH, 'utf8');
+  const viewerData = JSON.parse(viewerRaw);
+  assert.deepEqual(HelpBot.validateHelpData(viewerData), []);
+  assert.equal(viewerData.system, 'LKC_VideoSync');
+  assert.equal(viewerData.views.length, 1);
+  assert.equal(viewerData.views[0].id, 'viewer');
+  assert.ok(viewerData.hideOnVisibleSelectors.includes('.is-pseudo-fullscreen'));
+  assert.ok(viewerData.hideOnVisibleSelectors.includes('body.is-fs-locked'));
+
+  // Viewer help must not leak host page or host-only controls
+  for (const forbidden of ['host.html', '更換金鑰', '分享分頁／螢幕', '開始同步投影']) {
+    assert.equal(viewerRaw.includes(forbidden), false, `Viewer LKC_VideoSync.json must not contain "${forbidden}"`);
+  }
+
+  const hostData = JSON.parse(fs.readFileSync(VIDEO_SYNC_HOST_DATA_PATH, 'utf8'));
+  assert.deepEqual(HelpBot.validateHelpData(hostData), []);
+  assert.equal(hostData.system, 'LKC_VideoSync_Host');
+  assert.equal(hostData.views.length, 3);
+  assert.ok(hostData.hideOnVisibleSelectors.includes('.is-pseudo-fullscreen'));
+  assert.ok(hostData.hideOnVisibleSelectors.includes('body.is-fs-locked'));
+
+  for (const [label, data] of [['viewer', viewerData], ['host', hostData]]) {
+    const missingFinal = [];
+    for (const view of data.views) {
+      for (const task of view.tasks) {
+        const hasAnyTarget = task.steps.some(s =>
+          s && typeof s === 'object' && (s.selector || (Array.isArray(s.selectors) && s.selectors.length > 0))
+        );
+        if (!hasAnyTarget) continue;
+        const last = task.steps[task.steps.length - 1];
+        const lastHasTarget = last && typeof last === 'object' &&
+          (last.selector || (Array.isArray(last.selectors) && last.selectors.length > 0));
+        if (!lastHasTarget) missingFinal.push(`${label}:${view.id}:${task.id}`);
+      }
+    }
+    assert.deepEqual(missingFinal, []);
+  }
+});
+
+test('LKC_VideoSync mounts viewer and host help JSONs separately', () => {
+  const viewerHtml = fs.readFileSync(VIDEO_SYNC_VIEWER_PAGE, 'utf8');
+  assert.match(viewerHtml, /src="\.\.\/\.\.\/help-bot\.js"/);
+  assert.match(viewerHtml, /data-help-system="LKC_VideoSync"/);
+  assert.match(viewerHtml, /data-help-src="\.\.\/\.\.\/help-data\/LKC_VideoSync\.json"/);
+
+  const hostHtml = fs.readFileSync(VIDEO_SYNC_HOST_PAGE, 'utf8');
+  assert.match(hostHtml, /src="\.\.\/\.\.\/help-bot\.js"/);
+  assert.match(hostHtml, /data-help-system="LKC_VideoSync_Host"/);
+  assert.match(hostHtml, /data-help-src="\.\.\/\.\.\/help-data\/LKC_VideoSync_Host\.json"/);
+});
+
+test('help-bot hides automatically in native and pseudo fullscreen and restores on exit', () => {
+  const data = JSON.parse(fs.readFileSync(VIDEO_SYNC_DATA_PATH, 'utf8'));
+  const { doc, win } = createMockDoc();
+  const bot = HelpBot.createController({ document: doc, window: win, data });
+  const fab = doc.body.children[0].children[0];
+
+  assert.equal(bot.getState().hiddenByRule, false);
+  assert.equal(fab.hidden, false);
+
+  // Native Fullscreen API
+  bot.open();
+  doc.fullscreenElement = { tagName: 'DIV' };
+  bot.syncVisibility();
+  assert.equal(bot.getState().hiddenByRule, true);
+  assert.equal(fab.hidden, true);
+  assert.equal(bot.getState().isOpen, false);
+
+  // Exit native fullscreen -> restores FAB
+  doc.fullscreenElement = null;
+  bot.syncVisibility();
+  assert.equal(bot.getState().hiddenByRule, false);
+  assert.equal(fab.hidden, false);
+
+  // Pseudo-fullscreen (iOS Safari fallback)
+  doc._setVisible('.is-pseudo-fullscreen');
+  bot.syncVisibility();
+  assert.equal(bot.getState().hiddenByRule, true);
+  assert.equal(fab.hidden, true);
+
+  doc._setHidden('.is-pseudo-fullscreen');
+  bot.syncVisibility();
+  assert.equal(bot.getState().hiddenByRule, false);
+  assert.equal(fab.hidden, false);
+});
+
+test('detectActiveViewId matches LKC_VideoSync host tabs', () => {
+  const hostData = JSON.parse(fs.readFileSync(VIDEO_SYNC_HOST_DATA_PATH, 'utf8'));
+  for (const [visibleSelector, expectedView] of [
+    ['#panel-youtube:not([hidden])', 'youtube'],
+    ['#panel-local:not([hidden])', 'local'],
+    ['#panel-slides:not([hidden])', 'slides']
+  ]) {
+    const { doc, win } = createMockDoc({ visibleSelectors: [{ selector: visibleSelector }] });
+    win.location = { pathname: '/apps/LKC_VideoSync/host.html' };
+    const bot = HelpBot.createController({ document: doc, window: win, data: hostData });
+    bot.open();
+    assert.equal(bot.getState().activeViewId, expectedView);
+  }
+});
+
 test('no help-data JSON contains raw markdown backticks in user-facing text', () => {
-  for (const filePath of [DATA_PATH, GROUP_DATA_PATH, MINISTRY_DATA_PATH, BULLETIN_DATA_PATH, WORSHIP_PPT_DATA_PATH, MASTER_DATA_PATH, NEW_FAMILY_DATA_PATH, WORSHIP_DATA_PATH, WORSHIP_ADMIN_DATA_PATH, GIFTS_DATA_PATH, GIFTS_DIR_DATA_PATH]) {
+  for (const filePath of [DATA_PATH, GROUP_DATA_PATH, MINISTRY_DATA_PATH, BULLETIN_DATA_PATH, WORSHIP_PPT_DATA_PATH, MASTER_DATA_PATH, NEW_FAMILY_DATA_PATH, WORSHIP_DATA_PATH, WORSHIP_ADMIN_DATA_PATH, GIFTS_DATA_PATH, GIFTS_DIR_DATA_PATH, VIDEO_SYNC_DATA_PATH, VIDEO_SYNC_HOST_DATA_PATH]) {
     const raw = fs.readFileSync(filePath, 'utf8');
     assert.equal(raw.includes('`'), false, `Found raw backtick in ${path.basename(filePath)}`);
   }
@@ -755,9 +861,10 @@ test('every integrated system has a distinct matching Little Angel color theme',
     'LKC_MasterSchedule',
     'LKC_NewFamily',
     'LKC_worship',
-    'LKC_SpiritualGifts'
+    'LKC_SpiritualGifts',
+    'LKC_VideoSync'
   ];
-  // Directory/admin variants intentionally share their parent system's brand palette
+  // Directory/admin/host variants intentionally share their parent system's brand palette
   assert.deepEqual(
     HelpBot.resolveTheme('LKC_SpiritualGifts_Directory'),
     HelpBot.resolveTheme('LKC_SpiritualGifts')
@@ -765,6 +872,10 @@ test('every integrated system has a distinct matching Little Angel color theme',
   assert.deepEqual(
     HelpBot.resolveTheme('LKC_worship_admin'),
     HelpBot.resolveTheme('LKC_worship')
+  );
+  assert.deepEqual(
+    HelpBot.resolveTheme('LKC_VideoSync_Host'),
+    HelpBot.resolveTheme('LKC_VideoSync')
   );
   const accents = new Set();
   for (const key of systems) {

@@ -1,0 +1,311 @@
+{
+  "system": "LKC_VideoSync_Host",
+  "title": "同步投影主控小天使",
+  "version": "2026-12-25",
+  "hideOnVisibleSelectors": [
+    ".is-pseudo-fullscreen",
+    "body.is-fs-locked"
+  ],
+  "views": [
+    {
+      "id": "youtube",
+      "title": "YouTube 影片",
+      "shortTitle": "YouTube",
+      "match": {
+        "visibleSelector": "#panel-youtube:not([hidden])"
+      },
+      "tasks": [
+        {
+          "id": "vsh-share-link",
+          "label": "怎麼把觀看連結分享給觀眾？（更換金鑰是什麼？）",
+          "summary": "點**「複製連結」**會帶入專屬安全金鑰（#pk=）；若想作廢先前發出的舊連結，按**「更換金鑰」**後再重新複製。",
+          "steps": [
+            {
+              "title": "1. 複製安全連結或更換金鑰",
+              "text": "點擊**「複製連結」**傳給觀眾即可同步觀看；**「更換金鑰」**會產生全新金鑰並讓舊連結失效。",
+              "selectors": [
+                "#copy-link-btn",
+                "#rotate-key-btn"
+              ]
+            },
+            {
+              "title": "2. 確認觀眾連線人數",
+              "text": "右上角會即時顯示目前連線中的觀看裝置數量。",
+              "selector": "#viewer-count"
+            }
+          ],
+          "next": ["vsh-yt-load", "vsh-stop-all"]
+        },
+        {
+          "id": "vsh-yt-load",
+          "label": "怎麼載入並同步播放 YouTube 影片？",
+          "summary": "貼上 YouTube 網址或影片 ID 後按**「載入並同步」**，再使用下方控制列統一播放、暫停、重頭或對齊。",
+          "steps": [
+            {
+              "title": "1. 貼上網址並載入",
+              "text": "貼上完整的 YouTube 網址或 11 碼影片 ID，再點擊**「載入並同步」**。",
+              "selectors": [
+                "#yt-input",
+                "#yt-load-btn"
+              ]
+            },
+            {
+              "title": "2. 同步控制播放進度",
+              "text": "載入後可按**「播放」**、**「暫停」**、**「重頭」**或**「對齊」**強制將觀眾畫面拉回一致進度。",
+              "selectors": [
+                "#yt-play-btn",
+                "#yt-pause-btn",
+                "#yt-restart-btn",
+                "#yt-resync-btn"
+              ]
+            }
+          ],
+          "next": ["vsh-yt-audio", "vsh-yt-buffer"]
+        },
+        {
+          "id": "vsh-yt-audio",
+          "label": "主控電腦想自己靜音（只讓音響或觀眾聽）怎麼調？",
+          "summary": "使用下方**「本機靜音」**或音量滑桿，這個設定**只會改變主控這台電腦**，不會把觀眾端靜音。",
+          "steps": [
+            {
+              "title": "調整主控本機聲音",
+              "text": "點選**「本機靜音」**或拖曳滑桿即可避免主控筆電發出聲音。",
+              "selectors": [
+                "#yt-mute-btn",
+                "#yt-vol"
+              ]
+            }
+          ],
+          "next": ["vsh-yt-load", "vsh-stop-all"]
+        },
+        {
+          "id": "vsh-yt-buffer",
+          "label": "「450ms 同步起播緩衝」是什麼？",
+          "summary": "預設勾選。按下播放時會預留 450 毫秒讓所有觀眾與主控依同一時間點**同時起播**，降低延遲落差。",
+          "steps": [
+            {
+              "title": "起播緩衝開關",
+              "text": "一般情況建議保持勾選，多台裝置一起起播會更整齊。",
+              "selector": "#yt-sync-buffer"
+            }
+          ],
+          "next": ["vsh-yt-load", "vsh-share-link"]
+        },
+        {
+          "id": "vsh-stop-all",
+          "label": "怎麼一鍵停止所有裝置的投影？",
+          "summary": "點擊上方紅色**「停止播放」**按鈕，所有觀眾端就會立刻停止並回到待機畫面。",
+          "steps": [
+            {
+              "title": "一鍵停止所有投影",
+              "text": "按下紅色**「停止播放」**即可結束目前 YouTube、本機或投影片同步。",
+              "selector": "#stop-all-btn"
+            }
+          ],
+          "next": ["vsh-resume", "vsh-share-link"]
+        },
+        {
+          "id": "vsh-resume",
+          "label": "不小心關掉主控分頁怎麼辦？觀眾要重換連結嗎？",
+          "summary": "**30 分鐘內**重開會自動保留原金鑰、房間與暫存投影片，觀眾不必換連結；**超過 30 分鐘**會自動清除快取並配發新金鑰。",
+          "steps": [
+            {
+              "title": "查看場次與還原提示",
+              "text": "若 30 分鐘內重開且自動跳到新房間，上方會提示是否回到原本的房間繼續同步。",
+              "selector": "#resume-room-banner",
+              "fallbackSelector": "#room-current-text",
+              "fallbackHint": "這裡顯示目前所在的同步房間；30 分鐘內誤關重開會自動保留金鑰與場次。"
+            }
+          ],
+          "next": ["vsh-share-link"]
+        }
+      ]
+    },
+    {
+      "id": "local",
+      "title": "本機／分頁",
+      "shortTitle": "本機／分頁",
+      "match": {
+        "visibleSelector": "#panel-local:not([hidden])"
+      },
+      "tasks": [
+        {
+          "id": "vsh-loc-file",
+          "label": "怎麼同步投影電腦裡的 MP4 / WebM 影片檔案？",
+          "summary": "把影片拖進虛線框（採 **P2P 直傳**不上傳伺服器），選好畫質上限後按**「開始同步投影」**（支援電腦版 Chrome / Edge / Firefox）。",
+          "steps": [
+            {
+              "title": "1. 選擇或拖曳影片檔",
+              "text": "將 MP4 或 WebM 檔案拖入此區，或點擊瀏覽電腦選檔（Safari 不支援本機影片擷取）。",
+              "selector": "#dropzone"
+            },
+            {
+              "title": "2. 設定畫質並開始同步投影",
+              "text": "依現場網路選好畫質上限後，按下**「開始同步投影」**推播給觀眾。",
+              "selectors": [
+                "#bitrate-select",
+                "#local-start-btn"
+              ]
+            }
+          ],
+          "next": ["vsh-loc-screen", "vsh-loc-bitrate"]
+        },
+        {
+          "id": "vsh-loc-screen",
+          "label": "怎麼直接分享 IG / FB / Threads / Canva 分頁與聲音？",
+          "summary": "使用電腦版 Chrome / Edge 點**「分享分頁／螢幕」**，選取目標分頁並**勾選「同時分享分頁音訊」**即可同步推送畫面與聲音。",
+          "steps": [
+            {
+              "title": "1. 點擊分享分頁／螢幕",
+              "text": "在彈出視窗選取目標分頁，並務必勾選**「同時分享分頁音訊」**；主控預覽會自動靜音避免雙重回音。",
+              "selector": "#screen-share-btn"
+            },
+            {
+              "title": "2. 更換分頁或停止串流",
+              "text": "分享期間可按**「更換分頁」**切換來源，或按紅色**「停止串流」**結束分享。",
+              "selectors": [
+                "#screen-change-btn",
+                "#local-stop-btn"
+              ],
+              "fallbackSelector": "#local-start-btn",
+              "fallbackHint": "開始分享分頁後，上方與控制列會顯示「更換分頁」與「停止串流」按鈕。"
+            }
+          ],
+          "next": ["vsh-loc-no-audio", "vsh-loc-bitrate"]
+        },
+        {
+          "id": "vsh-loc-bitrate",
+          "label": "畫質怎麼選？一般 Wi-Fi 最多可以幾台裝置同時看？",
+          "summary": "因由主控電腦直接 P2P 上傳，一般 Wi-Fi 約順暢支援 **3～8 台裝置**；網路吃緊時可改選**省流（600 kbps）**。",
+          "steps": [
+            {
+              "title": "調整串流畫質上限",
+              "text": "可在省流（600 kbps）、標準（1.5 Mbps）與高畫質（3 Mbps）間切換。",
+              "selector": "#bitrate-select"
+            }
+          ],
+          "next": ["vsh-loc-file", "vsh-loc-screen"]
+        },
+        {
+          "id": "vsh-loc-no-audio",
+          "label": "為什麼分享分頁時觀眾聽不到聲音？",
+          "summary": "通常是選取分享視窗時忘了勾選**「同時分享分頁音訊」**；看到「未含音訊」提醒時點**「更換分頁」**重新選取並勾選即可。",
+          "steps": [
+            {
+              "title": "檢查「未含音訊」提醒並重選",
+              "text": "若這裡顯示**「未含音訊」**，請點「更換分頁」重新挑選分頁並勾選「同時分享分頁音訊」。",
+              "selector": "#screen-audio-warn",
+              "fallbackSelector": "#screen-share-btn",
+              "fallbackHint": "開始分享分頁時若缺少音訊，分享列會顯示黃色「未含音訊」提醒。"
+            }
+          ],
+          "next": ["vsh-loc-screen", "vsh-loc-stop"]
+        },
+        {
+          "id": "vsh-loc-stop",
+          "label": "怎麼停止本機影片或分頁分享？",
+          "summary": "按控制列紅色**「停止串流」**，或直接按右上角紅色**「停止播放」**即可結束所有觀眾端的投影。",
+          "steps": [
+            {
+              "title": "停止串流與播放",
+              "text": "按**「停止串流」**或上方**「停止播放」**即可立刻切斷投影。",
+              "selectors": [
+                "#local-stop-btn",
+                "#stop-all-btn"
+              ],
+              "fallbackSelector": "#stop-all-btn"
+            }
+          ],
+          "next": ["vsh-loc-file", "vsh-loc-screen"]
+        }
+      ]
+    },
+    {
+      "id": "slides",
+      "title": "投影片同步",
+      "shortTitle": "投影片",
+      "match": {
+        "visibleSelector": "#panel-slides:not([hidden])"
+      },
+      "tasks": [
+        {
+          "id": "vsh-sld-upload",
+          "label": "怎麼上傳 PDF 或多張圖片進行同步投影？",
+          "summary": "將 PDF 或 PNG / JPG / WebP 拖入上傳區（.pptx 請先**另存 PDF 或匯出 PNG**，可 100% 保留排版），選好畫質後按**「開始同步」**。",
+          "steps": [
+            {
+              "title": "1. 上傳 PDF 或多張圖片",
+              "text": "點擊或拖曳 PDF 簡報與多張圖片，系統會自動依檔名排序。",
+              "selector": "#slides-dropzone"
+            },
+            {
+              "title": "2. 選擇畫質並開始同步",
+              "text": "建議維持標準（1024px），再按下**「開始同步」**推送給所有觀眾。",
+              "selectors": [
+                "#slide-quality-select",
+                "#slides-start-btn"
+              ]
+            }
+          ],
+          "next": ["vsh-sld-nav", "vsh-sld-fs"]
+        },
+        {
+          "id": "vsh-sld-nav",
+          "label": "怎麼翻頁讓所有觀眾一起換頁？（有快速鍵嗎？）",
+          "summary": "使用下方**「上一頁／下一頁」**按鈕，或直接按鍵盤 **←／→／空白鍵** 即可同步翻頁。",
+          "steps": [
+            {
+              "title": "翻頁並同步至所有裝置",
+              "text": "按**「← 上一頁」**／**「下一頁 →」**，或直接使用鍵盤左右方向鍵與空白鍵翻頁。",
+              "selectors": [
+                "#slides-prev-btn",
+                "#slides-progress",
+                "#slides-next-btn"
+              ]
+            }
+          ],
+          "next": ["vsh-sld-jump", "vsh-sld-resend"]
+        },
+        {
+          "id": "vsh-sld-resend",
+          "label": "有觀眾後來才進來或沒跟到畫面怎麼辦？",
+          "summary": "點擊**「重送目前頁」**即可立即把目前這張投影片再推播一次。",
+          "steps": [
+            {
+              "title": "點擊重送目前頁",
+              "text": "按一下即可強制重傳目前畫面給未同步的裝置。",
+              "selector": "#slides-resend-btn"
+            }
+          ],
+          "next": ["vsh-sld-nav", "vsh-sld-fs"]
+        },
+        {
+          "id": "vsh-sld-fs",
+          "label": "主控要怎麼全螢幕播放投影片？",
+          "summary": "點擊**「⛶ 全螢幕」**進入簡報全螢幕；**全螢幕時小天使會自動隱藏**，退出後自動恢復顯示。",
+          "steps": [
+            {
+              "title": "開啟投影片全螢幕",
+              "text": "點擊**「⛶ 全螢幕」**放大投影片，可點畫面上的「✕ 退出全螢幕」或按 Esc 鍵返回。",
+              "selector": "#slides-fs-btn"
+            }
+          ],
+          "next": ["vsh-sld-nav", "vsh-sld-jump"]
+        },
+        {
+          "id": "vsh-sld-jump",
+          "label": "怎麼快速跳到指定那一頁投影片？",
+          "summary": "直接點擊下方縮圖列表中任意一頁，就會立即切換並同步給全部觀眾。",
+          "steps": [
+            {
+              "title": "點擊縮圖快速跳頁",
+              "text": "在下方縮圖網格點選目標頁面即可立刻切換。",
+              "selector": "#slides-thumb-grid"
+            }
+          ],
+          "next": ["vsh-sld-nav", "vsh-sld-resend"]
+        }
+      ]
+    }
+  ]
+}

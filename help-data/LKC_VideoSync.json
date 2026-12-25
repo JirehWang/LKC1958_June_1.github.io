@@ -1,0 +1,114 @@
+{
+  "system": "LKC_VideoSync",
+  "title": "同步投影小天使",
+  "version": "2026-12-25",
+  "hideOnVisibleSelectors": [
+    ".is-pseudo-fullscreen",
+    "body.is-fs-locked"
+  ],
+  "views": [
+    {
+      "id": "viewer",
+      "title": "觀眾觀看頁",
+      "shortTitle": "觀看頁",
+      "match": {
+        "pathnameIncludes": "index.html"
+      },
+      "tasks": [
+        {
+          "id": "vs-v-audio",
+          "label": "為什麼畫面沒有聲音？怎麼開啟自己的聲音與調音量？",
+          "summary": "點擊**「🔇 開啟聲音」**並拖曳音量滑桿；音訊設定**只影響你自己的裝置**。現場聚會建議由主音響發聲，手機靜音觀看避免回音。",
+          "steps": [
+            {
+              "title": "開啟聲音並調整音量",
+              "text": "點擊**「開啟聲音」**解除靜音，再用右側滑桿調整本機音量。",
+              "selectors": [
+                "#audio-toggle",
+                "#vol-box"
+              ]
+            }
+          ],
+          "next": ["vs-v-fullscreen", "vs-v-wake-theme"]
+        },
+        {
+          "id": "vs-v-fullscreen",
+          "label": "怎麼進入或退出全螢幕觀看？",
+          "summary": "點擊上方**「全螢幕」**按鈕放大畫面；**全螢幕時小天使會自動隱藏**，退出全螢幕後再自動恢復顯示。",
+          "steps": [
+            {
+              "title": "點擊全螢幕切換按鈕",
+              "text": "按一下放大成全螢幕；在全螢幕畫面中點右上「退出全螢幕」或按 Esc 鍵即可返回。",
+              "selector": "#fullscreen-btn"
+            }
+          ],
+          "next": ["vs-v-ios-fs", "vs-v-audio"]
+        },
+        {
+          "id": "vs-v-ios-fs",
+          "label": "手機看到「iOS 瀏覽器無法隱藏網址列」怎麼辦？",
+          "summary": "這是 iOS Safari 的系統限制；點 Safari 的**「分享 → 加入主畫面」**後從桌面圖示開啟，即可享受完整全螢幕。",
+          "steps": [
+            {
+              "title": "使用全螢幕或加入主畫面",
+              "text": "平常仍可點**「全螢幕」**放大畫面；若希望完全隱藏瀏覽器網址列，請從 Safari 分享選單加入主畫面。",
+              "selector": "#fullscreen-btn"
+            }
+          ],
+          "next": ["vs-v-fullscreen", "vs-v-wake-theme"]
+        },
+        {
+          "id": "vs-v-slides-nav",
+          "label": "看投影片時我可以自己先翻頁嗎？怎麼回到同步？",
+          "summary": "可以。投影片播放時可用下方**「上一頁／下一頁」**自由翻閱，再點上方**「回到主控同步」**跟回目前頁。",
+          "steps": [
+            {
+              "title": "1. 自行翻閱投影片",
+              "text": "投影片模式中，點擊畫面下方的**「← 上一頁」**或**「下一頁 →」**即可前後瀏覽。",
+              "selector": "#slide-viewer-nav",
+              "fallbackSelector": "#stage-frame",
+              "fallbackHint": "目前尚未投影投影片；當開始播放投影片時，畫面下方就會出現翻頁按鈕。"
+            },
+            {
+              "title": "2. 回到同步進度",
+              "text": "自行翻頁後，點擊上方出現的**「回到主控同步」**即可立刻跟回目前播放的頁面。",
+              "selector": "#slide-resync-btn",
+              "fallbackSelector": "#stage-frame",
+              "fallbackHint": "當你手動切換到其他頁面時，上方才會顯示「回到主控同步」按鈕。"
+            }
+          ],
+          "next": ["vs-v-fullscreen", "vs-v-status"]
+        },
+        {
+          "id": "vs-v-wake-theme",
+          "label": "怎麼開啟「防休眠」避免螢幕暗掉，或切換深色模式？",
+          "summary": "點擊上方**「防休眠」**可防止手機／平板自動熄滅螢幕；環境較暗時可點**「深色」**降低刺眼感。",
+          "steps": [
+            {
+              "title": "切換防休眠與深色模式",
+              "text": "聚會中建議開啟**「防休眠」**保持畫面常亮，並依環境亮度自由切換深色／淺色。",
+              "selectors": [
+                "#wake-toggle",
+                "#theme-toggle"
+              ]
+            }
+          ],
+          "next": ["vs-v-audio", "vs-v-status"]
+        },
+        {
+          "id": "vs-v-status",
+          "label": "為什麼一直停在「等待開始投影」或顯示連線中？",
+          "summary": "先確認右上角**連線狀態燈號**是否為已連線；若連結缺少安全驗證碼或已過期，請向活動負責同工索取最新分享連結。",
+          "steps": [
+            {
+              "title": "查看右上角連線狀態",
+              "text": "這裡顯示目前與同步頻道的連線狀況；若長期未更新，請重新整理頁面或向負責同工重新索取連結。",
+              "selector": "#sync-pill"
+            }
+          ],
+          "next": ["vs-v-audio", "vs-v-wake-theme"]
+        }
+      ]
+    }
+  ]
+}
