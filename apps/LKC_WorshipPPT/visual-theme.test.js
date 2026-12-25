@@ -11,8 +11,8 @@ const styles = read('style.css');
 const theme = read('theme.css');
 
 test('preserves the existing three-column workspace layout', () => {
-  assert.match(styles, /grid-template-columns:230px minmax\(430px,1fr\) minmax\(420px,560px\)/);
-  assert.match(html, /<main class="workspace">[\s\S]*?<aside class="flow-panel">[\s\S]*?<section class="editor-panel">[\s\S]*?<aside class="preview-panel">/);
+  assert.match(styles, /grid-template-columns:268px minmax\(380px,1fr\) minmax\(420px,560px\)/);
+  assert.match(html, /<main class="workspace"[^>]*>[\s\S]*?<aside class="flow-panel">[\s\S]*?<section class="editor-panel">[\s\S]*?<aside class="preview-panel">/);
 });
 
 test('uses a calm liturgical palette without external visual assets', () => {

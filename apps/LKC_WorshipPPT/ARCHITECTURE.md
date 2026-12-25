@@ -89,12 +89,12 @@ flowchart LR
 
 ### 4.1 外殼與互動層
 
-- `index.html`：工作台 DOM、工具列、三欄式版面、Firebase 解鎖對話框及腳本載入順序。
+- `index.html`：工作台 DOM、單行工具列（突出製作模板、禮拜日期、背景圖、行事曆帶入四個高頻項目，低頻設定收進 `#topbar-more-popover`）、三欄獨立捲動工作區、手機版 `流程 / 編輯 / 預覽` 分頁切換、Firebase 解鎖對話框及腳本載入順序。
 - `app.js`：建立 `sections` 與 `model`，提供基礎 editor、preview、狀態訊息、背景、草稿及匯出按鈕。
 - `template-profiles.js`：定義模板下拉選單背後的流程、資料來源、固定頁、母片資產、草稿 key、封面與檔名前綴。
 - `template-switch.css`：模板選單、雙欄禮文 editor／preview、聯合華語固定圖片及黑底頁樣式。
 - `style.css`：三欄工作區及基本表單。
-- `theme.css`：色彩、表面層次、忙碌遮罩、可及性與 reduced-motion。
+- `theme.css`：色彩、表面層次、工作室外殼重排（`topbar`、`flow-panel`、`editor-panel`、`preview-panel` 外框、不裁切的 `#layout-floating-panel`、手機版分頁與底部抽屜）、忙碌遮罩、可及性與 reduced-motion（不改動任何投影片畫布樣式）。
 - `format.css`、`reference-layout.css`：投影片模板的基礎視覺與來源 PPT 對齊。
 - `layout-groups.css`：章節導覽、選取狀態、懸浮版面面板及解鎖介面。
 - `pptx-library.css`、`sync-opacity.css`、`color-controls.css`：匯入物件、白底透明度與色彩控制。
@@ -375,7 +375,7 @@ PPTX 本質是 ZIP。`pptx-library.js` 使用 JSZip 與 DOMParser：
 Canvas 並非 PowerPoint 的文字排版引擎，依座標重畫也無法保證原檔呈現。所有 `kind: hymn` 與 `kind: response` 資料庫來源保留原始 ZIP；Canvas 僅產生近似預覽。此規則涵蓋會前聖詩、聖詩一／二、祈禱詩、奉獻詩、頌榮、阿們頌及啟應文，台語與聯合台語共用。
 
 - 頁碼順序由 `presentation.xml` 的 `sldIdLst` 決定，而非 slide 檔名的數字順序。
-- 匯出前 `ensureNativeLibrarySources()` 補載來源。舊草稿不能將點陣圖片當成原檔；來源缺失時停止輸出。預覽繪製失敗不阻止有效原檔輸出。
+- 匯出前 `ensureNativeLibrarySources()` 補載來源。舊草稿不能將點陣圖片當成原檔；來源缺失或載入失敗時略過該段（含其章節標題頁）並繼續匯出其餘投影片，匯出後提示略過筆數。預覽繪製失敗不阻止有效原檔輸出。
 - PptxGenJS 為來源頁建立只含背景及既有白色遮罩的佔位頁。`native-pptx.js` 用原始 slide XML 取代內容，再把佔位頁背景及遮罩放在來源物件下方。
 - 原始物件 XML 不經座標、字級、行距、群組版面或全域文字／圖片縮放改寫；啟應文標題也保留原始設定。
 - 母片、版面、主題、媒體等依 relationship 複製並重接路徑。母片與版面使用不衝突的數字 ID；每個插入頁有獨立備忘稿及正確的 slide 反向關聯，支援同一聖詩重複出現。

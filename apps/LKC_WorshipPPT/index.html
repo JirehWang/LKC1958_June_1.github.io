@@ -27,26 +27,49 @@
 <body>
   <div id="operation-overlay" class="operation-overlay" aria-hidden="true"><div class="operation-loader"><div class="operation-loader-icon" aria-hidden="true">📖</div><div class="operation-loader-text">運作中…</div></div></div>
   <header class="topbar">
-    <div class="brand" style="white-space:nowrap" aria-label="林口教會 禮拜PPT產生器">林口教會 <span>/ 禮拜PPT產生器</span></div>
+    <div class="brand" style="white-space:nowrap" aria-label="林口教會 禮拜PPT產生器">林口教會 <span>/ 禮拜PPT</span><span class="brand-ext">產生器</span></div>
     <div class="topbar-actions">
-      <label>製作模板 <select id="template-selector" aria-label="選擇禮拜 PPT 模板"><option value="taiwanese">台語</option><option value="joint-taiwanese">聯合－台語</option><option value="joint-mandarin">聯合－華語</option></select></label>
-      <label>禮拜日期 <input id="service-date" type="date"></label>
-      <label class="color-field">投影片底色 <input id="background-color" type="color" value="#ffffff" aria-label="投影片底色"></label>
-      <label class="upload button quiet">上傳背景圖<input id="background-image-upload" type="file" accept="image/png,image/jpeg,image/webp"></label>
-      <label class="sync-toolbar-option"><input id="sync-hymn-opacity-global" type="checkbox" checked><span>聖詩頁白底透明度同步</span></label>
-      <div class="output-scale-toolbar" aria-label="PPT 輸出比例">
-        <label>文字 %<input id="lg-output-text-scale" type="number" min="80" max="120" step="1" value="100"></label>
-        <label>圖片 %<input id="lg-output-image-scale" type="number" min="80" max="120" step="1" value="100"></label>
-        <button class="button quiet" id="layout-save-output-scale" type="button">儲存比例</button>
+      <div class="topbar-core" aria-label="常用設定與帶入">
+        <label class="topbar-field" title="製作模板"><span class="topbar-label-full">製作</span><span>模板</span><select id="template-selector" aria-label="選擇禮拜 PPT 模板"><option value="taiwanese">台語</option><option value="joint-taiwanese">聯合－台語</option><option value="joint-mandarin">聯合－華語</option></select></label>
+        <label class="topbar-field" title="禮拜日期"><span class="topbar-label-full">禮拜</span><span>日期</span><input id="service-date" type="date"></label>
+        <label class="upload button quiet" title="上傳背景圖片"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/></svg><span>背景圖</span><input id="background-image-upload" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <button class="button quiet" id="calendar-load" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>行事曆帶入</span></button>
       </div>
-      <button class="button quiet" id="calendar-load">從行事曆帶入</button>
-      <button class="button quiet" id="layout-panel-open">版面參數</button>
-      <button class="button quiet layout-lock-button" id="layout-lock-toggle" type="button" aria-pressed="false">版面設定已鎖定</button>
-      <button class="button" id="save-draft">儲存草稿</button>
-      <button class="button primary" id="export-ppt">匯出 PPTX</button>
+      <div class="topbar-end">
+        <button class="button quiet" id="layout-panel-open" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>版面參數</span></button>
+        <div class="topbar-more-wrap">
+          <button class="button quiet" id="topbar-more-btn" type="button" aria-expanded="false" aria-controls="topbar-more-popover" title="更多設定"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="more-label">設定</span></button>
+          <div id="topbar-more-popover" class="topbar-more-popover is-hidden" role="region" aria-label="進階與輸出設定">
+            <div class="popover-section">
+              <div class="popover-section-title">背景與透明度</div>
+              <label class="color-field popover-row"><span>投影片底色</span><input id="background-color" type="color" value="#ffffff" aria-label="投影片底色"></label>
+              <label class="sync-toolbar-option popover-check"><input id="sync-hymn-opacity-global" type="checkbox" checked><span>聖詩頁白底透明度同步</span></label>
+            </div>
+            <div class="popover-section">
+              <div class="popover-section-title">PPT 輸出比例</div>
+              <div class="output-scale-toolbar" aria-label="PPT 輸出比例">
+                <label>文字 %<input id="lg-output-text-scale" type="number" min="80" max="120" step="1" value="100"></label>
+                <label>圖片 %<input id="lg-output-image-scale" type="number" min="80" max="120" step="1" value="100"></label>
+                <button class="button quiet" id="layout-save-output-scale" type="button">儲存比例</button>
+              </div>
+            </div>
+            <div class="popover-section">
+              <div class="popover-section-title">全教會版面鎖定</div>
+              <button class="button quiet layout-lock-button popover-full-btn" id="layout-lock-toggle" type="button" aria-pressed="false">版面設定已鎖定</button>
+            </div>
+          </div>
+        </div>
+        <button class="button" id="save-draft" type="button">儲存草稿</button>
+        <button class="button primary" id="export-ppt" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>匯出 PPTX</span></button>
+      </div>
     </div>
   </header>
-  <main class="workspace">
+  <nav class="mobile-pane-tabs" id="mobile-pane-tabs" aria-label="工作區切換">
+    <button type="button" data-pane-btn="flow" aria-pressed="false">流程</button>
+    <button type="button" data-pane-btn="editor" class="is-active" aria-pressed="true">編輯</button>
+    <button type="button" data-pane-btn="preview" aria-pressed="false">預覽</button>
+  </nav>
+  <main class="workspace" data-mobile-pane="editor">
     <aside class="flow-panel"><div class="flow-heading"><p id="template-name">台語主日禮拜</p><strong>製作流程</strong><small>點頁面瀏覽 · 勾選頁面調整版面</small></div><nav id="flow-list" aria-label="禮拜流程"></nav></aside>
     <section class="editor-panel"><div class="panel-heading"><p id="section-kind"></p><h1 id="section-title"></h1></div><form id="editor-form" novalidate></form><p class="save-state" id="save-state" role="status" aria-live="polite" aria-atomic="true" data-state="idle">尚未儲存</p></section>
     <aside class="preview-panel"><div class="preview-heading"><div><p>整份 PPT 預覽</p><strong id="preview-name"></strong></div><div class="page-nav"><button id="page-prev">上一頁</button><span id="slide-count">1 / 1</span><button id="page-next">下一頁</button></div></div><div class="slide-frame"><div class="slide-background"></div><div class="slide-content" id="slide-content"></div></div><div class="preview-note">背景可使用純色或自行上傳圖片，不包含固定文字；標題與內文字色可在「版面參數」中分別調整。</div></aside>
@@ -78,7 +101,7 @@
   <script src="source-reminders.js?v=20261017c"></script>
     <script src="app.js?v=20261009b"></script>
   <script src="content-generators.js?v=20261017c"></script>
-  <script src="ppt-library-integration.js?v=20261128a"></script>
+  <script src="ppt-library-integration.js?v=20261214a"></script>
   <script src="calendar-integration.js?v=20261017c"></script>
   <script src="ppt-format-preview.js?v=20261010b"></script>
   <script src="fixed-page-editor.js?v=20260918a"></script>
@@ -93,6 +116,56 @@
       if (globalHymnOpacitySync) globalHymnOpacitySync.onchange = event => {
         if (window.setHymnOpacitySyncEnabled) window.setHymnOpacitySyncEnabled(event.target.checked);
       };
+
+      const moreBtn = document.getElementById('topbar-more-btn');
+      const morePopover = document.getElementById('topbar-more-popover');
+      if (moreBtn && morePopover) {
+        const closePopover = () => {
+          morePopover.classList.add('is-hidden');
+          moreBtn.setAttribute('aria-expanded', 'false');
+        };
+        moreBtn.addEventListener('click', event => {
+          event.stopPropagation();
+          const willOpen = morePopover.classList.contains('is-hidden');
+          morePopover.classList.toggle('is-hidden', !willOpen);
+          moreBtn.setAttribute('aria-expanded', String(willOpen));
+        });
+        document.addEventListener('click', event => {
+          if (!morePopover.classList.contains('is-hidden') && !morePopover.contains(event.target) && !moreBtn.contains(event.target)) closePopover();
+        });
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape' && !morePopover.classList.contains('is-hidden')) { closePopover(); moreBtn.focus(); }
+        });
+      }
+
+      const workspaceEl = document.querySelector('.workspace');
+      const paneTabs = document.getElementById('mobile-pane-tabs');
+      if (workspaceEl && paneTabs) {
+        paneTabs.addEventListener('click', event => {
+          const btn = event.target.closest('[data-pane-btn]');
+          if (!btn) return;
+          const pane = btn.dataset.paneBtn;
+          workspaceEl.dataset.mobilePane = pane;
+          paneTabs.querySelectorAll('[data-pane-btn]').forEach(item => {
+            const active = item.dataset.paneBtn === pane;
+            item.classList.toggle('is-active', active);
+            item.setAttribute('aria-pressed', String(active));
+          });
+        });
+      }
+
+      const bgUpload = document.getElementById('background-image-upload');
+      if (bgUpload) {
+        bgUpload.addEventListener('change', () => {
+          const labelEl = bgUpload.closest('.upload');
+          if (!labelEl) return;
+          const textSpan = labelEl.querySelector('span');
+          const file = bgUpload.files && bgUpload.files[0];
+          labelEl.classList.toggle('has-file', Boolean(file));
+          if (textSpan) textSpan.textContent = file ? '已選背景' : '背景圖';
+          if (file) labelEl.title = '已選背景圖：' + file.name;
+        });
+      }
   </script>
 </body>
 </html>
