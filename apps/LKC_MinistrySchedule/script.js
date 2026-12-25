@@ -2876,9 +2876,15 @@ function showBulletinBoard() {
   document.getElementById('bulletinModalLabel').innerText = `📋 ${activeGroupName} - 排班佈告欄`;
 
   const closeBtn = document.getElementById('modalCloseBtn');
+  const modalEl = document.getElementById('bulletinModal');
   if (isEditorUnlocked) {
     closeBtn.innerText = "✖ 關閉預覽";
     closeBtn.classList.replace('btn-warning', 'btn-secondary');
+    if (modalEl && modalEl.classList) modalEl.classList.remove('bulletin-locked-mode');
+    if (document.body && document.body.classList) document.body.classList.remove('bulletin-locked-active');
+  } else {
+    if (modalEl && modalEl.classList) modalEl.classList.add('bulletin-locked-mode');
+    if (document.body && document.body.classList) document.body.classList.add('bulletin-locked-active');
   }
 
   if (!bulletinModalInstance) {
@@ -2888,7 +2894,6 @@ function showBulletinBoard() {
     });
   }
 
-  const modalEl = document.getElementById('bulletinModal');
   if (modalEl) {
     if (!modalEl._dateFilterRestoreListener) {
       modalEl._dateFilterRestoreListener = () => _ms_restoreDateFilterFromBulletin();
@@ -2975,6 +2980,9 @@ async function submitUnlockVerifyCode() {
   if (isVerified) {
     isEditorUnlocked = true;
     getSessionMgr().setUnlocked(currentId);
+    const bModal = document.getElementById('bulletinModal');
+    if (bModal && bModal.classList) bModal.classList.remove('bulletin-locked-mode');
+    if (document.body && document.body.classList) document.body.classList.remove('bulletin-locked-active');
     
     if (unlockVerifyModalInstance) unlockVerifyModalInstance.hide();
     if (bulletinModalInstance) bulletinModalInstance.hide();

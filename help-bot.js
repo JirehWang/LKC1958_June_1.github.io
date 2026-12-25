@@ -67,6 +67,13 @@
       surfaceSoft: '#eaf5ee',
       spot: '#3b9ed4'
     },
+    LKC_worship_admin: {
+      accent: '#006030',
+      accentBright: '#0b7a42',
+      accentDeep: '#004522',
+      surfaceSoft: '#eaf5ee',
+      spot: '#3b9ed4'
+    },
     LKC_SpiritualGifts: {
       accent: '#1e6b58',
       accentBright: '#3a8c77',
@@ -406,20 +413,20 @@
       '  justify-content: center;',
       '  flex-shrink: 0;',
       '}',
-      '.lkc-hb-title {',
+      '#' + ROOT_ID + ' .lkc-hb-title {',
       '  margin: 0;',
       '  font-size: 0.98rem;',
       '  font-weight: 700;',
       '  line-height: 1.25;',
-      '  color: #ffffff;',
+      '  color: #ffffff !important;',
       '  white-space: nowrap;',
       '  overflow: hidden;',
       '  text-overflow: ellipsis;',
       '}',
-      '.lkc-hb-subtitle {',
+      '#' + ROOT_ID + ' .lkc-hb-subtitle {',
       '  margin: 2px 0 0;',
       '  font-size: 0.74rem;',
-      '  color: rgba(255, 255, 255, 0.86);',
+      '  color: rgba(255, 255, 255, 0.86) !important;',
       '  white-space: nowrap;',
       '  overflow: hidden;',
       '  text-overflow: ellipsis;',
@@ -733,11 +740,11 @@
       '  font-size: 0.78rem;',
       '  font-weight: 800;',
       '}',
-      '.lkc-hb-tour-title {',
+      '#' + ROOT_ID + ' .lkc-hb-tour-title {',
       '  margin: 0 0 6px;',
       '  font-size: 0.96rem;',
       '  font-weight: 700;',
-      '  color: var(--lkc-hb-ink);',
+      '  color: var(--lkc-hb-ink) !important;',
       '}',
       '.lkc-hb-tour-text {',
       '  margin: 0;',
@@ -1301,12 +1308,17 @@
         state.selectedTaskId = '';
       }
 
-      // View switcher bar (lets users peek at other pages too)
-      if (state.data.views.length > 1) {
+      // View switcher bar (hidden when active view sets match.isolateWhenActive,
+      // and omits isolated guest-only views when another view is active)
+      var hideViewBar = !!(view && view.match && view.match.isolateWhenActive);
+      var switchableViews = state.data.views.filter(function (v) {
+        return !(v.match && v.match.isolateWhenActive);
+      });
+      if (!hideViewBar && switchableViews.length > 1) {
         var viewBar = doc.createElement('div');
         viewBar.className = 'lkc-hb-view-bar';
         viewBar.setAttribute('aria-label', '切換頁面說明');
-        state.data.views.forEach(function (v) {
+        switchableViews.forEach(function (v) {
           var pill = doc.createElement('button');
           pill.type = 'button';
           pill.className = 'lkc-hb-pill' + (view && v.id === view.id ? ' is-active' : '');

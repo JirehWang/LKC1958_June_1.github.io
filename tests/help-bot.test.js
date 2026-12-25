@@ -13,6 +13,7 @@ const WORSHIP_PPT_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_WorshipPPT.j
 const MASTER_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_MasterSchedule.json');
 const NEW_FAMILY_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_NewFamily.json');
 const WORSHIP_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_worship.json');
+const WORSHIP_ADMIN_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_worship_admin.json');
 const GIFTS_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_SpiritualGifts.json');
 const GIFTS_DIR_DATA_PATH = path.join(ROOT_DIR, 'help-data', 'LKC_SpiritualGifts_Directory.json');
 const INDEX_PATH = path.join(ROOT_DIR, 'apps', 'LKC_SundayserviceAttendance', 'index.html');
@@ -310,7 +311,17 @@ test('LKC_MinistrySchedule help JSON passes strict schema, link, and final-step 
   const data = JSON.parse(fs.readFileSync(MINISTRY_DATA_PATH, 'utf8'));
   assert.deepEqual(HelpBot.validateHelpData(data), []);
   assert.equal(data.system, 'LKC_MinistrySchedule');
-  assert.equal(data.views.length, 3);
+  assert.equal(data.views.length, 4);
+  assert.equal(data.views[0].id, 'bulletinGuest');
+  assert.equal(data.views[0].match.isolateWhenActive, true);
+
+  // Guest bulletin view must only link to its own guest tasks
+  const guestTaskIds = new Set(data.views[0].tasks.map(t => t.id));
+  for (const task of data.views[0].tasks) {
+    for (const nextId of task.next || []) {
+      assert.ok(guestTaskIds.has(nextId), `Guest task ${task.id} links outside bulletinGuest: ${nextId}`);
+    }
+  }
 
   const missingFinal = [];
   for (const view of data.views) {
@@ -326,6 +337,44 @@ test('LKC_MinistrySchedule help JSON passes strict schema, link, and final-step 
     }
   }
   assert.deepEqual(missingFinal, []);
+});
+
+test('LKC_MinistrySchedule isolates bulletinGuest view before login and hides guest pill when logged in', () => {
+  const data = JSON.parse(fs.readFileSync(MINISTRY_DATA_PATH, 'utf8'));
+  const collectClass = (node, cls, out = []) => {
+    if (!node) return out;
+    if (node.className && String(node.className).includes(cls)) out.push(node);
+    for (const c of node.children || []) collectClass(c, cls, out);
+    return out;
+  };
+
+  // Before login: unauthenticated bulletin modal open -> isolated, NO view-switcher pills
+  {
+    const { doc, win } = createMockDoc({
+      visibleSelectors: [
+        { selector: '#bulletinModal.show #modalCloseBtn.btn-warning' },
+        { selector: '#reportSection' }
+      ]
+    });
+    const bot = HelpBot.createController({ document: doc, window: win, data });
+    bot.open();
+    assert.equal(bot.getState().activeViewId, 'bulletinGuest');
+    assert.equal(collectClass(doc.body, 'lkc-hb-view-bar').length, 0);
+  }
+
+  // Logged in / lobby: bulletin guest modal not active -> view bar shown without guest pill
+  {
+    const { doc, win } = createMockDoc({
+      visibleSelectors: [{ selector: '#adminMain' }]
+    });
+    const bot = HelpBot.createController({ document: doc, window: win, data });
+    bot.open();
+    assert.equal(bot.getState().activeViewId, 'adminMain');
+    const bars = collectClass(doc.body, 'lkc-hb-view-bar');
+    assert.equal(bars.length, 1);
+    const pillLabels = bars[0].children.map(p => p.textContent);
+    assert.deepEqual(pillLabels, ['目錄大廳', '建立分頁', '排班編輯']);
+  }
 });
 
 test('LKC_MinistrySchedule mounts help-bot only on index.html (not groupboard or verse_view)', () => {
@@ -514,52 +563,77 @@ test('LKC_NewFamily mounts help-bot only on index.html (not public board.html)',
   assert.doesNotMatch(boardHtml, /help-bot\.js/);
 });
 
-test('LKC_worship help JSON passes strict schema, link, and final-step highlight invariants', () => {
-  const data = JSON.parse(fs.readFileSync(WORSHIP_DATA_PATH, 'utf8'));
-  assert.deepEqual(HelpBot.validateHelpData(data), []);
-  assert.equal(data.system, 'LKC_worship');
-  assert.equal(data.views.length, 7);
+test('LKC_worship help JSONs split public index from admin/songs and keep final-step highlights', () => {
+  const pubRaw = fs.readFileSync(WORSHIP_DATA_PATH, 'utf8');
+  const pubData = JSON.parse(pubRaw);
+  assert.deepEqual(HelpBot.validateHelpData(pubData), []);
+  assert.equal(pubData.system, 'LKC_worship');
+  assert.equal(pubData.views.length, 1);
+  assert.equal(pubData.views[0].id, 'public');
 
-  const missingFinal = [];
-  for (const view of data.views) {
-    for (const task of view.tasks) {
-      const hasAnyTarget = task.steps.some(s =>
-        s && typeof s === 'object' && (s.selector || (Array.isArray(s.selectors) && s.selectors.length > 0))
-      );
-      if (!hasAnyTarget) continue;
-      const last = task.steps[task.steps.length - 1];
-      const lastHasTarget = last && typeof last === 'object' &&
-        (last.selector || (Array.isArray(last.selectors) && last.selectors.length > 0));
-      if (!lastHasTarget) missingFinal.push(`${view.id}:${task.id}`);
-    }
+  for (const forbidden of ['admin.html', 'worship_songs.html', '團員名單', '位置與同工', '服事安排預覽', '行事曆連結', '敬拜曲目']) {
+    assert.equal(pubRaw.includes(forbidden), false, `Public LKC_worship.json must not contain "${forbidden}"`);
   }
-  assert.deepEqual(missingFinal, []);
+
+  const admData = JSON.parse(fs.readFileSync(WORSHIP_ADMIN_DATA_PATH, 'utf8'));
+  assert.deepEqual(HelpBot.validateHelpData(admData), []);
+  assert.equal(admData.system, 'LKC_worship_admin');
+  assert.equal(admData.views.length, 6);
+
+  for (const [label, data] of [['public', pubData], ['admin', admData]]) {
+    const missingFinal = [];
+    for (const view of data.views) {
+      for (const task of view.tasks) {
+        const hasAnyTarget = task.steps.some(s =>
+          s && typeof s === 'object' && (s.selector || (Array.isArray(s.selectors) && s.selectors.length > 0))
+        );
+        if (!hasAnyTarget) continue;
+        const last = task.steps[task.steps.length - 1];
+        const lastHasTarget = last && typeof last === 'object' &&
+          (last.selector || (Array.isArray(last.selectors) && last.selectors.length > 0));
+        if (!lastHasTarget) missingFinal.push(`${label}:${view.id}:${task.id}`);
+      }
+    }
+    assert.deepEqual(missingFinal, []);
+  }
 });
 
-test('all 3 LKC_worship HTML pages mount help-bot.js and worship_songs offsets above #saveAllBtn', () => {
-  for (const pagePath of WORSHIP_PAGES) {
+test('all 3 LKC_worship HTML pages mount split public/admin help JSONs and worship_songs offsets above #saveAllBtn', () => {
+  const pubHtml = fs.readFileSync(WORSHIP_PAGES[0], 'utf8');
+  assert.match(pubHtml, /src="\.\.\/\.\.\/help-bot\.js"/);
+  assert.match(pubHtml, /data-help-system="LKC_worship"/);
+  assert.match(pubHtml, /data-help-src="\.\.\/\.\.\/help-data\/LKC_worship\.json"/);
+
+  for (const pagePath of WORSHIP_PAGES.slice(1)) {
     const html = fs.readFileSync(pagePath, 'utf8');
     assert.match(html, /src="\.\.\/\.\.\/help-bot\.js"/, `Missing help-bot.js in ${pagePath}`);
-    assert.match(html, /data-help-system="LKC_worship"/, `Missing system attr in ${pagePath}`);
-    assert.match(html, /data-help-src="\.\.\/\.\.\/help-data\/LKC_worship\.json"/, `Missing src attr in ${pagePath}`);
+    assert.match(html, /data-help-system="LKC_worship_admin"/, `Missing admin system attr in ${pagePath}`);
+    assert.match(html, /data-help-src="\.\.\/\.\.\/help-data\/LKC_worship_admin\.json"/, `Missing admin src attr in ${pagePath}`);
   }
   const songsHtml = fs.readFileSync(WORSHIP_PAGES[2], 'utf8');
   assert.match(songsHtml, /#lkc-help-bot-root\s*\{[^}]*--lkc-hb-bottom:\s*86px;/);
 });
 
-test('detectActiveViewId matches LKC_worship multi-page URLs and admin SPA tabs', () => {
-  const data = JSON.parse(fs.readFileSync(WORSHIP_DATA_PATH, 'utf8'));
-  const pathCases = [
+test('detectActiveViewId matches LKC_worship public URL and admin/songs views', () => {
+  const pubData = JSON.parse(fs.readFileSync(WORSHIP_DATA_PATH, 'utf8'));
+  const admData = JSON.parse(fs.readFileSync(WORSHIP_ADMIN_DATA_PATH, 'utf8'));
+  for (const [pathname, expectedView] of [
     ['/apps/LKC_worship/', 'public'],
-    ['/apps/LKC_worship/index.html', 'public'],
-    ['/apps/LKC_worship/worship_songs.html', 'songs']
-  ];
-  for (const [pathname, expectedView] of pathCases) {
+    ['/apps/LKC_worship/index.html', 'public']
+  ]) {
     const { doc, win } = createMockDoc();
     win.location = { pathname };
-    const bot = HelpBot.createController({ document: doc, window: win, data });
+    const bot = HelpBot.createController({ document: doc, window: win, data: pubData });
     bot.open();
     assert.equal(bot.getState().activeViewId, expectedView, `Expected ${pathname} -> ${expectedView}`);
+  }
+
+  {
+    const { doc, win } = createMockDoc();
+    win.location = { pathname: '/apps/LKC_worship/worship_songs.html' };
+    const bot = HelpBot.createController({ document: doc, window: win, data: admData });
+    bot.open();
+    assert.equal(bot.getState().activeViewId, 'songs');
   }
 
   const tabCases = [
@@ -572,7 +646,7 @@ test('detectActiveViewId matches LKC_worship multi-page URLs and admin SPA tabs'
   for (const [visibleSelector, expectedView] of tabCases) {
     const { doc, win } = createMockDoc({ visibleSelectors: [{ selector: visibleSelector }] });
     win.location = { pathname: '/apps/LKC_worship/admin.html' };
-    const bot = HelpBot.createController({ document: doc, window: win, data });
+    const bot = HelpBot.createController({ document: doc, window: win, data: admData });
     bot.open();
     assert.equal(bot.getState().activeViewId, expectedView, `Expected admin.html (${visibleSelector}) -> ${expectedView}`);
   }
@@ -665,7 +739,7 @@ test('detectActiveViewId matches LKC_SpiritualGifts URLs and SPA views', () => {
 });
 
 test('no help-data JSON contains raw markdown backticks in user-facing text', () => {
-  for (const filePath of [DATA_PATH, GROUP_DATA_PATH, MINISTRY_DATA_PATH, BULLETIN_DATA_PATH, WORSHIP_PPT_DATA_PATH, MASTER_DATA_PATH, NEW_FAMILY_DATA_PATH, WORSHIP_DATA_PATH, GIFTS_DATA_PATH, GIFTS_DIR_DATA_PATH]) {
+  for (const filePath of [DATA_PATH, GROUP_DATA_PATH, MINISTRY_DATA_PATH, BULLETIN_DATA_PATH, WORSHIP_PPT_DATA_PATH, MASTER_DATA_PATH, NEW_FAMILY_DATA_PATH, WORSHIP_DATA_PATH, WORSHIP_ADMIN_DATA_PATH, GIFTS_DATA_PATH, GIFTS_DIR_DATA_PATH]) {
     const raw = fs.readFileSync(filePath, 'utf8');
     assert.equal(raw.includes('`'), false, `Found raw backtick in ${path.basename(filePath)}`);
   }
@@ -683,10 +757,14 @@ test('every integrated system has a distinct matching Little Angel color theme',
     'LKC_worship',
     'LKC_SpiritualGifts'
   ];
-  // Directory intentionally shares the SpiritualGifts brand palette
+  // Directory/admin variants intentionally share their parent system's brand palette
   assert.deepEqual(
     HelpBot.resolveTheme('LKC_SpiritualGifts_Directory'),
     HelpBot.resolveTheme('LKC_SpiritualGifts')
+  );
+  assert.deepEqual(
+    HelpBot.resolveTheme('LKC_worship_admin'),
+    HelpBot.resolveTheme('LKC_worship')
   );
   const accents = new Set();
   for (const key of systems) {

@@ -4,6 +4,119 @@
   "version": "2026-12-25",
   "views": [
     {
+      "id": "bulletinGuest",
+      "title": "排班佈告欄",
+      "shortTitle": "佈告欄",
+      "match": {
+        "visibleSelector": "#bulletinModal.show #modalCloseBtn.btn-warning",
+        "isolateWhenActive": true
+      },
+      "tasks": [
+        {
+          "id": "min-guest-rolling",
+          "label": "怎麼快速切換「未來 3 個月／近 3 個月」？",
+          "summary": "點擊上方綠色膠囊按鈕**「未來 3 個月／近 3 個月」**即可一鍵切換顯示範圍。",
+          "steps": [
+            {
+              "title": "點選三個月快速範圍",
+              "text": "亮綠底代表啟用中，再點一次可取消或搭配其他年度／季度篩選。",
+              "selector": "#bulletinModal #recentThreeMonthsToggle",
+              "fallbackSelector": "#bulletinModal #dateFilterToggle"
+            }
+          ],
+          "next": ["min-guest-quarter", "min-guest-range"]
+        },
+        {
+          "id": "min-guest-quarter",
+          "label": "怎麼依年度、季度或「全年」檢視排班？",
+          "summary": "先選**年份與季度**再按**「套用季度」**，或直接點**「全年」**一次看完整年度。",
+          "steps": [
+            {
+              "title": "1. 選擇年度與季度並套用",
+              "text": "調整年份與季度後點**「套用季度」**，或點右側**「全年」**看整年排班。",
+              "selectors": [
+                "#bulletinModal #dateQuickYear",
+                "#bulletinModal #dateQuickQuarter",
+                "#bulletinModal button[onclick=\"applyQuarterDateFilter()\"]",
+                "#bulletinModal button[onclick=\"applyYearDateFilter()\"]"
+              ],
+              "fallbackSelector": "#bulletinModal #dateFilterToggle"
+            },
+            {
+              "title": "2. 查看篩選後的佈告欄卡片",
+              "text": "下方卡片清單會立即更新成所選季度或全年的聚會安排。",
+              "selector": "#bulletinCards"
+            }
+          ],
+          "next": ["min-guest-range", "min-guest-copy"]
+        },
+        {
+          "id": "min-guest-range",
+          "label": "怎麼用自訂日期區間篩選或清除條件？",
+          "summary": "設定**開始日期與結束日期**後按**「篩選」**；想重設條件就按紅色**「清除」**。",
+          "steps": [
+            {
+              "title": "1. 設定日期區間並篩選／清除",
+              "text": "填入起訖日期後點**「篩選」**；若想取消篩選看全部，按右側紅色**「清除」**。",
+              "selectors": [
+                "#bulletinModal #startDate",
+                "#bulletinModal #endDate",
+                "#bulletinModal button[onclick=\"filterByDate()\"]",
+                "#bulletinModal button[onclick=\"clearDateFilter()\"]"
+              ],
+              "fallbackSelector": "#bulletinModal #dateFilterToggle"
+            },
+            {
+              "title": "2. 確認顯示結果",
+              "text": "下方會只顯示符合該日期區間的聚會與服事卡片。",
+              "selector": "#bulletinCards"
+            }
+          ],
+          "next": ["min-guest-rolling", "min-guest-excel"]
+        },
+        {
+          "id": "min-guest-copy",
+          "label": "怎麼把某週的聚會服事複製到群組？",
+          "summary": "點擊任一張聚會卡片右上角的**「複製」**按鈕，就能直接貼到 LINE 群組通知。",
+          "steps": [
+            {
+              "title": "點擊卡片右上「複製」",
+              "text": "每一張聚會卡片都有**「複製」**按鈕，點一下即可複製該日聚會與服事名單。",
+              "selector": "#bulletinCards .btn-copy-glass-card",
+              "fallbackSelector": "#bulletinCards"
+            }
+          ],
+          "next": ["min-guest-excel", "min-guest-quarter"]
+        },
+        {
+          "id": "min-guest-excel",
+          "label": "怎麼下載這份排班表的 Excel 檔？",
+          "summary": "點擊佈告欄視窗左下角綠色**「下載 Excel」**按鈕，即可匯出目前這份排班表。",
+          "steps": [
+            {
+              "title": "點擊下載 Excel",
+              "text": "點選左下角**「下載 Excel」**即可將排班表下載到裝置保存或列印。",
+              "selector": "#bulletinModal button[onclick=\"downloadExcel()\"]"
+            }
+          ],
+          "next": ["min-guest-copy", "min-guest-unlock"]
+        },
+        {
+          "id": "min-guest-unlock",
+          "label": "我要修改這份排班表，怎麼進入編輯？",
+          "summary": "點擊佈告欄視窗右下角金色**「進入編輯 (需輸入 ID)」**，輸入專屬驗證 ID 後即可進入編輯畫面。",
+          "steps": [
+            {
+              "title": "點擊進入編輯（需輸入 ID）",
+              "text": "如果您是負責編輯的同工，請點此按鈕並輸入專屬 ID 解鎖；一般檢視者直接瀏覽與下載即可。",
+              "selector": "#bulletinModal #modalCloseBtn"
+            }
+          ],
+          "next": ["min-guest-rolling", "min-guest-excel"]
+        }
+      ]
+    },
+    {
       "id": "adminMain",
       "title": "目錄大廳",
       "shortTitle": "目錄大廳",
