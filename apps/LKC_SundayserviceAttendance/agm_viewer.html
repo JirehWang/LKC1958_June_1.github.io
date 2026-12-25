@@ -1,74 +1,166 @@
 <script type="module" src="../../firebase/observability-browser.js"></script>
 <style>
+  /* 泉水主題 — 會員大會即時觀看精修樣式（保留所有唯讀同步邏輯） */
+  .av-svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -2px;
+  }
+  .av-svg--lg { width: 19px; height: 19px; }
+
   .agm-viewer-card {
-    background: rgba(255, 255, 255, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.7);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-soft);
-    backdrop-filter: blur(16px);
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 20px;
+    box-shadow: 0 12px 32px rgba(14, 72, 92, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .agm-viewer-title {
+    font-family: var(--font-display, 'Noto Serif TC', serif);
+    font-size: 1.24rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
   }
   .agm-viewer-stat {
-    background: rgba(255, 255, 255, 0.78);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    padding: 12px;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(14, 116, 144, 0.12);
+    border-radius: 16px;
+    padding: 14px;
     min-height: 88px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(14, 72, 92, 0.04);
   }
-  .agm-viewer-stat-value { font-size: 1.55rem; line-height: 1; font-weight: 800; color: var(--text-primary); }
-  .agm-viewer-stat-label { font-size: .76rem; color: var(--text-secondary); font-weight: 700; margin-top: 8px; }
+  .agm-viewer-stat::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 14px;
+    bottom: 14px;
+    width: 3.5px;
+    border-radius: 0 4px 4px 0;
+    background: var(--av-accent, var(--color-teal));
+  }
+  .agm-viewer-stat-value {
+    font-size: 1.6rem;
+    line-height: 1.1;
+    font-weight: 800;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .agm-viewer-stat-label { font-size: .78rem; color: #4f6f7b; font-weight: 700; margin-top: 8px; }
   .agm-viewer-member-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
   .agm-viewer-member {
     min-height: 62px;
-    padding: 8px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-color);
-    background: rgba(255, 255, 255, .82);
+    padding: 9px 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(14, 116, 144, 0.12);
+    background: linear-gradient(165deg, #ffffff 0%, #f4f9fb 100%);
+    box-shadow: 0 2px 8px rgba(14, 72, 92, 0.03);
   }
-  .agm-viewer-member.present { background: rgba(16, 185, 129, .14); border-color: rgba(16, 185, 129, .34); }
-  .agm-viewer-member.leave { background: rgba(245, 158, 11, .13); border-color: rgba(245, 158, 11, .38); }
-  .agm-viewer-member-name { font-weight: 700; color: var(--text-primary); font-size: .86rem; }
-  .agm-viewer-member-status { font-size: .7rem; color: var(--text-secondary); margin-top: 4px; }
-  .agm-viewer-readonly { color: var(--color-teal-hover); background: rgba(6, 182, 212, .1); border-radius: 999px; padding: 5px 10px; font-size: .75rem; font-weight: 800; }
+  .agm-viewer-member.present {
+    background: linear-gradient(160deg, #ecfdf5 0%, #d1fae5 100%);
+    border-color: rgba(16, 185, 129, 0.38);
+  }
+  .agm-viewer-member.leave {
+    background: linear-gradient(160deg, #fffbeb 0%, #fef3c7 100%);
+    border-color: rgba(217, 119, 6, 0.38);
+  }
+  .agm-viewer-member-name { font-weight: 600; color: var(--text-primary); font-size: .88rem; letter-spacing: 0.02em; }
+  .agm-viewer-member-status { font-size: .72rem; color: #5c7884; margin-top: 3px; font-weight: 500; }
+  .agm-viewer-readonly {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #0e7490;
+    background: rgba(8, 145, 178, 0.10);
+    border: 1px solid rgba(8, 145, 178, 0.22);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: .78rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .av-select {
+    background-color: #f3f9fb !important;
+    border: 1px solid rgba(14, 116, 144, 0.14) !important;
+    border-radius: 11px !important;
+    min-height: 40px;
+  }
+  .av-refresh-btn {
+    border-radius: 999px !important;
+    padding: 8px 16px !important;
+    font-size: 0.84rem !important;
+    font-weight: 600 !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #f2f8fa !important;
+    color: #2b5260 !important;
+    border: 1px solid rgba(14, 116, 144, 0.18) !important;
+    white-space: nowrap;
+  }
+  .av-refresh-btn:hover { background: #e5f3f7 !important; color: #0e7490 !important; }
   #agmViewerMemberList { max-height: calc(100vh - 390px); overflow-y: auto; }
 </style>
 
 <div class="agm-viewer-card p-3 mb-3">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
-      <h4 class="mb-1 fw-bold" style="color: var(--text-primary);">會員大會即時觀看</h4>
+      <h4 class="mb-1 agm-viewer-title">
+        <svg class="av-svg av-svg--lg" style="color: var(--color-green);" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/><path d="m6 11 2.5 0 1.5-3 2 6 1.5-3H18"/></svg>
+        <span>會員大會即時觀看</span>
+      </h4>
       <div id="agmViewerSessionLabel" class="small text-secondary">請選擇要觀看的場次</div>
     </div>
-    <span class="agm-viewer-readonly">📺 唯讀介面</span>
+    <span class="agm-viewer-readonly">
+      <svg class="av-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+      唯讀介面
+    </span>
   </div>
 
   <div class="row g-2 align-items-end">
     <div class="col-12 col-md-8">
       <label for="agmViewerSessionSelect" class="form-label small text-secondary fw-bold mb-1">場次名稱</label>
-      <select id="agmViewerSessionSelect" class="form-select border-0" onchange="selectAgmViewerSession(this.value)">
+      <select id="agmViewerSessionSelect" class="form-select av-select" onchange="selectAgmViewerSession(this.value)">
         <option value="">載入場次中…</option>
       </select>
     </div>
     <div class="col-12 col-md-auto">
-      <button class="btn btn-sm btn-outline-secondary fw-bold" onclick="refreshAgmViewer()" style="border-radius: 12px;">↻ 更新狀態</button>
+      <button class="btn av-refresh-btn" onclick="refreshAgmViewer()">
+        <svg class="av-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        更新狀態
+      </button>
     </div>
   </div>
 </div>
 
 <div class="agm-viewer-card p-3 mb-3">
-  <div class="d-flex justify-content-between align-items-center mb-2">
+  <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
     <span class="fw-bold" style="color: var(--text-primary);">即時成會進度</span>
-    <span id="agmViewerStatusBadge" class="badge bg-warning text-dark" style="border-radius: 999px;">等待選擇場次</span>
+    <span id="agmViewerStatusBadge" class="badge" style="border-radius: 999px; background: rgba(245, 158, 11, 0.16); color: #92400e; border: 1px solid rgba(217, 119, 6, 0.24); padding: 5px 11px;">等待選擇場次</span>
   </div>
-  <div class="progress mb-3" style="height: 11px; border-radius: 999px; background: rgba(15, 42, 53, .08);">
-    <div id="agmViewerProgressBar" class="progress-bar" style="width: 0%; background: var(--color-green);"></div>
+  <div class="progress mb-3" style="height: 10px; border-radius: 999px; background: rgba(14, 116, 144, 0.10);">
+    <div id="agmViewerProgressBar" class="progress-bar" style="width: 0%; background: linear-gradient(90deg, #0ea5c6, #0d9488); border-radius: 999px;"></div>
   </div>
   <div class="row g-2">
-    <div class="col-6 col-lg-3"><div class="agm-viewer-stat"><div id="agmViewerEligible" class="agm-viewer-stat-value">—</div><div class="agm-viewer-stat-label">應到（扣除請假）</div></div></div>
-    <div class="col-6 col-lg-3"><div class="agm-viewer-stat"><div id="agmViewerLeave" class="agm-viewer-stat-value" style="color: #9a6700;">—</div><div class="agm-viewer-stat-label">已請假</div></div></div>
-    <div class="col-6 col-lg-3"><div class="agm-viewer-stat"><div id="agmViewerPresent" class="agm-viewer-stat-value" style="color: var(--color-green);">—</div><div class="agm-viewer-stat-label">CAT_1 實到</div></div></div>
-    <div class="col-6 col-lg-3"><div class="agm-viewer-stat"><div id="agmViewerThreshold" class="agm-viewer-stat-value" style="color: var(--color-teal-hover);">—</div><div class="agm-viewer-stat-label">超過 50% 門檻</div></div></div>
+    <div class="col-6 col-lg-3"><div class="agm-viewer-stat" style="--av-accent: #365a68;"><div id="agmViewerEligible" class="agm-viewer-stat-value">—</div><div class="agm-viewer-stat-label">應到（扣除請假）</div></div></div>
+    <div class="col-6 col-lg-3"><div class="agm-viewer-stat" style="--av-accent: #d97706;"><div id="agmViewerLeave" class="agm-viewer-stat-value" style="color: #b45309;">—</div><div class="agm-viewer-stat-label">已請假</div></div></div>
+    <div class="col-6 col-lg-3"><div class="agm-viewer-stat" style="--av-accent: var(--color-green);"><div id="agmViewerPresent" class="agm-viewer-stat-value" style="color: var(--color-green);">—</div><div class="agm-viewer-stat-label">CAT_1 實到</div></div></div>
+    <div class="col-6 col-lg-3"><div class="agm-viewer-stat" style="--av-accent: var(--color-teal);"><div id="agmViewerThreshold" class="agm-viewer-stat-value" style="color: var(--color-teal-hover);">—</div><div class="agm-viewer-stat-label">超過 50% 門檻</div></div></div>
   </div>
-  <div id="agmViewerUpdatedAt" class="small text-secondary mt-3">尚未同步</div>
+  <div id="agmViewerUpdatedAt" class="small text-secondary mt-3" style="font-variant-numeric: tabular-nums;">尚未同步</div>
 </div>
 
 <div class="agm-viewer-card p-3">

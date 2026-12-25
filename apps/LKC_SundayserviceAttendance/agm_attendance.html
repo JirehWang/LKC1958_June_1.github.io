@@ -1,16 +1,64 @@
 <script type="module" src="../../firebase/observability-browser.js"></script>
 <style>
+  /* 泉水主題 — 會員大會（和會）點名系統精修樣式（保留所有場次同步、請假模式、QR 與成會計算邏輯） */
+  .agm-svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -2px;
+  }
+  .agm-svg--lg { width: 18px; height: 18px; }
+
+  .agm-shell {
+    background: rgba(255, 255, 255, 0.80) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.92) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 12px 32px rgba(14, 72, 92, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  }
+  .agm-title {
+    font-family: var(--font-display, 'Noto Serif TC', serif);
+    font-size: 1.24rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .agm-pill-btn {
+    border-radius: 999px !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    padding: 6px 13px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease, background-color 150ms ease;
+  }
+  .agm-pill-btn:active { transform: scale(0.97); }
+  .agm-pill-btn:hover { filter: brightness(1.03); }
+
   .agm-scroll-area {
     height: calc(100vh - 280px);
-    background: rgba(255, 255, 255, 0.52);
-    backdrop-filter: blur(4px);
-    padding: clamp(8px, 2%, 16px);
+    min-height: 260px;
+    background: rgba(244, 250, 252, 0.62);
+    backdrop-filter: blur(6px);
+    padding: clamp(10px, 2%, 16px);
     overflow-y: auto;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    border: 1px solid rgba(14, 116, 144, 0.12);
+    box-shadow: inset 0 2px 10px rgba(15, 42, 53, 0.03);
     box-sizing: border-box;
   }
-  
+
   #agmListBody {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(22%, 85px), 1fr));
@@ -18,148 +66,151 @@
   }
 
   .agm-item {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    padding: clamp(4px, 1%, 6px);
+    background: linear-gradient(165deg, #ffffff 0%, #f4f9fb 100%);
+    border: 1px solid rgba(14, 116, 144, 0.14);
+    border-radius: 12px;
+    padding: 5px 4px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    height: clamp(68px, 15vw, 90px);
-    transition: all 0.25s ease;
+    height: clamp(66px, 15vw, 86px);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, border-color 160ms ease;
     position: relative;
-    box-shadow: 0 2px 6px rgba(15, 42, 53, 0.03);
+    box-shadow: 0 3px 10px rgba(15, 42, 53, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.96);
     user-select: none;
+    overflow: hidden;
   }
-
-  .agm-item:active { transform: scale(0.95); }
+  .agm-item:active { transform: scale(0.96); }
   .agm-item:hover {
-    border-color: rgba(6, 182, 212, 0.42);
-    box-shadow: var(--shadow-hover);
+    border-color: rgba(8, 145, 178, 0.38);
+    transform: translateY(-1.5px);
+    box-shadow: 0 8px 18px rgba(14, 116, 144, 0.11);
   }
-  
   .agm-name {
-    font-size: clamp(0.85rem, 2.2vw, 1rem);
-    font-weight: 700;
+    font-size: clamp(0.84rem, 2.2vw, 0.98rem);
+    font-weight: 600;
+    letter-spacing: 0.03em;
     color: var(--text-primary);
     text-align: center;
-    line-height: 1.2;
+    line-height: 1.24;
   }
-
   .agm-cat-tag {
-    font-size: 0.65rem;
-    margin-top: 4px;
-    padding: 1px 5px;
-    border-radius: 8px;
+    font-size: 0.64rem;
+    font-weight: 600;
+    margin-top: 3px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(14, 116, 144, 0.07);
+    color: #365a68;
   }
 
   .agm-item.selected {
-    background: linear-gradient(135deg, var(--color-teal), var(--color-teal-hover)) !important;
-    color: white !important;
-    border-color: transparent;
-    box-shadow: 0 6px 16px rgba(6, 182, 212, 0.3);
+    background:
+      radial-gradient(95% 75% at 18% 0%, rgba(255, 255, 255, 0.22), transparent 64%),
+      linear-gradient(155deg, #0fa0bf 0%, #0b7e9a 58%, #096880 100%) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+    box-shadow: 0 8px 18px rgba(9, 104, 128, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.34);
   }
-  .agm-item.selected .agm-name { color: white !important; }
-  .agm-item.selected .agm-cat-tag { background: rgba(255, 255, 255, 0.2) !important; color: white !important; }
+  .agm-item.selected .agm-name { color: #ffffff !important; text-shadow: 0 1px 2px rgba(6, 58, 72, 0.22); }
+  .agm-item.selected .agm-cat-tag { background: rgba(255, 255, 255, 0.20) !important; color: #ffffff !important; }
   .agm-item.on-leave {
-    background: rgba(245, 158, 11, 0.12) !important;
-    border-color: rgba(245, 158, 11, 0.58) !important;
-    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.1);
+    background: linear-gradient(160deg, #fffbeb 0%, #fef3c7 100%) !important;
+    border-color: rgba(217, 119, 6, 0.45) !important;
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.12);
   }
-  .agm-item.on-leave .agm-name { color: #9a6700 !important; }
+  .agm-item.on-leave .agm-name { color: #92400e !important; }
+  .agm-item.on-leave .agm-cat-tag { background: rgba(217, 119, 6, 0.14) !important; color: #92400e !important; }
   .agm-item.on-leave::after {
     content: '請假';
     position: absolute;
     top: 3px;
     right: 4px;
-    color: #9a6700;
-    font-size: 0.58rem;
+    padding: 1.5px 4.5px;
+    border-radius: 999px;
+    background: rgba(217, 119, 6, 0.16);
+    border: 1px solid rgba(217, 119, 6, 0.28);
+    color: #92400e;
+    font-size: 0.56rem;
     font-weight: 700;
+    line-height: 1;
   }
 
   /* Visual-only theme alignment with the main water-glass interface. */
-  #page-AGM_ATTENDANCE > .card {
-    background: rgba(255, 255, 255, 0.62) !important;
-    box-shadow: var(--shadow-soft) !important;
-  }
   #page-AGM_ATTENDANCE .btn-primary {
-    background-color: var(--color-teal) !important;
-    border-color: var(--color-teal) !important;
+    background: linear-gradient(145deg, #0d9ab8, #0e7490) !important;
+    border-color: transparent !important;
     color: #fff !important;
-  }
-  #page-AGM_ATTENDANCE .btn-primary:hover,
-  #page-AGM_ATTENDANCE .btn-primary:focus-visible {
-    background-color: var(--color-teal-hover) !important;
-    border-color: var(--color-teal-hover) !important;
+    box-shadow: 0 4px 12px rgba(8, 145, 178, 0.22);
   }
   #page-AGM_ATTENDANCE .btn-outline-secondary {
-    color: var(--text-secondary) !important;
-    border-color: var(--border-color) !important;
-    background-color: rgba(255, 255, 255, 0.72) !important;
+    color: #2b5260 !important;
+    border-color: rgba(14, 116, 144, 0.18) !important;
+    background-color: #f2f8fa !important;
   }
-  #page-AGM_ATTENDANCE .btn-outline-secondary:hover,
-  #page-AGM_ATTENDANCE .btn-outline-secondary:focus-visible {
-    color: var(--color-teal-hover) !important;
-    background-color: rgba(6, 182, 212, 0.08) !important;
+  #page-AGM_ATTENDANCE .btn-outline-secondary:hover {
+    color: #0e7490 !important;
+    background-color: #e5f3f7 !important;
   }
   #page-AGM_ATTENDANCE .btn-success {
-    background-color: var(--color-green) !important;
-    border-color: var(--color-green) !important;
+    background: linear-gradient(145deg, #0d9488, #0f766e) !important;
+    border-color: transparent !important;
+    color: #fff !important;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.22);
   }
   #page-AGM_ATTENDANCE .btn-outline-warning {
-    color: #9a6700 !important;
-    border-color: rgba(245, 158, 11, 0.55) !important;
+    color: #9a5b08 !important;
+    background-color: rgba(245, 158, 11, 0.08) !important;
+    border: 1px solid rgba(217, 119, 6, 0.30) !important;
   }
   #page-AGM_ATTENDANCE .btn-warning {
     background-color: rgba(245, 158, 11, 0.18) !important;
-    border-color: rgba(245, 158, 11, 0.55) !important;
-    color: #9a6700 !important;
+    border: 1px solid rgba(217, 119, 6, 0.45) !important;
+    color: #92400e !important;
   }
-  #page-AGM_ATTENDANCE .text-warning {
-    color: #9a6700 !important;
-  }
+  #page-AGM_ATTENDANCE .text-warning { color: #b45309 !important; }
   #page-AGM_ATTENDANCE .btn-outline-danger {
-    color: var(--color-rose) !important;
-    border-color: rgba(244, 63, 94, 0.45) !important;
+    color: #be123c !important;
+    background-color: rgba(244, 63, 94, 0.06) !important;
+    border-color: rgba(244, 63, 94, 0.24) !important;
   }
-  #page-AGM_ATTENDANCE .btn-outline-danger:hover,
-  #page-AGM_ATTENDANCE .btn-outline-danger:focus-visible {
-    background-color: rgba(244, 63, 94, 0.08) !important;
-  }
-  #page-AGM_ATTENDANCE .bg-primary {
-    background-color: var(--color-teal) !important;
-  }
-  #page-AGM_ATTENDANCE .text-primary {
-    color: var(--color-teal-hover) !important;
-  }
-  #page-AGM_ATTENDANCE .text-success {
-    color: var(--color-green) !important;
-  }
+  #page-AGM_ATTENDANCE .btn-outline-danger:hover { background-color: rgba(244, 63, 94, 0.12) !important; }
+  #page-AGM_ATTENDANCE .bg-primary:not(.bg-opacity-10):not(.bg-opacity-25) { background-color: var(--color-teal) !important; }
+  #page-AGM_ATTENDANCE .text-primary { color: var(--color-teal-hover) !important; }
+  #page-AGM_ATTENDANCE .text-success { color: var(--color-green) !important; }
   #agmQuorumBanner {
-    background: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(16, 185, 129, 0.09)) !important;
-    box-shadow: var(--shadow-soft) !important;
+    background: linear-gradient(135deg, rgba(8, 145, 178, 0.09), rgba(13, 148, 136, 0.08)) !important;
+    border: 1px solid rgba(14, 116, 144, 0.14) !important;
+    border-radius: 16px !important;
+    font-variant-numeric: tabular-nums;
   }
   #agmQuorumStatusBadge {
     background-color: rgba(245, 158, 11, 0.16) !important;
-    color: #9a6700 !important;
+    color: #92400e !important;
+    border: 1px solid rgba(217, 119, 6, 0.22);
   }
   #agmProgressBar {
-    background-color: var(--color-green) !important;
-    background-image: none !important;
+    background: linear-gradient(90deg, #0ea5c6, #0d9488) !important;
+    background-image: linear-gradient(90deg, #0ea5c6, #0d9488) !important;
   }
-  #page-AGM_ATTENDANCE .form-control {
-    background-color: rgba(255, 255, 255, 0.72) !important;
+  #page-AGM_ATTENDANCE .form-control,
+  #page-AGM_ATTENDANCE .form-select {
+    background-color: #f3f9fb !important;
+    border: 1px solid rgba(14, 116, 144, 0.14) !important;
+    border-radius: 11px !important;
     color: var(--text-primary) !important;
   }
-  #page-AGM_ATTENDANCE .form-control:focus {
-    box-shadow: 0 0 0 0.2rem rgba(6, 182, 212, 0.16) !important;
+  #page-AGM_ATTENDANCE .form-control:focus,
+  #page-AGM_ATTENDANCE .form-select:focus {
+    box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.14) !important;
+    border-color: var(--color-teal) !important;
   }
   .agm-session-panel {
-    background: rgba(255, 255, 255, 0.72);
-    border: 1px solid rgba(6, 182, 212, 0.16);
-    border-radius: var(--radius-md);
+    background: rgba(245, 250, 252, 0.80);
+    border: 1px solid rgba(14, 116, 144, 0.14);
+    border-radius: 16px;
   }
   .agm-session-qr {
     width: 210px;
@@ -167,38 +218,81 @@
     display: grid;
     place-items: center;
     background: #fff;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    border: 1px solid rgba(14, 116, 144, 0.14);
+    box-shadow: 0 4px 12px rgba(14, 72, 92, 0.05);
   }
   .agm-session-qr canvas { max-width: 190px; height: auto; }
   .agm-session-qr-empty { color: var(--text-secondary); font-size: .82rem; text-align: center; padding: 20px; }
   #agmSessionQrLink { overflow-wrap: anywhere; font-size: .72rem; color: var(--color-teal-hover); }
   #agmMeetingTitle[readonly] { cursor: not-allowed; background-color: rgba(241, 245, 249, 0.9) !important; }
+  .agm-search-wrap {
+    border-radius: 999px;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid rgba(14, 116, 144, 0.16);
+    box-shadow: 0 4px 12px rgba(14, 72, 92, 0.04);
+  }
+  .agm-search-wrap .form-control { background: transparent !important; border: 0 !important; }
+  .agm-search-wrap .form-control:focus { box-shadow: none !important; }
+  .agm-topic-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(8, 145, 178, 0.10);
+    color: #0e7490;
+    border: 1px solid rgba(8, 145, 178, 0.20);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
 </style>
 
-<div class="card p-3 shadow-sm border-0 mb-3" style="background: white; border-radius: var(--radius-lg);">
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-    <h4 class="mb-0 fw-bold text-dark" style="font-size: 1.25rem;">🏛️ 會員大會（和會）點名系統</h4>
-    <div class="d-flex gap-2">
-      <button class="btn btn-sm btn-primary fw-bold px-3 shadow-sm border-0" onclick="toggleAgmScanner()" style="border-radius: 16px;">📷 QR 掃描</button>
-      <button class="btn btn-sm btn-success fw-bold px-3 shadow-sm border-0" onclick="submitAgmCheckins()" style="border-radius: 16px; background-color: #10b981;">🚀 送出點名紀錄</button>
-      <button id="agmLeaveModeBtn" class="btn btn-sm btn-outline-warning fw-bold px-3 shadow-sm border-0" onclick="toggleAgmLeaveMode()" aria-pressed="false" title="先啟用請假模式，再點選需要標記請假的會員" style="border-radius: 16px;">📝 請假模式</button>
-      <button class="btn btn-sm btn-outline-danger fw-bold px-3" onclick="resetAgmCheckins()" style="border-radius: 16px;">🧹 重設簽到</button>
-      <button class="btn btn-sm btn-outline-secondary fw-bold" onclick="syncAgmCheckins()" style="border-radius: 16px;">🔄 刷新</button>
+<div class="card p-3 border-0 mb-3 agm-shell">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0 agm-title">
+      <svg class="agm-svg agm-svg--lg" style="color: #5b63d3;" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M4 10h16M12 3 3 8h18Z"/><path d="M6 10v11M10 10v11M14 10v11M18 10v11"/></svg>
+      <span>會員大會（和會）點名系統</span>
+    </h4>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-sm btn-primary agm-pill-btn" onclick="toggleAgmScanner()">
+        <svg class="agm-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        QR 掃描
+      </button>
+      <button class="btn btn-sm btn-success agm-pill-btn" onclick="submitAgmCheckins()">
+        <svg class="agm-svg" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        送出點名紀錄
+      </button>
+      <button id="agmLeaveModeBtn" class="btn btn-sm btn-outline-warning agm-pill-btn" onclick="toggleAgmLeaveMode()" aria-pressed="false" title="先啟用請假模式，再點選需要標記請假的會員">
+        <svg class="agm-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        請假模式
+      </button>
+      <button class="btn btn-sm btn-outline-danger agm-pill-btn" onclick="resetAgmCheckins()">
+        <svg class="agm-svg" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        重設簽到
+      </button>
+      <button class="btn btn-sm btn-outline-secondary agm-pill-btn" onclick="syncAgmCheckins()">
+        <svg class="agm-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        刷新
+      </button>
     </div>
   </div>
-  
+
   <!-- 會議名稱輸入區 -->
   <div class="row g-2 mb-2 align-items-center">
     <div class="col-auto">
-      <span class="badge bg-primary px-2 py-1 fw-bold" style="font-size: 0.8rem;">📅 會議主題</span>
+      <span class="agm-topic-badge">
+        <svg class="agm-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+        會議主題
+      </span>
     </div>
     <div class="col">
-      <input type="text" id="agmMeetingTitle" class="form-control form-control-sm border-0 bg-light fw-bold text-dark" value="2026年度會員大會" placeholder="請輸入會議名稱 (例: 2026年度會員大會)" style="border-radius: 10px;">
+      <input type="text" id="agmMeetingTitle" class="form-control form-control-sm fw-bold text-dark" value="2026年度會員大會" placeholder="請輸入會議名稱 (例: 2026年度會員大會)">
     </div>
   </div>
 
-  <!-- 🏛️ 和會成會實時進度 Banner -->
+  <!-- 和會成會實時進度與場次 QR -->
   <div class="agm-session-panel p-2 p-md-3 mb-2">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
       <div>
@@ -206,14 +300,14 @@
         <small class="text-secondary">場次 QR 是三台裝置共用的同步入口；掃描後才可進入會員點名。</small>
       </div>
       <div class="d-flex gap-2">
-        <button id="agmCreateSessionBtn" class="btn btn-sm btn-primary fw-bold" onclick="createAgmSession()" style="border-radius: 12px;">建立場次 QR</button>
-        <button id="agmNewSessionBtn" class="btn btn-sm btn-outline-secondary fw-bold" onclick="startNewAgmSession()" style="border-radius: 12px;">新增場次</button>
+        <button id="agmCreateSessionBtn" class="btn btn-sm btn-primary agm-pill-btn" onclick="createAgmSession()">建立場次 QR</button>
+        <button id="agmNewSessionBtn" class="btn btn-sm btn-outline-secondary agm-pill-btn" onclick="startNewAgmSession()">新增場次</button>
       </div>
     </div>
     <div class="row g-2 align-items-center">
       <div class="col-12 col-md-7">
         <label for="agmSessionSelect" class="form-label small text-secondary fw-bold mb-1">已建立場次</label>
-        <select id="agmSessionSelect" class="form-select form-select-sm border-0" onchange="selectAgmSession(this.value)">
+        <select id="agmSessionSelect" class="form-select form-select-sm" onchange="selectAgmSession(this.value)">
           <option value="">請選擇已建立的場次</option>
         </select>
         <div class="small text-secondary mt-2">建立後請將 QR 交給台下兩台掃描裝置；台上觀看請開啟「會員大會即時觀看」。</div>
@@ -223,44 +317,51 @@
           <canvas id="agmSessionQrCanvas" width="190" height="190"></canvas>
           <div id="agmSessionQrEmpty" class="agm-session-qr-empty">建立場次後顯示 QR Code</div>
         </div>
-        <button class="btn btn-sm btn-outline-secondary mt-2 fw-bold" onclick="downloadAgmSessionQr()" style="border-radius: 12px;">下載場次 QR</button>
-        <button class="btn btn-sm btn-outline-secondary mt-2 fw-bold" onclick="openAgmViewer()" style="border-radius: 12px;">開啟唯讀觀看</button>
+        <div class="d-flex justify-content-center gap-2 mt-2">
+          <button class="btn btn-sm btn-outline-secondary agm-pill-btn" onclick="downloadAgmSessionQr()">下載場次 QR</button>
+          <button class="btn btn-sm btn-outline-secondary agm-pill-btn" onclick="openAgmViewer()">開啟唯讀觀看</button>
+        </div>
         <a id="agmSessionQrLink" class="d-block mt-1" href="#" target="_blank" rel="noopener">建立場次後顯示 QR Code</a>
       </div>
     </div>
   </div>
 
-  <div id="agmQuorumBanner" class="p-3 my-2 border-0 shadow-sm" style="border-radius: var(--radius-lg); background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%);">
-    <div class="d-flex justify-content-between align-items-center mb-1">
-      <span class="fw-bold text-dark" style="font-size: 0.95rem;">🏛️ 和會/會員大會成會實時進度</span>
-      <span id="agmQuorumStatusBadge" class="badge bg-warning text-dark fw-bold px-2 py-1" style="border-radius: 12px; font-size: 0.78rem;">計算中...</span>
+  <div id="agmQuorumBanner" class="p-3 my-2">
+    <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+      <span class="fw-bold text-dark d-inline-flex align-items-center gap-2" style="font-size: 0.94rem;">
+        <svg class="agm-svg" style="color: #0e7490;" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M4 10h16M12 3 3 8h18Z"/><path d="M6 10v11M10 10v11M14 10v11M18 10v11"/></svg>
+        和會/會員大會成會實時進度
+      </span>
+      <span id="agmQuorumStatusBadge" class="badge fw-bold px-3 py-1" style="border-radius: 999px; font-size: 0.78rem;">計算中...</span>
     </div>
-    <div class="progress mb-2" style="height: 10px; border-radius: 5px; background-color: rgba(0,0,0,0.06);">
-      <div id="agmProgressBar" class="progress-bar bg-success progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"></div>
+    <div class="progress mb-2" style="height: 10px; border-radius: 999px; background-color: rgba(14, 116, 144, 0.10);">
+      <div id="agmProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%; border-radius: 999px;"></div>
     </div>
-    <div class="d-flex justify-content-between small text-secondary fw-bold" style="font-size: 0.8rem;">
-      <span>1. 應到會員總數（扣除請假）：<strong id="agmCat1Total" class="text-dark">204</strong> 人</span>
+    <div class="d-flex flex-wrap justify-content-between gap-2 small text-secondary fw-bold" style="font-size: 0.8rem;">
+      <span>應到總數（扣除請假）：<strong id="agmCat1Total" class="text-dark">204</strong> 人</span>
       <span>已請假：<strong id="agmCat1LeaveCount" class="text-warning">0</strong> 人</span>
-      <span>法定門檻 (超過50%)：<strong id="agmQuorumThreshold" class="text-primary">103</strong> 人</span>
+      <span>法定門檻 (&gt;50%)：<strong id="agmQuorumThreshold" class="text-primary">103</strong> 人</span>
       <span>實到應到會員：<strong id="agmPresentCount" class="text-success fs-6">0</strong> 人</span>
     </div>
   </div>
 
   <!-- 分類 Filter Pills -->
   <div class="d-flex flex-wrap gap-1 my-2" id="agmCatPills">
-    <button class="btn btn-sm btn-primary fw-bold active" onclick="filterAgmCat('ALL', this)" style="border-radius: 12px;">全部 (417)</button>
-    <button class="btn btn-sm btn-outline-secondary fw-bold" onclick="filterAgmCat('CAT_1', this)" style="border-radius: 12px;">1. 應到 (204)</button>
-    <button class="btn btn-sm btn-outline-secondary fw-bold" onclick="filterAgmCat('CAT_2', this)" style="border-radius: 12px;">2. 準會員 (6)</button>
-    <button class="btn btn-sm btn-outline-secondary fw-bold" onclick="filterAgmCat('CAT_3', this)" style="border-radius: 12px;">3. 在外教派 (26)</button>
-    <button class="btn btn-sm btn-outline-secondary fw-bold" onclick="filterAgmCat('CAT_4', this)" style="border-radius: 12px;">4. 外出 (80)</button>
-    <button class="btn btn-sm btn-outline-secondary fw-bold" onclick="filterAgmCat('CAT_5', this)" style="border-radius: 12px;">5. 未陪餐 (44)</button>
-    <button class="btn btn-sm btn-outline-secondary fw-bold" onclick="filterAgmCat('CAT_6', this)" style="border-radius: 12px;">6. 未陪餐籍在 (57)</button>
+    <button class="btn btn-sm btn-primary agm-pill-btn active" onclick="filterAgmCat('ALL', this)">全部 (417)</button>
+    <button class="btn btn-sm btn-outline-secondary agm-pill-btn" onclick="filterAgmCat('CAT_1', this)">1. 應到 (204)</button>
+    <button class="btn btn-sm btn-outline-secondary agm-pill-btn" onclick="filterAgmCat('CAT_2', this)">2. 準會員 (6)</button>
+    <button class="btn btn-sm btn-outline-secondary agm-pill-btn" onclick="filterAgmCat('CAT_3', this)">3. 在外教派 (26)</button>
+    <button class="btn btn-sm btn-outline-secondary agm-pill-btn" onclick="filterAgmCat('CAT_4', this)">4. 外出 (80)</button>
+    <button class="btn btn-sm btn-outline-secondary agm-pill-btn" onclick="filterAgmCat('CAT_5', this)">5. 未陪餐 (44)</button>
+    <button class="btn btn-sm btn-outline-secondary agm-pill-btn" onclick="filterAgmCat('CAT_6', this)">6. 未陪餐籍在 (57)</button>
   </div>
 
   <!-- 搜尋框 -->
-  <div class="input-group shadow-sm border-0 my-1" style="border-radius: 16px; overflow: hidden;">
-    <span class="input-group-text bg-light border-0 text-muted px-3">🔍</span>
-    <input type="text" id="agmSearchInput" class="form-control border-0 bg-light py-2" placeholder="搜尋會員姓名、類別..." oninput="renderAgmGrid()" style="font-size: 0.9rem;">
+  <div class="input-group agm-search-wrap my-1">
+    <span class="input-group-text bg-transparent border-0 px-3" style="color: #5c7884;">
+      <svg class="agm-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+    </span>
+    <input type="text" id="agmSearchInput" class="form-control py-2" placeholder="搜尋會員姓名、類別..." oninput="renderAgmGrid()" style="font-size: 0.9rem;">
   </div>
 </div>
 

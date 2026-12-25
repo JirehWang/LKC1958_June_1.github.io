@@ -1,51 +1,307 @@
 <script type="module" src="../../firebase/observability-browser.js"></script>
 <style>
+  /* 泉水主題 — 點名卡片、標籤、按鈕與工具列精修（保留所有既有狀態與同步邏輯） */
+  .att-svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -2px;
+  }
+
+  .att-svg--lg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .att-surface-card {
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 18px;
+    box-shadow: 0 10px 28px rgba(14, 72, 92, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .att-shell-card {
+    background: rgba(255, 255, 255, 0.62);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.82);
+    border-radius: 20px;
+    box-shadow: 0 12px 32px rgba(14, 72, 92, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .att-section-title {
+    font-family: var(--font-display, 'Noto Serif TC', serif);
+    font-size: 1.28rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .att-pill-btn {
+    border-radius: 999px !important;
+    font-size: 0.81rem !important;
+    font-weight: 600 !important;
+    padding: 7px 14px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, box-shadow 160ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .att-pill-btn:active {
+    transform: scale(0.97);
+  }
+
+  .att-pill-btn--soft {
+    background: #f2f8fa !important;
+    color: #2b5260 !important;
+    border: 1px solid rgba(14, 116, 144, 0.16) !important;
+    box-shadow: 0 2px 6px rgba(14, 72, 92, 0.04);
+  }
+
+  .att-pill-btn--soft:hover {
+    background: #e5f3f7 !important;
+    border-color: rgba(14, 116, 144, 0.28) !important;
+  }
+
+  .att-pill-btn--teal {
+    background: linear-gradient(145deg, #0891b2, #0e7490) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    box-shadow: 0 4px 12px rgba(8, 145, 178, 0.24);
+  }
+
+  .att-pill-btn--teal:hover {
+    filter: brightness(1.04);
+  }
+
+  .att-stat-badge {
+    min-height: 40px;
+    border-radius: 999px !important;
+    font-size: 0.875rem !important;
+    font-weight: 700 !important;
+    font-variant-numeric: tabular-nums;
+    padding: 6px 14px !important;
+    white-space: nowrap;
+  }
+
+  .att-add-member-btn {
+    background: linear-gradient(145deg, #0891b2, #0e7490);
+    color: #fff;
+    font-size: 0.88rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 480px) {
+    .att-stat-badge {
+      font-size: 0.78rem !important;
+      padding: 6px 10px !important;
+    }
+    #attendanceDateInput {
+      width: 112px !important;
+      font-size: 0.78rem !important;
+    }
+    .att-add-member-btn {
+      font-size: 0.82rem;
+      padding-left: 10px !important;
+      padding-right: 10px !important;
+    }
+  }
+
+  .att-stat-badge--present {
+    background: linear-gradient(135deg, #0d9488, #0f766e) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.22);
+    gap: 5px;
+  }
+
+  .att-stat-badge--date {
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid rgba(14, 116, 144, 0.16) !important;
+    box-shadow: 0 2px 8px rgba(14, 72, 92, 0.05);
+    gap: 6px;
+  }
+
+  .att-select-panel {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(14, 116, 144, 0.12);
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(14, 72, 92, 0.04);
+  }
+
+  .att-select-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #426470;
+    margin-bottom: 5px;
+  }
+
+  .att-select-control {
+    border: 1px solid rgba(14, 116, 144, 0.14) !important;
+    background-color: #f4f9fb !important;
+    border-radius: 11px !important;
+    font-size: 0.9rem !important;
+    min-height: 40px;
+  }
+
+  .att-search-wrap {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(14, 116, 144, 0.16);
+    background: #ffffff;
+    box-shadow: 0 4px 14px rgba(14, 72, 92, 0.05);
+  }
+
+  .att-search-wrap:focus-within {
+    border-color: var(--color-teal);
+    box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.14);
+  }
+
+  .att-search-wrap .form-control:focus {
+    box-shadow: none;
+  }
+
+  .att-new-friend-box {
+    border: 1px solid rgba(14, 116, 144, 0.14);
+    border-radius: 12px !important;
+    overflow: hidden;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(14, 72, 92, 0.04);
+  }
+
+  .att-new-friend-tag {
+    width: 92px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    border: 0 !important;
+  }
+
+  .att-new-friend-tag--male {
+    background: rgba(8, 145, 178, 0.09) !important;
+    color: #0e7490 !important;
+  }
+
+  .att-new-friend-tag--female {
+    background: rgba(217, 93, 116, 0.1) !important;
+    color: #be123c !important;
+  }
+
+  .att-nf-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+
+  .att-submit-btn {
+    font-size: 1.05rem !important;
+    letter-spacing: 0.03em;
+    min-height: 74px;
+    border-radius: 16px !important;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    box-shadow: 0 8px 20px rgba(13, 148, 136, 0.26) !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease, box-shadow 160ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .att-submit-btn:hover:not(:disabled) {
+    filter: brightness(1.04);
+    transform: translateY(-1px);
+  }
+
+  .att-submit-btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
   /* 通用適應性排版 - 所有螢幕寬度自動適應 */
   .attendance-scroll-area {
-    height: calc(100vh - 275px);
-    background: rgba(255, 255, 255, 0.5);
-    backdrop-filter: blur(4px);
-    padding: clamp(8px, 2%, 16px);
+    height: calc(100vh - 285px);
+    min-height: 280px;
+    background: rgba(244, 250, 252, 0.62);
+    backdrop-filter: blur(6px);
+    padding: clamp(10px, 2%, 16px);
     overflow-y: auto;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    border: 1px solid rgba(14, 116, 144, 0.12);
     box-sizing: border-box;
-    box-shadow: inset 0 2px 8px rgba(15, 42, 53, 0.02);
+    box-shadow: inset 0 2px 10px rgba(15, 42, 53, 0.03);
   }
-  
+
   #attendanceListBody {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(22%, 72px), 1fr));
     gap: 8px;
   }
 
+  /* 會友姓名點名卡片 — 維持原緊湊高度與 4 欄置中排版，精修毛玻璃與圓潤核取質感 */
   .att-item {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    padding: clamp(2px, 1%, 4px);
+    background: linear-gradient(165deg, #ffffff 0%, #f4f9fb 100%);
+    border: 1px solid rgba(14, 116, 144, 0.14);
+    border-radius: 12px;
+    padding: 3px 3px 2px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    height: clamp(62px, 15vw, 85px);
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    height: clamp(64px, 15.5vw, 80px);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, box-shadow 180ms ease, border-color 160ms ease;
     position: relative;
-    box-shadow: 0 2px 6px rgba(15, 42, 53, 0.02);
+    box-shadow: 0 3px 10px rgba(15, 42, 53, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.96);
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+    overflow: hidden;
   }
 
-  .att-item:active { transform: scale(0.95); }
-  
+  .att-item:hover:not(.locked) {
+    border-color: rgba(8, 145, 178, 0.38);
+    transform: translateY(-1.5px);
+    box-shadow: 0 8px 18px rgba(14, 116, 144, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  }
+
+  .att-item:active:not(.locked) {
+    transform: scale(0.96);
+    transition-duration: 80ms;
+  }
+
   .att-name {
-    font-size: clamp(0.85rem, 2.5vw, 1.05rem);
+    font-size: clamp(0.86rem, 2.4vw, 1rem);
     font-weight: 600;
     color: var(--text-primary);
     text-align: center;
-    line-height: 1.2;
+    letter-spacing: 0.03em;
+    line-height: 1.22;
+    flex-shrink: 0;
     word-break: break-all;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -54,177 +310,329 @@
   }
 
   .att-info {
-    font-size: clamp(0.7rem, 1.5vw, 0.85rem);
-    margin-top: clamp(1px, 0.5%, 2px);
+    font-size: 0.64rem;
+    font-weight: 500;
+    color: #5c7884;
+    margin-top: 2px;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.05em;
+    line-height: 1.2;
   }
 
+  .att-info .gender-text {
+    display: inline-block;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 0 6px;
+    line-height: 1.38;
+    border-radius: 999px;
+    background: rgba(14, 116, 144, 0.06);
+  }
+
+  /* Custom refined circular checkbox orb (replaces harsh OS default black checkmark) */
   .att-item input[type="checkbox"] {
-    width: clamp(12px, 3vw, 16px);
-    height: clamp(12px, 3vw, 16px);
-    margin-bottom: clamp(2px, 0.5%, 4px);
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(14, 116, 144, 0.30);
+    background-color: rgba(255, 255, 255, 0.92);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 8.5px 8.5px;
+    margin: 0 0 3px 0;
+    flex-shrink: 0;
     pointer-events: none;
+    box-shadow: inset 0 1px 2px rgba(15, 42, 53, 0.06);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
   }
 
-  /* Selected: Water blue-cyan theme */
-  .att-item.selected { 
-    background: linear-gradient(135deg, var(--color-teal), var(--color-teal-hover)) !important; 
-    color: white !important; 
+  .att-item input[type="checkbox"]:checked {
     border-color: transparent;
-    box-shadow: 0 6px 16px rgba(6, 182, 212, 0.3);
+    background-color: #0e7490;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 8.4l3.1 3.1 6.5-6.8'/%3E%3C/svg%3E");
   }
-  .att-item.selected .att-name { color: white !important; }
-  .att-item.selected .att-info, .att-item.selected .gender-text { color: rgba(255, 255, 255, 0.85) !important; }
 
-  /* Pending source: manual keeps the existing teal, QR uses the app's deep-blue accent. */
-  .att-item.pending-manual { border-color: var(--color-teal-hover); }
-  .att-item.pending-qr {
-    background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
-    border-color: transparent !important;
-    color: white !important;
-    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.24);
+  /* Selected: Refined deep spring cyan-teal glass with subtle top gleam */
+  .att-item.selected {
+    background:
+      radial-gradient(95% 75% at 18% 0%, rgba(255, 255, 255, 0.22), transparent 64%),
+      linear-gradient(155deg, #0fa0bf 0%, #0b7e9a 58%, #096880 100%) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+    box-shadow:
+      0 10px 22px rgba(9, 104, 128, 0.28),
+      0 2px 6px rgba(9, 104, 128, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.38),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.08);
   }
-  .att-item.pending-qr .att-name,
-  .att-item.pending-qr .att-info,
-  .att-item.pending-qr .gender-text { color: white !important; }
+  .att-item.selected .att-name {
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(6, 58, 72, 0.24);
+  }
+  .att-item.selected .att-info { color: rgba(255, 255, 255, 0.92) !important; }
+  .att-item.selected .gender-text {
+    color: rgba(255, 255, 255, 0.94) !important;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .att-item.selected input[type="checkbox"]:checked {
+    background-color: rgba(255, 255, 255, 0.96);
+    border-color: transparent;
+    box-shadow: 0 2px 6px rgba(6, 58, 72, 0.22);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230b7e9a' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 8.4l3.1 3.1 6.5-6.8'/%3E%3C/svg%3E");
+  }
+
+  /* Pending source tags: refined frosted corner pills */
+  .att-item.pending-manual { border-color: rgba(255, 255, 255, 0.30); }
+  .att-item.pending-qr {
+    background:
+      radial-gradient(95% 75% at 18% 0%, rgba(255, 255, 255, 0.22), transparent 64%),
+      linear-gradient(155deg, #3b82f6 0%, #2563eb 58%, #1d4ed8 100%) !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+    color: #ffffff !important;
+    box-shadow:
+      0 10px 22px rgba(29, 78, 216, 0.26),
+      0 2px 6px rgba(29, 78, 216, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.36),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+  }
+  .att-item.pending-qr .att-name {
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(23, 37, 84, 0.24);
+  }
+  .att-item.pending-qr .att-info { color: rgba(255, 255, 255, 0.92) !important; }
+  .att-item.pending-qr .gender-text {
+    color: rgba(255, 255, 255, 0.94) !important;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .att-item.pending-qr input[type="checkbox"]:checked {
+    background-color: rgba(255, 255, 255, 0.96);
+    border-color: transparent;
+    box-shadow: 0 2px 6px rgba(23, 37, 84, 0.22);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231d4ed8' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 8.4l3.1 3.1 6.5-6.8'/%3E%3C/svg%3E");
+  }
   .att-item.pending-manual::after,
   .att-item.pending-qr::after {
     content: "手動";
     position: absolute;
-    top: 2px;
-    right: 5px;
-    font-size: clamp(8px, 1.5vw, 11px);
-    font-weight: 800;
-    opacity: 0.8;
+    top: 3px;
+    right: 3px;
+    font-size: 7.5px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding: 1.5px 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.19);
+    border: 1px solid rgba(255, 255, 255, 0.30);
+    color: #ffffff;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    white-space: nowrap;
   }
   .att-item.pending-qr::after { content: "QR"; }
-  .att-item.locked.pending-manual::after { content: "🔒 手動"; }
-  .att-item.locked.pending-qr::after { content: "🔒 QR"; }
-  
-  /* Submitted: Crystalline soft green theme */
-  .att-item.submitted { 
-    background-color: #d1fae5 !important; 
-    border-color: #34d399 !important; 
+  .att-item.locked.pending-manual::after { content: "鎖·手"; color: #334155; background: rgba(15, 23, 42, 0.08); border-color: rgba(51, 65, 85, 0.14); }
+  .att-item.locked.pending-qr::after { content: "鎖·QR"; color: #334155; background: rgba(15, 23, 42, 0.08); border-color: rgba(51, 65, 85, 0.14); }
+
+  /* Submitted: Fresh spring mint-emerald */
+  .att-item.submitted {
+    background:
+      radial-gradient(95% 75% at 18% 0%, rgba(255, 255, 255, 0.65), transparent 64%),
+      linear-gradient(160deg, #ecfdf5 0%, #d1fae5 100%) !important;
+    border-color: rgba(16, 185, 129, 0.45) !important;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
+    box-shadow: 0 5px 14px rgba(13, 148, 136, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.86);
   }
   .att-item.submitted .att-name { color: #065f46 !important; }
-  .att-item.submitted::after { 
-    content: "✓"; 
-    position: absolute; 
-    top: 2px; 
-    right: 6px; 
-    color: var(--color-green); 
-    font-weight: 700; 
-    font-size: clamp(10px, 2vw, 14px); 
+  .att-item.submitted .att-info { color: #047857 !important; }
+  .att-item.submitted .gender-text {
+    color: #047857 !important;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.16);
   }
-  
-  /* Locked: Greyed out sage/slate theme */
-  .att-item.locked { 
-    background-color: #f1f5f9 !important; 
-    border-color: #e2e8f0 !important; 
-    cursor: not-allowed !important; 
-    opacity: 0.5; 
+  .att-item.submitted input[type="checkbox"]:checked {
+    background-color: #10b981;
+    border-color: transparent;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.28);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 8.4l3.1 3.1 6.5-6.8'/%3E%3C/svg%3E");
   }
-  .att-item.locked::after { 
-    content: "🔒"; 
-    position: absolute; 
-    top: 2px; 
-    right: 6px; 
-    font-size: clamp(8px, 1.5vw, 12px); 
-    opacity: 0.4; 
+  .att-item.submitted::after {
+    content: "已送";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    padding: 1.5px 4px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.30);
+    color: #047857;
+    font-weight: 700;
+    font-size: 7.5px;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    white-space: nowrap;
   }
-  
-  .full-width-msg { 
-    grid-column: 1 / -1; 
-    text-align: center; 
-    padding: clamp(30px, 5%, 60px) clamp(10px, 2%, 20px); 
-    color: var(--text-secondary); 
-    width: 100%; 
+
+  /* Locked: Calm frosted mist-slate (high-specificity text overrides prevent white-on-grey) */
+  .att-item.locked {
+    background: linear-gradient(160deg, #f3f7f9 0%, #e6edf0 100%) !important;
+    border-color: #cbd5e1 !important;
+    cursor: not-allowed !important;
+    opacity: 0.78 !important;
+    box-shadow: none;
   }
-  
-  .custom-overlay { 
-    display:none; 
-    position:fixed; 
-    top:0; left:0; 
-    width:100%; height:100%; 
-    background: rgba(15, 42, 53, 0.4); 
-    backdrop-filter: blur(4px);
-    z-index:9999; 
-    overflow-y: auto; 
+  .att-item.locked .att-name,
+  .att-item.locked.selected .att-name,
+  .att-item.locked.pending-qr .att-name {
+    color: #334155 !important;
+    text-shadow: none;
   }
-  
-  .custom-modal-content { 
-    background: white; 
-    margin: clamp(20px, 5%, 40px) auto; 
-    padding: clamp(20px, 4%, 30px); 
-    width: min(90%, 500px); 
-    border-radius: var(--radius-lg); 
-    box-shadow: 0 20px 50px rgba(15, 42, 53, 0.15); 
-    position: relative; 
-    text-align: left; 
-    box-sizing: border-box; 
-    border: 1px solid rgba(255, 255, 255, 0.5);
+  .att-item.locked .att-name span { display: none; }
+  .att-item.locked .att-info,
+  .att-item.locked.selected .att-info,
+  .att-item.locked.pending-qr .att-info { color: #526778 !important; }
+  .att-item.locked .gender-text,
+  .att-item.locked.selected .gender-text,
+  .att-item.locked.pending-qr .gender-text {
+    color: #526778 !important;
+    background: rgba(51, 65, 85, 0.08);
+    border-color: transparent;
   }
-  
+  .att-item.locked input[type="checkbox"] {
+    border-color: rgba(100, 116, 139, 0.36);
+    background-color: rgba(255, 255, 255, 0.65);
+  }
+  .att-item.locked::after {
+    content: "鎖定";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    font-size: 7.5px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 1.5px 4px;
+    border-radius: 999px;
+    background: rgba(51, 65, 85, 0.10);
+    border: 1px solid rgba(51, 65, 85, 0.14);
+    color: #334155;
+    white-space: nowrap;
+  }
+
+  .full-width-msg {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: clamp(30px, 5%, 60px) clamp(10px, 2%, 20px);
+    color: var(--text-secondary);
+    width: 100%;
+  }
+
+  .custom-overlay {
+    display:none;
+    position:fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    background: rgba(15, 42, 53, 0.42);
+    backdrop-filter: blur(5px);
+    z-index:9999;
+    overflow-y: auto;
+  }
+
+  .custom-modal-content {
+    background: linear-gradient(180deg, #ffffff 0%, #f6fbfc 100%);
+    margin: clamp(20px, 5%, 40px) auto;
+    padding: clamp(20px, 4%, 28px);
+    width: min(92%, 500px);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(15, 42, 53, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    position: relative;
+    text-align: left;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+  }
+
   /* Pulsing animation for sleep indicator */
   .sleep-pulse {
     animation: sleep-glow 2s infinite ease-in-out;
   }
   @keyframes sleep-glow {
-    0%, 100% { opacity: 0.8; box-shadow: 0 0 5px rgba(99, 102, 241, 0.2); }
-    50% { opacity: 1; box-shadow: 0 0 15px rgba(99, 102, 241, 0.6); }
+    0%, 100% { opacity: 0.85; box-shadow: 0 0 6px rgba(99, 102, 241, 0.22); }
+    50% { opacity: 1; box-shadow: 0 0 14px rgba(99, 102, 241, 0.55); }
   }
 </style>
 
-<div class="mb-3 p-3 bg-white border-0 shadow-sm" style="border-radius: var(--radius-lg);">
-  <div class="d-flex justify-content-between align-items-center">
-    <span class="fw-bold text-dark d-flex align-items-center" style="font-size: 0.95rem;">
-      <span class="me-2">📷</span> QR Code 快速報到
+<div class="mb-3 p-3 att-surface-card">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span class="fw-bold d-inline-flex align-items-center gap-2" style="font-size: 0.95rem; color: var(--text-primary);">
+      <svg class="att-svg att-svg--lg" style="color: var(--color-teal);" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M17 20h4v-3"/></svg>
+      <span>QR Code 快速報到</span>
     </span>
     <div class="d-flex gap-2">
-      <button class="btn btn-sm btn-light border-0 fw-bold px-3 py-1.5" onclick="triggerVenueDownload()" title="下載目前選定場次的自動跳轉卡" style="border-radius: 20px; font-size: 0.8rem; color: var(--text-secondary);">
-        📥 下載場次 QR
+      <button class="btn btn-sm att-pill-btn att-pill-btn--soft" onclick="triggerVenueDownload()" title="下載目前選定場次的自動跳轉卡">
+        <svg class="att-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        下載場次 QR
       </button>
-      <button id="scanBtn" class="btn btn-sm btn-primary border-0 fw-bold px-3 py-1.5" onclick="toggleScanner()" style="border-radius: 20px; font-size: 0.8rem; background-color: var(--color-teal);">開啟相機</button>
+      <button id="scanBtn" class="btn btn-sm att-pill-btn att-pill-btn--teal" onclick="toggleScanner()">
+        <svg class="att-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        開啟相機
+      </button>
     </div>
   </div>
   <div id="reader" class="mt-2" style="display: none; width: 100%; border-radius: var(--radius-md); overflow: hidden;"></div>
 </div>
 
-<div class="card p-3 shadow-sm border-0" style="background: rgba(255, 255, 255, 0.45); backdrop-filter: blur(8px); border-radius: var(--radius-lg);">
+<div class="card p-3 att-shell-card">
   <!-- 鎖定模式 Banner -->
-  <div id="lockModeBanner" class="alert alert-warning py-2 px-3 mb-3 fw-bold text-center" style="display: none; border-radius: var(--radius-md); background-color: rgba(245, 158, 11, 0.1); border: 0; color: var(--color-gold);">
-    🔒 鎖定點名場次：<span id="lockModeText"></span>
+  <div id="lockModeBanner" class="alert py-2 px-3 mb-3 fw-bold text-center" style="display: none; border-radius: 12px; background-color: rgba(194, 138, 46, 0.12); border: 1px solid rgba(194, 138, 46, 0.28); color: #8c5f14;">
+    <svg class="att-svg me-1" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    <span>鎖定點名場次：<span id="lockModeText"></span></span>
   </div>
 
   <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="mb-0 fw-bold text-dark" style="font-size: 1.3rem; letter-spacing: -0.3px;">🎤 點名系統</h4>
-    <button id="btnGroupAdd" class="btn btn-sm btn-light border-0 fw-bold px-3 shadow-sm" onclick="openGroupAddModal()" style="border-radius: 20px; font-size: 0.8rem; color: var(--text-secondary);">
-    ➕ 新增群組
+    <h4 class="mb-0 att-section-title">
+      <svg class="att-svg att-svg--lg" style="color: var(--color-teal);" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>點名系統</span>
+    </h4>
+    <button id="btnGroupAdd" class="btn btn-sm att-pill-btn att-pill-btn--soft" onclick="openGroupAddModal()">
+      <svg class="att-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      新增群組
     </button>
   </div>
-  
+
   <div class="d-flex justify-content-between gap-2 mb-3">
-    <div id="presentCountBadge" class="badge p-2.5 small shadow-sm d-flex align-items-center flex-grow-1 justify-content-center border-0" style="background-color: var(--color-green); border-radius: 20px; font-weight: 600;">
-        ✅ 已出席：<span id="presentCount" class="mx-1">0</span> 人
+    <div id="presentCountBadge" class="badge att-stat-badge att-stat-badge--present d-flex align-items-center flex-grow-1 justify-content-center border-0">
+      <svg class="att-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/></svg>
+      已出席：<span id="presentCount" class="mx-1">0</span> 人
     </div>
-    <div class="d-flex align-items-center gap-1 flex-grow-1 justify-content-center badge bg-white text-dark border-0 p-1 small shadow-sm" style="border-radius: 20px;">
-      <span>📅</span>
-      <input type="date" id="attendanceDateInput" class="form-control form-control-sm p-0 border-0 fw-bold text-dark bg-transparent text-center" style="width: 105px; cursor: pointer; font-size: 0.875rem;" disabled>
-      <button id="unlockDateBtn" class="btn btn-xs btn-outline-secondary border-0 p-0 px-1" style="font-size: 0.75rem; line-height: 1;" onclick="unlockDateEdit()" title="修改日期">✏️</button>
+    <div class="d-flex align-items-center flex-grow-1 justify-content-center badge att-stat-badge att-stat-badge--date">
+      <svg class="att-svg" style="color: var(--color-teal);" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+      <input type="date" id="attendanceDateInput" class="form-control form-control-sm p-0 border-0 fw-bold text-dark bg-transparent text-center" style="width: 124px; cursor: pointer; font-size: 0.875rem; font-variant-numeric: tabular-nums;" disabled>
+      <button id="unlockDateBtn" class="btn btn-xs border-0 p-1 d-inline-flex align-items-center" style="color: #5c7884; line-height: 1; background: transparent;" onclick="unlockDateEdit()" title="修改日期">
+        <svg class="att-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </button>
     </div>
   </div>
 
-  <div id="groupSelectRow" class="row g-2 mb-3 bg-white p-3 rounded-4 shadow-sm border-0" style="border-radius: var(--radius-lg);">
-    <div class="col-5">
-      <label class="small text-secondary fw-bold mb-1">📂 點名類別</label>
-      <select id="categorySelect" class="form-select form-select-sm fw-bold border-0 bg-light py-2" onchange="updateGroupSelect()" style="border-radius: 10px; color: var(--text-primary);">
+  <div id="groupSelectRow" class="row g-2 mb-3 att-select-panel p-3 mx-0">
+    <div class="col-5 ps-0">
+      <label class="att-select-label" for="categorySelect">
+        <svg class="att-svg" style="color: var(--color-teal);" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        點名類別
+      </label>
+      <select id="categorySelect" class="form-select form-select-sm fw-bold att-select-control" onchange="updateGroupSelect()" style="color: var(--text-primary);">
         <option value="" disabled selected>載入中...</option>
       </select>
     </div>
-    <div class="col-7">
-      <label class="small text-secondary fw-bold mb-1">📌 選擇群組</label>
-      <select id="groupSelect" class="form-select form-select-sm fw-bold border-0 bg-light py-2 text-primary" onchange="handleGroupSelect()" style="border-radius: 10px; color: var(--color-teal) !important;">
+    <div class="col-7 pe-0">
+      <label class="att-select-label" for="groupSelect">
+        <svg class="att-svg" style="color: var(--color-teal);" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        選擇群組
+      </label>
+      <select id="groupSelect" class="form-select form-select-sm fw-bold att-select-control" onchange="handleGroupSelect()" style="color: var(--color-teal) !important;">
         <option value="" disabled selected>載入中...</option>
       </select>
     </div>
@@ -232,10 +640,15 @@
 
   <div class="row g-2 mb-3">
     <div class="col-12">
-      <div class="input-group shadow-sm" style="border-radius: var(--radius-md); overflow: hidden; border: 0;">
-        <span class="input-group-text bg-white border-0 text-muted px-3">🔍</span>
-        <input type="text" id="attSearchInput" class="form-control border-0 py-2.5" placeholder="搜尋姓名..." oninput="filterAttList()" style="font-size: 0.95rem;">
-        <button class="btn btn-primary border-0 fw-bold px-4" onclick="openAttendanceAddModal()" style="background-color: var(--color-teal);">➕ 新增會友</button>
+      <div class="input-group att-search-wrap">
+        <span class="input-group-text bg-white border-0 px-3" style="color: #5c7884;">
+          <svg class="att-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        </span>
+        <input type="text" id="attSearchInput" class="form-control border-0 py-2" placeholder="搜尋姓名..." oninput="filterAttList()" style="font-size: 0.95rem;">
+        <button class="btn border-0 fw-bold px-3 d-inline-flex align-items-center gap-1 att-add-member-btn" onclick="openAttendanceAddModal()">
+          <svg class="att-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          新增會友
+        </button>
       </div>
     </div>
   </div>
@@ -246,17 +659,18 @@
 
   <div class="d-flex align-items-center gap-3 mt-3">
     <div class="d-flex flex-column gap-2" style="width: 170px; flex-shrink: 0;">
-      <div class="input-group input-group-sm shadow-sm border-0 rounded-3 overflow-hidden" style="border-radius: 12px !important;">
-        <span class="input-group-text bg-white text-primary border-0 fw-bold small px-3" style="width: 90px; background-color: rgba(6, 182, 212, 0.05) !important;">👦 新(男)</span>
-        <input type="number" id="newFriendsMale" class="form-control border-0 text-center fw-bold px-1" value="0" min="0" style="background-color: #ffffff;">
+      <div class="input-group input-group-sm att-new-friend-box">
+        <span class="input-group-text att-new-friend-tag att-new-friend-tag--male"><span class="att-nf-dot"></span>新(男)</span>
+        <input type="number" id="newFriendsMale" class="form-control border-0 text-center fw-bold px-1" value="0" min="0" style="background-color: #ffffff; font-variant-numeric: tabular-nums;">
       </div>
-      <div class="input-group input-group-sm shadow-sm border-0 rounded-3 overflow-hidden" style="border-radius: 12px !important;">
-        <span class="input-group-text bg-white text-danger border-0 fw-bold small px-3" style="width: 90px; background-color: rgba(244, 63, 94, 0.05) !important;">👧 新(女)</span>
-        <input type="number" id="newFriendsFemale" class="form-control border-0 text-center fw-bold px-1" value="0" min="0" style="background-color: #ffffff;">
+      <div class="input-group input-group-sm att-new-friend-box">
+        <span class="input-group-text att-new-friend-tag att-new-friend-tag--female"><span class="att-nf-dot"></span>新(女)</span>
+        <input type="number" id="newFriendsFemale" class="form-control border-0 text-center fw-bold px-1" value="0" min="0" style="background-color: #ffffff; font-variant-numeric: tabular-nums;">
       </div>
     </div>
-    <button id="submitBtn" class="btn btn-lg shadow-sm fw-bold flex-grow-1 py-2 border-0" onclick="submitAttendance()" style="font-size: 1.1rem; min-height: 72px; border-radius: 16px; background: linear-gradient(135deg, var(--color-green), #059669); color: white; transition: all 0.3s;">
-      確認送出
+    <button id="submitBtn" class="btn btn-lg fw-bold flex-grow-1 py-2 att-submit-btn" onclick="submitAttendance()">
+      <svg class="att-svg att-svg--lg" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+      <span>確認送出</span>
     </button>
   </div>
 </div>
@@ -265,23 +679,26 @@
 <div id="groupAddModal" class="custom-overlay">
   <div class="custom-modal-content">
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <h5 class="fw-bold mb-0 text-dark">➕ 新增點名群組</h5>
+      <h5 class="fw-bold mb-0 d-inline-flex align-items-center gap-2" style="font-family: var(--font-display, serif); color: var(--text-primary);">
+        <svg class="att-svg att-svg--lg" style="color: var(--color-teal);" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        新增點名群組
+      </h5>
       <button type="button" class="btn-close" onclick="closeGroupAddModal()"></button>
     </div>
     <hr style="opacity: 0.1;">
     <div class="row g-3">
       <div class="col-12">
         <label class="form-label fw-bold small text-secondary">所屬類別</label>
-        <select id="newGroupCategory" class="form-select border-0 bg-light py-2.5" style="border-radius: 10px;"></select>
+        <select id="newGroupCategory" class="form-select att-select-control py-2"></select>
       </div>
       <div class="col-12">
         <label class="form-label fw-bold small text-secondary">群組名稱</label>
-        <input type="text" id="newGroupName" class="form-control border-0 bg-light py-2.5" placeholder="例如：主日學C班" style="border-radius: 10px;">
+        <input type="text" id="newGroupName" class="form-control att-select-control py-2" placeholder="例如：主日學C班">
       </div>
     </div>
     <div class="text-end mt-4">
-      <button class="btn btn-light px-4 me-2 border-0" onclick="closeGroupAddModal()" style="border-radius: 20px;">取消</button>
-      <button id="saveNewGroupBtn" class="btn btn-primary px-4 fw-bold border-0" onclick="saveNewGroup()" style="border-radius: 20px; background-color: var(--color-teal);">確認新增</button>
+      <button class="btn att-pill-btn att-pill-btn--soft me-2" onclick="closeGroupAddModal()">取消</button>
+      <button id="saveNewGroupBtn" class="btn att-pill-btn att-pill-btn--teal px-4" onclick="saveNewGroup()">確認新增</button>
     </div>
   </div>
 </div>
@@ -290,25 +707,25 @@
 <div id="attendanceAddModal" class="custom-overlay">
   <div class="custom-modal-content">
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <h5 class="fw-bold mb-0 text-dark">新增會友資料</h5>
+      <h5 class="fw-bold mb-0" style="font-family: var(--font-display, serif); color: var(--text-primary);">新增會友資料</h5>
       <button type="button" class="btn-close" onclick="closeAttendanceAddModal()"></button>
     </div>
     <hr style="opacity: 0.1;">
     <div class="row g-3">
       <div class="col-md-8">
         <label class="form-label fw-bold small text-secondary">姓名</label>
-        <input type="text" id="editName_Att" class="form-control border-0 bg-light py-2.5" placeholder="請輸入姓名" style="border-radius: 10px;">
+        <input type="text" id="editName_Att" class="form-control att-select-control py-2" placeholder="請輸入姓名">
       </div>
       <div class="col-md-4">
         <label class="form-label fw-bold small text-secondary">性別</label>
-        <select id="editGender_Att" class="form-select border-0 bg-light py-2.5" style="border-radius: 10px;">
-          <option value="男">男 👦</option>
-          <option value="女">女 👧</option>
+        <select id="editGender_Att" class="form-select att-select-control py-2">
+          <option value="男">男</option>
+          <option value="女">女</option>
         </select>
       </div>
       <div class="col-12">
         <label class="form-label fw-bold small text-secondary">備註</label>
-        <textarea id="editNote_Att" class="form-control border-0 bg-light" rows="2" placeholder="電話、地址或其他資訊..." style="border-radius: 10px;"></textarea>
+        <textarea id="editNote_Att" class="form-control att-select-control" rows="2" placeholder="電話、地址或其他資訊..."></textarea>
       </div>
       <div class="col-12">
         <div class="form-check form-switch mt-2">
@@ -318,30 +735,32 @@
       </div>
     </div>
     <div class="text-end mt-4">
-      <button class="btn btn-light px-4 me-2 border-0" onclick="closeAttendanceAddModal()" style="border-radius: 20px;">取消</button>
-      <button id="saveNewMemberBtn_Att" class="btn btn-primary px-4 fw-bold border-0" onclick="saveNewMemberFromAttendance()" style="border-radius: 20px; background-color: var(--color-teal);">確認儲存</button>
+      <button class="btn att-pill-btn att-pill-btn--soft me-2" onclick="closeAttendanceAddModal()">取消</button>
+      <button id="saveNewMemberBtn_Att" class="btn att-pill-btn att-pill-btn--teal px-4" onclick="saveNewMemberFromAttendance()">確認儲存</button>
     </div>
   </div>
 </div>
 
-<!-- 📷 QR Scanner Modal -->
+<!-- QR Scanner Modal -->
 <div id="qrScannerModal" class="custom-overlay" style="display: none; align-items: center; justify-content: center;">
-  <div class="custom-modal-content" style="max-width: 480px; width: 92%; padding: 20px; border-radius: var(--radius-lg); background: #ffffff;">
+  <div class="custom-modal-content" style="max-width: 480px; width: 92%; padding: 20px;">
     <div class="d-flex justify-content-between align-items-center mb-2">
-      <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2" style="font-size: 1.15rem;">
-        <span>📷</span> QR Code 掃描報到
+      <h5 class="fw-bold mb-0 d-inline-flex align-items-center gap-2" style="font-family: var(--font-display, serif); font-size: 1.15rem; color: var(--text-primary);">
+        <svg class="att-svg att-svg--lg" style="color: var(--color-teal);" viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        QR Code 掃描報到
       </h5>
       <div class="d-flex align-items-center gap-1">
-        <button id="scannerSwitchCamBtn" class="btn btn-sm btn-light border-0 px-2.5 py-1" onclick="switchScannerCamera()" title="切換鏡頭" style="border-radius: 12px; display: none; font-size: 0.9rem;">
-          🔄 切換鏡頭
+        <button id="scannerSwitchCamBtn" class="btn btn-sm att-pill-btn att-pill-btn--soft py-1 px-2" onclick="switchScannerCamera()" title="切換鏡頭" style="display: none;">
+          <svg class="att-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          切換鏡頭
         </button>
-        <button id="scannerSoundBtn" class="btn btn-sm btn-light border-0 px-2 py-1" onclick="toggleScannerSound()" title="提示音開關" style="border-radius: 12px; font-size: 0.9rem;">
-          🔔
+        <button id="scannerSoundBtn" class="btn btn-sm att-pill-btn att-pill-btn--soft py-1 px-2" onclick="toggleScannerSound()" title="提示音開關">
+          <svg class="att-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         </button>
         <button type="button" class="btn-close ms-1" onclick="closeScannerModal()"></button>
       </div>
     </div>
-    <div id="scannerStatusTip" class="alert py-2 px-3 mb-2 small fw-bold text-center border-0" style="background: #f1f5f9; color: #475569; border-radius: 12px; transition: all 0.3s ease;">
+    <div id="scannerStatusTip" class="alert py-2 px-3 mb-2 small fw-bold text-center border-0" style="background: #eef6f8; color: #2f5664; border-radius: 12px; transition: all 0.3s ease;">
       請將會友 QR Code 對準鏡頭
     </div>
     <div style="position: relative; width: 100%; border-radius: 16px; overflow: hidden; background: #0f172a; min-height: 260px;">
@@ -349,7 +768,7 @@
       <div id="scannerFlash" style="position: absolute; inset: 0; background: rgba(34, 197, 94, 0.45); display: none; z-index: 10; pointer-events: none;"></div>
     </div>
     <div class="text-center mt-3">
-      <button class="btn btn-light px-4 py-2 border-0 fw-bold text-secondary" onclick="closeScannerModal()" style="border-radius: 20px;">關閉相機</button>
+      <button class="btn att-pill-btn att-pill-btn--soft px-4" onclick="closeScannerModal()">關閉相機</button>
     </div>
   </div>
 </div>
@@ -357,4 +776,3 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
 <script src="attendance.js"></script>
-

@@ -23,135 +23,261 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css?v=20260831_v3_fast">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="manifest" href="../../manifest.json">
   <style>
     :root {
+      --font-display: 'Noto Serif TC', 'Noto Sans TC', Georgia, serif;
       --font-sans: 'Plus Jakarta Sans', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
-      --bg-primary: #f0f7f9; /* Pale crystalline water blue-white */
+      --bg-primary: #eef6f8;
       --bg-card: #ffffff;
-      --text-primary: #0f2a35; /* Deep ocean teal */
-      --text-secondary: #3b525e; /* Soft water gray */
-      --color-teal: #06b6d4; /* Translucent spring cyan */
-      --color-teal-hover: #0891b2;
-      --color-green: #10b981; /* Water drop green */
-      --color-gold: #f59e0b; /* Sunshine gold */
-      --color-rose: #f43f5e; /* Coral rose */
-      --border-color: #e2e8f0;
-      --shadow-soft: 0 10px 30px rgba(15, 42, 53, 0.04);
-      --shadow-hover: 0 20px 40px rgba(15, 42, 53, 0.08);
-      --radius-lg: 16px;
+      --text-primary: #0f2a35;
+      --text-secondary: #3e5b67;
+      --text-muted: #5c7884;
+      --color-teal: #0891b2;
+      --color-teal-hover: #0e7490;
+      --color-green: #0d9488;
+      --color-gold: #c28a2e;
+      --color-rose: #d95d74;
+      --border-color: rgba(15, 42, 53, 0.10);
+      --shadow-soft: 0 10px 28px rgba(15, 42, 53, 0.05);
+      --shadow-hover: 0 18px 36px rgba(14, 116, 144, 0.11);
+      --radius-lg: 18px;
       --radius-md: 12px;
     }
     *, *::before, *::after { box-sizing: border-box; }
-    html { overflow-x: clip; }
+    html {
+      overflow-x: clip;
+      background:
+        radial-gradient(62% 52% at 8% 0%, rgba(6, 182, 212, 0.16), transparent 62%),
+        radial-gradient(54% 48% at 94% 12%, rgba(16, 185, 129, 0.13), transparent 60%),
+        radial-gradient(58% 48% at 86% 96%, rgba(14, 116, 144, 0.12), transparent 64%),
+        linear-gradient(168deg, #f7fcfd 0%, #ebf5f7 52%, #dfecef 100%);
+      background-attachment: fixed;
+      min-height: 100%;
+    }
     body {
       margin: 0;
       font-family: var(--font-sans);
-      background-color: var(--bg-primary);
       color: var(--text-primary);
-      background-image: 
-        radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.05) 0px, transparent 50%),
-        radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.03) 0px, transparent 50%);
-      background-attachment: fixed;
+      background: transparent;
       min-height: 100dvh;
+      position: relative;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* 泉水漣漪與水滴鏤空細線浮水印（純內嵌 SVG，不載入外部圖片） */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-repeat: no-repeat;
+      background-position: right 8px bottom -22px, left -36px top 108px;
+      background-size: 510px 396px, 280px 180px;
+      opacity: 0.72;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 420' fill='none' stroke='%230e7490' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='290' cy='342' rx='234' ry='42' stroke-width='1.1' opacity='0.18' stroke-dasharray='8 10'/%3E%3Cellipse cx='290' cy='338' rx='188' ry='33' stroke-width='1.2' opacity='0.26'/%3E%3Cellipse cx='290' cy='334' rx='142' ry='25' stroke-width='1.3' opacity='0.34'/%3E%3Cpath d='M22 372c50-10 96-4 142 8s98 14 148 2 98-12 144 0 56 8 76 2' stroke-width='1.15' opacity='0.24'/%3E%3Cpath d='M6 402c58-12 114-6 170 8s112 14 170 2 104-12 152 0 38 6 50 2' stroke-width='1.05' opacity='0.18'/%3E%3Cpath d='M168 326c6-20 48-36 122-36 74 0 118 16 124 36 6 20-40 40-122 40-82 0-130-18-124-40Z' fill='%230e7490' fill-opacity='0.04' stroke-width='1.35' opacity='0.44'/%3E%3Cpath d='M186 327c6-13 40-24 104-24 64 0 100 11 106 24' stroke-width='1.1' opacity='0.28' stroke-dasharray='4 6'/%3E%3Cpath d='M206 322c4-24 16-44 30-56-6-28-4-62 8-88 8-18 22-30 34-34-4-24 2-46 14-60 12-14 30-16 42-6 10 8 14 22 14 38 14 6 26 22 28 42 12 12 20 34 18 58 10 14 16 32 16 52 0 18-18 42-102 42-84 0-108-14-102-32Z' fill='%23ffffff' fill-opacity='0.52' stroke='none'/%3E%3Cpath d='M218 320c6-28 20-52 34-68-4-34 2-72 16-98 10-20 24-30 36-30 14 0 26 14 32 36 10-12 24-10 34 4 12 18 16 50 10 82 14 18 26 42 28 70' fill='%230891b2' fill-opacity='0.06' stroke='none'/%3E%3Cpath d='M264 294c-10-66-26-126-54-164-18-24-40-34-60-24-14 8-22 24-22 44' stroke-width='1.35' opacity='0.52'/%3E%3Cpath d='M248 308c-14-56-34-104-64-132-18-16-38-20-54-8' stroke-width='1.2' opacity='0.42' stroke-dasharray='7 6'/%3E%3Cpath d='M232 316c-16-42-38-74-64-88-16-8-30-6-42 6' stroke-width='1.15' opacity='0.36'/%3E%3Cpath d='M316 294c12-70 30-132 60-170 20-26 44-34 64-22 14 8 22 26 20 46' stroke-width='1.35' opacity='0.52'/%3E%3Cpath d='M334 308c16-58 38-106 70-134 18-16 38-18 54-4' stroke-width='1.2' opacity='0.42' stroke-dasharray='7 6'/%3E%3Cpath d='M348 316c18-42 40-72 68-86 16-8 30-4 42 8' stroke-width='1.15' opacity='0.36'/%3E%3Cpath d='M276 308c-4-74 2-150 18-198 6-18 16-30 28-30 14 0 24 14 26 34 2 20-6 36-16 44' stroke-width='1.55' opacity='0.66'/%3E%3Cpath d='M298 306c-2-82 2-162 12-214 4-22 14-36 24-36 12 0 20 12 22 28' stroke-width='1.2' opacity='0.42' stroke-dasharray='12 7 6 7'/%3E%3Cpath d='M282 308c-12-68-22-136-18-188 2-26 10-44 22-48 12-4 22 6 28 22' stroke-width='1.45' opacity='0.58'/%3E%3Cpath d='M262 306c-10-58-16-114-12-158 2-22 10-36 20-40 12-4 22 6 26 24' stroke-width='1.35' opacity='0.54'/%3E%3Cpath d='M318 308c10-60 16-118 12-162-2-22-10-38-22-42-10-4-20 4-24 20' stroke-width='1.35' opacity='0.52'/%3E%3Cpath d='M256 122c6-12 20-16 30-8 8-14 26-16 36-2 10-8 24-4 28 10' stroke-width='1.4' opacity='0.58'/%3E%3Cpath d='M238 176c6-12 18-14 28-6 8-14 24-16 34-4 10-12 26-12 34 2 8-8 20-4 24 8' stroke-width='1.3' opacity='0.48'/%3E%3Cpath d='M218 240c6-12 18-14 28-4 8-12 22-14 32-2 12-14 28-12 36 2 10-10 24-8 32 4 8-6 18-2 22 8' stroke-width='1.25' opacity='0.44'/%3E%3Cpath d='M212 322c2-12 14-20 26-16 8-12 22-14 32-4 10-12 26-12 36 0 12-10 26-8 34 4 12-6 24 2 28 14' stroke-width='1.35' opacity='0.54'/%3E%3Cpath d='M274 286c-4-44-2-90 6-132M292 292c2-56 4-112 8-162M308 286c4-46 6-94 12-134' stroke-width='1.15' opacity='0.42' stroke-dasharray='14 9'/%3E%3Cpath d='M262 64c-16-14-34-16-50-4' stroke-width='1.15' opacity='0.42' stroke-dasharray='3 6'/%3E%3Cpath d='M330 58c18-14 38-14 54 0' stroke-width='1.15' opacity='0.42' stroke-dasharray='3 6'/%3E%3Cpath d='M304 34c0-3.2 2.4-6.2 3-7.2.6 1 3 4 3 7.2a3 3 0 1 1-6 0Z' fill='%23ffffff' fill-opacity='0.6' stroke-width='1.2' opacity='0.56'/%3E%3Cpath d='M268 48c0-2.6 2-5 2.4-6 .4 1 2.4 3.4 2.4 6a2.4 2.4 0 1 1-4.8 0Z' fill='%23ffffff' fill-opacity='0.6' stroke-width='1.15' opacity='0.50'/%3E%3Cpath d='M350 48c0-2.6 2-5 2.4-6 .4 1 2.4 3.4 2.4 6a2.4 2.4 0 1 1-4.8 0Z' fill='%23ffffff' fill-opacity='0.6' stroke-width='1.15' opacity='0.50'/%3E%3Cpath d='M186 96c0-2.4 1.8-4.6 2.2-5.4.4.8 2.2 3 2.2 5.4a2.2 2.2 0 1 1-4.4 0Z' stroke-width='1.1' opacity='0.44'/%3E%3Cpath d='M404 92c0-2.4 1.8-4.6 2.2-5.4.4.8 2.2 3 2.2 5.4a2.2 2.2 0 1 1-4.4 0Z' stroke-width='1.1' opacity='0.44'/%3E%3Ccircle cx='236' cy='68' r='2.8' stroke-width='1.1' opacity='0.44'/%3E%3Ccircle cx='372' cy='68' r='2.8' stroke-width='1.1' opacity='0.44'/%3E%3Ccircle cx='164' cy='128' r='2.6' stroke-width='1.05' opacity='0.38'/%3E%3Ccircle cx='426' cy='128' r='2.6' stroke-width='1.05' opacity='0.38'/%3E%3Ccircle cx='144' cy='168' r='2.2' stroke-width='1' opacity='0.34'/%3E%3Ccircle cx='444' cy='170' r='2.2' stroke-width='1' opacity='0.34'/%3E%3Ccircle cx='126' cy='212' r='2.4' stroke-width='1' opacity='0.30'/%3E%3Ccircle cx='458' cy='212' r='2.4' stroke-width='1' opacity='0.30'/%3E%3Ccircle cx='212' cy='112' r='2.4' stroke-width='1.05' opacity='0.40'/%3E%3Ccircle cx='382' cy='110' r='2.4' stroke-width='1.05' opacity='0.40'/%3E%3Cpath d='M124 322c18-4 34-4 48 0M408 324c20-4 36-3 52 2M148 360c22-4 44-4 66 2M374 360c22-4 44-2 64 4' stroke-width='1.15' opacity='0.34'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 180' fill='none' stroke='%230d9488' stroke-width='1.15' stroke-linecap='round'%3E%3Cellipse cx='106' cy='96' rx='98' ry='24' opacity='0.20' stroke-dasharray='6 8'/%3E%3Cellipse cx='106' cy='94' rx='68' ry='17' opacity='0.30'/%3E%3Cellipse cx='106' cy='92' rx='36' ry='9' opacity='0.38'/%3E%3Cpath d='M10 132c36-9 72-4 108 7s72 10 112-1' opacity='0.22'/%3E%3Cpath d='M24 156c32-7 64-3 96 6s64 8 98 0' opacity='0.15' stroke-dasharray='4 6'/%3E%3Ccircle cx='106' cy='72' r='2.6' opacity='0.34'/%3E%3Ccircle cx='90' cy='58' r='1.8' opacity='0.26'/%3E%3Ccircle cx='124' cy='56' r='2' opacity='0.28'/%3E%3C/svg%3E");
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.022;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
     .app-container {
+      position: relative;
+      z-index: 1;
       width: 100%;
-      padding: 20px 16px 32px;
+      padding: 28px 18px 40px;
       margin-right: auto;
       margin-left: auto;
       transition: max-width 0.3s ease;
     }
     #main-nav {
-      max-width: 550px;
+      max-width: 960px;
       margin: 0 auto;
     }
     .nav-header {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+      padding: 20px 24px;
+      border-radius: 20px;
+      background:
+        radial-gradient(50% 140% at 96% 0%, rgba(6, 182, 212, 0.14), transparent 66%),
+        radial-gradient(40% 120% at 4% 100%, rgba(16, 185, 129, 0.09), transparent 62%),
+        rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      border-top: 3px solid var(--color-teal);
+      box-shadow: 0 12px 32px rgba(14, 72, 92, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+      text-align: left;
+    }
+    .nav-header-brand {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      min-width: 0;
+    }
+    .brand-emblem {
+      width: 46px;
+      height: 46px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
       justify-content: center;
-      margin-bottom: 20px;
-      text-align: center;
+      background: linear-gradient(145deg, #f3fcfe 0%, #d4eff4 100%);
+      border: 1px solid rgba(8, 145, 178, 0.28);
+      box-shadow: 0 4px 12px rgba(14, 116, 144, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      color: #0e7490;
+    }
+    .brand-emblem svg {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.65;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .nav-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .nav-eyebrow {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #0e7490;
+      opacity: 0.85;
     }
     .nav-title {
-      font-size: 1.55rem;
+      font-family: var(--font-display);
+      font-size: clamp(1.42rem, 2.6vw, 1.82rem);
       font-weight: 700;
-      letter-spacing: -0.01em;
+      letter-spacing: 0.02em;
       color: var(--text-primary);
       margin: 0;
+      line-height: 1.24;
     }
-    .nav-card { 
-      cursor: pointer; 
+    .nav-tagline {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+    .nav-date-pill {
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #0e7490;
+      background: rgba(232, 248, 252, 0.88);
+      border: 1px solid rgba(8, 145, 178, 0.22);
+      border-radius: 999px;
+      padding: 7px 15px;
+      white-space: nowrap;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .nav-group {
+      margin-bottom: 24px;
+    }
+    .nav-group-label {
+      margin: 0 0 12px 2px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #2f5664;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-group-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(14, 116, 144, 0.18), transparent 85%);
+    }
+    .nav-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 15px;
+    }
+    .nav-card {
+      cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
       will-change: transform;
-      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, box-shadow 200ms ease, border-color 180ms ease; 
-      height: 96px; 
-      display: flex; 
-      flex-direction: row !important; 
-      align-items: center; 
-      justify-content: flex-start; 
-      font-weight: 600; 
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, box-shadow 200ms ease, border-color 180ms ease;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column !important;
+      align-items: flex-start;
+      justify-content: center;
+      font-weight: 600;
       border-radius: var(--radius-lg);
-      border: 1px solid rgba(255, 255, 255, 0.45);
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.3) 100%);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      box-shadow: 0 8px 32px 0 rgba(15, 42, 53, 0.02);
-      padding: 0 48px 0 24px; 
-      margin-bottom: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.86);
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(246, 252, 253, 0.72) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 24px rgba(15, 42, 53, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      padding: 20px 22px 20px 24px;
+      margin-bottom: 0 !important;
       position: relative;
       overflow: hidden;
+      text-align: left;
+    }
+    .nav-card.nav-card--featured {
+      min-height: 128px;
+      background:
+        radial-gradient(65% 110% at 96% 100%, rgba(6, 182, 212, 0.10), transparent 62%),
+        linear-gradient(150deg, rgba(255, 255, 255, 0.95) 0%, rgba(235, 249, 252, 0.84) 100%);
+      border-color: color-mix(in srgb, var(--theme-color) 20%, rgba(255, 255, 255, 0.9));
+    }
+    .nav-card.nav-card--featured.is-green {
+      background:
+        radial-gradient(65% 110% at 96% 100%, rgba(13, 148, 136, 0.10), transparent 62%),
+        linear-gradient(150deg, rgba(255, 255, 255, 0.95) 0%, rgba(234, 249, 247, 0.84) 100%);
     }
     .nav-card-body {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: flex-start;
       width: 100%;
-      max-width: 260px; 
-      margin: 0 auto;
+      margin: 0;
       text-align: left;
-      padding-left: 12px;
+      padding-right: 28px;
       box-sizing: border-box;
-    }
-    /* Flowing glass shimmer effect */
-    .nav-card::after {
-      content: '';
-      position: absolute;
-      top: 0; left: -100%;
-      width: 50%; height: 100%;
-      background: linear-gradient(
-        90deg, 
-        rgba(255, 255, 255, 0) 0%, 
-        rgba(255, 255, 255, 0.35) 50%, 
-        rgba(255, 255, 255, 0) 100%
-      );
-      transform: skewX(-25deg);
-      transition: none;
-      pointer-events: none;
-    }
-    .nav-card:hover::after {
-      left: 150%;
-      transition: all 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+      gap: 15px;
     }
     .nav-card::before {
       content: '';
       position: absolute;
-      top: 24px; left: 0; 
-      width: 4px; height: 48px;
+      top: 20px; left: 0;
+      width: 3.5px; height: calc(100% - 40px);
       background: var(--theme-color);
       border-radius: 0 4px 4px 0;
+      opacity: 0.82;
       transform-origin: center;
-      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, box-shadow 200ms ease;
     }
-    .nav-card:hover { 
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.62) 100%); 
-      transform: translateY(-2px); 
-      box-shadow: 
-        0 14px 28px rgba(15, 42, 53, 0.06), 
-        0 0 0 1px color-mix(in srgb, var(--theme-color) 14%, transparent);
-      border-color: rgba(255, 255, 255, 0.78);
+    .nav-card:hover {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.98) 0%, rgba(244, 251, 253, 0.92) 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 16px 32px rgba(14, 72, 92, 0.09), 0 0 0 1px color-mix(in srgb, var(--theme-color) 20%, transparent);
     }
     .nav-card:active {
       transform: scale(0.985);
@@ -162,56 +288,102 @@
       outline-offset: 2px;
     }
     .nav-card:hover::before {
-      transform: scaleY(1.25);
-      box-shadow: 0 0 14px color-mix(in srgb, var(--theme-color) 70%, transparent);
+      opacity: 1;
+      transform: scaleY(1.12);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--theme-color) 45%, transparent);
     }
     .nav-icon-wrapper {
-      margin-right: 18px;
-      font-size: 1.8rem;
-      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: color-mix(in srgb, var(--theme-color) 10%, #ffffff);
+      border: 1px solid color-mix(in srgb, var(--theme-color) 20%, transparent);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      color: var(--theme-color);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
       display: flex;
       align-items: center;
       justify-content: center;
     }
+    .nav-icon-wrapper svg {
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
     .nav-card:hover .nav-icon-wrapper {
-      transform: scale(1.08);
+      transform: scale(1.06);
+      background: color-mix(in srgb, var(--theme-color) 14%, #ffffff);
     }
     .nav-text-group {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
+      min-width: 0;
     }
-    .nav-text { 
-      font-size: 1.05rem; 
+    .nav-text {
+      font-family: var(--font-display);
+      font-size: 1.08rem;
       font-weight: 700;
-      color: var(--text-primary); 
-      letter-spacing: -0.2px;
+      color: var(--text-primary);
+      letter-spacing: 0.02em;
+      line-height: 1.3;
     }
     .nav-subtitle {
-      font-size: 0.78rem;
+      font-size: 0.82rem;
       font-family: var(--font-sans);
-      letter-spacing: 0.02em;
-      font-weight: 500;
-      color: var(--text-secondary);
-      opacity: 0.86;
+      letter-spacing: 0.01em;
+      font-weight: 400;
+      color: var(--text-muted);
+      line-height: 1.48;
     }
-    .nav-arrow { 
-      font-size: 1.3rem; 
-      opacity: 0.25; 
-      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, color 180ms ease; 
-      color: var(--text-secondary); 
+    .nav-arrow {
+      width: 18px;
+      height: 18px;
+      opacity: 0.36;
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, color 180ms ease;
+      color: var(--text-secondary);
       position: absolute;
-      right: 24px;
+      right: 18px;
       top: 50%;
       transform: translateY(-50%);
     }
-    .nav-card:hover .nav-arrow, .nav-card:active .nav-arrow { 
-      opacity: 0.95; 
-      transform: translateX(4px) translateY(-50%); 
-      color: var(--theme-color); 
+    .nav-arrow svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
-    
-    .custom-overlay, .custom-modal-backdrop {
+    .nav-card:hover .nav-arrow, .nav-card:active .nav-arrow {
+      opacity: 0.95;
+      transform: translate(4px, -50%);
+      color: var(--theme-color);
+    }
+    @media (max-width: 640px) {
+      body::before {
+        background-position: right -54px bottom -12px;
+        background-size: 400px 312px;
+        opacity: 0.52;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 420' fill='none' stroke='%230e7490' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='290' cy='342' rx='234' ry='42' stroke-width='1.1' opacity='0.18' stroke-dasharray='8 10'/%3E%3Cellipse cx='290' cy='338' rx='188' ry='33' stroke-width='1.2' opacity='0.26'/%3E%3Cellipse cx='290' cy='334' rx='142' ry='25' stroke-width='1.3' opacity='0.34'/%3E%3Cpath d='M22 372c50-10 96-4 142 8s98 14 148 2 98-12 144 0 56 8 76 2' stroke-width='1.15' opacity='0.24'/%3E%3Cpath d='M6 402c58-12 114-6 170 8s112 14 170 2 104-12 152 0 38 6 50 2' stroke-width='1.05' opacity='0.18'/%3E%3Cpath d='M168 326c6-20 48-36 122-36 74 0 118 16 124 36 6 20-40 40-122 40-82 0-130-18-124-40Z' fill='%230e7490' fill-opacity='0.04' stroke-width='1.35' opacity='0.44'/%3E%3Cpath d='M186 327c6-13 40-24 104-24 64 0 100 11 106 24' stroke-width='1.1' opacity='0.28' stroke-dasharray='4 6'/%3E%3Cpath d='M206 322c4-24 16-44 30-56-6-28-4-62 8-88 8-18 22-30 34-34-4-24 2-46 14-60 12-14 30-16 42-6 10 8 14 22 14 38 14 6 26 22 28 42 12 12 20 34 18 58 10 14 16 32 16 52 0 18-18 42-102 42-84 0-108-14-102-32Z' fill='%23ffffff' fill-opacity='0.52' stroke='none'/%3E%3Cpath d='M218 320c6-28 20-52 34-68-4-34 2-72 16-98 10-20 24-30 36-30 14 0 26 14 32 36 10-12 24-10 34 4 12 18 16 50 10 82 14 18 26 42 28 70' fill='%230891b2' fill-opacity='0.06' stroke='none'/%3E%3Cpath d='M264 294c-10-66-26-126-54-164-18-24-40-34-60-24-14 8-22 24-22 44' stroke-width='1.35' opacity='0.52'/%3E%3Cpath d='M248 308c-14-56-34-104-64-132-18-16-38-20-54-8' stroke-width='1.2' opacity='0.42' stroke-dasharray='7 6'/%3E%3Cpath d='M232 316c-16-42-38-74-64-88-16-8-30-6-42 6' stroke-width='1.15' opacity='0.36'/%3E%3Cpath d='M316 294c12-70 30-132 60-170 20-26 44-34 64-22 14 8 22 26 20 46' stroke-width='1.35' opacity='0.52'/%3E%3Cpath d='M334 308c16-58 38-106 70-134 18-16 38-18 54-4' stroke-width='1.2' opacity='0.42' stroke-dasharray='7 6'/%3E%3Cpath d='M348 316c18-42 40-72 68-86 16-8 30-4 42 8' stroke-width='1.15' opacity='0.36'/%3E%3Cpath d='M276 308c-4-74 2-150 18-198 6-18 16-30 28-30 14 0 24 14 26 34 2 20-6 36-16 44' stroke-width='1.55' opacity='0.66'/%3E%3Cpath d='M298 306c-2-82 2-162 12-214 4-22 14-36 24-36 12 0 20 12 22 28' stroke-width='1.2' opacity='0.42' stroke-dasharray='12 7 6 7'/%3E%3Cpath d='M282 308c-12-68-22-136-18-188 2-26 10-44 22-48 12-4 22 6 28 22' stroke-width='1.45' opacity='0.58'/%3E%3Cpath d='M262 306c-10-58-16-114-12-158 2-22 10-36 20-40 12-4 22 6 26 24' stroke-width='1.35' opacity='0.54'/%3E%3Cpath d='M318 308c10-60 16-118 12-162-2-22-10-38-22-42-10-4-20 4-24 20' stroke-width='1.35' opacity='0.52'/%3E%3Cpath d='M256 122c6-12 20-16 30-8 8-14 26-16 36-2 10-8 24-4 28 10' stroke-width='1.4' opacity='0.58'/%3E%3Cpath d='M238 176c6-12 18-14 28-6 8-14 24-16 34-4 10-12 26-12 34 2 8-8 20-4 24 8' stroke-width='1.3' opacity='0.48'/%3E%3Cpath d='M218 240c6-12 18-14 28-4 8-12 22-14 32-2 12-14 28-12 36 2 10-10 24-8 32 4 8-6 18-2 22 8' stroke-width='1.25' opacity='0.44'/%3E%3Cpath d='M212 322c2-12 14-20 26-16 8-12 22-14 32-4 10-12 26-12 36 0 12-10 26-8 34 4 12-6 24 2 28 14' stroke-width='1.35' opacity='0.54'/%3E%3Cpath d='M274 286c-4-44-2-90 6-132M292 292c2-56 4-112 8-162M308 286c4-46 6-94 12-134' stroke-width='1.15' opacity='0.42' stroke-dasharray='14 9'/%3E%3Cpath d='M262 64c-16-14-34-16-50-4' stroke-width='1.15' opacity='0.42' stroke-dasharray='3 6'/%3E%3Cpath d='M330 58c18-14 38-14 54 0' stroke-width='1.15' opacity='0.42' stroke-dasharray='3 6'/%3E%3Cpath d='M304 34c0-3.2 2.4-6.2 3-7.2.6 1 3 4 3 7.2a3 3 0 1 1-6 0Z' fill='%23ffffff' fill-opacity='0.6' stroke-width='1.2' opacity='0.56'/%3E%3Cpath d='M268 48c0-2.6 2-5 2.4-6 .4 1 2.4 3.4 2.4 6a2.4 2.4 0 1 1-4.8 0Z' fill='%23ffffff' fill-opacity='0.6' stroke-width='1.15' opacity='0.50'/%3E%3Cpath d='M350 48c0-2.6 2-5 2.4-6 .4 1 2.4 3.4 2.4 6a2.4 2.4 0 1 1-4.8 0Z' fill='%23ffffff' fill-opacity='0.6' stroke-width='1.15' opacity='0.50'/%3E%3Cpath d='M186 96c0-2.4 1.8-4.6 2.2-5.4.4.8 2.2 3 2.2 5.4a2.2 2.2 0 1 1-4.4 0Z' stroke-width='1.1' opacity='0.44'/%3E%3Cpath d='M404 92c0-2.4 1.8-4.6 2.2-5.4.4.8 2.2 3 2.2 5.4a2.2 2.2 0 1 1-4.4 0Z' stroke-width='1.1' opacity='0.44'/%3E%3Ccircle cx='236' cy='68' r='2.8' stroke-width='1.1' opacity='0.44'/%3E%3Ccircle cx='372' cy='68' r='2.8' stroke-width='1.1' opacity='0.44'/%3E%3Ccircle cx='164' cy='128' r='2.6' stroke-width='1.05' opacity='0.38'/%3E%3Ccircle cx='426' cy='128' r='2.6' stroke-width='1.05' opacity='0.38'/%3E%3Ccircle cx='144' cy='168' r='2.2' stroke-width='1' opacity='0.34'/%3E%3Ccircle cx='444' cy='170' r='2.2' stroke-width='1' opacity='0.34'/%3E%3Ccircle cx='126' cy='212' r='2.4' stroke-width='1' opacity='0.30'/%3E%3Ccircle cx='458' cy='212' r='2.4' stroke-width='1' opacity='0.30'/%3E%3Ccircle cx='212' cy='112' r='2.4' stroke-width='1.05' opacity='0.40'/%3E%3Ccircle cx='382' cy='110' r='2.4' stroke-width='1.05' opacity='0.40'/%3E%3Cpath d='M124 322c18-4 34-4 48 0M408 324c20-4 36-3 52 2M148 360c22-4 44-4 66 2M374 360c22-4 44-2 64 4' stroke-width='1.15' opacity='0.34'/%3E%3C/svg%3E");
+      }
+      .app-container { padding: 14px 12px 28px; }
+      .nav-header { padding: 16px 16px; border-radius: 16px; margin-bottom: 20px; align-items: flex-start; flex-direction: column; gap: 10px; }
+      .brand-emblem { width: 40px; height: 40px; border-radius: 12px; }
+      .brand-emblem svg { width: 21px; height: 21px; }
+      .nav-grid { grid-template-columns: 1fr; gap: 10px; }
+      .nav-group { margin-bottom: 18px; }
+      .nav-card, .nav-card.nav-card--featured { min-height: 86px; padding: 14px 16px 14px 18px; border-radius: 15px; }
+      .nav-icon-wrapper { width: 40px; height: 40px; border-radius: 11px; }
+      .nav-icon-wrapper svg { width: 19px; height: 19px; }
+    }
+        .custom-overlay, .custom-modal-backdrop {
       display: none; 
       position: fixed; 
       top: 0; left: 0; 
@@ -300,85 +472,103 @@
   </style>
   <link rel="stylesheet" href="../../modern-web-enhancements.css">
   <script src="../../modern-dialog.js" defer></script>
+  <script src="../../help-bot.js" data-help-system="LKC_SundayserviceAttendance" data-help-src="../../help-data/LKC_SundayserviceAttendance.json" defer></script>
 </head>
 <body>
   <div class="app-container">
     
     <div id="main-nav">
-      <div class="nav-header">
-        <h2 class="nav-title">⛪ 主日出席點名系統</h2>
-      </div>
-      
-      <div class="card nav-card mb-3" onclick="loadAttendancePage('台語')" style="--theme-color: var(--color-teal);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-        <div class="nav-card-body">
-          <div class="nav-icon-wrapper">🎤</div>
-          <div class="nav-text-group">
-            <span class="nav-text">主日點名系統</span>
-            <span class="nav-subtitle">現場掃碼與多機同步點名</span>
+      <header class="nav-header">
+        <div class="nav-header-brand">
+          <span class="brand-emblem" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16c-.4-4.2-.2-8.2 1.2-10.4"/><path d="M10.8 15.8C9.8 10.6 7.8 7.6 5.2 7.2c-1-.2-1.8.4-2.2 1.2"/><path d="M13.2 15.8c1-5.2 3-8.2 5.6-8.6 1-.2 1.8.4 2.2 1.2"/><path d="M9.6 15.4c-.6-2.4-1.8-4.2-3.4-4.8M14.4 15.4c.6-2.4 1.8-4.2 3.4-4.8"/><circle cx="13.2" cy="3" r=".75"/><circle cx="8.2" cy="4.8" r=".6"/><circle cx="16.4" cy="4.6" r=".6"/><path d="M3.5 17.2c2.4 1.2 5.3 1.8 8.5 1.8s6.1-.6 8.5-1.8"/><path d="M6.5 20.5c1.7.6 3.6 1 5.5 1s3.8-.4 5.5-1"/></svg></span>
+          <div class="nav-header-left">
+            <span class="nav-eyebrow">Linkou Church · Living Water</span>
+            <h1 class="nav-title">主日出席點名系統</h1>
+            <p class="nav-tagline">林口教會主日聚會、會友資料與會員大會報到工作台</p>
           </div>
         </div>
-        <span class="nav-arrow">→</span>
-      </div>
-      
-      
-      <div class="card nav-card mb-3" onclick="loadPage('MEMBERS')" style="--theme-color: var(--color-green);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-        <div class="nav-card-body">
-          <div class="nav-icon-wrapper">👥</div>
-          <div class="nav-text-group">
-            <span class="nav-text">會友名單管理</span>
-            <span class="nav-subtitle">維護會友資料與個人卡片</span>
-          </div>
-        </div>
-        <span class="nav-arrow">→</span>
-      </div>
-      
-      <div class="card nav-card mb-3" onclick="loadPage('STATS')" style="--theme-color: var(--color-gold);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-        <div class="nav-card-body">
-          <div class="nav-icon-wrapper">📊</div>
-          <div class="nav-text-group">
-            <span class="nav-text">出席統計查詢</span>
-            <span class="nav-subtitle">依日期與群組查詢並匯出</span>
-          </div>
-        </div>
-        <span class="nav-arrow">→</span>
-      </div>
+        <span class="nav-date-pill" id="home-date-pill"></span>
+      </header>
 
-      <div class="card nav-card mb-3" onclick="loadPage('TREND_CHART')" style="--theme-color: var(--color-rose);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-        <div class="nav-card-body">
-          <div class="nav-icon-wrapper">📈</div>
-          <div class="nav-text-group">
-            <span class="nav-text">趨勢分析圖表</span>
-            <span class="nav-subtitle">檢視主日出席人數變化</span>
+      <section class="nav-group" aria-labelledby="group-daily-title">
+        <h2 class="nav-group-label" id="group-daily-title">日常點名與查詢</h2>
+        <div class="nav-grid">
+          <div class="card nav-card nav-card--featured" onclick="loadAttendancePage('台語')" style="--theme-color: var(--color-teal);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+            <div class="nav-card-body">
+              <div class="nav-icon-wrapper" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m8.5 12.5 2.5 2.5 4.8-5.3"/></svg></div>
+              <div class="nav-text-group">
+                <span class="nav-text">主日點名系統</span>
+                <span class="nav-subtitle">現場掃碼與多機同步點名，快速紀錄出席與新朋友</span>
+              </div>
+            </div>
+            <span class="nav-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
           </div>
-        </div>
-        <span class="nav-arrow">→</span>
-      </div>
 
-      <div class="card nav-card mb-3" onclick="loadPage('AGM_ATTENDANCE')" style="--theme-color: #6366f1;" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-        <div class="nav-card-body">
-          <div class="nav-icon-wrapper">🏛️</div>
-          <div class="nav-text-group">
-            <span class="nav-text">會員大會點名系統</span>
-            <span class="nav-subtitle">六大類報到與成會門檻計算</span>
+          <div class="card nav-card nav-card--featured is-green" onclick="loadPage('MEMBERS')" style="--theme-color: var(--color-green);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+            <div class="nav-card-body">
+              <div class="nav-icon-wrapper" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+              <div class="nav-text-group">
+                <span class="nav-text">會友名單管理</span>
+                <span class="nav-subtitle">維護會友資料、群組歸屬與個人卡片分享</span>
+              </div>
+            </div>
+            <span class="nav-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
           </div>
-        </div>
-        <span class="nav-arrow">→</span>
-      </div>
 
-      <div class="card nav-card mb-3" onclick="loadPage('AGM_VIEWER')" style="--theme-color: var(--color-green);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-        <div class="nav-card-body">
-          <div class="nav-icon-wrapper">📺</div>
-          <div class="nav-text-group">
-            <span class="nav-text">會員大會即時觀看</span>
-            <span class="nav-subtitle">台上唯讀同步報到人數</span>
+          <div class="card nav-card" onclick="loadPage('STATS')" style="--theme-color: var(--color-gold);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+            <div class="nav-card-body">
+              <div class="nav-icon-wrapper" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg></div>
+              <div class="nav-text-group">
+                <span class="nav-text">出席統計查詢</span>
+                <span class="nav-subtitle">依日期與群組篩選出席明細並匯出 CSV</span>
+              </div>
+            </div>
+            <span class="nav-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
+          </div>
+
+          <div class="card nav-card" onclick="loadPage('TREND_CHART')" style="--theme-color: var(--color-rose);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+            <div class="nav-card-body">
+              <div class="nav-icon-wrapper" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+              <div class="nav-text-group">
+                <span class="nav-text">趨勢分析圖表</span>
+                <span class="nav-subtitle">檢視各時期主日出席人數變化趨勢</span>
+              </div>
+            </div>
+            <span class="nav-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
           </div>
         </div>
-        <span class="nav-arrow">→</span>
-      </div>
+      </section>
+
+      <section class="nav-group" aria-labelledby="group-agm-title">
+        <h2 class="nav-group-label" id="group-agm-title">會員大會（和會）專區</h2>
+        <div class="nav-grid">
+          <div class="card nav-card" onclick="loadPage('AGM_ATTENDANCE')" style="--theme-color: #5b63d3;" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+            <div class="nav-card-body">
+              <div class="nav-icon-wrapper" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V10M9 21V10M15 21V10M19 21V10"/><path d="m2 10 10-7 10 7"/></svg></div>
+              <div class="nav-text-group">
+                <span class="nav-text">會員大會點名系統</span>
+                <span class="nav-subtitle">六大類報到、請假登記與成會門檻計算</span>
+              </div>
+            </div>
+            <span class="nav-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
+          </div>
+
+          <div class="card nav-card" onclick="loadPage('AGM_VIEWER')" style="--theme-color: var(--color-green);" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+            <div class="nav-card-body">
+              <div class="nav-icon-wrapper" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/><path d="M6.5 11.5h2.5l1.6-3.2 2.4 6 1.6-2.8h2.9"/></svg></div>
+              <div class="nav-text-group">
+                <span class="nav-text">會員大會即時觀看</span>
+                <span class="nav-subtitle">供台上唯讀檢視，每 5 秒同步報到人數</span>
+              </div>
+            </div>
+            <span class="nav-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
+          </div>
+        </div>
+      </section>
     </div>
 
     <div id="content-area" style="display:none;">
-      <button id="back-to-home-btn" class="btn btn-outline-secondary mb-3 shadow-sm" onclick="showHome()">← 回主選單</button>
+      <button id="back-to-home-btn" class="btn btn-sm mb-3" style="display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:999px;background:rgba(255,255,255,0.88);border:1px solid rgba(14,116,144,0.18);color:#2b5260;font-weight:600;box-shadow:0 3px 10px rgba(14,72,92,0.06);" onclick="showHome()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>回主選單</button>
       
       <div id="page-ATTENDANCE" class="page-section"></div>
       <div id="page-AGM_ATTENDANCE" class="page-section"></div>
@@ -406,7 +596,7 @@
 <script>
   var autoJumpConfig = { cat: null, grp: null, active: false };
   var pageLoaded = { ATTENDANCE: false, AGM_ATTENDANCE: false, AGM_VIEWER: false, MEMBERS: false, STATS: false, TREND_CHART: false };
-  var _appVer = '20261214_col_filter';
+  var _appVer = '20261225_spring_v2';
 
   /**
    * 動態載入子頁面 HTML
@@ -586,6 +776,12 @@
     document.addEventListener('show.bs.modal', function() { document.body.classList.add('modal-open'); });
     document.addEventListener('hidden.bs.modal', function() { syncModalScrollLock(); });
     window.syncModalScrollLock = syncModalScrollLock;
+    const datePill = document.getElementById('home-date-pill');
+    if (datePill) {
+      const now = new Date();
+      const wk = ['日', '一', '二', '三', '四', '五', '六'][now.getDay()];
+      datePill.textContent = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}（${wk}）`;
+    }
 
     // Idle-prefetch subpage fragments so first tap opens immediately
     if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {

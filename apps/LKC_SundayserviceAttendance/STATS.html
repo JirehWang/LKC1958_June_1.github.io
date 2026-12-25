@@ -1,96 +1,302 @@
 <script type="module" src="../../firebase/observability-browser.js"></script>
 <style>
-  .stats-container { padding: 8px; background-color: transparent; border-radius: var(--radius-lg); }
-  .progress { background-color: #f1f5f9; border-radius: 8px; box-shadow: none; height: 8px; overflow: hidden; }
-  .progress-bar { background: linear-gradient(90deg, var(--color-teal), var(--color-teal-hover)) !important; border-radius: 8px; }
-  .mode-switch-btn { width: 50%; font-weight: 600; font-size: 0.85rem; border-color: var(--border-color); }
-  .mode-switch-btn:hover { background-color: rgba(6, 182, 212, 0.05); color: var(--color-teal-hover); border-color: var(--color-teal); }
-  .btn-check:checked + .mode-switch-btn { background-color: var(--color-teal) !important; border-color: var(--color-teal) !important; color: white !important; }
-  .stat-card { 
-    border-radius: var(--radius-md); 
-    padding: 14px; 
-    box-shadow: var(--shadow-soft); 
-    height: 100%; 
-    display: flex; 
-    flex-direction: column; 
-    justify-content: center; 
-    border: 1px solid var(--border-color); 
-    background-color: white;
-    transition: transform 0.3s;
+  /* 泉水主題 — 出席統計查詢精修樣式（保留所有查詢、過濾、匯出與趨勢分析邏輯） */
+  .st-svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -2px;
   }
-  .stat-card:hover { transform: translateY(-2px); }
-  
-  .stats-table-header th {
-    background-color: var(--text-primary) !important;
-    color: white !important;
+  .st-svg--lg { width: 19px; height: 19px; }
+
+  .stats-container { padding: 4px 2px; background-color: transparent; }
+
+  .st-title {
+    font-family: var(--font-display, 'Noto Serif TC', serif);
+    font-size: 1.28rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .st-surface {
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 18px;
+    box-shadow: 0 12px 32px rgba(14, 72, 92, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .st-mode-shell {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(235, 245, 248, 0.85);
+    border: 1px solid rgba(14, 116, 144, 0.12);
+  }
+
+  .mode-switch-btn {
+    width: 50%;
     font-weight: 600;
+    font-size: 0.86rem;
+    border-radius: 999px !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #365a68 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  }
+  .mode-switch-btn:hover { background-color: rgba(8, 145, 178, 0.08) !important; color: #0e7490 !important; }
+  .btn-check:checked + .mode-switch-btn {
+    background: linear-gradient(145deg, #0d9ab8, #0e7490) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(8, 145, 178, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  .st-control {
+    background-color: #f3f9fb !important;
+    border: 1px solid rgba(14, 116, 144, 0.14) !important;
+    border-radius: 11px !important;
+    font-size: 0.86rem !important;
+    color: var(--text-primary);
+    min-height: 40px;
+    font-variant-numeric: tabular-nums;
+  }
+  .st-control:focus {
+    border-color: var(--color-teal) !important;
+    box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.14) !important;
+  }
+
+  .st-group-panel {
+    background: rgba(235, 246, 249, 0.56);
+    border: 1px solid rgba(14, 116, 144, 0.12);
+    border-radius: 14px;
+  }
+
+  .st-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #426470;
+    margin-bottom: 5px;
+  }
+
+  .st-pill-btn {
+    border-radius: 999px !important;
+    font-size: 0.86rem !important;
+    font-weight: 600 !important;
+    padding: 9px 16px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid transparent !important;
+    white-space: nowrap;
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease, box-shadow 160ms ease;
+  }
+  .st-pill-btn:active { transform: scale(0.97); }
+  .st-pill-btn--teal {
+    background: linear-gradient(145deg, #0d9ab8, #0e7490) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 16px rgba(8, 145, 178, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  .st-pill-btn--green {
+    background: linear-gradient(145deg, #0d9488, #0f766e) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 16px rgba(13, 148, 136, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+  .st-pill-btn--amber {
+    background: rgba(245, 158, 11, 0.14) !important;
+    color: #9a5b08 !important;
+    border-color: rgba(217, 119, 6, 0.28) !important;
+  }
+  .st-pill-btn--soft {
+    background: #f2f8fa !important;
+    color: #2b5260 !important;
+    border-color: rgba(14, 116, 144, 0.16) !important;
+  }
+  .st-pill-btn:hover { filter: brightness(1.04); }
+
+  .st-search-wrap {
+    border-radius: 999px;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid rgba(14, 116, 144, 0.16);
+    box-shadow: 0 4px 12px rgba(14, 72, 92, 0.04);
+  }
+  .st-search-wrap:focus-within {
+    border-color: var(--color-teal);
+    box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.14);
+  }
+  .st-search-wrap .form-control:focus { box-shadow: none !important; }
+
+  .stat-card {
+    border-radius: 16px;
+    padding: 14px 10px;
+    box-shadow: 0 10px 26px rgba(14, 72, 92, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    position: relative;
+    overflow: hidden;
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+  }
+  .stat-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 14px;
+    bottom: 14px;
+    width: 3.5px;
+    border-radius: 0 4px 4px 0;
+    background: var(--stat-accent, var(--color-teal));
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(14, 72, 92, 0.09); }
+  .stat-value {
+    font-size: clamp(1.3rem, 3.2vw, 1.65rem);
+    font-weight: 800;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .st-gender-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .st-gender-dot--male { background: rgba(8, 145, 178, 0.09); color: #0e7490; }
+  .st-gender-dot--female { background: rgba(217, 93, 116, 0.10); color: #be123c; }
+  .st-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  .progress { background-color: rgba(14, 116, 144, 0.09); border-radius: 999px; box-shadow: none; height: 8px; overflow: hidden; }
+  .progress-bar { background: linear-gradient(90deg, #0ea5c6, #0d9488) !important; border-radius: 999px; }
+
+  .stats-table-container {
+    min-height: 460px;
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 18px;
+    box-shadow: 0 12px 32px rgba(14, 72, 92, 0.06);
+    overflow: auto;
+  }
+  .stats-table-header th {
+    background: rgba(232, 245, 248, 0.96) !important;
+    backdrop-filter: blur(10px);
+    color: #1c4452 !important;
+    font-weight: 700;
+    font-size: 0.84rem;
+    letter-spacing: 0.02em;
     padding: 12px 16px !important;
-    border-bottom: 0;
+    border-bottom: 1.5px solid rgba(14, 116, 144, 0.16) !important;
+    white-space: nowrap;
   }
   .stats-table-container tbody td {
     padding: 12px 16px;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid rgba(14, 116, 144, 0.08);
+    font-variant-numeric: tabular-nums;
   }
+  .stats-table-container tbody tr:last-child td { border-bottom: 0; }
   .stats-table-container tbody tr:hover td {
-    background-color: rgba(6, 182, 212, 0.02) !important;
+    background-color: rgba(8, 145, 178, 0.045) !important;
   }
 </style>
 
 <div class="stats-container">
   <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="fw-bold mb-0 text-dark" style="font-size: 1.3rem; letter-spacing: -0.3px;">📊 聚會出席統計</h4>
+    <h4 class="mb-0 st-title">
+      <svg class="st-svg st-svg--lg" style="color: var(--color-teal);" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      <span>聚會出席統計</span>
+    </h4>
   </div>
-  
-  <div class="p-3 bg-white border-0 shadow-sm mb-3" style="border-radius: var(--radius-lg);">
-    <div class="btn-group w-100 mb-3" role="group" style="border-radius: 20px; overflow: hidden; border: 1px solid var(--border-color);">
+
+  <div class="p-3 mb-3 st-surface">
+    <div class="st-mode-shell w-100 mb-3" role="group">
       <input type="radio" class="btn-check" name="statMode" id="modeRange" autocomplete="off" checked onclick="toggleStatMode('range')">
-      <label class="btn btn-light mode-switch-btn border-0 py-2" for="modeRange">📅 區間統計</label>
+      <label class="btn mode-switch-btn py-2" for="modeRange">
+        <svg class="st-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+        區間統計
+      </label>
       <input type="radio" class="btn-check" name="statMode" id="modeSingle" autocomplete="off" onclick="toggleStatMode('single')">
-      <label class="btn btn-light mode-switch-btn border-0 py-2" for="modeSingle">📆 單日檢視</label>
+      <label class="btn mode-switch-btn py-2" for="modeSingle">
+        <svg class="st-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><circle cx="12" cy="15" r="1.5" fill="currentColor" stroke="none"/></svg>
+        單日檢視
+      </label>
     </div>
 
     <div class="row g-2 align-items-end" id="rangeInputArea">
       <div class="col-6">
-        <label class="small text-secondary fw-bold mb-1">開始日期</label>
-        <input type="date" id="statsStart" class="form-control border-0 bg-light py-2" style="border-radius: 8px; font-size: 0.85rem;">
+        <label class="st-label">開始日期</label>
+        <input type="date" id="statsStart" class="form-control st-control py-2">
       </div>
       <div class="col-6">
-        <label class="small text-secondary fw-bold mb-1">結束日期</label>
-        <input type="date" id="statsEnd" class="form-control border-0 bg-light py-2" style="border-radius: 8px; font-size: 0.85rem;">
+        <label class="st-label">結束日期</label>
+        <input type="date" id="statsEnd" class="form-control st-control py-2">
       </div>
       <div class="col-12 mt-2">
-         <label class="small text-secondary fw-bold mb-1">出席率門檻 (%)</label>
-         <input type="number" id="threshold" class="form-control border-0 bg-light py-2" value="100" min="0" max="100" placeholder="顯示低於此%的人" style="border-radius: 8px; font-size: 0.85rem;">
+         <label class="st-label">出席率門檻 (%)</label>
+         <input type="number" id="threshold" class="form-control st-control py-2" value="100" min="0" max="100" placeholder="顯示低於此%的人">
       </div>
     </div>
 
     <div class="row g-2 align-items-end" id="singleInputArea" style="display: none;">
       <div class="col-12">
-        <label class="small text-secondary fw-bold mb-1">選擇日期</label>
-        <input type="date" id="statsSingleDate" class="form-control border-0 bg-light py-2" style="border-radius: 8px; font-size: 0.85rem;">
+        <label class="st-label">選擇日期</label>
+        <input type="date" id="statsSingleDate" class="form-control st-control py-2">
       </div>
     </div>
 
     <div class="row g-2 mt-2">
       <div class="col-12">
-        <label class="small text-secondary fw-bold mb-1">名單過濾基準</label>
-        <select id="baseSheetSource" class="form-select border-0 bg-light py-2 fw-bold" style="border-radius: 8px; font-size: 0.85rem;">
-          <option value="會友名單">👥 依據全體會友</option>
-          <option value="會員名單">🌟 依據正式會員</option>
+        <label class="st-label">名單過濾基準</label>
+        <select id="baseSheetSource" class="form-select st-control py-2 fw-bold">
+          <option value="會友名單">依據全體會友</option>
+          <option value="會員名單">依據正式會員</option>
         </select>
       </div>
     </div>
 
-    <div class="row g-2 mt-2 bg-light p-3 rounded-3 border-0 align-items-end" style="border-radius: 12px !important; background-color: rgba(6, 182, 212, 0.03) !important;">
-      <div class="col-5">
-        <label class="small text-secondary fw-bold mb-1">📂 點名類別</label>
-        <select id="statsCategorySelect" class="form-select border-0 bg-white py-2 fw-bold" onchange="updateStatsGroupSelect()" style="border-radius: 8px; font-size: 0.85rem; color: var(--text-primary);">
+    <div class="row g-2 mt-2 p-3 mx-0 st-group-panel align-items-end">
+      <div class="col-5 ps-0">
+        <label class="st-label">
+          <svg class="st-svg" style="color: var(--color-teal);" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          點名類別
+        </label>
+        <select id="statsCategorySelect" class="form-select st-control py-2 fw-bold" onchange="updateStatsGroupSelect()" style="background-color: #ffffff !important;">
           <option value="" disabled selected>載入中...</option>
         </select>
       </div>
-      <div class="col-7">
-        <label class="small text-secondary fw-bold mb-1">📌 選擇群組</label>
-        <select id="statsGroupSelect" class="form-select border-0 bg-white py-2 fw-bold text-primary" onchange="fetchStatsData()" style="border-radius: 8px; font-size: 0.85rem; color: var(--color-teal) !important;">
+      <div class="col-7 pe-0">
+        <label class="st-label">
+          <svg class="st-svg" style="color: var(--color-teal);" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          選擇群組
+        </label>
+        <select id="statsGroupSelect" class="form-select st-control py-2 fw-bold" onchange="fetchStatsData()" style="background-color: #ffffff !important; color: var(--color-teal) !important;">
           <option value="" disabled selected>載入中...</option>
         </select>
       </div>
@@ -98,29 +304,40 @@
 
     <div class="row g-2 mt-3">
       <div class="col-6">
-        <button class="btn btn-primary w-100 fw-bold border-0 py-2 shadow-sm" onclick="fetchStatsData()" style="border-radius: 20px; font-size: 0.85rem; background-color: var(--color-teal);">🔍 開始查詢</button>
+        <button class="btn w-100 st-pill-btn st-pill-btn--teal" onclick="fetchStatsData()">
+          <svg class="st-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          開始查詢
+        </button>
       </div>
       <div class="col-6">
-        <button class="btn btn-success w-100 fw-bold border-0 py-2 shadow-sm" onclick="exportToCSV()" style="border-radius: 20px; font-size: 0.85rem; background-color: var(--color-green);">📥 匯出 Excel</button>
+        <button class="btn w-100 st-pill-btn st-pill-btn--green" onclick="exportToCSV()">
+          <svg class="st-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          匯出 Excel
+        </button>
       </div>
     </div>
 
     <div class="row g-2 mt-2" id="trendAnalysisRow" style="display:none;">
       <div class="col-12">
-        <button class="btn btn-warning w-100 fw-bold border-0 py-2 text-dark shadow-sm" onclick="openTrendModal()" style="border-radius: 20px; font-size: 0.85rem; background-color: #fbbf24;">📈 出席頻率變化分析</button>
+        <button class="btn w-100 st-pill-btn st-pill-btn--amber" onclick="openTrendModal()">
+          <svg class="st-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+          出席頻率變化分析
+        </button>
       </div>
     </div>
-    
+
     <div class="row g-2 mt-2">
       <div class="col-12">
-        <div class="input-group shadow-sm border-0" style="border-radius: 20px; overflow: hidden;">
-          <span class="input-group-text bg-white border-0 px-3">🔍</span>
-          <input type="text" id="statsNameSearch" class="form-control border-0 py-2"
+        <div class="input-group st-search-wrap">
+          <span class="input-group-text bg-transparent border-0 px-3" style="color: #5c7884;">
+            <svg class="st-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          </span>
+          <input type="text" id="statsNameSearch" class="form-control border-0 bg-transparent py-2"
                  placeholder="輸入姓名即時過濾（注音/拼音可直接輸入）..."
                  autocomplete="off"
                  oninput="filterStatsTable()"
-                 oncompositionend="filterStatsTable()" style="font-size: 0.85rem;">
-          <button type="button" class="btn btn-white border-0 text-muted pe-3" id="statsNameClearBtn"
+                 oncompositionend="filterStatsTable()" style="font-size: 0.86rem;">
+          <button type="button" class="btn bg-transparent border-0 text-muted pe-3" id="statsNameClearBtn"
                   style="display:none;"
                   onclick="document.getElementById('statsNameSearch').value=''; filterStatsTable();">✕</button>
         </div>
@@ -130,41 +347,41 @@
 
   <div class="row mb-3 text-center g-2">
     <div class="col-4">
-      <div class="stat-card border-0" style="background-color: #ffffff; border-left: 4px solid var(--color-teal) !important;">
-        <div class="small text-secondary fw-bold mb-1" id="lblMainStat" style="font-size: 0.8rem;">總場次</div>
-        <div class="h4 mb-0 fw-bold" id="valMainStat" style="color: var(--color-teal-hover); font-family: var(--font-sans);">0</div>
+      <div class="stat-card" style="--stat-accent: var(--color-teal);">
+        <div class="small text-secondary fw-bold mb-1" id="lblMainStat" style="font-size: 0.78rem;">總場次</div>
+        <div class="stat-value mb-0" id="valMainStat" style="color: var(--color-teal-hover);">0</div>
       </div>
     </div>
     <div class="col-4">
-      <div class="stat-card border-0" style="background-color: #ffffff; border-left: 4px solid var(--color-green) !important;">
-        <div class="small text-secondary fw-bold mb-1" style="font-size: 0.8rem;">📋 名單出席</div>
-        <div class="h4 mb-1 fw-bold" id="valMemberStat" style="color: var(--color-green); font-family: var(--font-sans);">0</div>
-        <div class="d-flex justify-content-center gap-2" style="font-size: 0.75rem;">
-          <span class="fw-bold" style="color: #0284c7;">👦 <span id="valMemberMale">0</span></span>
-          <span class="fw-bold" style="color: #f43f5e;">👧 <span id="valMemberFemale">0</span></span>
+      <div class="stat-card" style="--stat-accent: var(--color-green);">
+        <div class="small text-secondary fw-bold mb-1" style="font-size: 0.78rem;">名單出席</div>
+        <div class="stat-value mb-1" id="valMemberStat" style="color: var(--color-green);">0</div>
+        <div class="d-flex justify-content-center flex-wrap gap-1">
+          <span class="st-gender-dot st-gender-dot--male"><span class="st-dot"></span><span id="valMemberMale">0</span></span>
+          <span class="st-gender-dot st-gender-dot--female"><span class="st-dot"></span><span id="valMemberFemale">0</span></span>
         </div>
       </div>
     </div>
     <div class="col-4">
-      <div class="stat-card border-0" style="background-color: #ffffff; border-left: 4px solid var(--color-gold) !important;">
-        <div class="small text-secondary fw-bold mb-1" style="font-size: 0.8rem;">👶 新朋友</div>
-        <div class="h4 mb-1 fw-bold" id="valNewFriendStat" style="color: var(--color-gold); font-family: var(--font-sans);">0</div>
-        <div class="d-flex justify-content-center gap-2" style="font-size: 0.75rem;">
-          <span class="fw-bold" style="color: #0284c7;">👦 <span id="valNfMale">0</span></span>
-          <span class="fw-bold" style="color: #f43f5e;">👧 <span id="valNfFemale">0</span></span>
+      <div class="stat-card" style="--stat-accent: var(--color-gold);">
+        <div class="small text-secondary fw-bold mb-1" style="font-size: 0.78rem;">新朋友</div>
+        <div class="stat-value mb-1" id="valNewFriendStat" style="color: #b47818;">0</div>
+        <div class="d-flex justify-content-center flex-wrap gap-1">
+          <span class="st-gender-dot st-gender-dot--male"><span class="st-dot"></span><span id="valNfMale">0</span></span>
+          <span class="st-gender-dot st-gender-dot--female"><span class="st-dot"></span><span id="valNfFemale">0</span></span>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="table-responsive border-0 stats-table-container shadow-sm" style="min-height: 500px; background: white; border-radius: var(--radius-lg);">
+  <div class="table-responsive stats-table-container">
     <table class="table table-sm table-hover align-middle mb-0">
-      <thead class="stats-table-header sticky-top" style="z-index: 10; top: 0;"> 
-        <tr class="small text-muted" id="tableHeaderRow">
-          <th class="ps-3" style="border-top-left-radius: 8px;">姓名</th>
+      <thead class="stats-table-header sticky-top" style="z-index: 10; top: 0;">
+        <tr class="small" id="tableHeaderRow">
+          <th class="ps-3">姓名</th>
           <th class="text-center">性別</th>
           <th class="text-center">次數</th>
-          <th style="width: 35%; border-top-right-radius: 8px;">出席率</th>
+          <th style="width: 35%;">出席率</th>
         </tr>
       </thead>
       <tbody id="statsTableBody" class="small">
@@ -176,28 +393,34 @@
 
 <!-- 頻率變化分析 Modal -->
 <div id="trendModal" class="custom-overlay" style="display:none; align-items:center; justify-content:center;">
-  <div class="custom-modal-content" style="max-width:540px; width:95%; margin: 20px auto; max-height:85vh; display:flex; flex-direction:column; overflow:hidden; padding:24px; position:relative;">
+  <div class="custom-modal-content" style="max-width:540px; width:95%; margin: 20px auto; max-height:85vh; display:flex; flex-direction:column; overflow:hidden; padding:24px; position:relative; border-radius: 20px; background: linear-gradient(180deg, #ffffff 0%, #f6fbfc 100%);">
     <button type="button" class="btn-close" onclick="closeTrendModal()" style="position:absolute;top:20px;right:20px;z-index:100;" aria-label="Close"></button>
-    <h5 class="fw-bold mb-1">📈 出席頻率變化分析</h5>
+    <h5 class="fw-bold mb-1 d-inline-flex align-items-center gap-2" style="font-family: var(--font-display, serif); color: var(--text-primary);">
+      <svg class="st-svg st-svg--lg" style="color: var(--color-teal);" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+      出席頻率變化分析
+    </h5>
     <div class="text-secondary small mb-3" id="trendSubtitle"></div>
 
-    <div class="d-flex align-items-center gap-2 mb-3" style="font-size: 0.85rem;">
+    <div class="d-flex align-items-center gap-2 mb-3 flex-wrap" style="font-size: 0.85rem;">
       <label class="small fw-bold text-secondary mb-0">分析近期週數</label>
-      <div class="input-group input-group-sm" style="width:85px;">
-        <input type="number" id="trendRecentWeeks" class="form-control border-0 bg-light" value="8" min="3" style="border-radius: 8px 0 0 8px;">
-        <span class="input-group-text bg-light border-0" style="border-radius: 0 8px 8px 0;">週</span>
+      <div class="input-group input-group-sm" style="width:92px;">
+        <input type="number" id="trendRecentWeeks" class="form-control st-control" value="8" min="3" style="border-radius: 10px 0 0 10px !important; min-height: 34px;">
+        <span class="input-group-text bg-light border-0" style="border-radius: 0 10px 10px 0;">週</span>
       </div>
-      <button class="btn btn-sm btn-primary fw-bold border-0 ms-2" onclick="runTrendAnalysis()" style="border-radius: 20px; background-color: var(--color-teal);">重新分析</button>
+      <button class="btn btn-sm st-pill-btn st-pill-btn--teal py-1 px-3 ms-1" onclick="runTrendAnalysis()" style="font-size: 0.8rem !important;">重新分析</button>
     </div>
 
     <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
       <label class="small fw-bold text-secondary mb-0">衰退幅度門檻</label>
-      <div class="input-group input-group-sm" style="width:90px;">
-        <input type="number" id="trendDropThreshold" class="form-control border-0 bg-light" value="20" min="1" max="100" style="border-radius: 8px 0 0 8px;">
-        <span class="input-group-text bg-light border-0" style="border-radius: 0 8px 8px 0;">%</span>
+      <div class="input-group input-group-sm" style="width:96px;">
+        <input type="number" id="trendDropThreshold" class="form-control st-control" value="20" min="1" max="100" style="border-radius: 10px 0 0 10px !important; min-height: 34px;">
+        <span class="input-group-text bg-light border-0" style="border-radius: 0 10px 10px 0;">%</span>
       </div>
-      <button class="btn btn-sm btn-light border-0 fw-bold px-3 ms-2" onclick="applyTrendFilter()" style="border-radius: 20px; color: var(--text-secondary);">重新篩選</button>
-      <button class="btn btn-sm btn-success border-0 fw-bold ms-auto px-3" onclick="exportTrendCSV()" style="border-radius: 20px; background-color: var(--color-green);">📥 匯出 Excel</button>
+      <button class="btn btn-sm st-pill-btn st-pill-btn--soft py-1 px-3 ms-1" onclick="applyTrendFilter()" style="font-size: 0.8rem !important;">重新篩選</button>
+      <button class="btn btn-sm st-pill-btn st-pill-btn--green py-1 px-3 ms-auto" onclick="exportTrendCSV()" style="font-size: 0.8rem !important;">
+        <svg class="st-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        匯出 Excel
+      </button>
     </div>
 
     <div id="trendLoading" style="display:none;" class="text-center py-4">

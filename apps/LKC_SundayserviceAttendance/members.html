@@ -1,42 +1,351 @@
 <script type="module" src="../../firebase/observability-browser.js"></script>
 <style>
+  /* 泉水主題 — 會友名單管理精修樣式（保留所有篩選、排序、分頁、Modal 與同步邏輯） */
+  .mem-svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -2px;
+  }
+
+  .mem-tabs-shell {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.80) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 8px 24px rgba(14, 72, 92, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .mem-tabs-shell .btn {
+    border-radius: 999px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    font-size: 0.86rem;
+    padding: 8px 16px !important;
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+    border: 0 !important;
+  }
+  .mem-tabs-shell .btn:active { transform: scale(0.97); }
+  .mem-tabs-shell .btn-primary {
+    background: linear-gradient(145deg, #0d9ab8, #0e7490) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(8, 145, 178, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  }
+  .mem-tabs-shell .btn-outline-primary {
+    color: #365a68 !important;
+    background: transparent !important;
+  }
+  .mem-tabs-shell .btn-outline-primary:hover {
+    background: rgba(8, 145, 178, 0.08) !important;
+    color: #0e7490 !important;
+  }
+  .mem-tabs-shell .btn-warning {
+    background: linear-gradient(145deg, #f59e0b, #d97706) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.22);
+  }
+  .mem-tabs-shell .badge {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.72rem !important;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .mem-tabs-shell .btn-outline-primary .badge.bg-warning {
+    background-color: rgba(245, 158, 11, 0.16) !important;
+    color: #b45309 !important;
+  }
+  .mem-tabs-shell .btn-outline-primary .badge.bg-light {
+    background-color: rgba(14, 116, 144, 0.08) !important;
+    color: #365a68 !important;
+  }
+
+  .mem-search-wrap {
+    width: 320px;
+    max-width: 100%;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(14, 116, 144, 0.16);
+    box-shadow: 0 4px 14px rgba(14, 72, 92, 0.05);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+  .mem-search-wrap:focus-within {
+    border-color: var(--color-teal);
+    box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.14);
+  }
+  .mem-search-wrap .form-control {
+    background: transparent !important;
+    font-size: 0.88rem;
+  }
+  .mem-search-wrap .form-control:focus { box-shadow: none !important; }
+
+  .mem-count-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(14, 116, 144, 0.14);
+    color: #365a68;
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .mem-add-btn {
+    border-radius: 999px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    font-size: 0.88rem !important;
+    padding: 8px 18px !important;
+    background: linear-gradient(145deg, #0d9ab8, #0e7490) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    box-shadow: 0 6px 16px rgba(8, 145, 178, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease;
+  }
+  .mem-add-btn:hover { filter: brightness(1.04); transform: translateY(-1px); }
+  .mem-add-btn:active { transform: scale(0.97); }
+
+  /* 表格毛玻璃外框與柔和泉水表頭（取代原本深黑厚重表頭） */
   .member-table-container {
-    height: calc(100vh - 225px); 
+    height: calc(100vh - 235px);
+    min-height: 320px;
     overflow: auto;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    background: rgba(255, 255, 255, 0.62);
-    box-shadow: var(--shadow-soft);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px rgba(14, 72, 92, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+  .member-table-container table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .member-table-container thead,
+  .member-table-container thead.table-dark {
+    --bs-table-bg: transparent;
+    --bs-table-color: #1c4452;
   }
   .member-table-container thead th {
     position: sticky;
     top: 0;
     z-index: 10;
-    background-color: var(--text-primary) !important;
-    color: white;
-    font-weight: 600;
-    border-bottom: 0;
-    padding: 12px 16px;
+    background: rgba(232, 245, 248, 0.96) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #1c4452 !important;
+    font-weight: 700;
+    font-size: 0.84rem;
+    letter-spacing: 0.02em;
+    border-bottom: 1.5px solid rgba(14, 116, 144, 0.16) !important;
+    border-top: 0 !important;
+    padding: 11px 14px;
+    white-space: nowrap;
   }
-  .member-table-container thead th:first-child { position: sticky; left: 0; z-index: 11; }
+  .member-table-container thead th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 11;
+    background: rgba(232, 245, 248, 0.98) !important;
+    border-right: 1px solid rgba(14, 116, 144, 0.10);
+  }
   .member-table-container tbody td:first-child {
     position: sticky;
     left: 0;
     z-index: 5;
-    background-color: rgba(255, 255, 255, 0.94);
-    border-right: 1px solid var(--border-color); 
-    box-shadow: 2px 0 6px rgba(15, 42, 53, 0.03); 
+    background-color: rgba(255, 255, 255, 0.96);
+    border-right: 1px solid rgba(14, 116, 144, 0.08);
+    box-shadow: 2px 0 8px rgba(14, 72, 92, 0.03);
+    white-space: nowrap;
   }
   .member-table-container tbody td {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border-color);
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(14, 116, 144, 0.08);
+    background-color: transparent;
+    vertical-align: middle;
   }
+  .member-table-container tbody tr:last-child td { border-bottom: 0; }
   .member-table-container tbody tr:hover td {
-    background-color: rgba(6, 182, 212, 0.06) !important;
+    background-color: rgba(8, 145, 178, 0.045) !important;
   }
   .member-table-container tbody tr:hover td:first-child {
-    background-color: rgba(236, 251, 253, 0.96) !important;
+    background-color: rgba(239, 250, 253, 0.98) !important;
   }
+
+  /* 性別、代碼、小組、狀態與操作膠囊 */
+  .mem-name {
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.02em;
+  }
+  .mem-uid {
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+    color: #3f6371;
+    background: rgba(14, 116, 144, 0.055);
+    padding: 3px 8px;
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+  .mem-date {
+    font-size: 0.83rem;
+    font-variant-numeric: tabular-nums;
+    color: #52707c;
+    white-space: nowrap;
+  }
+  .mem-gender-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .mem-gender-pill--male {
+    background: rgba(8, 145, 178, 0.09);
+    color: #0e7490;
+  }
+  .mem-gender-pill--female {
+    background: rgba(217, 93, 116, 0.10);
+    color: #be123c;
+  }
+  .mem-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+  .mem-groups-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+  }
+  .mem-group-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: #0e7490;
+    background: rgba(8, 145, 178, 0.08);
+    border: 1px solid rgba(8, 145, 178, 0.14);
+    white-space: nowrap;
+    line-height: 1.25;
+  }
+  .mem-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+    line-height: 1.3;
+  }
+  .mem-status-pill--active {
+    background: rgba(13, 148, 136, 0.11);
+    color: #0f766e;
+    border: 1px solid rgba(13, 148, 136, 0.22);
+  }
+  .mem-status-pill--excluded {
+    background: rgba(217, 119, 6, 0.10);
+    color: #b45309;
+    border: 1px solid rgba(217, 119, 6, 0.22);
+  }
+  .mem-status-pill--normal {
+    background: rgba(8, 145, 178, 0.10);
+    color: #0e7490;
+    border: 1px solid rgba(8, 145, 178, 0.20);
+  }
+  .mem-status-pill--muted {
+    background: rgba(100, 116, 139, 0.10);
+    color: #475569;
+    border: 1px solid rgba(100, 116, 139, 0.18);
+  }
+  .mem-actions-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-wrap: nowrap;
+  }
+  .mem-action-btn {
+    border-radius: 999px !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    padding: 5px 11px !important;
+    white-space: nowrap;
+    border: 1px solid transparent !important;
+    line-height: 1.25;
+    transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease;
+  }
+  .mem-action-btn:active:not(:disabled) { transform: scale(0.96); }
+  .mem-action-btn--edit {
+    background: rgba(8, 145, 178, 0.09) !important;
+    color: #0e7490 !important;
+    border-color: rgba(8, 145, 178, 0.18) !important;
+  }
+  .mem-action-btn--edit:hover {
+    background: rgba(8, 145, 178, 0.16) !important;
+    border-color: rgba(8, 145, 178, 0.30) !important;
+  }
+  .mem-action-btn--delete {
+    background: rgba(244, 63, 94, 0.08) !important;
+    color: #be123c !important;
+    border-color: rgba(244, 63, 94, 0.18) !important;
+  }
+  .mem-action-btn--delete:hover {
+    background: rgba(244, 63, 94, 0.15) !important;
+  }
+  .mem-action-btn--disabled {
+    background: rgba(148, 163, 184, 0.10) !important;
+    color: #64748b !important;
+    border-color: rgba(148, 163, 184, 0.18) !important;
+    cursor: not-allowed;
+    opacity: 0.85;
+  }
+
+  /* 細緻捲軸 */
+  .member-table-container::-webkit-scrollbar { width: 8px; height: 8px; }
+  .member-table-container::-webkit-scrollbar-track { background: transparent; }
+  .member-table-container::-webkit-scrollbar-thumb {
+    background: rgba(14, 116, 144, 0.22);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  .member-table-container::-webkit-scrollbar-thumb:hover {
+    background: rgba(14, 116, 144, 0.38);
+    background-clip: content-box;
+  }
+
   @media (max-width: 600px) {
     #qrCodeModal .btn-group {
       display: flex;
@@ -104,7 +413,7 @@
   #officialMemberModal .btn-light,
   #qrCodeModal .btn-light {
     color: var(--text-secondary) !important;
-    background-color: rgba(255, 255, 255, 0.72) !important;
+    background-color: rgba(255, 255, 255, 0.78) !important;
     border-color: var(--border-color) !important;
   }
   .members-main-wrapper .btn-outline-secondary:hover,
@@ -126,7 +435,8 @@
     background-color: rgba(245, 158, 11, 0.16) !important;
     color: #9a6700 !important;
   }
-  .members-main-wrapper .bg-primary {
+  /* Only tint solid bg-primary elements — NEVER clobber Bootstrap bg-opacity-10 badges! */
+  .members-main-wrapper .bg-primary:not(.bg-opacity-10):not(.bg-opacity-25) {
     background-color: var(--color-teal) !important;
   }
   .members-main-wrapper .text-primary {
@@ -142,7 +452,7 @@
   #officialMemberModal .form-control,
   #officialMemberModal .form-select,
   #qrCodeModal .form-control {
-    background-color: rgba(255, 255, 255, 0.72) !important;
+    background-color: rgba(255, 255, 255, 0.78) !important;
     color: var(--text-primary) !important;
   }
   .members-main-wrapper .form-control:focus,
@@ -158,19 +468,19 @@
     background-color: rgba(6, 182, 212, 0.12) !important;
     color: var(--color-teal-hover) !important;
   }
-  .members-main-wrapper .btn-group.bg-white {
-    background-color: rgba(255, 255, 255, 0.72) !important;
-  }
   #viewOfficialMembers .card {
-    background-color: rgba(255, 255, 255, 0.62) !important;
-    box-shadow: var(--shadow-soft) !important;
+    background-color: rgba(255, 255, 255, 0.80) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.92) !important;
+    box-shadow: 0 10px 28px rgba(14, 72, 92, 0.06) !important;
   }
-  .members-main-wrapper .bg-warning {
+  .members-main-wrapper .bg-warning:not(.bg-opacity-10):not(.bg-opacity-25) {
     background-color: rgba(245, 158, 11, 0.16) !important;
     color: #9a6700 !important;
   }
 
-  /* Column header Excel-style filter & sort UI */
+  /* Column header Excel-style filter & sort UI (matched to airy spring header) */
   .member-table-container thead th.col-filter-th {
     padding: 6px 8px;
     vertical-align: middle;
@@ -184,26 +494,28 @@
     width: 100%;
     padding: 6px 8px;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: 9px;
     background: transparent;
-    color: #ffffff;
-    font-weight: 600;
-    font-size: 0.9rem;
+    color: #1c4452;
+    font-weight: 700;
+    font-size: 0.84rem;
+    letter-spacing: 0.02em;
     text-align: left;
     cursor: pointer;
     white-space: nowrap;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
   .col-filter-trigger:hover,
   .col-filter-trigger:focus-visible {
-    background-color: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 255, 255, 0.25);
+    background-color: rgba(8, 145, 178, 0.10);
+    border-color: rgba(8, 145, 178, 0.18);
+    color: #0e7490;
     outline: none;
   }
   .col-filter-trigger.is-active {
-    background-color: rgba(6, 182, 212, 0.28);
-    border-color: rgba(103, 232, 249, 0.65);
-    color: #ecfeff;
+    background-color: rgba(8, 145, 178, 0.16);
+    border-color: rgba(8, 145, 178, 0.34);
+    color: #0b6378;
   }
   .col-filter-indicators {
     display: inline-flex;
@@ -211,18 +523,18 @@
     gap: 3px;
     flex-shrink: 0;
     font-size: 0.72rem;
-    opacity: 0.85;
+    opacity: 0.55;
   }
   .col-filter-trigger.is-active .col-filter-indicators {
     opacity: 1;
-    color: #67e8f9;
+    color: #0e7490;
   }
   .col-filter-dot {
     display: inline-block;
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background-color: #22d3ee;
+    background-color: #0891b2;
   }
   .active-filter-bar {
     display: flex;
@@ -231,7 +543,7 @@
     gap: 6px;
     padding: 8px 12px;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.76);
+    background: rgba(255, 255, 255, 0.80);
     border: 1px solid rgba(6, 182, 212, 0.28);
     font-size: 0.82rem;
   }
@@ -337,9 +649,7 @@
     padding: 2px 4px;
     cursor: pointer;
   }
-  .col-filter-bulk-btn:hover {
-    text-decoration: underline;
-  }
+  .col-filter-bulk-btn:hover { text-decoration: underline; }
   .col-filter-options {
     max-height: 210px;
     overflow-y: auto;
@@ -359,9 +669,7 @@
     cursor: pointer;
     margin: 0;
   }
-  .col-filter-option:hover {
-    background: rgba(6, 182, 212, 0.08);
-  }
+  .col-filter-option:hover { background: rgba(6, 182, 212, 0.08); }
   .col-filter-option-left {
     display: flex;
     align-items: center;
@@ -386,10 +694,21 @@
     gap: 8px;
   }
   @media (max-width: 640px) {
+    .mem-tabs-shell {
+      border-radius: 16px;
+      width: 100%;
+    }
+    .mem-tabs-shell .btn {
+      font-size: 0.78rem;
+      padding: 7px 11px !important;
+      flex: 1 1 auto;
+      justify-content: center;
+    }
     .members-toolbar {
       flex-direction: column;
       align-items: stretch !important;
     }
+    .members-toolbar .mem-search-wrap,
     .members-toolbar .input-group {
       width: 100% !important;
     }
@@ -397,21 +716,28 @@
       justify-content: space-between;
       width: 100%;
     }
+    .member-table-container {
+      height: calc(100vh - 290px);
+      border-radius: 14px;
+    }
   }
 </style>
 
 <div class="members-main-wrapper p-2">
   <!-- 多視圖切換 Tab -->
   <div class="d-flex flex-wrap align-items-center mb-3 gap-2">
-    <div class="btn-group flex-wrap p-1 bg-white shadow-sm" style="border-radius: 24px;">
-      <button id="btnViewGeneral" class="btn btn-sm btn-primary fw-bold px-4 py-2" onclick="switchMemberView('GENERAL')" style="border-radius: 20px;">
-        👥 常態會友名單 <span id="badgeGeneralCount" class="badge rounded-pill bg-white text-dark ms-1" style="font-size: 0.75rem;">0</span>
+    <div class="mem-tabs-shell">
+      <button id="btnViewGeneral" class="btn btn-sm btn-primary fw-bold" onclick="switchMemberView('GENERAL')">
+        <svg class="mem-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        常態會友名單 <span id="badgeGeneralCount" class="badge rounded-pill bg-white text-dark ms-1">0</span>
       </button>
-      <button id="btnViewExcluded" class="btn btn-sm btn-outline-primary border-0 fw-bold px-4 py-2" onclick="switchMemberView('EXCLUDED')" style="border-radius: 20px;">
-        ⏸️ 不統計名單 <span id="badgeExcludedCount" class="badge rounded-pill bg-warning text-dark ms-1" style="font-size: 0.75rem;">0</span>
+      <button id="btnViewExcluded" class="btn btn-sm btn-outline-primary fw-bold" onclick="switchMemberView('EXCLUDED')">
+        <svg class="mem-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>
+        不統計名單 <span id="badgeExcludedCount" class="badge rounded-pill bg-warning bg-opacity-25 text-dark ms-1">0</span>
       </button>
-      <button id="btnViewOfficial" class="btn btn-sm btn-outline-primary border-0 fw-bold px-4 py-2" onclick="switchMemberView('OFFICIAL')" style="border-radius: 20px;">
-        📋 和會獨立會員名單 (6大類)
+      <button id="btnViewOfficial" class="btn btn-sm btn-outline-primary fw-bold" onclick="switchMemberView('OFFICIAL')">
+        <svg class="mem-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+        和會獨立會員名單 (6大類)
       </button>
     </div>
   </div>
@@ -420,31 +746,36 @@
   <div id="viewGeneralMembers">
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 members-toolbar">
-      <div class="input-group shadow-sm border-0" style="width: 320px; border-radius: 20px; overflow: hidden;">
-        <span class="input-group-text bg-white border-0 text-muted px-3" style="font-size: 0.9rem;">🔍</span>
-        <input type="text" id="memberSearchInput" class="form-control border-0 py-2" placeholder="輸入姓名/小組/代碼查找..." oninput="filterMembers()" style="font-size: 0.9rem;">
-        <button id="memberClearBtn" class="btn bg-white border-0 text-muted pe-3" type="button" onclick="clearMemberSearch()" style="display: none; font-size: 0.9rem;">✕</button>
+      <div class="input-group mem-search-wrap">
+        <span class="input-group-text bg-transparent border-0 px-3" style="color: #5c7884;">
+          <svg class="mem-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        </span>
+        <input type="text" id="memberSearchInput" class="form-control border-0 py-2" placeholder="輸入姓名/小組/代碼查找..." oninput="filterMembers()">
+        <button id="memberClearBtn" class="btn bg-transparent border-0 text-muted pe-3" type="button" onclick="clearMemberSearch()" style="display: none; font-size: 0.9rem;">✕</button>
       </div>
-      <div class="d-flex align-items-center gap-3 members-toolbar-actions">
-        <span id="memberListSummary" class="small text-secondary">載入中...</span>
-        <button id="btnAddMember" class="btn btn-primary border-0 shadow-sm px-4 py-2 fw-bold" onclick="openMemberModal()" style="border-radius: 20px; font-size: 0.9rem; background-color: var(--color-teal);">＋ 新增會友</button>
+      <div class="d-flex align-items-center gap-2 members-toolbar-actions">
+        <span id="memberListSummary" class="mem-count-pill">載入中...</span>
+        <button id="btnAddMember" class="btn fw-bold mem-add-btn" onclick="openMemberModal()">
+          <svg class="mem-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新增會友</span>
+        </button>
       </div>
     </div>
 
     <div id="generalActiveFiltersBar" class="active-filter-bar mb-2" style="display: none;"></div>
 
     <div class="member-table-container shadow-sm">
-      <table class="table table-hover align-middle mb-0" style="min-width: 960px;"> 
-        <thead class="table-dark">
+      <table class="table table-hover align-middle mb-0" style="min-width: 1040px;">
+        <thead>
           <tr>
-            <th class="col-filter-th" style="width: 118px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="name" onclick="openColumnFilterPopover('general', 'name', this, event)"><span>姓名</span><span class="col-filter-indicators" data-indicator="general:name">▾</span></button></th>
-            <th class="col-filter-th" style="width: 112px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="uid" onclick="openColumnFilterPopover('general', 'uid', this, event)"><span>會友代碼</span><span class="col-filter-indicators" data-indicator="general:uid">▾</span></button></th>
-            <th class="col-filter-th" style="width: 82px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="gender" onclick="openColumnFilterPopover('general', 'gender', this, event)"><span>性別</span><span class="col-filter-indicators" data-indicator="general:gender">▾</span></button></th>
-            <th class="col-filter-th" style="width: 190px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="group" onclick="openColumnFilterPopover('general', 'group', this, event)"><span>所屬小組</span><span class="col-filter-indicators" data-indicator="general:group">▾</span></button></th>
+            <th class="col-filter-th" style="width: 114px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="name" onclick="openColumnFilterPopover('general', 'name', this, event)"><span>姓名</span><span class="col-filter-indicators" data-indicator="general:name">▾</span></button></th>
+            <th class="col-filter-th" style="width: 116px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="uid" onclick="openColumnFilterPopover('general', 'uid', this, event)"><span>會友代碼</span><span class="col-filter-indicators" data-indicator="general:uid">▾</span></button></th>
+            <th class="col-filter-th" style="width: 90px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="gender" onclick="openColumnFilterPopover('general', 'gender', this, event)"><span>性別</span><span class="col-filter-indicators" data-indicator="general:gender">▾</span></button></th>
+            <th class="col-filter-th" style="width: 290px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="group" onclick="openColumnFilterPopover('general', 'group', this, event)"><span>所屬小組</span><span class="col-filter-indicators" data-indicator="general:group">▾</span></button></th>
             <th class="col-filter-th" style="width: 118px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="createdAt" onclick="openColumnFilterPopover('general', 'createdAt', this, event)"><span>建立日期</span><span class="col-filter-indicators" data-indicator="general:createdAt">▾</span></button></th>
             <th class="col-filter-th"><button type="button" class="col-filter-trigger" data-table="general" data-col="note" onclick="openColumnFilterPopover('general', 'note', this, event)"><span>備註</span><span class="col-filter-indicators" data-indicator="general:note">▾</span></button></th>
-            <th class="col-filter-th" style="width: 108px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="status" onclick="openColumnFilterPopover('general', 'status', this, event)"><span>狀態</span><span class="col-filter-indicators" data-indicator="general:status">▾</span></button></th>
-            <th style="width: 110px;">操作</th>
+            <th class="col-filter-th" style="width: 110px;"><button type="button" class="col-filter-trigger" data-table="general" data-col="status" onclick="openColumnFilterPopover('general', 'status', this, event)"><span>狀態</span><span class="col-filter-indicators" data-indicator="general:status">▾</span></button></th>
+            <th style="width: 158px;">操作</th>
           </tr>
         </thead>
         <tbody id="memberTableBody">
@@ -470,14 +801,16 @@
         </div>
         <!-- 操作按鈕 -->
         <div class="d-flex flex-wrap gap-2">
-          <button class="btn btn-sm btn-warning border-0 fw-bold px-3 py-2 text-dark shadow-sm" onclick="syncOfficialUIDsAction()" style="border-radius: 16px;">⚡ 執行姓名對應與編號鎖定</button>
-          <button class="btn btn-sm btn-outline-success fw-bold px-3 py-2 shadow-sm" onclick="seedOfficialDataAction()" style="border-radius: 16px;">🌱 補載/初始化手冊名單</button>
+          <button class="btn btn-sm btn-warning border-0 fw-bold px-3 py-2 shadow-sm" onclick="syncOfficialUIDsAction()" style="border-radius: 999px;">執行姓名對應與編號鎖定</button>
+          <button class="btn btn-sm btn-outline-success fw-bold px-3 py-2 shadow-sm" onclick="seedOfficialDataAction()" style="border-radius: 999px;">補載/初始化手冊名單</button>
         </div>
       </div>
       <!-- 快速搜尋框 -->
-      <div class="input-group shadow-sm border-0" style="width: 300px; border-radius: 20px; overflow: hidden;">
-        <span class="input-group-text bg-light border-0 text-muted px-3">🔍</span>
-        <input type="text" id="officialSearchInput" class="form-control border-0 bg-light py-2" placeholder="搜尋獨立會員姓名/類別/編號..." oninput="filterOfficialMembers()" style="font-size: 0.9rem;">
+      <div class="input-group mem-search-wrap" style="width: 300px;">
+        <span class="input-group-text bg-transparent border-0 px-3" style="color: #5c7884;">
+          <svg class="mem-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        </span>
+        <input type="text" id="officialSearchInput" class="form-control border-0 py-2" placeholder="搜尋獨立會員姓名/類別/編號..." oninput="filterOfficialMembers()">
       </div>
     </div>
 
@@ -486,7 +819,7 @@
     <!-- 獨立會員表格 -->
     <div class="member-table-container shadow-sm">
       <table class="table table-hover align-middle mb-0" style="min-width: 880px;">
-        <thead class="table-dark">
+        <thead>
           <tr>
             <th class="col-filter-th" style="width: 138px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="name" onclick="openColumnFilterPopover('official', 'name', this, event)"><span>會員姓名</span><span class="col-filter-indicators" data-indicator="official:name">▾</span></button></th>
             <th class="col-filter-th" style="width: 165px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="category" onclick="openColumnFilterPopover('official', 'category', this, event)"><span>會員類別</span><span class="col-filter-indicators" data-indicator="official:category">▾</span></button></th>
@@ -494,7 +827,7 @@
             <th class="col-filter-th" style="width: 175px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="lockStatus" onclick="openColumnFilterPopover('official', 'lockStatus', this, event)"><span>防覆寫與鎖定狀態</span><span class="col-filter-indicators" data-indicator="official:lockStatus">▾</span></button></th>
             <th class="col-filter-th" style="width: 112px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="votingRights" onclick="openColumnFilterPopover('official', 'votingRights', this, event)"><span>和會表決權</span><span class="col-filter-indicators" data-indicator="official:votingRights">▾</span></button></th>
             <th class="col-filter-th" style="width: 108px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="isResident" onclick="openColumnFilterPopover('official', 'isResident', this, event)"><span>居住本地</span><span class="col-filter-indicators" data-indicator="official:isResident">▾</span></button></th>
-            <th style="width: 90px;">操作</th>
+            <th style="width: 124px;">操作</th>
           </tr>
         </thead>
         <tbody id="officialMemberTableBody">
@@ -529,8 +862,8 @@
       <div class="col-md-4">
         <label class="form-label fw-bold small text-secondary">性別</label>
         <select id="editGender_Mem" class="form-select border-0 bg-light py-2.5" style="border-radius: 10px; font-size: 0.95rem;">
-          <option value="男">男 👦</option>
-          <option value="女">女 👧</option>
+          <option value="男">男</option>
+          <option value="女">女</option>
         </select>
       </div>
       <div class="col-12">
@@ -1180,9 +1513,9 @@
     const tbody = document.getElementById('memberTableBody');
     if (!data || data.length === 0) {
       const isExcludedTab = (currentMemberView === 'EXCLUDED');
-      const emptyMsg = isExcludedTab 
-        ? '目前無不統計會友名單' 
-        : '查無資料（若此會友為不統計，可切換至「⏸️ 不統計名單」分頁查看）';
+      const emptyMsg = isExcludedTab
+        ? '目前無不統計會友名單'
+        : '查無資料（若此會友為不統計，可切換至「不統計名單」分頁查看）';
       tbody.innerHTML = `<tr><td colspan="8" class="text-center p-5 text-muted">${emptyMsg}</td></tr>`;
       return;
     }
@@ -1193,15 +1526,15 @@
       const usage = memberUsageByUid[String(row[7] || '').trim().toUpperCase()] || {};
       const statusHtml = usage.effective
         ? `<div class="d-flex flex-wrap gap-1">
-            <span class="badge bg-primary bg-opacity-10 text-primary border-0 px-2 py-1">有效</span>
-            ${isExcluded ? '<span class="badge bg-warning bg-opacity-10 border-0 px-2 py-1" style="color: #d97706 !important;">不統計</span>' : ''}
+            <span class="mem-status-pill mem-status-pill--active"><span class="mem-dot"></span>有效</span>
+            ${isExcluded ? '<span class="mem-status-pill mem-status-pill--excluded">不統計</span>' : ''}
           </div>`
         : (isExcluded
-          ? '<span class="badge bg-warning bg-opacity-10 border-0 px-2 py-1" style="color: #d97706 !important;">不統計</span>'
-          : '<span class="badge bg-success bg-opacity-10 text-success border-0 px-2 py-1">正常</span>');
+          ? '<span class="mem-status-pill mem-status-pill--excluded">不統計</span>'
+          : '<span class="mem-status-pill mem-status-pill--normal"><span class="mem-dot"></span>正常</span>');
       const deleteButtonHtml = usage.effective
-        ? '<button class="btn btn-sm btn-outline-secondary border-0 fw-bold" disabled title="已有點名紀錄或小組關聯，僅可改為不統計" style="border-radius: 12px; font-size: 0.8rem;">不可刪除</button>'
-        : `<button class="btn btn-sm btn-outline-danger border-0 fw-bold" onclick="deleteMemberAction('${row[0]}')" style="border-radius: 12px; font-size: 0.8rem; color: var(--color-rose); background-color: rgba(244, 63, 94, 0.05);">刪除</button>`;
+        ? '<button class="btn btn-sm mem-action-btn mem-action-btn--disabled" disabled title="已有點名紀錄或小組關聯，僅可改為不統計">不可刪除</button>'
+        : `<button class="btn btn-sm mem-action-btn mem-action-btn--delete" onclick="deleteMemberAction('${row[0]}')">刪除</button>`;
 
       const groupStr = String(row[8] || '').trim();
       let groupHtml = '<span class="text-muted small">未分組</span>';
@@ -1209,23 +1542,29 @@
         groupHtml = groupStr.split('、').map(g => {
           const cleanG = g.trim();
           if (!cleanG) return '';
-          return `<span class="badge bg-info bg-opacity-10 text-dark border-0 px-2 py-1 me-1 mb-1 font-monospace" style="font-size: 0.78rem; background-color: rgba(6, 182, 212, 0.08) !important; color: #0e7490 !important;">${cleanG}</span>`;
+          return `<span class="mem-group-chip">${cleanG}</span>`;
         }).join('');
       }
+
+      const genderHtml = row[1] === '男'
+        ? '<span class="mem-gender-pill mem-gender-pill--male"><span class="mem-dot"></span>男</span>'
+        : (row[1] === '女'
+          ? '<span class="mem-gender-pill mem-gender-pill--female"><span class="mem-dot"></span>女</span>'
+          : (row[1] || ''));
 
       let dateStr = row[2] || '';
       const rowJson = JSON.stringify(row).replace(/'/g, "&#39;");
       html += `<tr data-scroll-key="${getMemberScrollKey(row)}">
-        <td class="text-dark"><strong>${row[0]}</strong></td>
-        <td><code class="text-secondary" style="font-family: var(--font-sans);">${row[7] || ''}</code></td>
-        <td>${row[1] === '男' ? '👦 男' : (row[1] === '女' ? '👧 女' : row[1] || '')}</td>
-        <td><div class="d-flex flex-wrap align-items-center">${groupHtml}</div></td>
-        <td><small class="text-secondary">${dateStr}</small></td>
-        <td title="${row[3] || ''}"><div class="text-truncate text-secondary" style="max-width:200px;">${row[3] || ''}</div></td>
+        <td><span class="mem-name">${row[0]}</span></td>
+        <td><span class="mem-uid">${row[7] || ''}</span></td>
+        <td>${genderHtml}</td>
+        <td><div class="mem-groups-wrap">${groupHtml}</div></td>
+        <td><span class="mem-date">${dateStr}</span></td>
+        <td title="${row[3] || ''}"><div class="text-truncate text-secondary small" style="max-width:220px;">${row[3] || ''}</div></td>
         <td>${statusHtml}</td>
         <td>
-          <div class="btn-group" style="gap: 4px;">
-            <button class="btn btn-sm btn-outline-primary border-0 fw-bold" onclick='openMemberModal(${rowJson})' style="border-radius: 12px; font-size: 0.8rem; color: var(--color-teal); background-color: rgba(6, 182, 212, 0.05);">編輯</button>
+          <div class="mem-actions-row">
+            <button class="btn btn-sm mem-action-btn mem-action-btn--edit" onclick='openMemberModal(${rowJson})'>編輯</button>
             ${deleteButtonHtml}
           </div>
         </td>
@@ -1523,34 +1862,34 @@
     const searchInput = document.getElementById('memberSearchInput');
     const btnAddMem = document.getElementById('btnAddMember');
 
-    if (btnGeneral) btnGeneral.className = "btn btn-sm btn-outline-primary border-0 fw-bold px-4 py-2";
-    if (btnExcluded) btnExcluded.className = "btn btn-sm btn-outline-primary border-0 fw-bold px-4 py-2";
-    if (btnOfficial) btnOfficial.className = "btn btn-sm btn-outline-primary border-0 fw-bold px-4 py-2";
+    if (btnGeneral) btnGeneral.className = "btn btn-sm btn-outline-primary fw-bold";
+    if (btnExcluded) btnExcluded.className = "btn btn-sm btn-outline-primary fw-bold";
+    if (btnOfficial) btnOfficial.className = "btn btn-sm btn-outline-primary fw-bold";
 
     if (viewMode === 'GENERAL') {
-      if (btnGeneral) btnGeneral.className = "btn btn-sm btn-primary fw-bold px-4 py-2";
+      if (btnGeneral) btnGeneral.className = "btn btn-sm btn-primary fw-bold";
       if (viewGen) viewGen.style.display = 'block';
       if (viewOff) viewOff.style.display = 'none';
       if (searchInput) {
         searchInput.placeholder = "輸入姓名/小組/代碼查找常態會友...";
         searchInput.value = '';
       }
-      if (btnAddMem) btnAddMem.innerHTML = "＋ 新增會友";
+      if (btnAddMem) btnAddMem.innerHTML = '<svg class="mem-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>新增會友</span>';
       updateTabBadgeStyles();
       filterMembers();
     } else if (viewMode === 'EXCLUDED') {
-      if (btnExcluded) btnExcluded.className = "btn btn-sm btn-warning text-dark fw-bold px-4 py-2";
+      if (btnExcluded) btnExcluded.className = "btn btn-sm btn-warning fw-bold";
       if (viewGen) viewGen.style.display = 'block';
       if (viewOff) viewOff.style.display = 'none';
       if (searchInput) {
         searchInput.placeholder = "輸入姓名/小組/代碼查找不統計會友...";
         searchInput.value = '';
       }
-      if (btnAddMem) btnAddMem.innerHTML = "＋ 新增不統計會友";
+      if (btnAddMem) btnAddMem.innerHTML = '<svg class="mem-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>新增不統計會友</span>';
       updateTabBadgeStyles();
       filterMembers();
     } else {
-      if (btnOfficial) btnOfficial.className = "btn btn-sm btn-primary fw-bold px-4 py-2";
+      if (btnOfficial) btnOfficial.className = "btn btn-sm btn-primary fw-bold";
       if (viewGen) viewGen.style.display = 'none';
       if (viewOff) viewOff.style.display = 'block';
       updateTabBadgeStyles();
@@ -1707,19 +2046,21 @@
       const catName = m.categoryName || m.category_name || '';
       const catCode = m.categoryCode || m.category_code || '';
       const uid = m.uid || '';
-      const voting = (m.votingRights !== undefined ? m.votingRights : m.voting_rights) ? '✅ 有' : '❌ 無';
+      const voting = (m.votingRights !== undefined ? m.votingRights : m.voting_rights)
+        ? '<span class="mem-status-pill mem-status-pill--active">有</span>'
+        : '<span class="mem-status-pill mem-status-pill--muted">無</span>';
       const resident = (m.isResident !== undefined ? m.isResident : m.is_resident) ? '是' : '否';
 
       let statusBadge = '';
       const activeBadge = m.isActive === false
-        ? '<span class="badge bg-secondary text-white border-0 px-2 py-1">已停用</span>'
-        : '<span class="badge bg-success bg-opacity-10 text-success border-0 px-2 py-1">啟用</span>';
+        ? '<span class="mem-status-pill mem-status-pill--muted">已停用</span>'
+        : '<span class="mem-status-pill mem-status-pill--active"><span class="mem-dot"></span>啟用</span>';
       if (catCode === 'CAT_5' || catCode === 'CAT_6') {
-        statusBadge = '<span class="badge bg-secondary bg-opacity-10 text-secondary border-0 px-2 py-1">👶 獨立未陪餐會員</span>';
+        statusBadge = '<span class="mem-status-pill mem-status-pill--muted">獨立未陪餐會員</span>';
       } else if (uid) {
-        statusBadge = '<span class="badge bg-success bg-opacity-10 text-success border-0 px-2 py-1">🔒 已對應並鎖定</span>';
+        statusBadge = '<span class="mem-status-pill mem-status-pill--normal">已對應並鎖定</span>';
       } else {
-        statusBadge = '<span class="badge bg-warning bg-opacity-10 text-dark border-0 px-2 py-1">⚠️ 空白未對應</span>';
+        statusBadge = '<span class="mem-status-pill mem-status-pill--excluded">空白未對應</span>';
       }
 
       let catBadgeClass = 'bg-primary';
@@ -1737,7 +2078,7 @@
         <td><small>${voting}</small></td>
         <td><small>${resident}</small></td>
         <td>
-          <button class="btn btn-sm btn-outline-primary border-0 fw-bold px-2 py-1" onclick="openEditOfficialModal('${m.rowIndex || 0}', '${name}')">✏️ 編輯類別</button>
+          <button class="btn btn-sm mem-action-btn mem-action-btn--edit" onclick="openEditOfficialModal('${m.rowIndex || 0}', '${name}')">編輯類別</button>
         </td>
       </tr>`;
     });
