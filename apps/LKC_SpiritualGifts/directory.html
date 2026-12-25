@@ -714,9 +714,32 @@
         toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2400);
       }
 
-      function setStatus(type, msg) {
-        els.statusAlert.className = `alert alert-${type}`;
-        els.statusAlert.textContent = msg;
+      function formatFetchError(err) {
+        const msg = String((err && err.message) || '').trim();
+        if (!msg || /failed to fetch|networkerror|load failed|network request failed/i.test(msg)) {
+          return '無法連線至資料庫，請確認網路連線後重試。';
+        }
+        return msg;
+      }
+
+      function setAlertContent(el, type, msg, onRetry) {
+        el.className = `alert alert-${type}`;
+        el.innerHTML = '';
+        const span = document.createElement('span');
+        span.textContent = msg;
+        el.appendChild(span);
+        if (typeof onRetry === 'function') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-secondary btn-sm';
+          btn.textContent = '重試';
+          btn.addEventListener('click', onRetry);
+          el.appendChild(btn);
+        }
+      }
+
+      function setStatus(type, msg, onRetry) {
+        setAlertContent(els.statusAlert, type, msg, onRetry);
       }
 
       function hideStatus() {
@@ -936,7 +959,7 @@
           render();
         } catch (err) {
           els.loadingSkeleton.classList.add('hidden');
-          setStatus('err', err && err.message ? err.message : '讀取恩賜資料庫失敗，請稍後再試。');
+          setStatus('err', formatFetchError(err), loadDirectory);
         } finally {
           els.refreshBtn.disabled = false;
         }
@@ -968,9 +991,8 @@
         return cjk ? ('cjk:' + cjk) : ('raw:' + String(name || '').trim().toLowerCase());
       }
 
-      function setRosterAlert(type, msg) {
-        els.rosterAlert.className = `alert alert-${type}`;
-        els.rosterAlert.textContent = msg;
+      function setRosterAlert(type, msg, onRetry) {
+        setAlertContent(els.rosterAlert, type, msg, onRetry);
       }
 
       function hideRosterAlert() {
@@ -1035,7 +1057,7 @@
           renderRoster();
         } catch (err) {
           els.heroRosterBadge.textContent = '名單狀態讀取失敗';
-          setRosterAlert('err', `讀取測驗名單失敗（${err.message}）。`);
+          setRosterAlert('err', `讀取測驗名單失敗（${formatFetchError(err)}）`, loadRoster);
         } finally {
           els.rosterReloadBtn.disabled = false;
         }
@@ -1069,7 +1091,7 @@
           setRosterAlert('ok', msg);
           showToast('已儲存測驗名單');
         } catch (err) {
-          setRosterAlert('err', `儲存失敗（${err.message}），請重試。`);
+          setRosterAlert('err', `儲存失敗（${formatFetchError(err)}）`, () => saveRoster(toastOverride));
         } finally {
           els.rosterSaveBtn.disabled = false;
           els.rosterEnabledCheckbox.disabled = false;
