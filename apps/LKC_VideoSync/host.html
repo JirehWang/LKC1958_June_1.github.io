@@ -801,12 +801,11 @@
     .thumb-btn.is-active .thumb-live { display: inline-block; }
 
     /* Host Slides Fullscreen Presenter Mode */
-    .stage-wrap.is-pseudo-fullscreen,
-    .stage-wrap:fullscreen,
-    .stage-wrap:-webkit-full-screen {
+    .stage-wrap.is-pseudo-fullscreen {
       position: fixed;
       inset: 0;
       width: 100vw;
+      height: 100vh;
       height: 100dvh;
       max-width: none;
       max-height: none;
@@ -816,6 +815,116 @@
       border-radius: 0;
       background: #000000;
       z-index: 9999;
+    }
+    .stage-wrap:fullscreen,
+    .stage-wrap:-webkit-full-screen {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      aspect-ratio: auto;
+      border: 0;
+      border-radius: 0;
+      background: #000000;
+      z-index: 9999;
+    }
+    .fs-restore-btn {
+      position: absolute;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 18;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border: 1px solid rgba(45, 212, 191, 0.7);
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+    .fs-restore-btn:hover { background: var(--brand); color: #ffffff; }
+    .qr-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(7, 13, 24, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .qr-modal {
+      width: min(100%, 340px);
+      padding: 20px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+    .qr-modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .qr-modal-sub {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+    .qr-canvas-box {
+      padding: 12px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 224px;
+      min-height: 224px;
+    }
+    .qr-canvas-box img,
+    .qr-canvas-box svg {
+      width: 200px;
+      height: 200px;
+      display: block;
+    }
+    .qr-url-preview {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-inset);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .qr-modal-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
     }
     body.is-fs-locked { overflow: hidden; }
     .slide-side-arrow {
@@ -1049,6 +1158,29 @@
       </div>
     </div>
 
+    <div class="conflict-banner" id="rotate-key-banner" role="alertdialog" aria-label="確認更換金鑰" hidden style="border-color:#d97706;background:rgba(245,158,11,0.12);">
+      <span>確定要更換金鑰嗎？更換後先前已分享給觀眾的舊連結與 QR Code 會立即失效，需重新分享新連結。</span>
+      <div class="conflict-actions">
+        <button type="button" class="action-btn" id="rotate-key-confirm-btn" style="min-height:34px;padding:4px 12px;font-size:12.5px;background:#b45309;border-color:#b45309;">確認更換金鑰</button>
+        <button type="button" class="action-btn is-secondary" id="rotate-key-cancel-btn" style="min-height:34px;padding:4px 10px;font-size:12.5px;">取消</button>
+      </div>
+    </div>
+
+    <div class="conflict-banner" id="end-room-banner" role="alertdialog" aria-label="確認結束房間" hidden style="border-color:#dc2626;background:rgba(220,38,38,0.1);">
+      <span id="end-room-text">確定要結束此房間嗎？所有觀看裝置將立即強制離線，且房間與本機暫存金鑰／投影片會立即釋出。</span>
+      <div class="conflict-actions">
+        <button type="button" class="action-btn is-danger" id="end-room-confirm-btn" style="min-height:34px;padding:4px 12px;font-size:12.5px;">確認結束並離線</button>
+        <button type="button" class="action-btn is-secondary" id="end-room-cancel-btn" style="min-height:34px;padding:4px 10px;font-size:12.5px;">取消</button>
+      </div>
+    </div>
+
+    <div class="conflict-banner" id="room-ended-banner" role="status" hidden style="border-color:var(--border-strong);background:var(--surface-soft);">
+      <span>此房間已結束並完整釋出，所有觀看裝置已強制離線。</span>
+      <div class="conflict-actions">
+        <button type="button" class="action-btn" id="new-session-btn" style="min-height:34px;padding:4px 12px;font-size:12.5px;">開啟新場次</button>
+      </div>
+    </div>
+
     <div class="session-strip" role="status" aria-live="polite">
       <div class="session-left">
         <div class="session-meta">
@@ -1067,8 +1199,10 @@
       </div>
       <div class="share-actions">
         <button type="button" class="action-btn is-secondary" id="copy-link-btn" style="min-height:34px;padding:4px 12px;font-size:12.5px;">複製連結</button>
+        <button type="button" class="action-btn is-secondary" id="show-qr-btn" style="min-height:34px;padding:4px 11px;font-size:12.5px;" title="顯示包含安全金鑰的 QR Code 供手機掃描加入">QR</button>
         <button type="button" class="action-btn is-secondary" id="rotate-key-btn" style="min-height:34px;padding:4px 11px;font-size:12.5px;" title="產生全新金鑰，使先前分享的舊連結失效">更換金鑰</button>
         <button type="button" class="action-btn is-danger" id="stop-all-btn" style="min-height:34px;padding:4px 12px;font-size:12.5px;" disabled>停止播放</button>
+        <button type="button" class="action-btn is-secondary" id="end-room-btn" style="min-height:34px;padding:4px 11px;font-size:12.5px;border-color:rgba(185,28,28,0.45);color:var(--danger);" title="結束房間並讓所有觀看裝置離線，立即釋出此房間">結束房間</button>
       </div>
     </div>
 
@@ -1248,6 +1382,7 @@
           <button type="button" class="slide-side-arrow slide-side-prev" id="slides-arrow-prev" aria-label="上一頁" hidden>‹</button>
           <button type="button" class="slide-side-arrow slide-side-next" id="slides-arrow-next" aria-label="下一頁" hidden>›</button>
           <button type="button" class="slides-fs-fab" id="slides-fs-fab" aria-label="投影片全螢幕" hidden>⛶ 全螢幕</button>
+          <button type="button" class="fs-restore-btn" id="slides-fs-restore-btn" hidden>↻ 恢復完整全螢幕</button>
         </div>
 
         <div class="slide-nav-bar">
@@ -1269,6 +1404,21 @@
     </div>
   </div>
 
+  <div class="qr-modal-backdrop" id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title" hidden>
+    <div class="qr-modal">
+      <h2 class="qr-modal-title" id="qr-modal-title">掃描加入同步投影</h2>
+      <p class="qr-modal-sub" id="qr-modal-sub">此 QR Code 已包含安全驗證金鑰，手機掃描後即可直接觀看。</p>
+      <div class="qr-canvas-box" id="qr-canvas-box">
+        <span style="color:#475569;font-size:12.5px;">產生 QR Code 中…</span>
+      </div>
+      <div class="qr-url-preview" id="qr-url-preview"></div>
+      <div class="qr-modal-actions">
+        <button type="button" class="action-btn is-secondary" id="qr-copy-btn" style="min-height:38px;padding:6px 10px;font-size:13px;">複製連結</button>
+        <button type="button" class="action-btn" id="qr-close-btn" style="min-height:38px;padding:6px 10px;font-size:13px;">關閉</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
   <script src="./video-sync.js"></script>
@@ -1277,6 +1427,9 @@
       const {
         DEFAULT_ROOMS,
         HOST_KEY_TTL_MS,
+        ROOM_IDLE_RELEASE_MS,
+        computePkTag,
+        clearAllHostCache,
         clearHostKeyIfExpired,
         markHostKeyExit,
         touchHostKeyActive,
@@ -1292,6 +1445,7 @@
         naturalCompare,
         compressCanvasToDataUrl,
         createVideoSyncClient,
+        probeRoomOccupancy,
         createRoomLobbyClient,
         createLocalBroadcaster
       } = window.LKC_VIDEO_SYNC;
@@ -1306,8 +1460,26 @@
       const shareUrlEl = document.getElementById('share-url');
       const shareSecurityLabel = document.getElementById('share-security-label');
       const copyLinkBtn = document.getElementById('copy-link-btn');
+      const showQrBtn = document.getElementById('show-qr-btn');
+      const qrModal = document.getElementById('qr-modal');
+      const qrModalSub = document.getElementById('qr-modal-sub');
+      const qrCanvasBox = document.getElementById('qr-canvas-box');
+      const qrUrlPreview = document.getElementById('qr-url-preview');
+      const qrCopyBtn = document.getElementById('qr-copy-btn');
+      const qrCloseBtn = document.getElementById('qr-close-btn');
       const rotateKeyBtn = document.getElementById('rotate-key-btn');
+      const rotateKeyBanner = document.getElementById('rotate-key-banner');
+      const rotateKeyConfirmBtn = document.getElementById('rotate-key-confirm-btn');
+      const rotateKeyCancelBtn = document.getElementById('rotate-key-cancel-btn');
       const stopAllBtn = document.getElementById('stop-all-btn');
+      const endRoomBtn = document.getElementById('end-room-btn');
+      const endRoomBanner = document.getElementById('end-room-banner');
+      const endRoomText = document.getElementById('end-room-text');
+      const endRoomConfirmBtn = document.getElementById('end-room-confirm-btn');
+      const endRoomCancelBtn = document.getElementById('end-room-cancel-btn');
+      const roomEndedBanner = document.getElementById('room-ended-banner');
+      const newSessionBtn = document.getElementById('new-session-btn');
+      let isHostRoomEnded = false;
       const roomCurrentText = document.getElementById('room-current-text');
       const roomModeBadge = document.getElementById('room-mode-badge');
       const roomUsageHint = document.getElementById('room-usage-hint');
@@ -1386,6 +1558,7 @@
       const slidesResendBtn = document.getElementById('slides-resend-btn');
       const slidesFsBtn = document.getElementById('slides-fs-btn');
       const slidesFsFab = document.getElementById('slides-fs-fab');
+      const slidesFsRestoreBtn = document.getElementById('slides-fs-restore-btn');
       const slidesFsExitBtn = document.getElementById('slides-fs-exit-btn');
       const slidesFsProgress = document.getElementById('slides-fs-progress');
       const slidesArrowPrev = document.getElementById('slides-arrow-prev');
@@ -1446,7 +1619,11 @@
           if (kp) {
             hostPrivateKey = kp.privateKey;
             hostPublicKeyParam = kp.publicKeyParam;
-            if (sync) sync.setHostPrivateKey(kp.privateKey);
+            const myTag = computePkTag(kp.publicKeyParam);
+            if (sync) {
+              sync.setHostPrivateKey(kp.privateKey);
+              sync.setPkTag(myTag);
+            }
             if (lobby) lobby.setOwnerKeyParam(kp.publicKeyParam);
             refreshViewerShareUrl();
             shareSecurityLabel.textContent = '🔒 獨立金鑰 · 30 分鐘清除';
@@ -1466,6 +1643,7 @@
       }
 
       function persistMeta(patch) {
+        if (isHostRoomEnded) return;
         const roomToSave = pendingOriginalRoom ? pendingOriginalRoom : activeRoom;
         writeHostSessionMeta({
           currentTab,
@@ -1479,13 +1657,22 @@
 
       // Track exit timestamp for 30-minute cached host key & slides session expiration.
       document.addEventListener('visibilitychange', async () => {
+        if (isHostRoomEnded) return;
         if (document.visibilityState === 'hidden') {
           markHostKeyExit();
           markHostSessionExit();
+          if (sync && sync.isConnected()) {
+            sync.sendLifecycle({
+              type: 'host_away',
+              expiresAt: Date.now() + ROOM_IDLE_RELEASE_MS
+            });
+          }
           if (hostKeyExpiryTimer) clearTimeout(hostKeyExpiryTimer);
           hostKeyExpiryTimer = setTimeout(() => {
-            clearHostKeyIfExpired();
-            clearHostSessionIfExpired();
+            if (!isHostRoomEnded) {
+              clearHostKeyIfExpired();
+              clearHostSessionIfExpired();
+            }
           }, HOST_KEY_TTL_MS);
         } else if (document.visibilityState === 'visible') {
           if (hostKeyExpiryTimer) {
@@ -1500,28 +1687,92 @@
             touchHostKeyActive();
             persistMeta();
           }
+          if (sync && sync.isConnected()) {
+            sync.sendLifecycle({ type: 'host_returned' });
+          }
         }
       });
 
       window.addEventListener('pagehide', () => {
+        if (isHostRoomEnded) return;
         markHostKeyExit();
         markHostSessionExit();
-        if (lobby) lobby.holdCurrentRoom();
+        if (sync && sync.isConnected()) {
+          sync.sendLifecycle({
+            type: 'host_away',
+            expiresAt: Date.now() + ROOM_IDLE_RELEASE_MS
+          });
+        }
+        if (lobby) lobby.holdCurrentRoom(undefined, { hasViewers: currentViewerIds.length > 0 });
       });
 
       // Keep active session timestamp fresh while tab stays open & visible.
       const hostKeyKeepAlive = setInterval(() => {
-        if (document.visibilityState === 'visible') {
+        if (!isHostRoomEnded && document.visibilityState === 'visible') {
           touchHostKeyActive();
           persistMeta();
         }
       }, 60000);
 
-      rotateKeyBtn.addEventListener('click', async () => {
+      function loadQrLib() {
+        if (typeof window.qrcode === 'function') return Promise.resolve(window.qrcode);
+        return new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+          script.onload = () => {
+            if (typeof window.qrcode === 'function') resolve(window.qrcode);
+            else reject(new Error('QR 元件載入失敗'));
+          };
+          script.onerror = () => reject(new Error('無法載入 QR Code 元件（請檢查網路連線）'));
+          document.head.appendChild(script);
+        });
+      }
+
+      async function openQrModal() {
+        if (isHostRoomEnded) return;
+        qrModalSub.textContent = formatRoomDisplay(activeRoom) + ' · 已包含安全驗證金鑰，手機掃描即可加入。';
+        qrUrlPreview.textContent = viewerUrl;
+        qrCanvasBox.innerHTML = '<span style="color:#475569;font-size:12.5px;">產生 QR Code 中…</span>';
+        qrModal.hidden = false;
+        try {
+          const qrcodeFn = await loadQrLib();
+          const qr = qrcodeFn(0, 'M');
+          qr.addData(viewerUrl);
+          qr.make();
+          qrCanvasBox.innerHTML = qr.createSvgTag({ scalable: true, margin: 1 });
+        } catch (err) {
+          qrCanvasBox.innerHTML = '<span style="color:#991b1b;font-size:12.5px;padding:12px;">' + (err && err.message ? err.message : 'QR Code 產生失敗，請改用複製連結。') + '</span>';
+        }
+      }
+
+      if (showQrBtn) showQrBtn.addEventListener('click', openQrModal);
+      if (qrCloseBtn) qrCloseBtn.addEventListener('click', () => { qrModal.hidden = true; });
+      if (qrModal) qrModal.addEventListener('click', (e) => { if (e.target === qrModal) qrModal.hidden = true; });
+      if (qrCopyBtn) qrCopyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(viewerUrl);
+          qrCopyBtn.textContent = '已複製！';
+          setTimeout(() => { qrCopyBtn.textContent = '複製連結'; }, 1600);
+        } catch (_) {
+          qrCopyBtn.textContent = '請手動複製';
+          setTimeout(() => { qrCopyBtn.textContent = '複製連結'; }, 1600);
+        }
+      });
+
+      rotateKeyBtn.addEventListener('click', () => {
+        if (isHostRoomEnded) return;
+        rotateKeyBanner.hidden = false;
+      });
+      rotateKeyCancelBtn.addEventListener('click', () => {
+        rotateKeyBanner.hidden = true;
+      });
+      rotateKeyConfirmBtn.addEventListener('click', async () => {
+        rotateKeyBanner.hidden = true;
         await initHostKey(true);
         rotateKeyBtn.textContent = '已更換！';
         setTimeout(() => { rotateKeyBtn.textContent = '更換金鑰'; }, 1600);
         if (activeSource !== 'none') broadcastCurrentState();
+        if (!qrModal.hidden) openQrModal();
       });
 
       copyLinkBtn.addEventListener('click', async () => {
@@ -1568,6 +1819,8 @@
       let slidesList = []; // [{ label, dataUrl }]
       let currentSlideIndex = 0;
       const lastSlideSentAt = new Map(); // key -> timestamp
+      const prefetchedSlideKeys = new Set(); // deckId:idx already prefetched
+      let slidePrefetchTimer = null;
 
       function setYtFeedback(msg, isError) {
         ytFeedback.textContent = msg || '';
@@ -1608,20 +1861,37 @@
       tabLocal.addEventListener('click', () => switchTab('local'));
       tabSlides.addEventListener('click', () => switchTab('slides'));
 
+      let viewerJoinBroadcastTimer = null;
+
+      function scheduleViewerJoinBroadcast() {
+        if (viewerJoinBroadcastTimer) return;
+        viewerJoinBroadcastTimer = setTimeout(() => {
+          viewerJoinBroadcastTimer = null;
+          if (!isHostRoomEnded && activeSource !== 'none') {
+            broadcastCurrentState();
+          }
+        }, 350);
+      }
+
       function createSyncAndBroadcaster(roomName) {
         sync = createVideoSyncClient({
           role: 'host',
           roomName,
+          pkTag: computePkTag(hostPublicKeyParam),
           hostPrivateKey,
           onStatus(status) {
+            if (isHostRoomEnded) return;
             const ok = status === 'connected';
             liveStatus.classList.toggle('is-connected', ok);
             statusText.textContent = ok
               ? '即時同步中（' + sync.channelName + '）'
               : (status === 'reconnecting' ? '自動重新連線中…' : '離線中，自動重試…');
-            if (ok && activeSource !== 'none') {
-              broadcastCurrentState();
-              if (activeSource === 'slides') sendSlideToViewers(currentSlideIndex, true);
+            if (ok) {
+              sync.sendLifecycle({ type: 'host_returned' });
+              if (activeSource !== 'none') {
+                broadcastCurrentState();
+                if (activeSource === 'slides') sendSlideToViewers(currentSlideIndex, true);
+              }
             }
           },
           onPresence(info) {
@@ -1632,7 +1902,8 @@
             }
           },
           onViewerJoin(viewerId) {
-            broadcastCurrentState();
+            // Debounce burst joins (e.g., 50 viewers scanning QR at once) into a single state broadcast.
+            scheduleViewerJoinBroadcast();
             if (activeSource === 'local_stream' && viewerId && broadcaster && broadcaster.isActive()) {
               broadcaster.connectToViewer(viewerId);
             } else if (activeSource === 'slides') {
@@ -1740,11 +2011,37 @@
         }
 
         // Auto-assign the first unused room from room-1..room-10.
+        // Probe candidate rooms in small parallel batches so rooms with viewers still hanging on
+        // (even past 3 minutes and even if no other host was in the lobby) are skipped fast.
         roomModeBadge.textContent = '自動偵測中…';
-        const map = await lobby.waitForInitialSync(1500);
-        let chosen = lobby.pickNextFreeRoom(map);
+        const map = await lobby.waitForInitialSync(1200);
+        const myTag = computePkTag(hostPublicKeyParam);
+        const freeCandidates = [];
+        for (const r of DEFAULT_ROOMS) {
+          const info = map.get(r);
+          if (!info || info.otherCount === 0) freeCandidates.push(r);
+        }
+        for (let i = 11; i <= 25; i += 1) {
+          const extra = 'room-' + i;
+          const info = map.get(extra);
+          if (!info || info.otherCount === 0) freeCandidates.push(extra);
+        }
+        const skippedRooms = new Set();
+        let chosen = '';
+
+        for (let i = 0; i < freeCandidates.length; i += 3) {
+          const batch = freeCandidates.slice(i, i + 3);
+          const results = await Promise.all(batch.map((room) => probeRoomOccupancy(room, myTag, 550).then((probe) => ({ room, probe }))));
+          const freeHit = results.find((item) => !item.probe.occupied);
+          if (freeHit) {
+            chosen = freeHit.room;
+            break;
+          }
+          results.forEach((item) => skippedRooms.add(item.room));
+        }
+
         if (!chosen) {
-          chosen = DEFAULT_ROOMS[0];
+          chosen = lobby.pickNextFreeRoom(map) || DEFAULT_ROOMS[0];
           roomModeBadge.textContent = '10 組已滿';
         } else {
           roomModeBadge.textContent = '自動分配';
@@ -1754,10 +2051,10 @@
         lobby.claimRoom(activeRoom, 'standby');
 
         // Brief tie-break check in case two hosts opened at the exact same moment.
-        await new Promise((r) => setTimeout(r, 350));
+        await new Promise((r) => setTimeout(r, 250));
         if (lobby.hasConflict(activeRoom)) {
           const fallback = lobby.pickNextFreeRoom();
-          if (fallback) {
+          if (fallback && !skippedRooms.has(fallback)) {
             activeRoom = fallback;
             lobby.claimRoom(activeRoom, 'standby');
           }
@@ -2386,7 +2683,31 @@
         });
       }
 
-      function sendSlideToViewers(idx, force) {
+      function scheduleNextSlidePrefetch(sentIdx) {
+        if (slidePrefetchTimer) {
+          clearTimeout(slidePrefetchTimer);
+          slidePrefetchTimer = null;
+        }
+        const nextIdx = sentIdx + 1;
+        if (activeSource !== 'slides' || !slidesDeckId || nextIdx >= slidesList.length) return;
+        const prefetchKey = slidesDeckId + ':' + nextIdx;
+        if (prefetchedSlideKeys.has(prefetchKey)) return;
+        slidePrefetchTimer = setTimeout(() => {
+          slidePrefetchTimer = null;
+          if (activeSource !== 'slides' || currentSlideIndex !== sentIdx || !sync || !sync.isConnected()) return;
+          if (!slidesList[nextIdx] || prefetchedSlideKeys.has(prefetchKey)) return;
+          prefetchedSlideKeys.add(prefetchKey);
+          sync.sendSlideDataUrl({
+            deckId: slidesDeckId,
+            slideIndex: nextIdx,
+            totalSlides: slidesList.length,
+            label: slidesList[nextIdx].label,
+            dataUrl: slidesList[nextIdx].dataUrl
+          });
+        }, 350);
+      }
+
+      function sendSlideToViewers(idx, force, opts) {
         if (!sync || !slidesDeckId || !slidesList[idx]) return;
         const key = slidesDeckId + ':' + idx;
         const now = Date.now();
@@ -2396,12 +2717,18 @@
         lastSlideSentAt.set(key, now);
 
         const slide = slidesList[idx];
+        const allowPrefetch = !(opts && opts.noPrefetch);
         sync.sendSlideDataUrl({
           deckId: slidesDeckId,
           slideIndex: idx,
           totalSlides: slidesList.length,
           label: slide.label,
-          dataUrl: slide.dataUrl
+          dataUrl: slide.dataUrl,
+          onComplete() {
+            if (allowPrefetch && currentSlideIndex === idx) {
+              scheduleNextSlidePrefetch(idx);
+            }
+          }
         });
       }
 
@@ -2423,13 +2750,19 @@
         slidesFsProgress.textContent = '第 ' + progressText + ' 頁';
 
         if (count > 0 && slidesList[currentSlideIndex]) {
+          const slideKey = slidesDeckId + ':' + currentSlideIndex;
           slidesPlaceholder.hidden = true;
           slidesPreviewImg.hidden = false;
-          slidesPreviewImg.src = slidesList[currentSlideIndex].dataUrl;
+          // Only update img.src when the slide actually changed to prevent re-decode flicker.
+          if (slidesPreviewImg.dataset.renderedKey !== slideKey) {
+            slidesPreviewImg.src = slidesList[currentSlideIndex].dataUrl;
+            slidesPreviewImg.dataset.renderedKey = slideKey;
+          }
         } else {
           slidesPlaceholder.hidden = false;
           slidesPreviewImg.hidden = true;
           slidesPreviewImg.removeAttribute('src');
+          slidesPreviewImg.dataset.renderedKey = '';
         }
 
         const thumbBtns = slidesThumbGrid.querySelectorAll('.thumb-btn');
@@ -2471,7 +2804,7 @@
       }
 
       function activateSlidesBroadcast() {
-        if (slidesList.length === 0) return;
+        if (isHostRoomEnded || slidesList.length === 0) return;
         if (activeSource === 'youtube' && ytReady && ytPlayer) {
           try { ytPlayer.pauseVideo(); } catch (_) {}
           stopYtTimers();
@@ -2482,6 +2815,18 @@
         activeSource = 'slides';
         updateStopAllBtn();
         renderSlidesUI();
+        if (!sync || !sync.isConnected()) {
+          setSlidesFeedback('同步伺服器連線中，連上後會自動傳送第 ' + (currentSlideIndex + 1) + ' / ' + slidesList.length + ' 頁投影片…', false);
+          return;
+        }
+        // Cancel any stale background prefetch so the newly active slide gets 100% bandwidth immediately.
+        if (typeof sync.cancelSlideSends === 'function') {
+          sync.cancelSlideSends(slidesDeckId, currentSlideIndex);
+        }
+        if (slidePrefetchTimer) {
+          clearTimeout(slidePrefetchTimer);
+          slidePrefetchTimer = null;
+        }
         broadcastCurrentState();
         sendSlideToViewers(currentSlideIndex, true);
         setSlidesFeedback('投影片同步投影中！目前顯示第 ' + (currentSlideIndex + 1) + ' / ' + slidesList.length + ' 頁（' + nowClock() + '）', false);
@@ -2576,6 +2921,11 @@
           slidesList = nextSlides;
           currentSlideIndex = 0;
           lastSlideSentAt.clear();
+          prefetchedSlideKeys.clear();
+          if (slidePrefetchTimer) {
+            clearTimeout(slidePrefetchTimer);
+            slidePrefetchTimer = null;
+          }
 
           slidesDropzoneTitle.textContent = '已載入：' + deckName;
           slidesDropzoneSub.textContent = '共 ' + nextSlides.length + ' 頁（退出後 30 分鐘內會自動保留，點此可更換）';
@@ -2680,12 +3030,34 @@
         goToSlide(currentSlideIndex + 1, false);
       });
 
-      // Host Slides Cross-Platform Fullscreen (Native + iOS Safari pseudo-fullscreen fallback)
+      // Host Slides Cross-Platform Fullscreen (Native + iOS Safari pseudo-fullscreen fallback + recovery)
       let isSlidesPseudoFs = false;
       let slidesFsIdleTimer = null;
+      let slidesFsDesired = false;
+      let slidesFsWasActiveBeforeHide = false;
+      let slidesFsLastVisibleAt = 0;
+
+      function isSlidesNativeFs() {
+        return document.fullscreenElement === slidesStageWrap || document.webkitFullscreenElement === slidesStageWrap;
+      }
 
       function isSlidesFsActive() {
-        return isSlidesPseudoFs || document.fullscreenElement === slidesStageWrap || document.webkitFullscreenElement === slidesStageWrap;
+        return isSlidesPseudoFs || isSlidesNativeFs();
+      }
+
+      function isSlidesSystemBarsVisible() {
+        if (!isSlidesNativeFs()) return false;
+        if (!window.screen || !window.screen.height) return false;
+        const vpH = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
+        return vpH < window.screen.height - 20;
+      }
+
+      function updateSlidesFsRestorePrompt() {
+        if (!slidesFsRestoreBtn) return;
+        const shouldShow = slidesFsDesired && !isSlidesPseudoFs && (
+          !isSlidesNativeFs() || isSlidesSystemBarsVisible()
+        );
+        slidesFsRestoreBtn.hidden = !shouldShow;
       }
 
       function wakeSlidesFsControls() {
@@ -2698,8 +3070,14 @@
         }
       }
 
-      function syncSlidesFsUI() {
+      function syncSlidesFsUI(fromChangeEvent) {
         const active = isSlidesFsActive();
+        if (fromChangeEvent && !active && document.visibilityState === 'visible') {
+          const justReturned = (Date.now() - slidesFsLastVisibleAt) < 1200;
+          if (!slidesFsWasActiveBeforeHide && !justReturned) {
+            slidesFsDesired = false;
+          }
+        }
         slidesFsBtn.textContent = active ? '退出全螢幕' : '⛶ 全螢幕';
         slidesFsBtn.setAttribute('aria-pressed', String(active));
         document.body.classList.toggle('is-fs-locked', isSlidesPseudoFs);
@@ -2708,6 +3086,7 @@
           if (slidesFsIdleTimer) clearTimeout(slidesFsIdleTimer);
           slidesStageWrap.classList.remove('is-fs-idle');
         }
+        updateSlidesFsRestorePrompt();
       }
 
       slidesStageWrap.addEventListener('pointerdown', () => {
@@ -2716,28 +3095,45 @@
 
       async function enterSlidesFullscreen() {
         if (slidesList.length === 0) return;
+        slidesFsDesired = true;
+        slidesFsWasActiveBeforeHide = false;
         if (slidesStageWrap.requestFullscreen) {
           try {
-            await slidesStageWrap.requestFullscreen();
+            await slidesStageWrap.requestFullscreen({ navigationUI: 'hide' });
             if (screen.orientation && screen.orientation.lock) {
               screen.orientation.lock('landscape').catch(() => {});
             }
-            syncSlidesFsUI();
+            syncSlidesFsUI(false);
             return;
           } catch (_) {}
         } else if (slidesStageWrap.webkitRequestFullscreen) {
           try {
             slidesStageWrap.webkitRequestFullscreen();
-            syncSlidesFsUI();
+            syncSlidesFsUI(false);
             return;
           } catch (_) {}
         }
         isSlidesPseudoFs = true;
         slidesStageWrap.classList.add('is-pseudo-fullscreen');
-        syncSlidesFsUI();
+        syncSlidesFsUI(false);
+      }
+
+      async function restoreSlidesFullFullscreen() {
+        slidesFsDesired = true;
+        slidesFsWasActiveBeforeHide = false;
+        if (slidesFsRestoreBtn) slidesFsRestoreBtn.hidden = true;
+        if (isSlidesNativeFs() && slidesStageWrap.requestFullscreen) {
+          try {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } catch (_) {}
+        }
+        await enterSlidesFullscreen();
       }
 
       function exitSlidesFullscreen() {
+        slidesFsDesired = false;
+        slidesFsWasActiveBeforeHide = false;
         if (isSlidesPseudoFs) {
           isSlidesPseudoFs = false;
           slidesStageWrap.classList.remove('is-pseudo-fullscreen');
@@ -2751,7 +3147,7 @@
         try {
           if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
         } catch (_) {}
-        syncSlidesFsUI();
+        syncSlidesFsUI(false);
       }
 
       slidesFsBtn.addEventListener('click', () => {
@@ -2762,12 +3158,43 @@
         e.stopPropagation();
         enterSlidesFullscreen();
       });
+      if (slidesFsRestoreBtn) slidesFsRestoreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        restoreSlidesFullFullscreen();
+      });
       slidesFsExitBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         exitSlidesFullscreen();
       });
-      document.addEventListener('fullscreenchange', syncSlidesFsUI);
-      document.addEventListener('webkitfullscreenchange', syncSlidesFsUI);
+      document.addEventListener('fullscreenchange', () => syncSlidesFsUI(true));
+      document.addEventListener('webkitfullscreenchange', () => syncSlidesFsUI(true));
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          slidesFsWasActiveBeforeHide = isSlidesFsActive() || slidesFsDesired;
+        } else if (document.visibilityState === 'visible') {
+          slidesFsLastVisibleAt = Date.now();
+          if (slidesFsWasActiveBeforeHide && slidesFsDesired) {
+            if (isSlidesNativeFs() && slidesStageWrap.requestFullscreen) {
+              try {
+                const p = slidesStageWrap.requestFullscreen({ navigationUI: 'hide' });
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+              } catch (_) {}
+            }
+            setTimeout(() => {
+              syncSlidesFsUI(false);
+              slidesFsWasActiveBeforeHide = false;
+            }, 350);
+          } else {
+            updateSlidesFsRestorePrompt();
+          }
+        }
+      });
+      window.addEventListener('resize', () => {
+        if (slidesFsDesired) updateSlidesFsRestorePrompt();
+      });
+      window.addEventListener('focus', () => {
+        if (slidesFsDesired) setTimeout(updateSlidesFsRestorePrompt, 200);
+      });
 
       // Horizontal touch swipe to flip slides on phones & tablets
       let swipeStartX = 0;
@@ -2788,6 +3215,10 @@
       }, { passive: true });
 
       document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && qrModal && !qrModal.hidden) {
+          qrModal.hidden = true;
+          return;
+        }
         if (e.key === 'Escape' && isSlidesPseudoFs) {
           exitSlidesFullscreen();
           return;
@@ -2819,12 +3250,100 @@
         setSlidesFeedback('已停止所有觀眾端投影。', false);
       });
 
+      endRoomBtn.addEventListener('click', () => {
+        if (isHostRoomEnded) return;
+        const count = currentViewerIds.length;
+        endRoomText.textContent = count > 0
+          ? ('確定要結束「' + formatRoomDisplay(activeRoom) + '」嗎？目前還有 ' + count + ' 台觀看裝置在線上，確認後將強制全部離線並立即釋出此房間與暫存投影片／金鑰。')
+          : ('確定要結束「' + formatRoomDisplay(activeRoom) + '」嗎？確認後將立即釋出此房間與本機暫存金鑰／投影片。');
+        endRoomBanner.hidden = false;
+      });
+
+      endRoomCancelBtn.addEventListener('click', () => {
+        endRoomBanner.hidden = true;
+      });
+
+      async function endCurrentRoomAndKickAll() {
+        if (isHostRoomEnded) return;
+        isHostRoomEnded = true;
+        endRoomConfirmBtn.disabled = true;
+        endRoomBanner.hidden = true;
+        resumeRoomBanner.hidden = true;
+        conflictBanner.hidden = true;
+
+        stopYtTimers();
+        if (slidePrefetchTimer) {
+          clearTimeout(slidePrefetchTimer);
+          slidePrefetchTimer = null;
+        }
+        cancelScheduledPlay();
+        if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
+          try { ytPlayer.pauseVideo(); } catch (_) {}
+        }
+        if (activeSource === 'local_stream' && broadcaster) stopLocalBroadcast(false);
+        activeSource = 'none';
+
+        if (sync && sync.isConnected()) {
+          try {
+            await sync.sendLifecycle({
+              type: 'room_end',
+              reason: 'host_ended',
+              endedAt: Date.now()
+            });
+          } catch (_) {}
+          // Allow broadcast frame to flush over WebSocket before closing channel
+          await new Promise((r) => setTimeout(r, 220));
+        }
+
+        if (lobby && activeRoom) {
+          lobby.releaseRoom(activeRoom);
+        }
+        await clearAllHostCache();
+
+        if (broadcaster) { try { broadcaster.stop(); } catch (_) {} }
+        if (sync) { try { sync.destroy({ ended: true }); } catch (_) {} }
+        if (lobby) { try { lobby.destroy(); } catch (_) {} }
+
+        liveStatus.classList.remove('is-connected');
+        statusText.textContent = '房間已結束並釋出';
+        viewerCountEl.textContent = '0 台裝置觀看';
+        stopAllBtn.disabled = true;
+        endRoomBtn.disabled = true;
+        rotateKeyBtn.disabled = true;
+        if (showQrBtn) showQrBtn.disabled = true;
+        if (qrModal) qrModal.hidden = true;
+        rotateKeyBanner.hidden = true;
+        copyLinkBtn.disabled = true;
+        roomModeBadge.textContent = '已結束';
+        roomEndedBanner.hidden = false;
+        setYtFeedback('已結束房間並通知所有觀眾離線。', false);
+        setLocalFeedback('已結束房間並通知所有觀眾離線。', false);
+        setSlidesFeedback('已結束房間並通知所有觀眾離線。', false);
+      }
+
+      endRoomConfirmBtn.addEventListener('click', endCurrentRoomAndKickAll);
+
+      newSessionBtn.addEventListener('click', () => {
+        const cleanUrl = new URL('./host.html', window.location.href);
+        window.location.href = cleanUrl.href;
+      });
+
       window.addEventListener('beforeunload', () => {
-        markHostKeyExit();
-        markHostSessionExit();
-        if (lobby) lobby.holdCurrentRoom();
+        if (!isHostRoomEnded) {
+          markHostKeyExit();
+          markHostSessionExit();
+          if (sync && sync.isConnected()) {
+            sync.sendLifecycle({
+              type: 'host_away',
+              expiresAt: Date.now() + ROOM_IDLE_RELEASE_MS
+            });
+          }
+          if (lobby) lobby.holdCurrentRoom(undefined, { hasViewers: currentViewerIds.length > 0 });
+        }
         clearInterval(hostKeyKeepAlive);
         if (hostKeyExpiryTimer) clearTimeout(hostKeyExpiryTimer);
+        if (slidePrefetchTimer) clearTimeout(slidePrefetchTimer);
+        if (viewerJoinBroadcastTimer) clearTimeout(viewerJoinBroadcastTimer);
         cancelScheduledPlay();
         stopYtTimers();
         if (broadcaster) broadcaster.stop();
@@ -2927,18 +3446,25 @@
         await initHostKey(false);
         await initLobbyAndSync();
 
-        // Ask whether to return to the original room if it is still free within 30 minutes.
+        // Ask whether to return to the original room if no other host or foreign viewers occupy it within 30 minutes.
         if (savedRoom && savedRoom !== activeRoom) {
           const info = lobby ? lobby.getRoomMap().get(savedRoom) : null;
-          if (!info || info.otherCount === 0) {
+          const myTag = computePkTag(hostPublicKeyParam);
+          const probe = await probeRoomOccupancy(savedRoom, myTag, 550);
+          const blockedByOtherHost = (info && info.otherCount > 0) || probe.foreignHostCount > 0;
+          const blockedByForeignViewers = probe.foreignViewerCount > 0;
+          if (!blockedByOtherHost && !blockedByForeignViewers) {
+            const memberNote = probe.matchingViewerCount > 0
+              ? ('目前仍有 ' + probe.matchingViewerCount + ' 台成員裝置在線上等待中（不受 3 分鐘限制）。')
+              : '目前該房間空閒中。';
             resumeRoomText.textContent =
-              '偵測到您於 30 分鐘內曾使用「' + formatRoomDisplay(savedRoom) +
-              '」，目前該房間空閒中。是否要回到原始房間繼續同步？（觀眾無需更換連結）';
+              '偵測到您於 30 分鐘內曾使用「' + formatRoomDisplay(savedRoom) + '」，' +
+              memberNote + '是否要回到原始房間繼續同步？（觀眾無需更換連結）';
             resumeRoomBanner.hidden = false;
           } else {
             pendingOriginalRoom = '';
             conflictText.textContent =
-              '原本的「' + formatRoomDisplay(savedRoom) + '」目前已由其他主控使用中，系統已自動為您分配「' +
+              '原本的「' + formatRoomDisplay(savedRoom) + '」目前已由其他主控或成員使用中，系統已自動為您分配「' +
               formatRoomDisplay(activeRoom) + '」，請重新分享新連結！';
             conflictBanner.hidden = false;
           }

@@ -8,10 +8,40 @@
   const HOST_SESSION_META_STORAGE = 'lkc_video_sync_session_meta_v1';
   const HOST_SLIDES_DB_NAME = 'lkc_video_sync_cache';
   const HOST_SLIDES_STORE_NAME = 'slides';
+  const VIEWER_SLIDES_DB_NAME = 'lkc_video_sync_viewer_cache';
+  const VIEWER_SLIDES_STORE_NAME = 'slides';
+  const VIEWER_SLIDES_TTL_MS = 30 * 60 * 1000;
   const HOST_KEY_TTL_MS = 30 * 60 * 1000; // Remove cached key & session 30 minutes after page exit.
-  const ROOM_HOLD_MS = 3 * 60 * 1000; // Keep exited room marked occupied for 3 minutes.
-  const SLIDE_CHUNK_SIZE = 32 * 1024;
-  const SLIDE_CHUNK_INTERVAL_MS = 110;
+  const ROOM_HOLD_MS = 3 * 60 * 1000; // Keep empty exited room marked occupied for 3 minutes.
+  const ROOM_IDLE_RELEASE_MS = 30 * 60 * 1000; // Full room release TTL (also holds room while viewers remain).
+  const SLIDE_CHUNK_SIZE = 48 * 1024;
+  const SLIDE_CHUNK_INTERVAL_MS = 80;
+  const REALTIME_EVENTS_PER_SECOND = 15;
+  const CLOCK_RESYNC_INTERVAL_MS = 5 * 60 * 1000;
+
+  let sharedSupabaseClient = null;
+  function getSharedSupabaseClient() {
+    if (sharedSupabaseClient) return sharedSupabaseClient;
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') return null;
+    sharedSupabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      realtime: { params: { eventsPerSecond: REALTIME_EVENTS_PER_SECOND } }
+    });
+    return sharedSupabaseClient;
+  }
+
+  let webpSupportedCache = null;
+  function supportsWebpEncoding() {
+    if (webpSupportedCache !== null) return webpSupportedCache;
+    try {
+      const c = document.createElement('canvas');
+      c.width = 2;
+      c.height = 2;
+      webpSupportedCache = c.toDataURL('image/webp', 0.7).startsWith('data:image/webp');
+    } catch (_) {
+      webpSupportedCache = false;
+    }
+    return webpSupportedCache;
+  }
 
   const ICE_SERVERS = [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -29,6 +59,28 @@
     standard: { label: '標準 1024px', maxWidth: 1024, quality: 0.72 },
     high: { label: '高畫質 1280px', maxWidth: 1280, quality: 0.78 }
   };
+
+  function computePkTag(pk) {
+    const raw = String(pk || '').trim();
+    if (!raw) return '';
+    // Deterministic synchronous 64-bit hash (two 32-bit FNV/DJB lanes) -> 16 hex chars
+    let h1 = 0x811c9dc5;
+    let h2 = 0x01000193;
+    for (let i = 0; i < raw.length; i += 1) {
+      const c = raw.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 0x01000193);
+      h2 ^= c + ((i + 1) << 1);
+      h2 = Math.imul(h2, 0x85ebca6b);
+    }
+    return ((h1 >>> 0).toString(16).padStart(8, '0')) + ((h2 >>> 0).toString(16).padStart(8, '0'));
+  }
+
+  async function clearAllHostCache() {
+    try { localStorage.removeItem(HOST_KEY_STORAGE); } catch (_) {}
+    try { localStorage.removeItem(HOST_SESSION_META_STORAGE); } catch (_) {}
+    await clearCachedSlidesDeck();
+  }
 
   function hasWebCrypto() {
     return Boolean(window.crypto && window.crypto.subtle);
@@ -123,6 +175,90 @@
       return data;
     } catch (_) {
       return null;
+    }
+  }
+
+  function openViewerSlidesDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      const req = window.indexedDB.open(VIEWER_SLIDES_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(VIEWER_SLIDES_STORE_NAME)) {
+          db.createObjectStore(VIEWER_SLIDES_STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+    });
+  }
+
+  async function saveViewerSlideCache(deckId, slideIndex, dataUrl) {
+    if (!deckId || !Number.isInteger(slideIndex) || !dataUrl) return false;
+    try {
+      const db = await openViewerSlidesDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(VIEWER_SLIDES_STORE_NAME, 'readwrite');
+        tx.objectStore(VIEWER_SLIDES_STORE_NAME).put(
+          { deckId, slideIndex, dataUrl, savedAt: Date.now() },
+          deckId + ':' + slideIndex
+        );
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function loadViewerDeckCache(deckId) {
+    if (!deckId) return new Map();
+    const result = new Map();
+    try {
+      const db = await openViewerSlidesDb();
+      const now = Date.now();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(VIEWER_SLIDES_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(VIEWER_SLIDES_STORE_NAME);
+        const req = store.openCursor();
+        req.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (!cursor) return;
+          const val = cursor.value;
+          const expired = !val || !val.savedAt || (now - val.savedAt) >= VIEWER_SLIDES_TTL_MS;
+          if (expired || val.deckId !== deckId) {
+            store.delete(cursor.key);
+          } else if (Number.isInteger(val.slideIndex) && val.dataUrl) {
+            result.set(val.slideIndex, val.dataUrl);
+          }
+          cursor.continue();
+        };
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    } catch (_) {}
+    return result;
+  }
+
+  async function clearViewerSlidesCache() {
+    try {
+      const db = await openViewerSlidesDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(VIEWER_SLIDES_STORE_NAME, 'readwrite');
+        tx.objectStore(VIEWER_SLIDES_STORE_NAME).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -442,6 +578,7 @@
     const preset = SLIDE_QUALITY_PRESETS[presetKey] || SLIDE_QUALITY_PRESETS.standard;
     const srcW = sourceCanvas.width || 1;
     const srcH = sourceCanvas.height || 1;
+    const mime = supportsWebpEncoding() ? 'image/webp' : 'image/jpeg';
 
     function encode(maxW, q) {
       const scale = Math.min(1, maxW / srcW);
@@ -454,7 +591,7 @@
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, w, h);
       ctx.drawImage(sourceCanvas, 0, 0, w, h);
-      return out.toDataURL('image/jpeg', q);
+      return out.toDataURL(mime, q);
     }
 
     let dataUrl = encode(preset.maxWidth, preset.quality);
@@ -470,6 +607,7 @@
   function createVideoSyncClient({
     role,
     roomName,
+    pkTag,
     hostPrivateKey,
     viewerVerifyKey,
     requireSignature,
@@ -481,7 +619,9 @@
     onViewerLeave,
     onSlideChunk,
     onSlideRequest,
+    shouldSkipSlideChunk,
     onClockSync,
+    onLifecycle,
     onSecurityReject
   }) {
     const channelName = getChannelName(roomName);
@@ -490,18 +630,24 @@
     let privateKey = hostPrivateKey || null;
     let verifyKey = viewerVerifyKey || null;
     let strictSig = Boolean(requireSignature);
+    let currentPkTag = String(pkTag || '');
+    let isSessionEnded = false;
 
-    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+    const sb = getSharedSupabaseClient();
+    if (!sb) {
       if (onStatus) onStatus('offline');
       return {
         clientId,
         channelName,
         sendState: () => false,
+        sendLifecycle: () => Promise.resolve(false),
         sendSignal() {},
         sendSlideDataUrl() {},
+        cancelSlideSends() {},
         requestSlide() {},
         requestState() {},
         setHostPrivateKey() {},
+        setPkTag() {},
         setViewerVerifyKey() {},
         getSyncStats: () => ({ rttMs: null, oneWayMs: 0, hostClockOffsetMs: 0, hasClockSync: false }),
         estimateHostNow: () => Date.now(),
@@ -510,18 +656,14 @@
       };
     }
 
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-      realtime: { params: { eventsPerSecond: 10 } }
-    });
-
     let lastUpdatedAt = 0;
     let isSubscribed = false;
     let isDestroyed = false;
     let channel = null;
     let reconnectTimer = null;
-    let pingInterval = null;
+    let clockResyncTimer = null;
     let knownViewerIds = new Set();
-    const activeSlideSends = new Set();
+    const activeSlideSends = new Map(); // key -> { startedAt, cancelled }
 
     // Clock / RTT sync state (NTP-style best minimum RTT sample)
     const pendingPings = new Map();
@@ -548,15 +690,19 @@
       let hostCount = 0;
       let viewerCount = 0;
       const nextViewerIds = new Set();
+      const hostPkTags = [];
+      const viewerPkTags = [];
 
       Object.keys(state).forEach((key) => {
         const metas = state[key] || [];
         metas.forEach((meta) => {
           if (meta.role === 'host') {
             hostCount += 1;
+            if (meta.pkTag) hostPkTags.push(String(meta.pkTag));
           } else if (meta.role === 'viewer') {
             viewerCount += 1;
             nextViewerIds.add(key);
+            if (meta.pkTag) viewerPkTags.push(String(meta.pkTag));
           }
         });
       });
@@ -573,16 +719,18 @@
           hasHost: hostCount > 0,
           hostCount,
           viewerCount,
-          viewerIds: Array.from(nextViewerIds)
+          viewerIds: Array.from(nextViewerIds),
+          hostPkTags,
+          viewerPkTags
         });
       }
     }
 
     function scheduleReconnect() {
-      if (isDestroyed || reconnectTimer) return;
+      if (isDestroyed || isSessionEnded || reconnectTimer) return;
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
-        if (!isDestroyed && !isSubscribed) connect();
+        if (!isDestroyed && !isSessionEnded && !isSubscribed) connect();
       }, 1800);
     }
 
@@ -644,19 +792,30 @@
       rawSend('request_slide', { deckId, slideIndex, viewerId: clientId });
     }
 
-    function sendSlideDataUrl({ deckId, slideIndex, totalSlides, label, dataUrl }) {
+    function cancelSlideSends(keepDeckId, keepSlideIndex) {
+      const keepKey = (keepDeckId && Number.isInteger(keepSlideIndex))
+        ? (keepDeckId + ':' + keepSlideIndex)
+        : '';
+      activeSlideSends.forEach((entry, key) => {
+        if (key !== keepKey && entry) entry.cancelled = true;
+      });
+    }
+
+    function sendSlideDataUrl({ deckId, slideIndex, totalSlides, label, dataUrl, onComplete }) {
       if (!channel || !isSubscribed || !deckId || !dataUrl) return;
       const key = deckId + ':' + slideIndex;
-      if (activeSlideSends.has(key)) return;
-      activeSlideSends.add(key);
+      const existing = activeSlideSends.get(key);
+      if (existing && !existing.cancelled && (Date.now() - existing.startedAt) < 10000) return;
+      const sendToken = { startedAt: Date.now(), cancelled: false };
+      activeSlideSends.set(key, sendToken);
 
       const totalChunks = Math.ceil(dataUrl.length / SLIDE_CHUNK_SIZE);
       const sendId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
       let idx = 0;
 
       function sendNext() {
-        if (isDestroyed || !channel || !isSubscribed || idx >= totalChunks) {
-          activeSlideSends.delete(key);
+        if (isDestroyed || isSessionEnded || sendToken.cancelled || !channel || !isSubscribed || idx >= totalChunks) {
+          if (activeSlideSends.get(key) === sendToken) activeSlideSends.delete(key);
           return;
         }
         const chunk = dataUrl.slice(idx * SLIDE_CHUNK_SIZE, (idx + 1) * SLIDE_CHUNK_SIZE);
@@ -674,7 +833,10 @@
         if (idx < totalChunks) {
           setTimeout(sendNext, SLIDE_CHUNK_INTERVAL_MS);
         } else {
-          activeSlideSends.delete(key);
+          if (activeSlideSends.get(key) === sendToken) activeSlideSends.delete(key);
+          if (!sendToken.cancelled && typeof onComplete === 'function') {
+            onComplete({ deckId, slideIndex, totalChunks });
+          }
         }
       }
 
@@ -739,6 +901,10 @@
         })
         .on('broadcast', { event: 'slide_chunk' }, async ({ payload }) => {
           if (!payload || typeof payload !== 'object') return;
+          // Skip expensive ECDSA verification when the viewer already has this exact slide cached.
+          if (role === 'viewer' && typeof shouldSkipSlideChunk === 'function' && shouldSkipSlideChunk(payload)) {
+            return;
+          }
           if (!(await checkIncoming('slide_chunk', payload))) return;
           if (onSlideChunk) onSlideChunk(payload);
         })
@@ -752,6 +918,11 @@
           if (role === 'viewer' && !(await checkIncoming('rtc_signal', payload))) return;
           if (onSignal) onSignal(payload);
         })
+        .on('broadcast', { event: 'room_lifecycle' }, async ({ payload }) => {
+          if (!payload || typeof payload !== 'object') return;
+          if (role === 'viewer' && !(await checkIncoming('room_lifecycle', payload))) return;
+          if (onLifecycle) onLifecycle(payload);
+        })
         .on('presence', { event: 'sync' }, readPresence)
         .subscribe(async (status) => {
           if (status === 'SUBSCRIBED') {
@@ -764,23 +935,35 @@
 
             // Register presence ONCE per connection to avoid rate limits.
             try {
-              await channel.track({ role });
+              const meta = { role };
+              if (currentPkTag) meta.pkTag = currentPkTag;
+              await channel.track(meta);
             } catch (_) {}
 
             if (role === 'viewer') {
               runInitialPings();
               requestState();
+              if (!clockResyncTimer) {
+                clockResyncTimer = setInterval(() => {
+                  if (!isDestroyed && !isSessionEnded && isSubscribed && document.visibilityState === 'visible') {
+                    lastClockSyncAt = Date.now();
+                    sendPing();
+                  }
+                }, CLOCK_RESYNC_INTERVAL_MS);
+              }
             }
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             isSubscribed = false;
-            if (onStatus) onStatus('reconnecting');
-            scheduleReconnect();
+            if (!isDestroyed && !isSessionEnded) {
+              if (onStatus) onStatus('reconnecting');
+              scheduleReconnect();
+            }
           }
         });
     }
 
     function handleVisibility() {
-      if (document.visibilityState === 'visible' && !isDestroyed) {
+      if (document.visibilityState === 'visible' && !isDestroyed && !isSessionEnded) {
         if (!isSubscribed) connect();
         else if (role === 'viewer') {
           runInitialPings();
@@ -790,7 +973,7 @@
     }
 
     function handleOnline() {
-      if (!isDestroyed && !isSubscribed) connect();
+      if (!isDestroyed && !isSessionEnded && !isSubscribed) connect();
     }
 
     document.addEventListener('visibilitychange', handleVisibility);
@@ -805,16 +988,32 @@
       getSyncStats,
       estimateHostNow,
       setHostPrivateKey(key) { privateKey = key || null; },
+      setPkTag(nextTag) {
+        const tag = String(nextTag || '');
+        if (tag === currentPkTag) return;
+        currentPkTag = tag;
+        if (channel && isSubscribed) {
+          try {
+            const meta = { role };
+            if (currentPkTag) meta.pkTag = currentPkTag;
+            channel.track(meta);
+          } catch (_) {}
+        }
+      },
       setViewerVerifyKey(key, require) {
         verifyKey = key || null;
         strictSig = Boolean(require);
       },
       sendState(state) {
-        if (!isSubscribed) return false;
+        if (!isSubscribed || isSessionEnded) return false;
         const ts = Date.now();
         lastUpdatedAt = Math.max(lastUpdatedAt + 1, ts);
         signedSend('video_state', { ...state, hostId: clientId, sentAt: ts, updatedAt: lastUpdatedAt });
         return true;
+      },
+      sendLifecycle(payload) {
+        if (!isSubscribed) return Promise.resolve(false);
+        return signedSend('room_lifecycle', { ...(payload || {}), hostId: clientId, sentAt: Date.now() });
       },
       sendSignal(to, kind, data) {
         if (!to) return;
@@ -824,15 +1023,22 @@
         else rawSend('rtc_signal', payload);
       },
       sendSlideDataUrl,
+      cancelSlideSends,
       requestSlide,
       requestState,
-      destroy() {
+      destroy(opts) {
         isDestroyed = true;
+        if (opts && opts.ended) isSessionEnded = true;
+        activeSlideSends.forEach((entry) => { if (entry) entry.cancelled = true; });
+        activeSlideSends.clear();
         document.removeEventListener('visibilitychange', handleVisibility);
         window.removeEventListener('online', handleOnline);
         if (reconnectTimer) clearTimeout(reconnectTimer);
-        if (pingInterval) clearInterval(pingInterval);
-        if (channel) sb.removeChannel(channel);
+        if (clockResyncTimer) { clearInterval(clockResyncTimer); clockResyncTimer = null; }
+        if (channel) {
+          try { channel.untrack(); } catch (_) {}
+          try { sb.removeChannel(channel); } catch (_) {}
+        }
       }
     };
   }
@@ -1268,6 +1474,103 @@
   }
 
   /**
+   * Passively inspects a single room channel's presence (without calling track())
+   * to detect whether another host OR viewers waiting on another host's pkTag remain attached.
+   * Works even when no other host was online in the lobby when the previous host exited.
+   */
+  function probeRoomOccupancy(roomName, myPkTag, timeoutMs = 550) {
+    return new Promise((resolve) => {
+      const fallback = {
+        occupied: false,
+        hostCount: 0,
+        viewerCount: 0,
+        matchingViewerCount: 0,
+        foreignViewerCount: 0,
+        foreignHostCount: 0
+      };
+      const sb = getSharedSupabaseClient();
+      if (!sb) {
+        resolve(fallback);
+        return;
+      }
+      let done = false;
+      let ch = null;
+      const myTag = String(myPkTag || '');
+
+      const finish = (result) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (ch) {
+          try { sb.removeChannel(ch); } catch (_) {}
+          ch = null;
+        }
+        resolve(result);
+      };
+
+      const evaluate = () => {
+        if (!ch) return fallback;
+        const state = ch.presenceState() || {};
+        let hostCount = 0;
+        let viewerCount = 0;
+        let matchingViewerCount = 0;
+        let foreignViewerCount = 0;
+        let foreignHostCount = 0;
+
+        Object.keys(state).forEach((key) => {
+          const metas = state[key] || [];
+          metas.forEach((meta) => {
+            if (!meta) return;
+            const tag = String(meta.pkTag || '');
+            if (meta.role === 'host') {
+              hostCount += 1;
+              if (!myTag || !tag || tag !== myTag) foreignHostCount += 1;
+            } else if (meta.role === 'viewer') {
+              viewerCount += 1;
+              if (myTag && tag && tag === myTag) matchingViewerCount += 1;
+              else foreignViewerCount += 1;
+            }
+          });
+        });
+
+        const occupied = foreignHostCount > 0 || foreignViewerCount > 0;
+        return {
+          occupied,
+          hostCount,
+          viewerCount,
+          matchingViewerCount,
+          foreignViewerCount,
+          foreignHostCount
+        };
+      };
+
+      const timer = setTimeout(() => finish(evaluate()), timeoutMs);
+      const chName = getChannelName(roomName);
+
+      try {
+        ch = sb.channel(chName, {
+          config: {
+            broadcast: { self: false },
+            presence: { key: 'probe-' + Math.random().toString(36).slice(2, 8) }
+          }
+        });
+        ch
+          .on('presence', { event: 'sync' }, () => {
+            // Wait briefly for initial presence payload batch to settle.
+            setTimeout(() => finish(evaluate()), 120);
+          })
+          .subscribe((status) => {
+            if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+              finish(fallback);
+            }
+          });
+      } catch (_) {
+        finish(fallback);
+      }
+    });
+  }
+
+  /**
    * Lightweight host-only Presence lobby for auto-assigning DEFAULT_ROOMS (room-1..room-10)
    * with zero database. Viewers never connect to this channel.
    */
@@ -1285,7 +1588,8 @@
     let syncResolvers = [];
     const heldRooms = new Map(); // room -> { ownerKeyParam, holdUntil }
 
-    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+    const sb = getSharedSupabaseClient();
+    if (!sb) {
       return {
         hostId,
         waitForInitialSync: () => Promise.resolve(new Map()),
@@ -1300,10 +1604,6 @@
         destroy() {}
       };
     }
-
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-      realtime: { params: { eventsPerSecond: 5 } }
-    });
 
     function pruneHolds(nowOverride) {
       const now = typeof nowOverride === 'number' ? nowOverride : Date.now();
@@ -1374,7 +1674,7 @@
         });
       });
 
-      // Keep exited rooms marked occupied for 3 minutes for other hosts.
+      // Keep exited rooms marked occupied for 3 minutes (empty) or 30 minutes (viewers still attached) for other hosts.
       heldRooms.forEach((entry, r) => {
         if (!entry || entry.holdUntil <= now) return;
         if (entry.ownerKeyParam && entry.ownerKeyParam === myOwnerKey) return;
@@ -1386,6 +1686,7 @@
             otherCount: 1,
             isMine: false,
             status: 'held',
+            hasViewers: Boolean(entry.hasViewers),
             holdUntil: entry.holdUntil,
             winnerId: 'hold:' + r,
             winnerMeta: { key: 'hold:' + r, status: 'live', joinedAt: 0, liveSince: 0 }
@@ -1393,6 +1694,7 @@
         } else {
           existing.otherCount += 1;
           existing.holdUntil = Math.max(existing.holdUntil || 0, entry.holdUntil);
+          if (entry.hasViewers) existing.hasViewers = true;
           if (!existing.isMine && existing.status === 'standby') existing.status = 'held';
         }
       });
@@ -1457,7 +1759,11 @@
         const r = sanitizeRoom(payload.room);
         const holdUntil = Number(payload.holdUntil) || 0;
         if (r && holdUntil > Date.now()) {
-          heldRooms.set(r, { ownerKeyParam: payload.ownerKeyParam || '', holdUntil });
+          heldRooms.set(r, {
+            ownerKeyParam: payload.ownerKeyParam || '',
+            holdUntil,
+            hasViewers: Boolean(payload.hasViewers)
+          });
           notify();
         }
       })
@@ -1475,7 +1781,12 @@
         pruneHolds();
         if (heldRooms.size === 0) return;
         const holds = [];
-        heldRooms.forEach((v, k) => holds.push({ room: k, ownerKeyParam: v.ownerKeyParam, holdUntil: v.holdUntil }));
+        heldRooms.forEach((v, k) => holds.push({
+          room: k,
+          ownerKeyParam: v.ownerKeyParam,
+          holdUntil: v.holdUntil,
+          hasViewers: Boolean(v.hasViewers)
+        }));
         sendLobbyBroadcast('holds_snapshot', { to: payload.requesterId, holds });
       })
       .on('broadcast', { event: 'holds_snapshot' }, ({ payload }) => {
@@ -1488,7 +1799,11 @@
           if (!r || holdUntil <= now) return;
           const prev = heldRooms.get(r);
           if (!prev || holdUntil > prev.holdUntil) {
-            heldRooms.set(r, { ownerKeyParam: h.ownerKeyParam || '', holdUntil });
+            heldRooms.set(r, {
+              ownerKeyParam: h.ownerKeyParam || '',
+              holdUntil,
+              hasViewers: Boolean(h && h.hasViewers)
+            });
             changed = true;
           }
         });
@@ -1509,14 +1824,17 @@
       myOwnerKey = pk || hostId;
     }
 
-    function holdCurrentRoom(nowOverride) {
+    function holdCurrentRoom(nowOverride, opts) {
       if (!currentRoom) return;
       const now = typeof nowOverride === 'number' ? nowOverride : Date.now();
-      const holdUntil = now + ROOM_HOLD_MS;
+      const hasViewers = Boolean(opts && opts.hasViewers);
+      const ttl = hasViewers ? ROOM_IDLE_RELEASE_MS : ROOM_HOLD_MS;
+      const holdUntil = now + ttl;
       sendLobbyBroadcast('room_hold', {
         room: currentRoom,
         ownerKeyParam: myOwnerKey,
-        holdUntil
+        holdUntil,
+        hasViewers
       });
     }
 
@@ -1625,9 +1943,12 @@
     DEFAULT_ROOMS,
     HOST_KEY_TTL_MS,
     ROOM_HOLD_MS,
+    ROOM_IDLE_RELEASE_MS,
     BITRATE_PRESETS,
     SLIDE_QUALITY_PRESETS,
     hasWebCrypto,
+    computePkTag,
+    clearAllHostCache,
     clearHostKeyIfExpired,
     markHostKeyExit,
     touchHostKeyActive,
@@ -1635,6 +1956,10 @@
     saveCachedSlidesDeck,
     loadCachedSlidesDeck,
     clearCachedSlidesDeck,
+    saveViewerSlideCache,
+    loadViewerDeckCache,
+    clearViewerSlidesCache,
+    getSharedSupabaseClient,
     writeHostSessionMeta,
     markHostSessionExit,
     clearHostSessionIfExpired,
@@ -1650,6 +1975,7 @@
     naturalCompare,
     compressCanvasToDataUrl,
     createVideoSyncClient,
+    probeRoomOccupancy,
     createRoomLobbyClient,
     createLocalBroadcaster,
     createStreamReceiver

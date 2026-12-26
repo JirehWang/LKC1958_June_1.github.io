@@ -736,12 +736,12 @@ flowchart LR
     VideoHost -.->|WebRTC P2P<br/>本地影片 + 音訊| VideoView
     VideoHost -.->|YouTube IFrame API| YT["YouTube"]
     VideoView -.->|YouTube IFrame API| YT
-    VideoHost -.->|pdf.js 本機轉圖<br/>32KB slide_chunk| VideoCh
+    VideoHost -.->|pdf.js 本機轉圖<br/>48KB slide_chunk| VideoCh
 ```
 
-- 獨立於報佳音專案的通用多裝置同步投影工具（GitHub Pages 相對路徑），內建 `room-1`～`room-10` 預設 10 組獨立頻道，透過僅主控端連線的 `lkc-video-sync-lobby` Presence 大廳自動分配下一個空閒場次（也支援自訂 `?room=代碼`）。
-- **延遲校正與安全驗證**：採用 NTP 式 `sync_ping` / `sync_pong` 量測 RTT 與時鐘偏移，搭配 YouTube 預設 450ms 同步起播緩衝（`startAtHostMs`）；觀眾頁移除主控台入口，並透過 ECDSA P-256 簽章與 `#pk=<公鑰>` 驗證防止未授權控制或封包偽造。
-- 支援三種模式：**YouTube 同步播放**（`enablejsapi: 1` + `origin` + `forceSeek`）、**電腦本地端影片 WebRTC 串流**（Web Audio API 分離本機喇叭音量與串流音訊，觀眾端可自由開關自己的聲音），以及**投影片同步**（PDF／多張圖片本機壓縮，分塊廣播 + 快取 + `request_slide` 去重補傳）。
+- 獨立於報佳音專案的通用多裝置同步投影工具（GitHub Pages 相對路徑），內建 `room-1`～`room-10` 預設 10 組獨立頻道，透過共用單一 Supabase Realtime WebSocket 單例連線搭配僅主控端連線的 `lkc-video-sync-lobby` Presence 大廳與並行單房被動探測（`probeRoomOccupancy`）自動分配下一個空閒場次（也支援自訂 `?room=代碼`）。空房退出保留 3 分鐘；若仍有相同場次觀眾（`pkTag`）在線則不受 3 分鐘限制，最長保留 30 分鐘；主控確認「結束房間」時送出簽章 `room_lifecycle`（`room_end`）強制所有觀眾離線並立即釋出，否則於主控離開 30 分鐘後自動完整釋出。
+- **延遲校正與安全驗證**：採用 NTP 式 `sync_ping` / `sync_pong` 量測 RTT 與時鐘偏移（每 5 分鐘定時補測），搭配 YouTube 預設 450ms 同步起播緩衝（`startAtHostMs`）；觀眾頁移除主控台入口，並透過 ECDSA P-256 簽章與 `#pk=<公鑰>` 驗證防止未授權控制或封包偽造。主控提供本機生成 QR Code 彈窗與「更換金鑰」二次確認。
+- 支援三種模式：**YouTube 同步播放**（`enablejsapi: 1` + `origin` + `forceSeek`）、**電腦本地端影片 WebRTC 串流**（Web Audio API 分離本機喇叭音量與串流音訊，觀眾端可自由開關自己的聲音），以及**投影片同步**（PDF／多張圖片本機 WebP 優先壓縮、48 KB / 80ms 分塊廣播、翻頁取消舊預載、觀眾驗簽前快取跳過、投影容器三步驟進度條、防閃爍去重、觀眾左右滑動翻頁、輕量 IndexedDB 重整快取、`chunkBuffers` 逾時清理與 `request_slide` 退避補傳），並提供切出瀏覽器返回後的單鍵全螢幕恢復提示。
 
 ## 屬靈恩賜評量問卷與結果查詢（`apps/LKC_SpiritualGifts`，2026-12）
 

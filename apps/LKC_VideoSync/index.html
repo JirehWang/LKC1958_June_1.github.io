@@ -333,12 +333,11 @@
       border: 1px solid var(--border);
       box-shadow: var(--shadow);
     }
-    .stage-frame.is-pseudo-fullscreen,
-    .stage-frame:fullscreen,
-    .stage-frame:-webkit-full-screen {
+    .stage-frame.is-pseudo-fullscreen {
       position: fixed;
       inset: 0;
       width: 100vw;
+      height: 100vh;
       height: 100dvh;
       max-width: none;
       max-height: none;
@@ -349,6 +348,43 @@
       box-shadow: none;
       z-index: 9999;
     }
+    .stage-frame:fullscreen,
+    .stage-frame:-webkit-full-screen {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      aspect-ratio: auto;
+      border: 0;
+      border-radius: 0;
+      background: #000000;
+      box-shadow: none;
+      z-index: 9999;
+    }
+    .fs-restore-btn {
+      position: absolute;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 18;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border: 1px solid rgba(45, 212, 191, 0.7);
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+    .fs-restore-btn:hover { background: var(--brand); color: #ffffff; }
     body.is-fs-locked {
       overflow: hidden;
     }
@@ -464,12 +500,34 @@
     }
     .slide-loading {
       position: absolute;
-      padding: 8px 16px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      min-width: 210px;
+      max-width: calc(100% - 32px);
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.25);
       color: #f1f5f9;
       font-size: 13px;
       font-weight: 700;
+      text-align: center;
+    }
+    .slide-progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.28);
+      overflow: hidden;
+    }
+    .slide-progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: #2dd4bf;
+      transition: width 0.16s ease;
     }
 
     .standby-card {
@@ -496,9 +554,114 @@
       align-items: center;
       justify-content: center;
       margin-bottom: 2px;
+      position: relative;
     }
     html[data-theme="dark"] .standby-crest {
       border-color: rgba(45, 212, 191, 0.34);
+    }
+    .standby-card.is-busy .standby-crest::after {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border-radius: 22px;
+      border: 2px solid var(--brand);
+      opacity: 0;
+      animation: standbyPulse 1.8s ease-out infinite;
+      pointer-events: none;
+    }
+    @keyframes standbyPulse {
+      0% { transform: scale(0.92); opacity: 0.55; }
+      100% { transform: scale(1.16); opacity: 0; }
+    }
+    .standby-progress {
+      width: min(100%, 380px);
+      margin-top: 6px;
+      padding: 11px 14px 12px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sync-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .sync-step {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0.72;
+      transition: color 0.18s ease, opacity 0.18s ease;
+    }
+    .sync-step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex: none;
+      background: var(--border-strong);
+      transition: background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .sync-step.is-active {
+      color: var(--brand-strong);
+      opacity: 1;
+    }
+    .sync-step.is-active .sync-step-dot {
+      background: var(--brand);
+      box-shadow: 0 0 0 3px var(--brand-tint);
+    }
+    .sync-step.is-done {
+      color: var(--live);
+      opacity: 1;
+    }
+    .sync-step.is-done .sync-step-dot {
+      background: var(--live);
+    }
+    .standby-bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(100, 116, 139, 0.22);
+      overflow: hidden;
+      position: relative;
+    }
+    .standby-bar-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--brand);
+      transition: width 0.2s ease;
+    }
+    .standby-bar-fill.is-indeterminate {
+      position: absolute;
+      left: 0;
+      width: 38%;
+      animation: barSlide 1.35s ease-in-out infinite;
+    }
+    @keyframes barSlide {
+      0% { transform: translateX(-105%); }
+      100% { transform: translateX(275%); }
+    }
+    .standby-progress-detail {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+    }
+    .standby-security {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--live);
     }
     .standby-title {
       margin: 0;
@@ -606,11 +769,16 @@
     }
 
     @media (max-width: 520px) {
+      .page { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
       .vol-box { display: none; }
       .stage-frame { border-radius: 14px; }
-      .standby-card { padding: 14px 16px; gap: 6px; }
+      .stage-frame:has(#standby-card:not([hidden])) { min-height: 256px; }
+      .standby-card { padding: 16px 14px; gap: 6px; }
       .standby-crest { width: 42px; height: 42px; border-radius: 13px; margin-bottom: 0; }
       .standby-crest svg { width: 22px; height: 22px; }
+      .standby-progress { padding: 8px 10px 9px; gap: 6px; margin-top: 4px; }
+      .sync-steps { font-size: 11px; gap: 4px; }
+      .standby-progress-detail { font-size: 11.5px; }
       .toolbar { gap: 8px; }
       .audio-controls { width: 100%; justify-content: space-between; }
       .audio-btn { flex: 1 1 auto; justify-content: center; min-height: 42px; font-size: 13px; padding: 6px 12px; }
@@ -662,7 +830,7 @@
       </div>
 
       <div class="stage-frame" id="stage-frame">
-        <div class="standby-card" id="standby-card">
+        <div class="standby-card is-busy" id="standby-card">
           <span class="standby-crest" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <rect x="2" y="4" width="20" height="13" rx="2.5"></rect>
@@ -670,8 +838,29 @@
               <polygon points="10,8 16,10.5 10,13" fill="currentColor" stroke="none"></polygon>
             </svg>
           </span>
-          <h1 class="standby-title" id="standby-title">等待主控開始投影</h1>
-          <p class="standby-desc" id="standby-desc">當主控端開始播放 YouTube 影片、電腦本地端影片或投影片時，畫面會自動同步出現。影片播放時您可隨時點上方按鈕自由開啟或關閉自己的聲音。</p>
+          <h1 class="standby-title" id="standby-title">正在連線同步伺服器…</h1>
+          <p class="standby-desc" id="standby-desc">畫面接收完成後會自動切換顯示，請稍候片刻。</p>
+          <div class="standby-progress" id="standby-progress" role="status" aria-live="polite">
+            <div class="sync-steps" aria-hidden="true">
+              <span class="sync-step is-active" id="step-connect">
+                <span class="sync-step-dot"></span>
+                <span>連線中</span>
+              </span>
+              <span class="sync-step" id="step-host">
+                <span class="sync-step-dot"></span>
+                <span>等待主控</span>
+              </span>
+              <span class="sync-step" id="step-receive">
+                <span class="sync-step-dot"></span>
+                <span>接收畫面</span>
+              </span>
+            </div>
+            <div class="standby-bar-track" id="standby-bar-track">
+              <div class="standby-bar-fill is-indeterminate" id="standby-bar-fill"></div>
+            </div>
+            <span class="standby-progress-detail" id="standby-progress-detail">正在建立同步頻道連線…</span>
+          </div>
+          <span class="standby-security" id="standby-security" hidden></span>
         </div>
 
         <div id="yt-container" hidden>
@@ -681,7 +870,12 @@
 
         <div id="slide-stage" hidden>
           <img id="slide-image" alt="同步投影片畫面" hidden>
-          <span class="slide-loading" id="slide-loading" hidden>載入投影片中…</span>
+          <div class="slide-loading" id="slide-loading" hidden>
+            <span id="slide-loading-text">載入投影片中…</span>
+            <div class="slide-progress-track" id="slide-progress-track" hidden>
+              <div class="slide-progress-fill" id="slide-progress-fill"></div>
+            </div>
+          </div>
         </div>
 
         <div class="fs-overlay-bar" id="fs-overlay-bar">
@@ -689,6 +883,7 @@
           <button type="button" class="fs-pill" id="fs-exit-btn" style="margin-left:auto;">✕ 退出全螢幕</button>
         </div>
         <div class="ios-fs-tip" id="ios-fs-tip">iOS 瀏覽器無法隱藏網址列，點「分享 → 加入主畫面」即可真全螢幕</div>
+        <button type="button" class="fs-restore-btn" id="fs-restore-btn" hidden>↻ 恢復完整全螢幕</button>
 
         <button type="button" class="unmute-overlay" id="unmute-overlay" hidden>
           <span>🔇 目前為靜音（點此開啟聲音）</span>
@@ -726,6 +921,11 @@
   <script>
     (() => {
       const {
+        ROOM_IDLE_RELEASE_MS,
+        computePkTag,
+        saveViewerSlideCache,
+        loadViewerDeckCache,
+        clearViewerSlidesCache,
         importPublicKeyFromHash,
         createVideoSyncClient,
         createStreamReceiver
@@ -746,11 +946,22 @@
       const standbyCard = document.getElementById('standby-card');
       const standbyTitle = document.getElementById('standby-title');
       const standbyDesc = document.getElementById('standby-desc');
+      const standbyProgress = document.getElementById('standby-progress');
+      const stepConnect = document.getElementById('step-connect');
+      const stepHost = document.getElementById('step-host');
+      const stepReceive = document.getElementById('step-receive');
+      const standbyBarFill = document.getElementById('standby-bar-fill');
+      const standbyProgressDetail = document.getElementById('standby-progress-detail');
+      const standbySecurity = document.getElementById('standby-security');
       const ytWrap = document.getElementById('yt-container');
       const localVideo = document.getElementById('local-viewer-video');
       const slideStage = document.getElementById('slide-stage');
       const slideImage = document.getElementById('slide-image');
       const slideLoading = document.getElementById('slide-loading');
+      const slideLoadingText = document.getElementById('slide-loading-text');
+      const slideProgressTrack = document.getElementById('slide-progress-track');
+      const slideProgressFill = document.getElementById('slide-progress-fill');
+      const fsRestoreBtn = document.getElementById('fs-restore-btn');
       const slideViewerNav = document.getElementById('slide-viewer-nav');
       const slidePrevBtn = document.getElementById('slide-prev-btn');
       const slideNextBtn = document.getElementById('slide-next-btn');
@@ -793,9 +1004,21 @@
       let viewSlideIndex = 0;
       let totalSlides = 0;
       let followHostSlide = true;
+      let lastRenderedSlideKey = '';
+      let lastRenderedSlideSrc = '';
       const slideCache = new Map(); // slideIndex -> dataUrl
-      const chunkBuffers = new Map(); // sendId -> { deckId, slideIndex, totalChunks, parts }
+      const chunkBuffers = new Map(); // sendId -> { deckId, slideIndex, totalChunks, parts, received }
       let slideRetryTimer = null;
+      let slideRetryCount = 0;
+      let slideRetryForKey = '';
+
+      // Room lifecycle state
+      let isRoomEnded = false;
+      let roomEndedReason = '';
+      let roomExpireTimer = null;
+      let hostAwayActive = false;
+      let localRtcState = 'idle'; // 'idle' | 'connecting' | 'connected' | 'completed' | 'failed'
+      let customStandbyMessage = null; // { title, desc } when explicitly overridden (e.g. room ended)
 
       function hideError() {
         errorBanner.hidden = true;
@@ -877,6 +1100,9 @@
       );
       let isPseudoFullscreen = false;
       let fsIdleTimer = null;
+      let fsDesired = false;
+      let fsWasActiveBeforeHide = false;
+      let fsLastVisibleAt = 0;
 
       function wakeFsControls() {
         stageFrame.classList.remove('is-fs-idle');
@@ -892,8 +1118,34 @@
         return isPseudoFullscreen || Boolean(document.fullscreenElement || document.webkitFullscreenElement);
       }
 
-      function syncFullscreenUI() {
+      function isNativeFullscreen() {
+        return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      function isSystemBarsVisibleInFs() {
+        if (!isNativeFullscreen()) return false;
+        if (!window.screen || !window.screen.height) return false;
+        // On desktop/Android native fullscreen, a visible taskbar/nav bar shrinks innerHeight noticeably below screen.height.
+        const vpH = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
+        return vpH < window.screen.height - 20;
+      }
+
+      function updateFsRestorePrompt() {
+        if (!fsRestoreBtn) return;
+        const shouldShow = fsDesired && !isPseudoFullscreen && (
+          !isNativeFullscreen() || isSystemBarsVisibleInFs()
+        );
+        fsRestoreBtn.hidden = !shouldShow;
+      }
+
+      function syncFullscreenUI(fromChangeEvent) {
         const active = isAnyFullscreen();
+        if (fromChangeEvent && !active && document.visibilityState === 'visible') {
+          const justReturned = (Date.now() - fsLastVisibleAt) < 1200;
+          if (!fsWasActiveBeforeHide && !justReturned) {
+            fsDesired = false;
+          }
+        }
         fullscreenBtn.textContent = active ? '退出全螢幕' : '全螢幕';
         fullscreenBtn.setAttribute('aria-pressed', String(active));
         document.body.classList.toggle('is-fs-locked', isPseudoFullscreen);
@@ -904,6 +1156,7 @@
           if (fsIdleTimer) clearTimeout(fsIdleTimer);
           stageFrame.classList.remove('is-fs-idle');
         }
+        updateFsRestorePrompt();
       }
 
       stageFrame.addEventListener('pointerdown', () => {
@@ -913,16 +1166,18 @@
       function enterPseudoFullscreen() {
         isPseudoFullscreen = true;
         stageFrame.classList.add('is-pseudo-fullscreen');
-        syncFullscreenUI();
+        syncFullscreenUI(false);
       }
 
       function exitPseudoFullscreen() {
         isPseudoFullscreen = false;
         stageFrame.classList.remove('is-pseudo-fullscreen');
-        syncFullscreenUI();
+        syncFullscreenUI(false);
       }
 
       async function enterFullscreen() {
+        fsDesired = true;
+        fsWasActiveBeforeHide = false;
         // iPhone Safari does not support Element.requestFullscreen on <div>,
         // but supports native fullscreen directly on <video>.
         if (
@@ -936,11 +1191,11 @@
 
         if (stageFrame.requestFullscreen) {
           try {
-            await stageFrame.requestFullscreen();
+            await stageFrame.requestFullscreen({ navigationUI: 'hide' });
             if (screen.orientation && screen.orientation.lock) {
               screen.orientation.lock('landscape').catch(() => {});
             }
-            syncFullscreenUI();
+            syncFullscreenUI(false);
             return;
           } catch (_) {
             // Fall through to pseudo-fullscreen
@@ -948,7 +1203,7 @@
         } else if (stageFrame.webkitRequestFullscreen) {
           try {
             stageFrame.webkitRequestFullscreen();
-            syncFullscreenUI();
+            syncFullscreenUI(false);
             return;
           } catch (_) {}
         }
@@ -957,7 +1212,24 @@
         enterPseudoFullscreen();
       }
 
+      async function restoreFullFullscreen() {
+        fsDesired = true;
+        fsWasActiveBeforeHide = false;
+        if (fsRestoreBtn) fsRestoreBtn.hidden = true;
+        // If native fullscreen is still reported active (e.g., taskbar bug after app switch),
+        // cycle exitFullscreen -> requestFullscreen in a single user gesture.
+        if (isNativeFullscreen() && stageFrame.requestFullscreen) {
+          try {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } catch (_) {}
+        }
+        await enterFullscreen();
+      }
+
       function exitFullscreen() {
+        fsDesired = false;
+        fsWasActiveBeforeHide = false;
         if (isPseudoFullscreen) {
           exitPseudoFullscreen();
         }
@@ -970,7 +1242,7 @@
         try {
           if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
         } catch (_) {}
-        syncFullscreenUI();
+        syncFullscreenUI(false);
       }
 
       function toggleFullscreen() {
@@ -981,16 +1253,167 @@
       fullscreenBtn.addEventListener('click', toggleFullscreen);
       stageFsFab.addEventListener('click', enterFullscreen);
       fsExitBtn.addEventListener('click', exitFullscreen);
-      document.addEventListener('fullscreenchange', syncFullscreenUI);
-      document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+      if (fsRestoreBtn) fsRestoreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        restoreFullFullscreen();
+      });
+      document.addEventListener('fullscreenchange', () => syncFullscreenUI(true));
+      document.addEventListener('webkitfullscreenchange', () => syncFullscreenUI(true));
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          fsWasActiveBeforeHide = isAnyFullscreen() || fsDesired;
+        } else if (document.visibilityState === 'visible') {
+          fsLastVisibleAt = Date.now();
+          if (fsWasActiveBeforeHide && fsDesired) {
+            // Try silent refresh if native fullscreen supports it, then verify system bars.
+            if (isNativeFullscreen() && stageFrame.requestFullscreen) {
+              try {
+                const p = stageFrame.requestFullscreen({ navigationUI: 'hide' });
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+              } catch (_) {}
+            }
+            setTimeout(() => {
+              syncFullscreenUI(false);
+              if (fsDesired && !isAnyFullscreen() && stageFrame.requestFullscreen) {
+                // Browser dropped native fullscreen while backgrounded; show 1-tap restore button.
+                updateFsRestorePrompt();
+              }
+              fsWasActiveBeforeHide = false;
+            }, 350);
+          } else {
+            updateFsRestorePrompt();
+          }
+        }
+      });
+      window.addEventListener('resize', () => {
+        if (fsDesired) updateFsRestorePrompt();
+      });
+      window.addEventListener('focus', () => {
+        if (fsDesired) setTimeout(updateFsRestorePrompt, 200);
+      });
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && isPseudoFullscreen) exitFullscreen();
       });
 
+      function setStepState(el, state) {
+        if (!el) return;
+        el.classList.toggle('is-active', state === 'active');
+        el.classList.toggle('is-done', state === 'done');
+      }
+
+      function renderStandbyProgress() {
+        if (!standbyCard || standbyCard.hidden) return;
+        if (isRoomEnded) {
+          if (customStandbyMessage) {
+            standbyTitle.textContent = customStandbyMessage.title;
+            standbyDesc.textContent = customStandbyMessage.desc;
+          }
+          standbyCard.classList.remove('is-busy');
+          if (standbyProgress) standbyProgress.hidden = true;
+          if (standbySecurity) standbySecurity.hidden = true;
+          return;
+        }
+        if (standbySecurity) {
+          standbySecurity.textContent = securityStatusText || '';
+          standbySecurity.hidden = !securityStatusText;
+        }
+        if (standbyProgress) standbyProgress.hidden = false;
+
+        let title = '';
+        let desc = '';
+        let detail = '';
+        let s1 = 'active';
+        let s2 = '';
+        let s3 = '';
+        let indeterminate = true;
+        let pct = 0;
+        let busy = true;
+
+        if (!isConnected) {
+          title = isReconnecting ? '正在重新連線…' : '正在連線同步伺服器…';
+          desc = '請稍候，連線成功後會自動顯示主控端的投影畫面。';
+          detail = isReconnecting ? '網路暫時中斷，正在自動重新連線…' : '正在建立同步頻道連線…';
+          s1 = 'active'; s2 = ''; s3 = '';
+        } else if (activeSource === 'slides') {
+          const num = viewSlideIndex + 1;
+          const prog = findChunkProgressForSlide(currentDeckId, viewSlideIndex);
+          s1 = 'done';
+          s2 = 'done';
+          s3 = 'active';
+          if (prog) {
+            pct = Math.min(99, Math.round((prog.received / prog.totalChunks) * 100));
+            indeterminate = false;
+            title = '正在接收第 ' + num + ' 頁投影片（' + pct + '%）';
+            desc = '已連線主控，正在同步下載投影片畫面，收到後立即顯示。';
+            detail = '已連線！正在接收第 ' + num + ' 頁（' + pct + '% · ' + prog.received + '/' + prog.totalChunks + '）';
+          } else {
+            title = '已連線主控，準備接收投影片…';
+            desc = '正在等待主控端傳送第 ' + num + ' 頁畫面，請稍候。';
+            detail = slideRetryCount >= 8
+              ? ('第 ' + num + ' 頁暫未收到，請請主控按「重送目前頁」')
+              : ('已連線主控，等待接收第 ' + num + ' 頁投影片' + (slideRetryCount > 0 ? ('（重試 ' + slideRetryCount + '/8）…') : '…'));
+          }
+        } else if (activeSource === 'local_stream') {
+          s1 = 'done';
+          s2 = 'done';
+          s3 = 'active';
+          title = localRtcState === 'connecting' ? '正在建立畫面串流連線…' : '已連線主控，等待串流畫面…';
+          desc = '即將收到主控電腦傳送的畫面與音訊，請稍候片刻。';
+          detail = localRtcState === 'connecting'
+            ? '正在與主控電腦協商 P2P 畫面串流…'
+            : (localRtcState === 'failed' ? '串流建立失敗，請參考下方提示' : '等待主控端送出視訊軌…');
+          busy = localRtcState !== 'failed';
+        } else if (hasHost) {
+          s1 = 'done';
+          s2 = 'done';
+          s3 = 'active';
+          busy = true;
+          indeterminate = false;
+          pct = 66;
+          title = '已連線主控，等待開始投影';
+          desc = '已成功連上主控端！開始播放影片或投影片時，畫面會自動同步出現。';
+          detail = '已連線主控（待命中），等待畫面訊號…';
+        } else if (hostAwayActive) {
+          s1 = 'done';
+          s2 = 'active';
+          title = '主控暫時離開，保留連線中';
+          desc = '您仍保留在此房間；主控於 30 分鐘內返回將自動恢復同步。';
+          detail = '已連線頻道，等待主控返回…';
+        } else {
+          s1 = 'done';
+          s2 = 'active';
+          title = '已連線頻道，等待主控上線…';
+          desc = '若主控已在線上，系統會自動同步畫面；開始播放後您可自由開關自己的聲音。';
+          detail = '已連線同步伺服器，等待主控回應…';
+        }
+
+        if (customStandbyMessage) {
+          title = customStandbyMessage.title;
+          desc = customStandbyMessage.desc;
+        }
+        standbyTitle.textContent = title;
+        standbyDesc.textContent = desc;
+        standbyCard.classList.toggle('is-busy', busy);
+        setStepState(stepConnect, s1);
+        setStepState(stepHost, s2);
+        setStepState(stepReceive, s3);
+        if (standbyBarFill) {
+          standbyBarFill.classList.toggle('is-indeterminate', indeterminate);
+          standbyBarFill.style.width = indeterminate ? '' : (pct + '%');
+        }
+        if (standbyProgressDetail) standbyProgressDetail.textContent = detail;
+      }
+
       function updateSyncUI() {
         syncPill.classList.remove('is-live');
+        if (isRoomEnded) {
+          syncText.textContent = roomEndedReason === 'expired_30m' ? '已離線（逾時釋出）' : '已離線（房間已結束）';
+          renderStandbyProgress();
+          return;
+        }
         if (!isConnected) {
           syncText.textContent = isReconnecting ? '重新連線中…' : '連線中…';
+          renderStandbyProgress();
           return;
         }
         if (activeSource === 'youtube' && latestState) {
@@ -998,18 +1421,30 @@
           syncText.textContent = latestState.playing ? 'YouTube 同步播放中' : 'YouTube 已暫停';
         } else if (activeSource === 'local_stream') {
           syncPill.classList.add('is-live');
-          syncText.textContent = '本地影片串流投影中';
+          syncText.textContent = localVideo.hidden ? '本地串流連線中…' : '本地影片串流投影中';
         } else if (activeSource === 'slides') {
+          const slideReady = slideCache.has(viewSlideIndex);
           syncPill.classList.add('is-live');
-          syncText.textContent = followHostSlide
-            ? ('投影片同步中（' + (hostSlideIndex + 1) + '/' + totalSlides + '）')
-            : '自行瀏覽投影片中';
+          if (!slideReady) {
+            const prog = findChunkProgressForSlide(currentDeckId, viewSlideIndex);
+            const pct = prog ? Math.min(99, Math.round((prog.received / prog.totalChunks) * 100)) : null;
+            syncText.textContent = pct !== null
+              ? ('接收第 ' + (viewSlideIndex + 1) + ' 頁（' + pct + '%）')
+              : ('等待接收第 ' + (viewSlideIndex + 1) + ' 頁…');
+          } else {
+            syncText.textContent = followHostSlide
+              ? ('投影片同步中（' + (hostSlideIndex + 1) + '/' + totalSlides + '）')
+              : '自行瀏覽投影片中';
+          }
         } else if (hasHost) {
           syncPill.classList.add('is-live');
           syncText.textContent = '已連線主控（待命中）';
+        } else if (hostAwayActive) {
+          syncText.textContent = '主控暫時離開（保留連線中）';
         } else {
-          syncText.textContent = '等待主控上線…';
+          syncText.textContent = '已連線，等待主控上線…';
         }
+        renderStandbyProgress();
       }
 
       function updateMetaSource(baseText) {
@@ -1034,11 +1469,70 @@
         return Math.max(0, base + elapsed * rate);
       }
 
+      function clearRoomExpireTimer() {
+        if (roomExpireTimer) {
+          clearTimeout(roomExpireTimer);
+          roomExpireTimer = null;
+        }
+      }
+
+      function scheduleRoomExpire(expiresAtMs) {
+        if (isRoomEnded) return;
+        clearRoomExpireTimer();
+        const target = Number(expiresAtMs) || (Date.now() + ROOM_IDLE_RELEASE_MS);
+        const delay = Math.max(0, target - Date.now());
+        roomExpireTimer = setTimeout(() => {
+          roomExpireTimer = null;
+          if (!hasHost && !isRoomEnded) {
+            endViewerSession('expired_30m');
+          }
+        }, delay);
+      }
+
+      function endViewerSession(reason) {
+        if (isRoomEnded) return;
+        isRoomEnded = true;
+        roomEndedReason = reason || 'host_ended';
+        hostAwayActive = false;
+        isConnected = false;
+        isReconnecting = false;
+        hasHost = false;
+        clearRoomExpireTimer();
+        cancelScheduledPlay();
+        if (slideRetryTimer) {
+          clearTimeout(slideRetryTimer);
+          slideRetryTimer = null;
+        }
+        slideCache.clear();
+        chunkBuffers.clear();
+        clearViewerSlidesCache();
+        currentDeckId = '';
+        lastRenderedSlideKey = '';
+        lastRenderedSlideSrc = '';
+        slideImage.removeAttribute('src');
+        slideImage.hidden = true;
+        slideLoading.hidden = true;
+        if (isAnyFullscreen()) exitFullscreen();
+        if (typeof releaseWakeFn === 'function') releaseWakeFn();
+        const title = reason === 'expired_30m'
+          ? '投影房間已逾時釋出'
+          : '主控已結束本次投影';
+        const desc = reason === 'expired_30m'
+          ? '主控已離開超過 30 分鐘，此房間已自動結束並釋出連線。如需觀看請重新開啟主控分享的新連結。'
+          : '主控已關閉此房間並讓所有觀看裝置離線。如需繼續觀看，請等待主控提供新的分享連結。';
+        showStandby(title, desc);
+        if (sync) sync.destroy({ ended: true });
+        metaTitle.textContent = title;
+        metaSource.textContent = '連線已關閉';
+        updateSyncUI();
+      }
+
       function showStandby(title, desc) {
+        const wasLocal = activeSource === 'local_stream';
         activeSource = 'none';
+        localRtcState = 'idle';
+        customStandbyMessage = (title || desc) ? { title: title || '', desc: desc || '' } : null;
         hideError();
-        standbyTitle.textContent = title || '等待主控開始投影';
-        standbyDesc.textContent = desc || '當主控端開始播放 YouTube 影片、電腦本地端影片或投影片時，畫面會自動同步出現。影片播放時您可隨時點上方按鈕自由開啟或關閉自己的聲音。';
         standbyCard.hidden = false;
         ytWrap.hidden = true;
         localVideo.hidden = true;
@@ -1048,7 +1542,7 @@
         if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
           try { ytPlayer.pauseVideo(); } catch (_) {}
         }
-        receiver.reset();
+        if (wasLocal) receiver.reset();
         metaTitle.textContent = '目前無播放中內容';
         metaSource.textContent = '音訊設定僅影響你自己的裝置';
         updateAudioUI();
@@ -1121,13 +1615,20 @@
         const ready = ensureYouTubePlayer(state.youtubeId);
         if (!ready) return;
 
-        applyAudioSettings();
+        if (forceSeek || currentYtId !== state.youtubeId) {
+          applyAudioSettings();
+        }
         cancelScheduledPlay();
 
         const targetTime = computeExpectedTime(state);
         const rate = Number(state.playbackRate) || 1;
         if (typeof ytPlayer.setPlaybackRate === 'function') {
-          try { ytPlayer.setPlaybackRate(rate); } catch (_) {}
+          try {
+            const curRate = typeof ytPlayer.getPlaybackRate === 'function' ? Number(ytPlayer.getPlaybackRate()) : null;
+            if (curRate === null || Math.abs(curRate - rate) > 0.01) {
+              ytPlayer.setPlaybackRate(rate);
+            }
+          } catch (_) {}
         }
 
         const shouldForce = Boolean(forceSeek || state.forceSeek);
@@ -1191,18 +1692,91 @@
       };
 
       // ===================== Slides Viewer =====================
-      function renderSlideViewer() {
-        if (activeSource !== 'slides') return;
-        const cached = slideCache.get(viewSlideIndex);
-        if (cached) {
-          slideImage.src = cached;
-          slideImage.hidden = false;
+      function pruneStaleChunkBuffers(maxAgeMs = 30000) {
+        const now = Date.now();
+        chunkBuffers.forEach((buf, id) => {
+          if (!buf || !buf.lastChunkAt || (now - buf.lastChunkAt) > maxAgeMs) {
+            chunkBuffers.delete(id);
+          }
+        });
+      }
+
+      function findChunkProgressForSlide(deckId, slideIdx) {
+        pruneStaleChunkBuffers();
+        let best = null;
+        chunkBuffers.forEach((entry) => {
+          if (entry && entry.deckId === deckId && entry.slideIndex === slideIdx && entry.totalChunks > 0) {
+            if (!best || entry.received > best.received) best = entry;
+          }
+        });
+        return best;
+      }
+
+      function updateSlideLoadingIndicator(slideIdx) {
+        const num = slideIdx + 1;
+        const prog = findChunkProgressForSlide(currentDeckId, slideIdx);
+        const hasAnyRenderedSlide = Boolean(lastRenderedSlideSrc);
+        if (prog) {
+          const pct = Math.min(99, Math.round((prog.received / prog.totalChunks) * 100));
+          slideLoadingText.textContent = '已連線！正在接收第 ' + num + ' 頁（' + pct + '% · ' + prog.received + '/' + prog.totalChunks + '）';
+          slideProgressTrack.hidden = false;
+          slideProgressFill.style.width = pct + '%';
+        } else if (isConnected) {
+          slideLoadingText.textContent = hasHost
+            ? ('已連線主控，正在等待第 ' + num + ' 頁投影片' + (slideRetryCount > 0 ? ('（重試 ' + slideRetryCount + '/8）…') : '…'))
+            : ('已連線頻道，等待主控傳送第 ' + num + ' 頁…');
+          slideProgressTrack.hidden = true;
+          slideProgressFill.style.width = '0%';
+        } else {
+          slideLoadingText.textContent = '正在連線同步伺服器…';
+          slideProgressTrack.hidden = true;
+          slideProgressFill.style.width = '0%';
+        }
+        if (!hasAnyRenderedSlide) {
+          // Keep the full stage standby card visible with the 3-step stepper + progress bar
+          // until the very first synchronized slide frame actually arrives!
+          standbyCard.hidden = false;
+          slideStage.hidden = true;
           slideLoading.hidden = true;
         } else {
-          slideImage.hidden = true;
+          standbyCard.hidden = true;
+          slideStage.hidden = false;
           slideLoading.hidden = false;
-          slideLoading.textContent = '載入第 ' + (viewSlideIndex + 1) + ' 頁投影片中…';
-          requestMissingSlide(viewSlideIndex);
+        }
+        updateSyncUI();
+      }
+
+      function renderSlideViewer() {
+        if (activeSource !== 'slides') return;
+        const key = currentDeckId + ':' + viewSlideIndex;
+        const cached = slideCache.get(viewSlideIndex);
+        if (cached) {
+          // Only update img.src when the displayed slide actually changed to prevent blank-frame flicker.
+          if (lastRenderedSlideKey !== key || lastRenderedSlideSrc !== cached) {
+            slideImage.src = cached;
+            lastRenderedSlideKey = key;
+            lastRenderedSlideSrc = cached;
+          }
+          standbyCard.hidden = true;
+          slideStage.hidden = false;
+          slideImage.hidden = false;
+          slideLoading.hidden = true;
+          slideProgressTrack.hidden = true;
+          slideProgressFill.style.width = '100%';
+          if (slideRetryForKey === key && slideRetryTimer) {
+            clearTimeout(slideRetryTimer);
+            slideRetryTimer = null;
+            slideRetryCount = 0;
+            slideRetryForKey = '';
+          }
+        } else {
+          slideImage.hidden = true;
+          if (slideRetryForKey !== key) {
+            slideRetryForKey = key;
+            slideRetryCount = 0;
+            requestMissingSlide(viewSlideIndex);
+          }
+          updateSlideLoadingIndicator(viewSlideIndex);
         }
         slideViewerProgress.textContent = (viewSlideIndex + 1) + ' / ' + Math.max(1, totalSlides);
         slidePrevBtn.disabled = viewSlideIndex <= 0;
@@ -1212,14 +1786,35 @@
       }
 
       function requestMissingSlide(idx) {
-        if (!currentDeckId) return;
+        if (!currentDeckId || isRoomEnded) return;
+        const key = currentDeckId + ':' + idx;
+        if (slideRetryTimer) {
+          clearTimeout(slideRetryTimer);
+          slideRetryTimer = null;
+        }
         sync.requestSlide(currentDeckId, idx);
-        if (slideRetryTimer) clearTimeout(slideRetryTimer);
-        slideRetryTimer = setTimeout(() => {
-          if (activeSource === 'slides' && !slideCache.has(idx) && currentDeckId) {
-            sync.requestSlide(currentDeckId, idx);
+        const scheduleNext = () => {
+          if (isRoomEnded || activeSource !== 'slides' || slideCache.has(idx) || currentDeckId + ':' + idx !== key) return;
+          if (slideRetryCount >= 8) {
+            slideLoadingText.textContent = '第 ' + (idx + 1) + ' 頁暫未收到，請點「下一頁／上一頁」或請主控按「重送目前頁」';
+            updateSyncUI();
+            return;
           }
-        }, 2500);
+          const delay = Math.min(5000, 1800 + slideRetryCount * 700);
+          slideRetryCount += 1;
+          slideRetryTimer = setTimeout(() => {
+            slideRetryTimer = null;
+            if (!isRoomEnded && activeSource === 'slides' && !slideCache.has(idx) && currentDeckId + ':' + idx === key) {
+              // Avoid interrupting an actively streaming slide unless stalled
+              const prog = findChunkProgressForSlide(currentDeckId, idx);
+              const isStalled = !prog || (Date.now() - prog.lastChunkAt) > 2200;
+              if (isStalled) sync.requestSlide(currentDeckId, idx);
+              updateSlideLoadingIndicator(idx);
+              scheduleNext();
+            }
+          }, delay);
+        };
+        scheduleNext();
       }
 
       slidePrevBtn.addEventListener('click', () => {
@@ -1242,14 +1837,51 @@
         renderSlideViewer();
       });
 
-      const hasPkHashSync = new URLSearchParams(window.location.hash.replace(/^#/, '')).has('pk');
+      // Horizontal touch swipe to flip slides on phones & tablets (mirrors host presenter controls)
+      let viewerSwipeStartX = 0;
+      let viewerSwipeStartY = 0;
+      slideStage.addEventListener('touchstart', (e) => {
+        if (activeSource !== 'slides' || totalSlides <= 1 || !e.touches || !e.touches[0]) return;
+        viewerSwipeStartX = e.touches[0].clientX;
+        viewerSwipeStartY = e.touches[0].clientY;
+      }, { passive: true });
+      slideStage.addEventListener('touchend', (e) => {
+        if (activeSource !== 'slides' || totalSlides <= 1 || !e.changedTouches || !e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - viewerSwipeStartX;
+        const dy = e.changedTouches[0].clientY - viewerSwipeStartY;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0 && viewSlideIndex < totalSlides - 1) {
+            viewSlideIndex += 1;
+            followHostSlide = viewSlideIndex === hostSlideIndex;
+            renderSlideViewer();
+          } else if (dx > 0 && viewSlideIndex > 0) {
+            viewSlideIndex -= 1;
+            followHostSlide = viewSlideIndex === hostSlideIndex;
+            renderSlideViewer();
+          }
+        }
+      }, { passive: true });
+
+      const initialHashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const rawPkParam = initialHashParams.get('pk') || '';
+      const hasPkHashSync = initialHashParams.has('pk');
+      const viewerPkTag = computePkTag(rawPkParam);
+      let releaseWakeFn = null;
 
       const sync = createVideoSyncClient({
         role: 'viewer',
+        pkTag: viewerPkTag,
         requireSignature: hasPkHashSync,
+        shouldSkipSlideChunk(payload) {
+          return Boolean(payload && currentDeckId && payload.deckId === currentDeckId && slideCache.has(payload.slideIndex));
+        },
         onStatus(status) {
+          if (isRoomEnded) return;
           isConnected = status === 'connected';
           isReconnecting = status === 'reconnecting';
+          if (activeSource === 'slides' && !slideCache.has(viewSlideIndex)) {
+            updateSlideLoadingIndicator(viewSlideIndex);
+          }
           updateSyncUI();
         },
         onClockSync(stats) {
@@ -1263,15 +1895,43 @@
           }
         },
         onPresence(info) {
+          if (isRoomEnded) return;
           hasHost = info.hasHost;
+          if (hasHost) {
+            hostAwayActive = false;
+            clearRoomExpireTimer();
+          } else if (!roomExpireTimer) {
+            scheduleRoomExpire(Date.now() + ROOM_IDLE_RELEASE_MS);
+          }
           updateSyncUI();
         },
+        onLifecycle(payload) {
+          if (isRoomEnded || !payload) return;
+          if (payload.type === 'room_end') {
+            endViewerSession(payload.reason || 'host_ended');
+          } else if (payload.type === 'host_away') {
+            hostAwayActive = true;
+            hasHost = false;
+            scheduleRoomExpire(payload.expiresAt || (Date.now() + ROOM_IDLE_RELEASE_MS));
+            updateSyncUI();
+          } else if (payload.type === 'host_returned') {
+            hostAwayActive = false;
+            clearRoomExpireTimer();
+            updateSyncUI();
+          }
+        },
         onSignal(payload) {
+          if (isRoomEnded) return;
           receiver.handleSignal(payload);
         },
         onSlideChunk(payload) {
-          if (!payload || !payload.sendId || !payload.deckId) return;
+          if (isRoomEnded || !payload || !payload.sendId || !payload.deckId) return;
           if (currentDeckId && payload.deckId !== currentDeckId) return;
+          // Ignore duplicate chunks for a slide already cached to prevent wasted decoding and flicker.
+          if (currentDeckId === payload.deckId && slideCache.has(payload.slideIndex)) {
+            return;
+          }
+          pruneStaleChunkBuffers();
 
           let entry = chunkBuffers.get(payload.sendId);
           if (!entry) {
@@ -1280,10 +1940,12 @@
               slideIndex: payload.slideIndex,
               totalChunks: payload.totalChunks,
               parts: new Array(payload.totalChunks).fill(null),
-              received: 0
+              received: 0,
+              lastChunkAt: Date.now()
             };
             chunkBuffers.set(payload.sendId, entry);
           }
+          entry.lastChunkAt = Date.now();
           if (entry.parts[payload.chunkIndex] === null) {
             entry.parts[payload.chunkIndex] = payload.data || '';
             entry.received += 1;
@@ -1291,17 +1953,30 @@
           if (entry.received >= entry.totalChunks) {
             const fullDataUrl = entry.parts.join('');
             chunkBuffers.delete(payload.sendId);
+            // Clean up any older incomplete buffers for this same slide
+            chunkBuffers.forEach((buf, id) => {
+              if (buf.deckId === entry.deckId && buf.slideIndex === entry.slideIndex) {
+                chunkBuffers.delete(id);
+              }
+            });
             if (!currentDeckId) currentDeckId = payload.deckId;
             slideCache.set(entry.slideIndex, fullDataUrl);
+            saveViewerSlideCache(entry.deckId, entry.slideIndex, fullDataUrl);
             if (activeSource === 'slides' && viewSlideIndex === entry.slideIndex) {
               renderSlideViewer();
             }
+          } else if (activeSource === 'slides' && viewSlideIndex === entry.slideIndex && !slideCache.has(entry.slideIndex)) {
+            updateSlideLoadingIndicator(entry.slideIndex);
           }
         },
         onState(state, recvPerfNow) {
+          if (isRoomEnded) return;
+          const prevSource = activeSource;
           latestState = state;
           stateReceivedAt = recvPerfNow || performance.now();
           hasHost = true;
+          hostAwayActive = false;
+          clearRoomExpireTimer();
 
           if (!state.sourceType || state.sourceType === 'none') {
             showStandby();
@@ -1309,7 +1984,7 @@
           }
 
           if (state.sourceType === 'youtube' && state.youtubeId) {
-            receiver.reset();
+            if (prevSource === 'local_stream') receiver.reset();
             hideError();
             activeSource = 'youtube';
             standbyCard.hidden = true;
@@ -1338,12 +2013,9 @@
             slideResyncBanner.hidden = true;
             const hasVideoStream = Boolean(localVideo.srcObject && localVideo.srcObject.getVideoTracks && localVideo.srcObject.getVideoTracks().length > 0);
             // Keep <video> hidden until an actual video track arrives so it never paints a black rectangle over the status card.
+            customStandbyMessage = null;
             localVideo.hidden = !hasVideoStream;
             standbyCard.hidden = hasVideoStream;
-            if (!hasVideoStream) {
-              standbyTitle.textContent = '正在連線主控端畫面串流…';
-              standbyDesc.textContent = '即將收到主控電腦傳送的畫面與音訊，請稍候片刻。';
-            }
             metaTitle.textContent = state.title || '本地端影片串流';
             updateMetaSource('來源：主控電腦即時串流 · 音訊僅影響自己裝置');
             updateAudioUI();
@@ -1352,26 +2024,44 @@
           }
 
           if (state.sourceType === 'slides' && state.deckId) {
-            receiver.reset();
+            if (prevSource === 'local_stream') receiver.reset();
             hideError();
-            if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
+            if (prevSource === 'youtube' && ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
               try { ytPlayer.pauseVideo(); } catch (_) {}
             }
             if (currentDeckId !== state.deckId) {
-              currentDeckId = state.deckId;
+              const nextDeckId = state.deckId;
+              currentDeckId = nextDeckId;
               slideCache.clear();
               chunkBuffers.clear();
+              lastRenderedSlideKey = '';
+              lastRenderedSlideSrc = '';
               followHostSlide = true;
+              slideRetryCount = 0;
+              slideRetryForKey = '';
+              // Hydrate persisted slides from IndexedDB so accidental refreshes render instantaneously.
+              loadViewerDeckCache(nextDeckId).then((persisted) => {
+                if (isRoomEnded || currentDeckId !== nextDeckId || !persisted || persisted.size === 0) return;
+                let changed = false;
+                persisted.forEach((dataUrl, idx) => {
+                  if (!slideCache.has(idx)) {
+                    slideCache.set(idx, dataUrl);
+                    changed = true;
+                  }
+                });
+                if (changed && activeSource === 'slides' && slideCache.has(viewSlideIndex)) {
+                  renderSlideViewer();
+                }
+              });
             }
+            customStandbyMessage = null;
             activeSource = 'slides';
             totalSlides = Number(state.totalSlides) || 1;
             hostSlideIndex = Math.max(0, Math.min(totalSlides - 1, Number(state.slideIndex) || 0));
             if (followHostSlide) viewSlideIndex = hostSlideIndex;
 
-            standbyCard.hidden = true;
             ytWrap.hidden = true;
             localVideo.hidden = true;
-            slideStage.hidden = false;
             slideViewerNav.hidden = false;
             metaTitle.textContent = (state.title || '同步投影片') + (state.slideLabel ? (' · ' + state.slideLabel) : '');
             metaSource.textContent = '來源：同步投影片（可自行翻閱或回到主控同步）';
@@ -1404,16 +2094,16 @@
           updateSyncUI();
         },
         onConnectionState(st) {
+          localRtcState = st || 'idle';
           if (activeSource !== 'local_stream') return;
           if (st === 'connecting') {
-            if (localVideo.hidden) {
-              standbyTitle.textContent = '正在建立 P2P 連線…';
-              standbyDesc.textContent = '正在與主控電腦協商畫面串流，請稍候。';
-            }
+            updateSyncUI();
           } else if (st === 'failed') {
             showError('點對點串流連線失敗（可能受到行動網路或公司防火牆限制），請嘗試切到同一個 Wi-Fi 或改用 YouTube 播放。', null);
+            updateSyncUI();
           } else if (st === 'connected' || st === 'completed') {
             hideError();
+            updateSyncUI();
           }
         }
       });
@@ -1424,15 +2114,22 @@
           sync.setViewerVerifyKey(res.publicKey, true);
           securityStatusText = '🔒 已驗證主控';
           updateMetaSource(activeSource === 'none' ? '音訊設定僅影響你自己的裝置' : '');
+          renderStandbyProgress();
+          // Re-request state in case initial packets arrived before importKey resolved.
+          if (!isRoomEnded && sync.isConnected() && activeSource === 'none') {
+            sync.requestState();
+          }
         } else if (res.hasParam && res.invalid) {
           sync.setViewerVerifyKey(null, true);
           showError('觀看連結的安全驗證參數無效，請重新向主控取得完整連結。', null);
         } else {
           securityStatusText = '';
+          renderStandbyProgress();
         }
       });
 
       window.addEventListener('beforeunload', () => {
+        clearRoomExpireTimer();
         cancelScheduledPlay();
         if (slideRetryTimer) clearTimeout(slideRetryTimer);
         receiver.destroy();
@@ -1489,6 +2186,7 @@
           wakeToggle.setAttribute('aria-pressed', 'false');
           wakeToggle.textContent = '防休眠';
         }
+        releaseWakeFn = releaseWake;
         wakeToggle.addEventListener('click', () => {
           if (wakeDesired) releaseWake();
           else { wakeDesired = true; requestWake(); }
