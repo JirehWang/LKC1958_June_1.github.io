@@ -513,6 +513,8 @@
 
       const type = (req && req.type) || '華語';
       const mode = (req && req.mode) || 'single';
+      const baseSheet = (req && req.baseSheet) || '會友名單';
+      const isOfficialBase = baseSheet === '會員名單';
 
       // 依冷熱分流架構：Supabase 僅留存一年內資料，超過一年之查詢從線上資料庫 (GAS) 讀取
       const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
@@ -531,8 +533,9 @@
         }
       }
 
-      const [members, recsRes] = await Promise.all([
+      const [churchMembers, officialRows, recsRes] = await Promise.all([
         this.getCurrentMemberProjection(),
+        isOfficialBase ? readAllRows(sb, 'official_members', '*', 'seq') : Promise.resolve(null),
         (async () => {
           let query = sb.from('attendance_records').select('*');
           if (type.includes('合計')) {
@@ -554,8 +557,40 @@
       ]);
 
       const records = recsRes.data || [];
+      const churchMemberMap = new Map();
+      (churchMembers || []).forEach(m => {
+        const uid = String(m.uid || '').trim().toUpperCase();
+        if (uid) churchMemberMap.set(uid, m);
+      });
+
+      const members = isOfficialBase
+        ? (officialRows || [])
+            .filter(m => m && m.name && m.is_active !== false)
+            .map(m => {
+              const uid = String(m.uid || '').trim().toUpperCase();
+              const linked = uid ? churchMemberMap.get(uid) : null;
+              return {
+                uid,
+                name: String(m.name || '').trim(),
+                gender: (linked && linked.gender) || '',
+                group_name: (linked && linked.group_name) || '',
+                is_excluded: false
+              };
+            })
+        : (churchMembers || []);
+
       const memberMap = new Map();
-      members.forEach(m => memberMap.set(m.uid, m));
+      members.forEach(m => {
+        const uid = String(m.uid || '').trim().toUpperCase();
+        if (uid) memberMap.set(uid, m);
+      });
+
+      const eligibleUids = new Set(
+        members
+          .filter(m => !m.is_excluded && m.uid)
+          .map(m => String(m.uid || '').trim().toUpperCase())
+          .filter(Boolean)
+      );
 
       if (mode === 'single') {
         const presentUidSet = new Set();
@@ -563,14 +598,18 @@
 
         records.forEach(r => {
           const uids = r.present_uids || [];
-          uids.forEach(uid => presentUidSet.add(uid));
+          uids.forEach(uid => {
+            const normUid = String(uid || '').trim().toUpperCase();
+            if (normUid) presentUidSet.add(normUid);
+          });
           nfMale += Number(r.new_friends_male || 0);
           nfFemale += Number(r.new_friends_female || 0);
         });
 
+        const scopedPresentUids = [...presentUidSet].filter(uid => eligibleUids.has(uid));
         let presentMale = 0, presentFemale = 0;
-        presentUidSet.forEach(uid => {
-          const m = memberMap.get(uid);
+        scopedPresentUids.forEach(uid => {
+          const m = memberMap.get(uid) || churchMemberMap.get(uid);
           if (m) {
             if (m.gender === '男') presentMale++;
             else if (m.gender === '女') presentFemale++;
@@ -578,13 +617,17 @@
         });
 
         const details = members
-          .filter(m => !m.is_excluded || presentUidSet.has(m.uid))
+          .filter(m => {
+            const normUid = String(m.uid || '').trim().toUpperCase();
+            return !m.is_excluded || (normUid && presentUidSet.has(normUid));
+          })
           .map(m => {
-            const attended = presentUidSet.has(m.uid);
+            const normUid = String(m.uid || '').trim().toUpperCase();
+            const attended = Boolean(normUid && presentUidSet.has(normUid));
             return {
               name: m.name,
               gender: m.gender || '',
-              uid: m.uid,
+              uid: m.uid || '',
               count: attended ? 1 : 0,
               attended,
               rate: 0,
@@ -594,7 +637,7 @@
           .sort((a, b) => (b.attended ? 1 : 0) - (a.attended ? 1 : 0));
 
         return {
-          presentCount: presentUidSet.size,
+          presentCount: scopedPresentUids.length,
           newFriends: nfMale + nfFemale,
           nfMale,
           nfFemale,
@@ -612,20 +655,23 @@
         records.forEach(r => {
           const uids = r.present_uids || [];
           uids.forEach(uid => {
-            if (!memberDatesMap.has(uid)) memberDatesMap.set(uid, new Set());
-            memberDatesMap.get(uid).add(r.date);
+            const normUid = String(uid || '').trim().toUpperCase();
+            if (!normUid) return;
+            if (!memberDatesMap.has(normUid)) memberDatesMap.set(normUid, new Set());
+            memberDatesMap.get(normUid).add(r.date);
           });
           nfMale += Number(r.new_friends_male || 0);
           nfFemale += Number(r.new_friends_female || 0);
         });
 
-        // 依 (date, uid) 去重計算總出席人次與男女人數，避免同日跨場次重複計算
+        // 依 (date, uid) 去重計算總出席人次與男女人數，並依基準名單 eligibleUids 過濾
         let sumMemberCounts = 0;
         let totalPresentMale = 0, totalPresentFemale = 0;
         memberDatesMap.forEach((datesSet, uid) => {
+          if (!eligibleUids.has(uid)) return;
           const daysAttended = datesSet.size;
           sumMemberCounts += daysAttended;
-          const m = memberMap.get(uid);
+          const m = memberMap.get(uid) || churchMemberMap.get(uid);
           if (m) {
             if (m.gender === '男') totalPresentMale += daysAttended;
             else if (m.gender === '女') totalPresentFemale += daysAttended;
@@ -642,12 +688,13 @@
 
         const details = members
           .map(m => {
-            const count = memberDatesMap.has(m.uid) ? memberDatesMap.get(m.uid).size : 0;
+            const normUid = String(m.uid || '').trim().toUpperCase();
+            const count = (normUid && memberDatesMap.has(normUid)) ? memberDatesMap.get(normUid).size : 0;
             const rate = validDays > 0 ? Math.min(100, Math.round((count / validDays) * 100)) : 0;
             return {
               name: m.name,
               gender: m.gender || '',
-              uid: m.uid,
+              uid: m.uid || '',
               count,
               rate,
               inGroup: Boolean(m.group_name && m.group_name !== '未分組'),
@@ -696,24 +743,46 @@
       const oneYearAgoStr = formatDate(`${oneYearAgoDate.getFullYear()}-${oneYearAgoDate.getMonth() + 1}-${oneYearAgoDate.getDate()}`);
 
       // 1. 取得名單（依基準過濾，並標記小組狀態）
-      let memQuery = sb.from('church_members').select('uid, name, gender, group_name, is_excluded, is_official_member');
-      if (baseSheet === '會員名單') {
-        memQuery = memQuery.eq('is_official_member', true);
-      }
-      const { data: dbMembers, error: memErr } = await memQuery;
-      if (memErr) throw memErr;
-
       const membersMap = {};
-      (dbMembers || []).forEach(m => {
-        if (baseSheet !== '會員名單' && m.is_excluded) return;
-        const uid = String(m.uid || '').trim().toUpperCase();
-        if (!uid) return;
-        membersMap[uid] = {
-          name: m.name,
-          gender: m.gender || '-',
-          inGroup: Boolean(m.group_name && m.group_name !== '未分組')
-        };
-      });
+      if (baseSheet === '會員名單') {
+        const [{ data: dbMembers, error: memErr }, officialRows] = await Promise.all([
+          sb.from('church_members').select('uid, name, gender, group_name'),
+          readAllRows(sb, 'official_members', 'id, seq, name, uid, is_active', 'seq')
+        ]);
+        if (memErr) throw memErr;
+        const linkedByUid = new Map();
+        (dbMembers || []).forEach(m => {
+          const uid = String(m.uid || '').trim().toUpperCase();
+          if (uid) linkedByUid.set(uid, m);
+        });
+        (officialRows || []).forEach(m => {
+          if (!m || m.is_active === false) return;
+          const uid = String(m.uid || '').trim().toUpperCase();
+          if (!uid) return;
+          const linked = linkedByUid.get(uid);
+          membersMap[uid] = {
+            name: m.name,
+            gender: (linked && linked.gender) || '-',
+            inGroup: Boolean(linked && linked.group_name && linked.group_name !== '未分組')
+          };
+        });
+      } else {
+        const { data: dbMembers, error: memErr } = await sb
+          .from('church_members')
+          .select('uid, name, gender, group_name, is_excluded, is_official_member');
+        if (memErr) throw memErr;
+
+        (dbMembers || []).forEach(m => {
+          if (m.is_excluded) return;
+          const uid = String(m.uid || '').trim().toUpperCase();
+          if (!uid) return;
+          membersMap[uid] = {
+            name: m.name,
+            gender: m.gender || '-',
+            inGroup: Boolean(m.group_name && m.group_name !== '未分組')
+          };
+        });
+      }
 
       // 2. 收集場次點名紀錄（冷熱路徑資料彙集）
       const sessionMap = {}; // dateStr -> { uids: Set<string>, nfCount: number }
@@ -1027,20 +1096,20 @@
       const sb = getSupabase();
       if (!sb) return await window.churchAPI('getOfficialMembers');
 
-      const { data, error } = await sb
-        .from('church_members')
-        .select('*')
-        .eq('is_official_member', true)
-        .order('name', { ascending: true });
+      const rows = await readAllRows(sb, 'official_members', '*', 'seq');
 
-      if (error) throw error;
-
-      return (data || []).map(m => ({
+      return (rows || []).map((m, idx) => ({
+        rowIndex: m.seq || idx + 1,
+        id: m.id,
         name: m.name,
-        '姓名': m.name,
-        category: m.official_category || '第一類',
-        '類別': m.official_category || '第一類',
-        uid: m.uid
+        categoryCode: m.category_code || 'CAT_1',
+        categoryName: m.category_name || '1. 應到會員',
+        uid: m.uid || '',
+        status: m.status || (m.uid ? 'MATCHED' : 'UNMATCHED'),
+        votingRights: Boolean(m.voting_rights),
+        isResident: Boolean(m.is_resident),
+        notes: m.notes || '',
+        isActive: m.is_active !== false
       }));
     }
   };

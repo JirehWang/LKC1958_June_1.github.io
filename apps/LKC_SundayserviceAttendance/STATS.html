@@ -274,7 +274,7 @@
     <div class="row g-2 mt-2">
       <div class="col-12">
         <label class="st-label">名單過濾基準</label>
-        <select id="baseSheetSource" class="form-select st-control py-2 fw-bold">
+        <select id="baseSheetSource" class="form-select st-control py-2 fw-bold" onchange="fetchStatsData()">
           <option value="會友名單">依據全體會友</option>
           <option value="會員名單">依據正式會員</option>
         </select>

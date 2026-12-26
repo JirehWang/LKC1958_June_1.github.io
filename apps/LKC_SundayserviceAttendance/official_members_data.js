@@ -62,7 +62,7 @@ window.INITIAL_OFFICIAL_MEMBERS = [
   },
   {
     "seq": 7,
-    "name": "黃四真",
+    "name": "黃四眞",
     "category_code": "CAT_1",
     "category_name": "1. 應到會員",
     "voting_rights": true,

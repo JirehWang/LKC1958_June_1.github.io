@@ -20,6 +20,7 @@ DECLARE
     'new_family_cases',
     'attendance_records',
     'church_members',
+    'official_members',
     'worship_positions',
     'worship_team_members',
     'worship_schedules',
