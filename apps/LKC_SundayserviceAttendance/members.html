@@ -801,16 +801,24 @@
         </div>
         <!-- 操作按鈕 -->
         <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-sm btn-primary border-0 fw-bold px-3 py-2 shadow-sm" onclick="openAddOfficialModal()" style="border-radius: 999px; background-color: var(--color-teal);">➕ 新增正式會員</button>
           <button class="btn btn-sm btn-warning border-0 fw-bold px-3 py-2 shadow-sm" onclick="syncOfficialUIDsAction()" style="border-radius: 999px;">執行姓名對應與編號鎖定</button>
           <button class="btn btn-sm btn-outline-success fw-bold px-3 py-2 shadow-sm" onclick="seedOfficialDataAction()" style="border-radius: 999px;">補載/初始化手冊名單</button>
         </div>
       </div>
-      <!-- 快速搜尋框 -->
-      <div class="input-group mem-search-wrap" style="width: 300px;">
-        <span class="input-group-text bg-transparent border-0 px-3" style="color: #5c7884;">
-          <svg class="mem-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-        </span>
-        <input type="text" id="officialSearchInput" class="form-control border-0 py-2" placeholder="搜尋獨立會員姓名/類別/編號..." oninput="filterOfficialMembers()">
+      <!-- 快速搜尋框與啟用狀態篩選 -->
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="input-group mem-search-wrap" style="width: 300px;">
+          <span class="input-group-text bg-transparent border-0 px-3" style="color: #5c7884;">
+            <svg class="mem-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          </span>
+          <input type="text" id="officialSearchInput" class="form-control border-0 py-2" placeholder="搜尋獨立會員姓名/類別/編號..." oninput="filterOfficialMembers()">
+        </div>
+        <select id="officialActiveFilter" class="form-select form-select-sm fw-bold border-0 bg-light" style="width: auto; border-radius: 999px; padding: 8px 32px 8px 14px;" onchange="filterOfficialMembers()">
+          <option value="ALL">全部狀態（含已停用）</option>
+          <option value="ACTIVE">僅顯示啟用中</option>
+          <option value="INACTIVE">僅顯示已停用</option>
+        </select>
       </div>
     </div>
 
@@ -827,7 +835,7 @@
             <th class="col-filter-th" style="width: 175px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="lockStatus" onclick="openColumnFilterPopover('official', 'lockStatus', this, event)"><span>防覆寫與鎖定狀態</span><span class="col-filter-indicators" data-indicator="official:lockStatus">▾</span></button></th>
             <th class="col-filter-th" style="width: 112px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="votingRights" onclick="openColumnFilterPopover('official', 'votingRights', this, event)"><span>和會表決權</span><span class="col-filter-indicators" data-indicator="official:votingRights">▾</span></button></th>
             <th class="col-filter-th" style="width: 108px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="isResident" onclick="openColumnFilterPopover('official', 'isResident', this, event)"><span>居住本地</span><span class="col-filter-indicators" data-indicator="official:isResident">▾</span></button></th>
-            <th style="width: 124px;">操作</th>
+            <th style="width: 168px;">操作</th>
           </tr>
         </thead>
         <tbody id="officialMemberTableBody">
@@ -900,18 +908,21 @@
     </div>
     <hr style="opacity: 0.1;">
     <input type="hidden" id="editOffRowIndex">
+    <input type="hidden" id="editOffId">
     <div class="row g-3">
       <div class="col-12">
         <label class="form-label fw-bold small text-secondary">會員姓名 <span class="text-danger">*</span></label>
-        <input type="text" id="editOffName" class="form-control border-0 bg-light py-2.5" placeholder="例如: 張小明" style="border-radius: 10px; font-size: 0.95rem;">
+        <input type="text" id="editOffName" list="officialMemberNameSuggestions" class="form-control border-0 bg-light py-2.5" placeholder="可搜尋選取現有會友，或直接輸入姓名" oninput="onOfficialNameInput()" style="border-radius: 10px; font-size: 0.95rem;">
+        <datalist id="officialMemberNameSuggestions"></datalist>
+        <small class="text-secondary d-block mt-1" id="editOffUidHint" style="font-size: 0.78rem;">會友編號：儲存時自動比對既有編號（未陪餐可留空）</small>
       </div>
       <div class="col-12">
         <label class="form-label fw-bold small text-secondary">會員所屬類別 (6大類) <span class="text-danger">*</span></label>
         <select id="editOffCategory" class="form-select border-0 bg-light py-2.5" onchange="onOfficialCategoryChange()" style="border-radius: 10px; font-size: 0.95rem;">
           <option value="CAT_1">1. 應到會員 (具表決權, 居住本地)</option>
-          <option value="CAT_2">2. 準會員 (具表決權, 居住本地)</option>
+          <option value="CAT_2">2. 準會員 (無表決權, 居住本地)</option>
           <option value="CAT_3">3. 在外教派聚會 (無表決權, 非居住本地)</option>
-          <option value="CAT_4">4. 外出會員-籍在人不在 (無表決權, 非居住本地)</option>
+          <option value="CAT_4">4. 外出會員(籍在人不在) (無表決權, 非居住本地)</option>
           <option value="CAT_5">5. 未陪餐會員 (未陪餐, 居住本地)</option>
           <option value="CAT_6">6. 未陪餐籍在人不在 (未陪餐, 非居住本地)</option>
         </select>
@@ -926,6 +937,12 @@
         <div class="form-check form-switch mt-2">
           <input class="form-check-input" type="checkbox" id="editOffIsResident" checked>
           <label class="form-check-label fw-bold text-dark" for="editOffIsResident">居住本地</label>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="form-check form-switch mt-1">
+          <input class="form-check-input" type="checkbox" id="editOffIsActive" checked>
+          <label class="form-check-label fw-bold text-dark" for="editOffIsActive">啟用會員（停用後不列入出席統計與會員大會）</label>
         </div>
       </div>
       <div class="col-12">
@@ -1057,6 +1074,12 @@
     let list = Array.isArray(allOfficialMembersData) ? allOfficialMembersData.slice() : [];
     if (activeOfficialCat !== 'ALL') {
       list = list.filter(m => (m.categoryCode || m.category_code) === activeOfficialCat);
+    }
+    const activeFilter = document.getElementById('officialActiveFilter') ? document.getElementById('officialActiveFilter').value : 'ALL';
+    if (activeFilter === 'ACTIVE') {
+      list = list.filter(m => m.isActive !== false);
+    } else if (activeFilter === 'INACTIVE') {
+      list = list.filter(m => m.isActive === false);
     }
     const keyword = (document.getElementById('officialSearchInput') ? document.getElementById('officialSearchInput').value : '').trim().toLowerCase();
     if (keyword) {
@@ -1630,6 +1653,7 @@
   function openMemberModal(row = null) {
     document.getElementById('memberListModal').style.display = 'block';
     const btnShowQr = document.getElementById('btnShowQrCode');
+    const btnAddToOfficial = document.getElementById('btnAddToOfficial');
     if (row) {
       document.getElementById('memModalHeader').innerText = "編輯會友資料";
       document.getElementById('editOldName_Mem').value = row[0];
@@ -1641,6 +1665,7 @@
       document.getElementById('editModal_Uid').value = uid || "無編號";
       currentMemberName = row[0];
       btnShowQr.disabled = !uid;
+      if (btnAddToOfficial) btnAddToOfficial.style.display = 'inline-block';
     } else {
       document.getElementById('memModalHeader').innerText = (currentMemberView === 'EXCLUDED') ? "新增不統計會友" : "新增會友資料";
       document.getElementById('editOldName_Mem').value = "";
@@ -1652,6 +1677,7 @@
       document.getElementById('editModal_Uid').value = nextUid;
       currentMemberName = "新會友";
       btnShowQr.disabled = false;
+      if (btnAddToOfficial) btnAddToOfficial.style.display = 'none';
     }
   }
 
@@ -2070,6 +2096,12 @@
       if (catCode === 'CAT_5') catBadgeClass = 'bg-dark';
       if (catCode === 'CAT_6') catBadgeClass = 'bg-light text-dark border';
 
+      const safeNameAttr = String(name).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeIdAttr = String(m.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const toggleBtn = m.isActive === false
+        ? `<button class="btn btn-sm btn-outline-success ms-1" style="border-radius: 999px; font-weight: 600;" onclick="toggleOfficialMemberActive('${safeIdAttr}', '${safeNameAttr}', true)">啟用</button>`
+        : `<button class="btn btn-sm btn-outline-secondary ms-1" style="border-radius: 999px; font-weight: 600;" onclick="toggleOfficialMemberActive('${safeIdAttr}', '${safeNameAttr}', false)">停用</button>`;
+
       html += `<tr class="${m.isActive === false ? 'table-secondary opacity-75' : ''}">
         <td class="text-dark"><strong>${name}</strong></td>
         <td><span class="badge ${catBadgeClass} px-2 py-1">${catName}</span></td>
@@ -2077,8 +2109,9 @@
         <td>${activeBadge}<br>${statusBadge}</td>
         <td><small>${voting}</small></td>
         <td><small>${resident}</small></td>
-        <td>
-          <button class="btn btn-sm mem-action-btn mem-action-btn--edit" onclick="openEditOfficialModal('${m.rowIndex || 0}', '${name}')">編輯類別</button>
+        <td style="white-space: nowrap;">
+          <button class="btn btn-sm mem-action-btn mem-action-btn--edit" onclick="openEditOfficialModal('${m.rowIndex || 0}', '${safeNameAttr}')">編輯類別</button>
+          ${toggleBtn}
         </td>
       </tr>`;
     });
@@ -2148,17 +2181,59 @@
     'CAT_1': '1. 應到會員',
     'CAT_2': '2. 準會員',
     'CAT_3': '3. 在外教派聚會',
-    'CAT_4': '4. 外出會員-籍在人不在',
+    'CAT_4': '4. 外出會員(籍在人不在)',
     'CAT_5': '5. 未陪餐會員',
     'CAT_6': '6. 未陪餐籍在人不在'
   };
+
+  function populateOfficialNameSuggestions() {
+    const datalist = document.getElementById('officialMemberNameSuggestions');
+    if (!datalist || !Array.isArray(allMembersRawData)) return;
+    const seen = new Set();
+    let html = '';
+    allMembersRawData.forEach(row => {
+      const name = String(row && row[0] || '').trim();
+      const uid = String(row && row[7] || '').trim();
+      if (!name || seen.has(name)) return;
+      seen.add(name);
+      const safeName = name.replace(/"/g, '&quot;');
+      const label = uid ? `${uid}` : '';
+      html += `<option value="${safeName}">${label}</option>`;
+    });
+    datalist.innerHTML = html;
+  }
+
+  function onOfficialNameInput() {
+    const nameEl = document.getElementById('editOffName');
+    const hintEl = document.getElementById('editOffUidHint');
+    if (!nameEl || !hintEl) return;
+    const name = nameEl.value.trim();
+    if (!name) {
+      hintEl.innerText = '會友編號：儲存時自動比對既有編號（未陪餐可留空）';
+      return;
+    }
+    const existingOff = allOfficialMembersData.find(m => m.name === name);
+    if (existingOff && existingOff.uid) {
+      hintEl.innerText = `🔒 已鎖定會友編號：${existingOff.uid}`;
+      return;
+    }
+    const matchGen = (allMembersRawData || []).find(row => String(row && row[0] || '').trim() === name);
+    if (matchGen && matchGen[7]) {
+      hintEl.innerText = `🔗 找到既有會友編號：${matchGen[7]}（儲存時自動對應）`;
+    } else {
+      hintEl.innerText = 'ℹ️ 會友主檔無同名紀錄；儲存後編號保持空白（未陪餐或待對應）';
+    }
+  }
 
   function onOfficialCategoryChange() {
     const code = document.getElementById('editOffCategory').value;
     const votingEl = document.getElementById('editOffVotingRights');
     const residentEl = document.getElementById('editOffIsResident');
-    if (code === 'CAT_1' || code === 'CAT_2') {
+    if (code === 'CAT_1') {
       votingEl.checked = true;
+      residentEl.checked = true;
+    } else if (code === 'CAT_2') {
+      votingEl.checked = false;
       residentEl.checked = true;
     } else if (code === 'CAT_3' || code === 'CAT_4') {
       votingEl.checked = false;
@@ -2200,8 +2275,11 @@
 
   function openAddOfficialModal() {
     ensureOfficialActiveControl();
+    populateOfficialNameSuggestions();
     document.getElementById('offMemModalHeader').innerText = "➕ 新增和會獨立會員";
     document.getElementById('editOffRowIndex').value = "";
+    const idEl = document.getElementById('editOffId');
+    if (idEl) idEl.value = "";
     document.getElementById('editOffName').value = "";
     document.getElementById('editOffName').disabled = false;
     document.getElementById('editOffCategory').value = "CAT_1";
@@ -2209,14 +2287,18 @@
     document.getElementById('editOffIsResident').checked = true;
     document.getElementById('editOffIsActive').checked = true;
     document.getElementById('editOffNotes').value = "";
+    onOfficialNameInput();
     document.getElementById('officialMemberModal').style.display = 'block';
   }
 
   function openEditOfficialModal(rowIndex, name) {
     ensureOfficialActiveControl();
+    populateOfficialNameSuggestions();
     const item = allOfficialMembersData.find(m => m.name === name || String(m.rowIndex) === String(rowIndex));
     document.getElementById('offMemModalHeader').innerText = `✏️ 編輯會員資料及類別 — ${name}`;
     document.getElementById('editOffRowIndex').value = rowIndex || (item ? item.rowIndex : '');
+    const idEl = document.getElementById('editOffId');
+    if (idEl) idEl.value = item && item.id ? item.id : '';
     document.getElementById('editOffName').value = name;
     document.getElementById('editOffName').disabled = false;
     document.getElementById('editOffCategory').value = item ? (item.categoryCode || item.category_code || 'CAT_1') : 'CAT_1';
@@ -2224,7 +2306,46 @@
     document.getElementById('editOffIsResident').checked = item ? (item.isResident !== undefined ? item.isResident : item.is_resident) : true;
     document.getElementById('editOffIsActive').checked = !item || item.isActive !== false;
     document.getElementById('editOffNotes').value = item ? (item.notes || '') : '';
+    onOfficialNameInput();
     document.getElementById('officialMemberModal').style.display = 'block';
+  }
+
+  function toggleOfficialMemberActive(id, name, nextActive) {
+    const item = allOfficialMembersData.find(m => (id && String(m.id) === String(id)) || m.name === name);
+    if (!item) return;
+    const actionLabel = nextActive ? '重新啟用' : '停用';
+    const warnText = nextActive
+      ? `是否重新啟用正式會員「${item.name}」（${item.categoryName || item.categoryCode}）？`
+      : `是否停用正式會員「${item.name}」（${item.categoryName || item.categoryCode}）？\n\n停用後不會列入出席統計與會員大會，但會保留紀錄，之後可隨時重新啟用。`;
+    if (!confirm(warnText)) return;
+
+    const payload = {
+      id: item.id || '',
+      rowIndex: item.rowIndex || 0,
+      name: item.name,
+      categoryCode: item.categoryCode || item.category_code || 'CAT_1',
+      categoryName: item.categoryName || item.category_name || (catNamesMap[item.categoryCode] || '1. 應到會員'),
+      uid: item.uid || '',
+      votingRights: item.votingRights !== undefined ? item.votingRights : Boolean(item.voting_rights),
+      isResident: item.isResident !== undefined ? item.isResident : Boolean(item.is_resident),
+      isActive: Boolean(nextActive),
+      notes: item.notes || ''
+    };
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(function(res) {
+          alert(res && res.message ? res.message : `✅ 已${actionLabel}「${item.name}」`);
+          fetchOfficialMembersData();
+        })
+        .withFailureHandler(function(err) {
+          alert(`❌ ${actionLabel}失敗：` + err.message);
+        })
+        .saveOfficialMember(payload);
+    } else {
+      item.isActive = Boolean(nextActive);
+      filterOfficialMembers();
+    }
   }
 
   function closeOfficialMemberModal() {
@@ -2234,6 +2355,7 @@
   function saveOfficialMemberAction() {
     ensureOfficialActiveControl();
     const rowIndex = document.getElementById('editOffRowIndex').value;
+    const id = document.getElementById('editOffId') ? document.getElementById('editOffId').value : '';
     const name = document.getElementById('editOffName').value.trim();
     const categoryCode = document.getElementById('editOffCategory').value;
     const categoryName = catNamesMap[categoryCode] || categoryCode;
@@ -2251,9 +2373,12 @@
     saveBtn.disabled = true;
     saveBtn.innerText = "儲存中...";
 
+    const existingGen = (allMembersRawData || []).find(row => String(row && row[0] || '').trim() === name);
     const payload = {
+      id: id || '',
       rowIndex: rowIndex ? parseInt(rowIndex, 10) : 0,
       name: name,
+      uid: existingGen && existingGen[7] ? String(existingGen[7]).trim() : '',
       categoryCode: categoryCode,
       categoryName: categoryName,
       votingRights: votingRights,

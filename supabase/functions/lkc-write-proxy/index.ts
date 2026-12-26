@@ -28,6 +28,7 @@ const TABLE_ALLOWLIST: Record<string, Set<string>> = {
   // LKC_SundayserviceAttendance
   attendance_records: new Set(['upsert', 'update', 'delete']),
   church_members: new Set(['insert', 'update', 'delete']),
+  official_members: new Set(['insert', 'update', 'upsert']),
 
   // LKC_worship
   worship_positions: new Set(['insert', 'delete']),

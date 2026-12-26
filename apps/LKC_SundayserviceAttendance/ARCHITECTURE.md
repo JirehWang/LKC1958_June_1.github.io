@@ -55,9 +55,9 @@
   * **標題欄位篩選與排序**：搭配 `member-table-filter.js`，常態會友／不統計名單（姓名、會友代碼、性別、所屬小組、建立日期、備註、狀態）與和會獨立會員名單（會員姓名、會員類別、對應會友編號、防覆寫與鎖定狀態、和會表決權、居住本地）皆支援點擊表頭開啟 Excel 式浮動選單，提供升冪／降冪排列、關鍵字搜尋與多選勾選篩選，並於表格上方顯示可單獨移除或一鍵清除的篩選條件列。
   * **個人卡片分享**：卡片視窗保留「預覽實體卡片」與「分享卡片 QR」兩個獨立模式。分享 QR 只編碼 `card.html?share=...`，不改變卡片內既有以 UID 點名的 QR；兩個模式各自管理容器與非同步載入狀態，分享頁再透過 GAS 取得目前卡片並提供 JPG 下載。
 * 管理頁透過 `getMemberManagementData` 同時取得會友名單與 UID 使用狀態。UID 曾出現在主日點名紀錄（不含小組點名紀錄）、仍存在於小組成員名單，或主檔仍有小組欄位時，狀態顯示「有效」並停用刪除；後端 `deleteMember` 也會即時重查並拒絕硬刪除。這類資料只能保留歷史關聯，必要時改成「不統計」。
-* 管理頁另有「和會獨立會員名單」視圖，透過 `getOfficialMembers` 讀取 Supabase `public.official_members`（對應 Google Sheets `會員名單` 6 大類和會名單，含無 UID 的 `CAT_5`/`CAT_6` 未陪餐會員與未對應列，並支援 `is_active` 啟用狀態）；前端以姓名去重合併資料並動態計算各類人數。
-  * `public.official_members` 採獨立表儲存，避免 `church_members` 遺漏不在主檔中的 `CAT_3`/`CAT_4` 與無 UID 未陪餐會員；`scripts/sync_official_members_to_supabase.js` 同步時會一併對齊 `church_members.is_official_member` 與 `official_category`。
-  * 註：目前 GAS `Core.js` 尚未暴露 `getOfficialMembers` action，同步腳本在 GAS 未開放前會以 `getAttendanceStats(baseSheet='會員名單')` 搭配 `official_members_data.js` 補齊 6 大類欄位。
+* 管理頁另有「和會獨立會員名單」視圖，透過 `getOfficialMembers` / `saveOfficialMember` / `syncOfficialMemberUIDs` 直接讀寫 Supabase `public.official_members`（經 `lkc-write-proxy`，僅開放 `insert`/`update`/`upsert`，不提供硬刪除，採 `is_active` 停用制），並於寫入時一併對齊 `church_members.is_official_member` 與 `official_category`、背景備份至 GAS。
+  * 介面支援 6 大類篩選、啟用／停用狀態篩選、現有會友姓名搜尋選取（`datalist` 自動提示既有 UID，亦支援直接輸入無 UID 的未陪餐姓名）、以及每列快速「停用／啟用」切換。
+  * `public.official_members` 採獨立表儲存，避免 `church_members` 遺漏不在主檔中的 `CAT_3`/`CAT_4` 與無 UID 未陪餐會員；`D:\program\LKC\主日出席_測試版\Core.js` 亦已補齊對應路由（部署後雙寫即可同步落回試算表）。
 * `agm_attendance.html` / `agm_attendance.js`：會員大會（和會）六大類點名介面。可預先建立場次並下載專用場次 QR；手動點選、請假與 QR 掃描共用以 sessionId 區隔的 UID 狀態，提交時保存場次 ID、名稱、姓名明細、UID 明細與門檻欄位。
 * `agm_viewer.html` / `agm_viewer.js`：台上使用的唯讀即時觀看介面，可選取場次名稱，每 5 秒讀取同步狀態；此頁沒有點名、請假、重設或提交控制。
 * `list-scroll-anchor.js`：點名卡片與會友表格共用的輕量捲動錨點工具；記錄穩定 key、元素相對容器的位移與備援 `scrollTop`，並在篩選或資料重建後還原。

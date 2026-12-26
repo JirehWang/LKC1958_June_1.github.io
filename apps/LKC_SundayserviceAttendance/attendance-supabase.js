@@ -1091,7 +1091,7 @@
       return '✅ 成功刪除會友：' + name;
     },
 
-    // ── 5. 和會正式會員名冊 (getOfficialMembers) ───────────────
+    // ── 5. 和會正式會員名冊 (getOfficialMembers / saveOfficialMember / syncOfficialMemberUIDs) ─
     async getOfficialMembers() {
       const sb = getSupabase();
       if (!sb) return await window.churchAPI('getOfficialMembers');
@@ -1111,6 +1111,260 @@
         notes: m.notes || '',
         isActive: m.is_active !== false
       }));
+    },
+
+    async saveOfficialMember(payload) {
+      const sb = getSupabase();
+      if (!sb) return await callGas('saveOfficialMember', payload);
+
+      if (Array.isArray(payload)) payload = payload[0] || {};
+      payload = payload || {};
+
+      const OFFICIAL_CAT_NAMES = {
+        CAT_1: '1. 應到會員',
+        CAT_2: '2. 準會員',
+        CAT_3: '3. 在外教派聚會',
+        CAT_4: '4. 外出會員(籍在人不在)',
+        CAT_5: '5. 未陪餐會員',
+        CAT_6: '6. 未陪餐籍在人不在'
+      };
+
+      const name = String(payload.name || '').trim();
+      if (!name) throw new Error('請提供會員姓名');
+
+      const categoryCode = String(payload.categoryCode || payload.category_code || 'CAT_1').trim();
+      const categoryName = String(
+        OFFICIAL_CAT_NAMES[categoryCode] || payload.categoryName || payload.category_name || categoryCode
+      ).trim();
+      const votingRights = Boolean(payload.votingRights !== undefined ? payload.votingRights : payload.voting_rights);
+      const isResident = Boolean(payload.isResident !== undefined ? payload.isResident : payload.is_resident);
+      const rawActive = payload.isActive !== undefined ? payload.isActive : payload.is_active;
+      const isActive = rawActive === undefined || rawActive === null
+        ? true
+        : (rawActive !== false && !['false', '0', 'inactive', 'disabled', '停用', '否', 'n', 'no'].includes(String(rawActive).trim().toLowerCase()));
+      const notes = String(payload.notes || '').trim();
+      const explicitId = String(payload.id || '').trim();
+      const explicitUid = String(payload.uid || '').trim().toUpperCase();
+      const isChildOnly = categoryCode === 'CAT_5' || categoryCode === 'CAT_6';
+
+      // 查找既有紀錄（優先依 id，否則依姓名）
+      let existing = null;
+      if (explicitId) {
+        const { data, error } = await sb.from('official_members').select('*').eq('id', explicitId).maybeSingle();
+        if (error) throw error;
+        existing = data;
+      }
+      if (!existing) {
+        const { data, error } = await sb.from('official_members').select('*').eq('name', name).maybeSingle();
+        if (error) throw error;
+        existing = data;
+      }
+
+      // 防覆寫鎖定保護：既有 UID 非空白時維持原 UID
+      let resolvedUid = existing && existing.uid ? String(existing.uid).trim().toUpperCase() : '';
+      if (!resolvedUid && explicitUid && /^LK\d+$/i.test(explicitUid)) {
+        resolvedUid = explicitUid;
+      }
+      if (!resolvedUid && !isChildOnly) {
+        const { data: cmMatch, error: cmErr } = await sb
+          .from('church_members')
+          .select('uid')
+          .eq('name', name)
+          .maybeSingle();
+        if (cmErr) throw cmErr;
+        if (cmMatch && cmMatch.uid) {
+          resolvedUid = String(cmMatch.uid).trim().toUpperCase();
+        }
+      }
+
+      const status = resolvedUid ? 'MATCHED' : (isChildOnly ? 'CHILD_ONLY' : 'UNMATCHED');
+      const nowIso = new Date().toISOString();
+      let savedRow = null;
+
+      if (existing && existing.id) {
+        const updates = {
+          name,
+          category_code: categoryCode,
+          category_name: categoryName,
+          uid: resolvedUid,
+          status,
+          voting_rights: votingRights,
+          is_resident: isResident,
+          notes,
+          is_active: isActive,
+          updated_at: nowIso
+        };
+        const { data, error } = await sb
+          .from('official_members')
+          .update(updates)
+          .eq('id', existing.id)
+          .select()
+          .single();
+        if (error) throw error;
+        savedRow = data;
+      } else {
+        const { data: seqRows, error: seqErr } = await sb
+          .from('official_members')
+          .select('seq');
+        if (seqErr) throw seqErr;
+        let maxSeq = 0;
+        (seqRows || []).forEach(r => {
+          const n = Number(r && r.seq || 0);
+          if (Number.isFinite(n) && n > maxSeq) maxSeq = n;
+        });
+        const insertRow = {
+          seq: maxSeq + 1,
+          name,
+          category_code: categoryCode,
+          category_name: categoryName,
+          uid: resolvedUid,
+          status,
+          voting_rights: votingRights,
+          is_resident: isResident,
+          notes,
+          is_active: isActive,
+          created_at: nowIso,
+          updated_at: nowIso
+        };
+        const { data, error } = await sb
+          .from('official_members')
+          .insert(insertRow)
+          .select()
+          .single();
+        if (error) throw error;
+        savedRow = data;
+      }
+
+      // 同步更新 church_members 旗標（若該 UID 存在於主檔中）
+      if (resolvedUid) {
+        const { error: cmUpdErr } = await sb
+          .from('church_members')
+          .update({
+            is_official_member: isActive,
+            official_category: isActive ? categoryName : '',
+            updated_at: nowIso
+          })
+          .eq('uid', resolvedUid);
+        if (cmUpdErr) {
+          console.warn('[OfficialMembers] 同步 church_members 旗標失敗:', cmUpdErr.message);
+        }
+      }
+
+      syncToGasBackup('saveOfficialMember', {
+        ...payload,
+        name,
+        categoryCode,
+        categoryName,
+        uid: resolvedUid,
+        votingRights,
+        isResident,
+        isActive,
+        notes
+      });
+
+      const actionLabel = existing ? (isActive ? '會員資料與類別更新成功' : '已停用該正式會員') : '新正式會員新增成功';
+      return {
+        success: true,
+        message: `✅ ${actionLabel}：${name}（${categoryName}）`,
+        rowIndex: savedRow ? savedRow.seq : 0,
+        data: savedRow ? {
+          rowIndex: savedRow.seq,
+          id: savedRow.id,
+          name: savedRow.name,
+          categoryCode: savedRow.category_code,
+          categoryName: savedRow.category_name,
+          uid: savedRow.uid || '',
+          status: savedRow.status || '',
+          votingRights: Boolean(savedRow.voting_rights),
+          isResident: Boolean(savedRow.is_resident),
+          notes: savedRow.notes || '',
+          isActive: savedRow.is_active !== false
+        } : null
+      };
+    },
+
+    async syncOfficialMemberUIDs() {
+      const sb = getSupabase();
+      if (!sb) return await callGas('syncOfficialMemberUIDs');
+
+      const [officialRows, churchRows] = await Promise.all([
+        readAllRows(sb, 'official_members', '*', 'seq'),
+        readAllRows(sb, 'church_members', 'uid, name', 'uid')
+      ]);
+
+      const nameToUid = new Map();
+      (churchRows || []).forEach(m => {
+        const n = String(m && m.name || '').trim();
+        const u = String(m && m.uid || '').trim().toUpperCase();
+        if (n && u && !nameToUid.has(n)) nameToUid.set(n, u);
+      });
+
+      let updatedCount = 0;
+      let lockedCount = 0;
+      let unmatchedCount = 0;
+      const nowIso = new Date().toISOString();
+
+      for (const om of officialRows || []) {
+        const name = String(om && om.name || '').trim();
+        if (!name) continue;
+        const catCode = String(om.category_code || '').trim();
+        const curUid = String(om.uid || '').trim().toUpperCase();
+        const isChildOnly = catCode === 'CAT_5' || catCode === 'CAT_6';
+
+        if (isChildOnly) {
+          if (!curUid && om.status !== 'CHILD_ONLY') {
+            const { error } = await sb
+              .from('official_members')
+              .update({ status: 'CHILD_ONLY', updated_at: nowIso })
+              .eq('id', om.id);
+            if (error) throw error;
+          }
+          continue;
+        }
+
+        if (curUid) {
+          lockedCount++;
+          continue;
+        }
+
+        const matchedUid = nameToUid.get(name);
+        if (matchedUid) {
+          const { error } = await sb
+            .from('official_members')
+            .update({ uid: matchedUid, status: 'MATCHED', updated_at: nowIso })
+            .eq('id', om.id);
+          if (error) throw error;
+
+          await sb
+            .from('church_members')
+            .update({
+              is_official_member: om.is_active !== false,
+              official_category: om.is_active !== false ? (om.category_name || '') : '',
+              updated_at: nowIso
+            })
+            .eq('uid', matchedUid);
+
+          updatedCount++;
+        } else {
+          if (om.status !== 'UNMATCHED') {
+            const { error } = await sb
+              .from('official_members')
+              .update({ status: 'UNMATCHED', updated_at: nowIso })
+              .eq('id', om.id);
+            if (error) throw error;
+          }
+          unmatchedCount++;
+        }
+      }
+
+      syncToGasBackup('syncOfficialMemberUIDs', {});
+
+      return {
+        success: true,
+        updatedCount,
+        lockedCount,
+        unmatchedCount
+      };
     }
   };
 

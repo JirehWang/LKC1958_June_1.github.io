@@ -237,3 +237,128 @@ test('sync_official_members_to_supabase maps variant alias and emits idempotent 
   assert.match(sql, /ON CONFLICT \(name\) DO UPDATE/);
   assert.match(sql, /UPDATE public\.church_members AS cm/);
 });
+
+test('saveOfficialMember supports insert, category update, soft-disable, and UID lock protection', async () => {
+  const db = {
+    official_members: [
+      { id: 'om-1', seq: 1, name: '既有會員', category_code: 'CAT_1', category_name: '1. 應到會員', uid: 'LK00001', status: 'MATCHED', voting_rights: true, is_resident: true, notes: '', is_active: true }
+    ],
+    church_members: [
+      { uid: 'LK00001', name: '既有會員', is_official_member: true, official_category: '1. 應到會員' },
+      { uid: 'LK00002', name: '新加入會友', is_official_member: false, official_category: '' }
+    ]
+  };
+
+  function makeTable(table) {
+    return {
+      select: () => {
+        const filters = [];
+        const chain = {
+          eq: (col, val) => { filters.push([col, val]); return chain; },
+          order: () => ({ range: (s, e) => Promise.resolve({ data: db[table].slice(s, e + 1), error: null }) }),
+          maybeSingle: () => {
+            const found = db[table].find(row => filters.every(([c, v]) => row[c] === v)) || null;
+            return Promise.resolve({ data: found, error: null });
+          },
+          then: (resolve, reject) => {
+            const found = db[table].filter(row => filters.every(([c, v]) => row[c] === v));
+            return Promise.resolve({ data: found, error: null }).then(resolve, reject);
+          }
+        };
+        return chain;
+      },
+      insert: (payload) => {
+        const row = { id: `om-${db[table].length + 1}`, ...payload };
+        db[table].push(row);
+        return { select: () => ({ single: () => Promise.resolve({ data: row, error: null }) }) };
+      },
+      update: (payload) => {
+        const filters = [];
+        const chain = {
+          eq: (col, val) => { filters.push([col, val]); return chain; },
+          select: () => ({
+            single: () => {
+              const target = db[table].find(row => filters.every(([c, v]) => row[c] === v));
+              Object.assign(target, payload);
+              return Promise.resolve({ data: target, error: null });
+            }
+          }),
+          then: (resolve, reject) => {
+            db[table].forEach(row => {
+              if (filters.every(([c, v]) => row[c] === v)) Object.assign(row, payload);
+            });
+            return Promise.resolve({ data: null, error: null }).then(resolve, reject);
+          }
+        };
+        return chain;
+      }
+    };
+  }
+
+  global.window = {
+    _RESET_SUPABASE_FOR_TEST: true,
+    _SUPABASE_CONFIG: { url: 'https://fake.supabase.co', anonKey: 'fake' },
+    supabase: { createClient: () => ({ from: makeTable }) }
+  };
+
+  // 1. 新增 CAT_1（自動對應既有會友編號並同步 church_members 旗標）
+  const added = await AttendanceSupabaseService.saveOfficialMember({
+    name: '新加入會友',
+    categoryCode: 'CAT_1',
+    votingRights: true,
+    isResident: true,
+    isActive: true
+  });
+  assert.equal(added.success, true);
+  assert.equal(added.data.uid, 'LK00002');
+  assert.equal(added.data.status, 'MATCHED');
+  assert.equal(db.church_members.find(m => m.uid === 'LK00002').is_official_member, true);
+  assert.equal(db.church_members.find(m => m.uid === 'LK00002').official_category, '1. 應到會員');
+
+  // 2. 新增 CAT_5 未陪餐（無會友編號，標記 CHILD_ONLY）
+  const child = await AttendanceSupabaseService.saveOfficialMember({
+    name: '未陪餐新朋友',
+    categoryCode: 'CAT_5',
+    votingRights: false,
+    isResident: true,
+    isActive: true
+  });
+  assert.equal(child.data.uid, '');
+  assert.equal(child.data.status, 'CHILD_ONLY');
+
+  // 3. 編輯既有會員並停用（保留原鎖定 UID，清除 church_members 旗標）
+  const disabled = await AttendanceSupabaseService.saveOfficialMember({
+    id: 'om-1',
+    name: '既有會員',
+    uid: 'LK99999',
+    categoryCode: 'CAT_4',
+    votingRights: false,
+    isResident: false,
+    isActive: false
+  });
+  assert.equal(disabled.data.uid, 'LK00001', '既有 UID 應受防覆寫鎖定保護');
+  assert.equal(disabled.data.categoryName, '4. 外出會員(籍在人不在)');
+  assert.equal(disabled.data.isActive, false);
+  assert.equal(db.church_members.find(m => m.uid === 'LK00001').is_official_member, false);
+  assert.equal(db.church_members.find(m => m.uid === 'LK00001').official_category, '');
+});
+
+test('lkc-write-proxy allows soft-disable writes (insert/update/upsert) but forbids delete on official_members', () => {
+  const edgeSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'supabase', 'functions', 'lkc-write-proxy', 'index.ts'),
+    'utf8'
+  );
+  assert.match(edgeSrc, /official_members:\s*new Set\(\['insert',\s*'update',\s*'upsert'\]\)/);
+});
+
+test('members.html exposes official member add button, status filter, quick disable toggle, and member datalist', () => {
+  const html = fs.readFileSync(
+    path.join(__dirname, '..', 'apps', 'LKC_SundayserviceAttendance', 'members.html'),
+    'utf8'
+  );
+  assert.match(html, /onclick="openAddOfficialModal\(\)"/);
+  assert.match(html, /id="officialActiveFilter"/);
+  assert.match(html, /id="officialMemberNameSuggestions"/);
+  assert.match(html, /function toggleOfficialMemberActive\(/);
+  assert.doesNotMatch(html, /deleteOfficialMember/);
+});
