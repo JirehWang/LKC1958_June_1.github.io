@@ -13,6 +13,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../supabase/supabase-config.js?v=20260906_v2_gatheringonly"></script>
     <script src="ministry-supabase.js?v=20261223_split_template_cols"></script>
+    <script src="group-meeting-times.js?v=20261227_v1"></script>
     <link rel="stylesheet" href="../../modern-web-enhancements.css">
     <script src="../../modern-dialog.js" defer></script>
     <style>
@@ -293,6 +294,212 @@
             color: #6b7688;
         }
 
+        /* ── 檢視切換頁籤（近期聚會 / 固定聚會時間） ── */
+        .board-tabs {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 5px;
+            margin: 0 auto 26px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid var(--accent-border);
+            box-shadow: 0 4px 16px rgba(30, 41, 59, 0.05);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            max-width: 100%;
+        }
+        .board-tabs-wrap {
+            display: flex;
+            justify-content: center;
+        }
+        .board-tab {
+            appearance: none;
+            -webkit-appearance: none;
+            border: none;
+            background: transparent;
+            color: #4f5b6b;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 700;
+            padding: 9px 18px;
+            min-height: 40px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .board-tab:hover {
+            color: var(--accent-deep);
+        }
+        .board-tab.active {
+            background: var(--accent);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+        .board-view[hidden] {
+            display: none !important;
+        }
+
+        /* ── 卡片內固定時間徽章 ── */
+        .event-time-wrap {
+            display: flex;
+            justify-content: center;
+            margin: -6px 0 12px;
+        }
+        .event-time-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent-deep);
+            border: 1px solid var(--accent-border);
+            font-size: 0.8rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.3;
+        }
+        .event-card:has(.group-tag.fellowship) .event-time-badge {
+            background: var(--fellowship-soft);
+            color: var(--fellowship-ink);
+            border-color: rgba(194, 81, 31, 0.18);
+        }
+
+        /* ── 固定聚會時間總覽（按星期分組，不含地點） ── */
+        .schedule-board {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 18px;
+            align-items: start;
+        }
+        .schedule-col {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+        @media (min-width: 720px) {
+            .schedule-board {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 20px;
+            }
+        }
+        .schedule-day-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.92);
+            border-top: 5px solid var(--accent-bar);
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(30, 41, 59, 0.055), 0 2px 6px rgba(30, 41, 59, 0.03);
+        }
+        .schedule-day-header {
+            background: var(--accent-soft);
+            color: var(--accent-deep);
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.045);
+        }
+        .schedule-day-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+        }
+        .schedule-day-count {
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.78);
+            color: var(--accent-deep);
+            font-variant-numeric: tabular-nums;
+        }
+        .schedule-list {
+            padding: 8px 14px 12px;
+            display: flex;
+            flex-direction: column;
+        }
+        .schedule-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 11px 4px;
+            border-bottom: 1px dashed rgba(148, 163, 184, 0.35);
+            flex-wrap: wrap;
+        }
+        .schedule-row:last-child {
+            border-bottom: none;
+        }
+        .schedule-group-info {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+            flex: 1 1 110px;
+        }
+        .schedule-group-name {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: #1f2937;
+            line-height: 1.35;
+        }
+        .schedule-type-chip {
+            display: inline-block;
+            padding: 1px 8px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            background: var(--fellowship-soft);
+            color: var(--fellowship-ink);
+            border: 1px solid rgba(194, 81, 31, 0.18);
+        }
+        .schedule-freq-note {
+            font-size: 0.78rem;
+            color: #64748b;
+            line-height: 1.35;
+        }
+        .schedule-time-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #1e293b;
+            font-size: 0.82rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .schedule-row.is-fellowship .schedule-time-pill {
+            background: var(--fellowship-soft);
+            border-color: rgba(194, 81, 31, 0.18);
+            color: var(--fellowship-ink);
+        }
+        .schedule-footnote {
+            margin: 18px auto 0;
+            text-align: center;
+            font-size: 0.82rem;
+            color: #64748b;
+            line-height: 1.5;
+        }
+
         /* ── 卡片格線（保留可愛圓潤手感） ── */
         .event-grid {
             display: grid;
@@ -466,29 +673,6 @@
             border: 1.5px dashed var(--accent-border);
             border-radius: 18px;
         }
-        .admin-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            margin: 38px auto 0;
-            padding: 8px 18px;
-            color: #556070;
-            text-decoration: none;
-            font-size: 0.88em;
-            font-weight: 600;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.76);
-            border: 1px solid rgba(203, 213, 225, 0.8);
-            transition: all 0.18s ease;
-        }
-        .admin-link:hover {
-            color: var(--accent-deep);
-            border-color: var(--accent-border);
-            background: #ffffff;
-            transform: translateY(-1px);
-        }
-        .footer-nav { text-align: center; }
-
         .spinner {
             margin: 80px auto;
             width: 50px;
@@ -600,9 +784,13 @@
         }
         @media (max-width: 640px) {
             body { padding: 14px 14px 44px; }
-            .header { margin: 4px auto 26px; }
+            .header { margin: 4px auto 20px; }
             .header p { font-size: 0.86rem; }
-            .event-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+            .board-tabs { width: 100%; padding: 4px; gap: 4px; margin-bottom: 20px; }
+            .board-tab { flex: 1 1 0; justify-content: center; font-size: 0.86rem; padding: 9px 10px; }
+            .event-grid, .schedule-board { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+            .schedule-row { padding: 11px 2px; gap: 8px; }
+            .schedule-time-pill { font-size: 0.8rem; padding: 4px 10px; }
         }
         @media (prefers-reduced-motion: reduce) {
             .event-card { transition: none; }
@@ -640,15 +828,29 @@
             <p id="dateRangeText">願你們平安，在小組團契裡常存愛的陪伴❤️❤️❤️<br><small>同步小組最新資料中...</small></p>
         </div>
 
-        <div id="boardGrid" class="event-grid">
-            <div class="spinner">
-                <div class="rect1"></div><div class="rect2"></div><div class="rect3"></div><div class="rect4"></div><div class="rect5"></div>
+        <div class="board-tabs-wrap" role="tablist" aria-label="佈告欄檢視切換">
+            <div class="board-tabs">
+                <button type="button" class="board-tab active" id="tabUpcoming" role="tab" aria-selected="true" aria-controls="panelUpcoming" onclick="switchBoardTab('upcoming')">
+                    <span>📅 近期聚會</span>
+                </button>
+                <button type="button" class="board-tab" id="tabSchedule" role="tab" aria-selected="false" aria-controls="panelSchedule" onclick="switchBoardTab('schedule')">
+                    <span>🕒 固定聚會時間</span>
+                </button>
             </div>
         </div>
 
-        <div class="footer-nav">
-            <a href="index.html" class="admin-link">⚙️ 返回系統管理員介面</a>
-        </div>
+        <section id="panelUpcoming" class="board-view" role="tabpanel" aria-labelledby="tabUpcoming">
+            <div id="boardGrid" class="event-grid">
+                <div class="spinner">
+                    <div class="rect1"></div><div class="rect2"></div><div class="rect3"></div><div class="rect4"></div><div class="rect5"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="panelSchedule" class="board-view" role="tabpanel" aria-labelledby="tabSchedule" hidden>
+            <div id="fixedScheduleGrid" class="schedule-board"></div>
+            <p class="schedule-footnote">※ 本表為 2027 年各小組／團契固定聚會時段（不含地點；實際地點與當週調整請以「近期聚會」公告為準）。</p>
+        </section>
     </div>
 
     <script>
@@ -1031,16 +1233,18 @@
             const location = event["地點"] || '';
             const scripture = event["經文"] || '';
 
-            const excludeFields = ["日期", "分頁名稱", "模板類型", "聚會名稱", "聚會類別", "地點", "經文", "主題", "講道連動", "套用講道"];
+            const excludeFields = ["日期", "分頁名稱", "模板類型", "聚會名稱", "聚會類別", "地點", "經文", "主題", "講道連動", "套用講道", "聚會時間"];
+            const timeInfo = window.GROUP_MEETING_TIMES ? window.GROUP_MEETING_TIMES.resolveEventTime(event) : null;
             const dutyLines = Object.keys(event)
                 .filter(key => !excludeFields.includes(key) && event[key] && event[key] !== "-")
                 .map(key => `  • ${key}：${event[key]}`);
 
             let lines = [
                 `🌿【${groupName} 聚會資訊】`,
-                `📅 日期：${dateStr}${weekDay}`,
-                `🏷️ 主題：${topic}`
+                `📅 日期：${dateStr}${weekDay}`
             ];
+            if (timeInfo && timeInfo.copyText) lines.push(`🕒 時間：${timeInfo.copyText}`);
+            lines.push(`🏷️ 主題：${topic}`);
             if (location) lines.push(`📍 地點：${location}`);
             if (scripture) {
                 const verseUrl = new URL(`verse_view.html?q=${encodeURIComponent(scripture)}`, window.location.href).href;
@@ -1070,7 +1274,65 @@
         }
         window.copyGroupEvent = copyGroupEvent;
 
-        document.addEventListener('DOMContentLoaded', fetchAndRenderBoard);
+        function switchBoardTab(tab) {
+            const isSchedule = tab === 'schedule';
+            const tabUpcoming = document.getElementById('tabUpcoming');
+            const tabSchedule = document.getElementById('tabSchedule');
+            const panelUpcoming = document.getElementById('panelUpcoming');
+            const panelSchedule = document.getElementById('panelSchedule');
+            if (tabUpcoming) {
+                tabUpcoming.classList.toggle('active', !isSchedule);
+                tabUpcoming.setAttribute('aria-selected', String(!isSchedule));
+            }
+            if (tabSchedule) {
+                tabSchedule.classList.toggle('active', isSchedule);
+                tabSchedule.setAttribute('aria-selected', String(isSchedule));
+            }
+            if (panelUpcoming) panelUpcoming.hidden = isSchedule;
+            if (panelSchedule) panelSchedule.hidden = !isSchedule;
+        }
+        window.switchBoardTab = switchBoardTab;
+
+        function renderFixedScheduleBoard() {
+            const container = document.getElementById('fixedScheduleGrid');
+            if (!container || !window.GROUP_MEETING_TIMES) return;
+            const buckets = window.GROUP_MEETING_TIMES.groupByWeekday();
+            const renderCard = bucket => `
+                <article class="schedule-day-card">
+                    <div class="schedule-day-header">
+                        <span class="schedule-day-title">${bucket.dayLabel}</span>
+                        <span class="schedule-day-count">${bucket.items.length} 個</span>
+                    </div>
+                    <div class="schedule-list">
+                        ${bucket.items.map(item => `
+                            <div class="schedule-row ${item.type === 'fellowship' ? 'is-fellowship' : ''}">
+                                <div class="schedule-group-info">
+                                    <div class="schedule-group-name">
+                                        <span>${item.name}</span>
+                                        ${item.type === 'fellowship' ? '<span class="schedule-type-chip">團契</span>' : ''}
+                                    </div>
+                                    ${item.frequencyNote ? `<div class="schedule-freq-note">${item.frequencyNote}</div>` : ''}
+                                </div>
+                                <span class="schedule-time-pill">🕒 ${item.timeText}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </article>
+            `;
+            const weekdayBuckets = buckets.filter(b => b.dayOrder !== 6);
+            const saturdayBuckets = buckets.filter(b => b.dayOrder === 6);
+            container.innerHTML = `
+                <div class="schedule-col">${weekdayBuckets.map(renderCard).join('')}</div>
+                <div class="schedule-col">${saturdayBuckets.map(renderCard).join('')}</div>
+            `;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderFixedScheduleBoard();
+            const initTab = new URLSearchParams(window.location.search).get('tab');
+            if (initTab === 'schedule') switchBoardTab('schedule');
+            fetchAndRenderBoard();
+        });
 
         async function fetchAndRenderBoard() {
             const container = document.getElementById('boardGrid');
@@ -1142,7 +1404,8 @@
                     const yearMonth = `${dateObj.getFullYear()}年 ${dateObj.getMonth() + 1}月`;
                     const weekDay = ['日', '一', '二', '三', '四', '五', '六'][dateObj.getDay()];
 
-                    const excludeFields = ["日期", "分頁名稱", "模板類型", "聚會名稱", "聚會類別", "地點", "經文", "主題", "講道連動", "套用講道"];
+                    const excludeFields = ["日期", "分頁名稱", "模板類型", "聚會名稱", "聚會類別", "地點", "經文", "主題", "講道連動", "套用講道", "聚會時間"];
+                    const timeInfo = window.GROUP_MEETING_TIMES ? window.GROUP_MEETING_TIMES.resolveEventTime(event) : null;
                     const duties = Object.keys(event)
                         .filter(key => !excludeFields.includes(key) && event[key] && event[key] !== "-")
                         .map(key => `
@@ -1168,6 +1431,7 @@
                                     </button>
                                 </div>
                                 <div class="event-name">${event["主題"] || event["聚會名稱"] || (isFellowship ? '團契聚會' : '小組聚會')}</div>
+                                ${timeInfo ? `<div class="event-time-wrap"><span class="event-time-badge">🕒 ${timeInfo.text}</span></div>` : ''}
                                 <div class="duty-section">
                                     ${duties || '<div style="text-align:center;color:#94a3b8;font-size:0.86rem;">一般聚會，無需特別服事</div>'}
                                 </div>
