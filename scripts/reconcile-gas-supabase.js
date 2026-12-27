@@ -279,6 +279,7 @@ function normalizeMemberGas(record) {
         gender: record[1],
         note: record[3],
         is_excluded: record[4],
+        updated_at: record[5],
         uid: record[7],
         group_name: record[8],
         role: record[9]
@@ -294,6 +295,13 @@ function normalizeMemberGas(record) {
     is_excluded: booleanValue(row.is_excluded),
     note: text(row.note || (row.metadata && row.metadata.note))
   };
+}
+
+function memberUpdatedAt(record, side) {
+  if (!record) return '';
+  if (Array.isArray(record)) return text(record[5]);
+  if (side === 'supabase') return text(record.group_updated_at || record.updated_at);
+  return text(record.updated_at);
 }
 
 function normalizeMemberSupabase(record) {
@@ -491,9 +499,30 @@ function createDomainAdapters({ config, gas, supabase, fetchImpl } = {}) {
     async load() {
       const payload = await gas.main('getAllMembers', {});
       const raw = unwrapData(payload);
-      const gasRecords = ensureArray(raw, 'GAS 會友名單').map(normalizeMemberGas);
-      const supabaseRecords = (await fetchSupabaseRows(supabase, 'church_members')).map(normalizeMemberSupabase);
-      return { gasRecords, supabaseRecords, keyOf: row => text(row.uid), normalizeGas: canonicalOptions(), normalizeSupabase: canonicalOptions() };
+      const gasRaw = ensureArray(raw, 'GAS 會友名單');
+      const sbRaw = await fetchSupabaseRows(supabase, 'church_members');
+      const gasTsByUid = new Map();
+      gasRaw.forEach(r => {
+        const uid = Array.isArray(r) ? text(r[7]) : text(r && r.uid);
+        if (uid) gasTsByUid.set(uid, memberUpdatedAt(r, 'gas'));
+      });
+      const sbTsByUid = new Map();
+      sbRaw.forEach(r => {
+        const uid = text(r && r.uid);
+        if (uid) sbTsByUid.set(uid, memberUpdatedAt(r, 'supabase'));
+      });
+      const gasRecords = gasRaw.map(normalizeMemberGas);
+      const supabaseRecords = sbRaw.map(normalizeMemberSupabase);
+      return {
+        gasRecords,
+        supabaseRecords,
+        keyOf: row => text(row.uid),
+        normalizeGas: canonicalOptions(),
+        normalizeSupabase: canonicalOptions(),
+        getUpdatedAt: (row, side) => side === 'gas'
+          ? (gasTsByUid.get(text(row.uid)) || '')
+          : (sbTsByUid.get(text(row.uid)) || '')
+      };
     }
   };
 
@@ -505,12 +534,33 @@ function createDomainAdapters({ config, gas, supabase, fetchImpl } = {}) {
         start: window.start,
         end: addDays(window.end, 1)
       });
-      const gasRecords = ensureArray(unwrapData(payload), 'GAS 主日出席').map(normalizeAttendance);
-      const supabaseRecords = (await fetchSupabaseRows(supabase, 'attendance_records', {
+      const gasRaw = ensureArray(unwrapData(payload), 'GAS 主日出席');
+      const sbRaw = await fetchSupabaseRows(supabase, 'attendance_records', {
         gte: ['date', window.start],
         lte: ['date', window.end]
-      })).map(normalizeAttendance).filter(r => ['台語', '華語', '聯合'].includes(r.service_type));
-      return { gasRecords, supabaseRecords, keyOf: keyAttendance, normalizeGas: canonicalOptions(true), normalizeSupabase: canonicalOptions(true) };
+      });
+      const gasTsByKey = new Map();
+      const gasRecords = gasRaw.map(r => {
+        const norm = normalizeAttendance(r);
+        gasTsByKey.set(keyAttendance(norm), text(r && r.updated_at));
+        return norm;
+      });
+      const sbTsByKey = new Map();
+      const supabaseRecords = sbRaw.map(r => {
+        const norm = normalizeAttendance(r);
+        sbTsByKey.set(keyAttendance(norm), text(r && r.updated_at));
+        return norm;
+      }).filter(r => ['台語', '華語', '聯合'].includes(r.service_type));
+      return {
+        gasRecords,
+        supabaseRecords,
+        keyOf: keyAttendance,
+        normalizeGas: canonicalOptions(true),
+        normalizeSupabase: canonicalOptions(true),
+        getUpdatedAt: (row, side) => side === 'gas'
+          ? (gasTsByKey.get(keyAttendance(row)) || '')
+          : (sbTsByKey.get(keyAttendance(row)) || '')
+      };
     }
   };
 
@@ -538,9 +588,30 @@ function createDomainAdapters({ config, gas, supabase, fetchImpl } = {}) {
     domain: 'groups',
     async load() {
       const payload = await gas.main('getGroups', {});
-      const gasRecords = getGroupList(payload).map(normalizeGroup);
-      const supabaseRecords = (await fetchSupabaseRows(supabase, 'groups')).map(normalizeGroup);
-      return { gasRecords, supabaseRecords, keyOf: keyGroup, normalizeGas: canonicalOptions(), normalizeSupabase: canonicalOptions() };
+      const gasRaw = getGroupList(payload);
+      const sbRaw = await fetchSupabaseRows(supabase, 'groups');
+      const gasTsByKey = new Map();
+      const gasRecords = gasRaw.map(r => {
+        const norm = normalizeGroup(r);
+        gasTsByKey.set(keyGroup(norm), text(r && r.updated_at));
+        return norm;
+      }).filter(r => r.status !== '隱藏');
+      const sbTsByKey = new Map();
+      const supabaseRecords = sbRaw.map(r => {
+        const norm = normalizeGroup(r);
+        sbTsByKey.set(keyGroup(norm), text(r && r.updated_at));
+        return norm;
+      }).filter(r => r.status !== '隱藏');
+      return {
+        gasRecords,
+        supabaseRecords,
+        keyOf: keyGroup,
+        normalizeGas: canonicalOptions(),
+        normalizeSupabase: canonicalOptions(),
+        getUpdatedAt: (row, side) => side === 'gas'
+          ? (gasTsByKey.get(keyGroup(row)) || '')
+          : (sbTsByKey.get(keyGroup(row)) || '')
+      };
     }
   };
 
@@ -695,6 +766,7 @@ function toLedgerItem(item) {
   if (item.error) detail.error = text(item.error);
   if (item.source) detail.source = text(item.source);
   if (item.duplicateCounts) detail.duplicateCounts = item.duplicateCounts;
+  if (item.timestampMeta) detail.timestamps = item.timestampMeta;
   return {
     domain: item.domain,
     key: item.key,
@@ -776,7 +848,8 @@ async function runAudit({ window, adapters, domains = DEFAULT_DOMAINS, ledger, m
         supabaseRecords: snapshot.supabaseRecords,
         keyOf: snapshot.keyOf,
         normalizeGas: snapshot.normalizeGas,
-        normalizeSupabase: snapshot.normalizeSupabase
+        normalizeSupabase: snapshot.normalizeSupabase,
+        getUpdatedAt: snapshot.getUpdatedAt
       });
     } catch (error) {
       const sourceError = error instanceof SourceUnavailableError

@@ -154,11 +154,25 @@ function checkGroupStatus(groupName) {
  * 暱稱是「該小組對此會友的稱呼」，可空白
  */
 function _ensureGroupNameSheetSchema(mSheet) {
-  const expected = ["姓名", "建立日期", "身分", "系統編號", "排序", "暱稱"];
+  const expected = ["姓名", "建立日期", "身分", "系統編號", "排序", "暱稱", "異動時間"];
   const cur = mSheet.getRange(1, 1, 1, expected.length).getValues()[0];
   expected.forEach((h, i) => {
     if (!cur[i] || String(cur[i]).trim() !== h) {
       mSheet.getRange(1, i + 1).setValue(h);
+    }
+  });
+}
+
+function _ensureGroupRecordSheetSchema(rSheet) {
+  const expected = ["日期", "出席人員", "缺席人員", "新朋友", "實到人數", "異動時間"];
+  if (rSheet.getLastRow() === 0) {
+    rSheet.appendRow(expected);
+    return;
+  }
+  const cur = rSheet.getRange(1, 1, 1, expected.length).getValues()[0];
+  expected.forEach((h, i) => {
+    if (!cur[i] || String(cur[i]).trim() !== h) {
+      rSheet.getRange(1, i + 1).setValue(h);
     }
   });
 }
@@ -179,24 +193,25 @@ function initGroup(groupName, members) {
     }
 
     const now = new Date();
+    const nowIso = now.toISOString();
     const lookups = getMemberLookups();
     const memberRows = members
       .filter(m => m.name && m.name.trim() !== "")
       .map((m, i) => {
         const name = m.name.trim();
         const uid = lookups.n2u[name] || "";
-        return [name, now, m.role || "小羊", uid, i + 1, (m.nickname || "").trim()];
+        return [name, now, m.role || "小羊", uid, i + 1, (m.nickname || "").trim(), nowIso];
       });
 
     const mSheet = ss.insertSheet(groupName + "_名單");
-    mSheet.appendRow(["姓名", "建立日期", "身分", "系統編號", "排序", "暱稱"]);
+    mSheet.appendRow(["姓名", "建立日期", "身分", "系統編號", "排序", "暱稱", "異動時間"]);
 
     if (memberRows.length > 0) {
-      mSheet.getRange(2, 1, memberRows.length, 6).setValues(memberRows);
+      mSheet.getRange(2, 1, memberRows.length, 7).setValues(memberRows);
     }
 
     const rSheet = ss.insertSheet(groupName + "_點名紀錄");
-    rSheet.appendRow(["日期", "出席人員", "缺席人員", "新朋友", "實到人數"]);
+    rSheet.appendRow(["日期", "出席人員", "缺席人員", "新朋友", "實到人數", "異動時間"]);
 
     return { success: true, message: "初始化成功" };
   } catch (e) {
@@ -239,12 +254,14 @@ function submitAttendance(groupName, date, present, absent, newFriends) {
     const nfList = newFriends ? newFriends.split(/[,，、]/).filter(n => n.trim()) : [];
     const totalCount = presentUids.length + nfList.length;
 
+    _ensureGroupRecordSheetSchema(rSheet);
     rSheet.appendRow([
       date,
       presentUids.join(", "),
       absentUids.join(", "),
       newFriends || "",
-      totalCount
+      totalCount,
+      new Date().toISOString()
     ]);
 
     firebaseInvalidate(['getStats', 'getAllGroupsStats', 'getWeeklyReport', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex']);
@@ -564,18 +581,19 @@ function _saveMemberLocalData(groupName, members) {
   const lastRow = mSheet.getLastRow();
   const originalDates = {};   // name -> date
   if (lastRow > 1) {
-    mSheet.getRange(2, 1, lastRow - 1, 6).getValues().forEach(row => {
+    mSheet.getRange(2, 1, lastRow - 1, 7).getValues().forEach(row => {
       const name = row[0] ? String(row[0]).trim() : "";
       if (name && row[1]) originalDates[name] = row[1];
     });
     // 清空舊資料
-    mSheet.getRange(2, 1, lastRow - 1, 6).clearContent();
+    mSheet.getRange(2, 1, lastRow - 1, 7).clearContent();
   }
 
   if (!members || members.length === 0) return;
 
   const lookups = getMemberLookups();
   const now = new Date();
+  const nowIso = now.toISOString();
   const rows = members
     .filter(m => m && m.name && m.name.trim())
     .map((m, i) => {
@@ -587,12 +605,13 @@ function _saveMemberLocalData(groupName, members) {
         m.role || '小羊',
         uid,
         i + 1,                                                     // 排序
-        m.nickname !== undefined ? String(m.nickname).trim() : ''  // 暱稱
+        m.nickname !== undefined ? String(m.nickname).trim() : '', // 暱稱
+        nowIso                                                     // 異動時間
       ];
     });
 
   if (rows.length > 0) {
-    mSheet.getRange(2, 1, rows.length, 6).setValues(rows);
+    mSheet.getRange(2, 1, rows.length, 7).setValues(rows);
   }
 }
 
@@ -629,12 +648,14 @@ function updateAttendanceRecord(groupName, originalDate, newDate, present, absen
     const nfList = newFriends ? newFriends.split(/[,，、]/).filter(n => n.trim()) : [];
     const totalCount = presentUids.length + nfList.length;
 
-    rSheet.getRange(targetRowIndex, 1, 1, 5).setValues([[
+    _ensureGroupRecordSheetSchema(rSheet);
+    rSheet.getRange(targetRowIndex, 1, 1, 6).setValues([[
       newDate,
       presentUids.join(", "),
       absentUids.join(", "),
       newFriends || "",
-      totalCount
+      totalCount,
+      new Date().toISOString()
     ]]);
 
     firebaseInvalidate(['getStats', 'getAllGroupsStats', 'getWeeklyReport', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex']);
@@ -856,6 +877,7 @@ function happyGroup_conclude(groupName, bestToUpgrade, authCode) {
 
     // 6. 更新小組清單狀態為「結案」
     listSheet.getRange(targetRowIndex, 2).setValue("結案");
+    listSheet.getRange(targetRowIndex, 8).setValue(new Date().toISOString());
 
     _rebuildGroupsCache();
     firebaseInvalidate(['getGroups', 'getAdminGroupsList', 'ministry_getGroups', 'getStats', 'getAllGroupsStats', 'getWeeklyReport', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex']);

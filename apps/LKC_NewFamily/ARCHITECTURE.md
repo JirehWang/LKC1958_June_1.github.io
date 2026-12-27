@@ -17,7 +17,7 @@
   * `NEW_FAMILY_API_URL`：新家人追蹤專屬 GAS。(`AKfycbzU4f0XKtniINXQMbIK5QDPuT3ub2HeyiEYI60oUM3YHipdf-02uvuP3lp963dogxml/exec`)
   * `SUNDAY_ATTENDANCE_API_URL`：主日出席管理 GAS（用於轉入會友與查詢聚會設定）。(`AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec`)
   * `GROUP_ATTENDANCE_API_URL`：小組出席管理 GAS（用於獲取現行小組清單作為落戶選項）。(`AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec`)
-* **Token 驗證**：統一配置 `ChurchApp-2026`。
+* **Token 驗證**：共用 GAS token 由中央 Gateway 從 Script Properties 讀取並注入上游；瀏覽器不會收到或送出共用 token。
 * **中央路由 config.js**：系統引入根目錄 `../../config.js` 提供底層 API 通訊與快取。
 
 ---
@@ -27,9 +27,9 @@
 專案中共有 5 個主要檔案，職責分配如下：
 
 ### 1. 核心網頁與設定
-* `api-config.js`：定義後端三個 GAS 服務的對接終端網址與授權 Token。
+* `api-config.js`：將三個後端服務映射至中央 Gateway route key，不保存共用 token。
 * `board.html`：獨立的單向唯讀「新家人關懷中」公佈欄頁面。採暖色系歡迎風格設計，僅透過 Supabase `SECURITY DEFINER` 唯讀 RPC `get_public_new_family_care_board()` 讀取資料庫端強制篩選的 `status='tracking'` 與 5 個公開欄位（`name` / `gender` / `first_visit_date` / `assigned_staff` / `inviter`），完全無法查詢原始表 `new_family_cases`、個資欄位或已結案資料；不載入 `config.js`、`script.js`、`api-config.js` 或 `new-family-supabase.js`，且不含任何返回管理系統的連結。
-* `index.html`：整合式單頁應用程式（SPA）。進入時需先輸入同工驗證碼取得 12 小時 HMAC Session Token（存於 `sessionStorage`，經 `lkc-new-family-api` Edge Function 驗證後才以 `service_role` 讀寫 Supabase `new_family_cases` 並由伺服器端雙寫 GAS）。頂部提供單一「新家人關懷中公佈欄 ↗」按鈕與「登出」按鈕，並包含以下四大頁籤：
+* `index.html`：整合式單頁應用程式（SPA）。名單資料一律以 **Supabase 為主**（GAS／Google Sheets 為備份層）。進入時需先輸入同工驗證碼取得 12 小時 HMAC Session Token（存於 `sessionStorage`，經 `lkc-new-family-api` Edge Function 驗證後才以 `service_role` 讀寫 Supabase `new_family_cases` 並由伺服器端雙寫 GAS）。頂部提供單一「新家人關懷中公佈欄 ↗」按鈕與「登出」按鈕，並包含以下四大頁籤：
   * **新家人留名表單**：提供乾淨的留名卡輸入項（含姓名、性別、手機、聚會場次、年齡層、來訪原因等）。
   * **追蹤中個案**：列表展示未結案個案。支援多人選取「一鍵轉正式會友」、「一鍵結案」，點選單列開啟「詳細資料編輯 Modal」。
   * **已結案個案**：列表展示已落戶小組或停止聚會的個案，並自動比對並標示主日點名系統中的最新狀態。

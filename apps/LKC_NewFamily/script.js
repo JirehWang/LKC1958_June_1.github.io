@@ -691,7 +691,6 @@ async function callSundayAttendanceApi(action, data = {}) {
     return await window.AttendanceSupabaseService[action](data);
   }
   const apiUrl = window.SUNDAY_ATTENDANCE_API_URL || '';
-  const token = window.NEW_FAMILY_AUTH_TOKEN || '';
 
   if (!apiUrl) {
     throw new Error('尚未設定主日出席 API URL');
@@ -702,7 +701,7 @@ async function callSundayAttendanceApi(action, data = {}) {
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, token, data })
+      body: JSON.stringify({ action, data })
     });
 
     const result = await response.json();
@@ -745,7 +744,6 @@ async function callSundayAttendancePayloadApi(action, payload) {
 
 async function callGroupAttendanceApi(action, data = {}) {
   const apiUrl = window.GROUP_ATTENDANCE_API_URL || '';
-  const token = window.NEW_FAMILY_AUTH_TOKEN || '';
 
   if (!apiUrl) {
     throw new Error('尚未設定小組點名 API URL');
@@ -757,7 +755,7 @@ async function callGroupAttendanceApi(action, data = {}) {
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action, token, data })
+        body: JSON.stringify({ action, data })
       });
 
       const result = await response.json();
@@ -1111,12 +1109,22 @@ async function getMemberDirectory() {
   return memberDirectoryPromise;
 }
 
+function matchDirectoryMember(directory, name, memberCode) {
+  const targetName = String(name || '').trim();
+  const targetCode = String(memberCode || '').trim();
+  const byCode = targetCode ? directory.byCode.get(targetCode) : null;
+  if (byCode && (!targetName || byCode.name === targetName)) {
+    return byCode;
+  }
+  return targetName ? (directory.byName.get(targetName) || null) : null;
+}
+
 async function findMemberRecord(name, memberCode) {
   try {
     const directory = await getMemberDirectory();
     const targetName = String(name || '').trim();
     const targetCode = String(memberCode || '').trim();
-    return directory.byCode.get(targetCode) || directory.byName.get(targetName) || {
+    return matchDirectoryMember(directory, targetName, targetCode) || {
       name: targetName,
       memberCode: targetCode,
       sundayGroup: '',
@@ -1139,7 +1147,7 @@ async function enrichRowsWithSundayMemberData(rows) {
     return rows.map(item => {
       const memberCode = String(item['點名編號'] || '').trim();
       const name = String(item['姓名'] || '').trim();
-      const member = directory.byCode.get(memberCode) || directory.byName.get(name);
+      const member = matchDirectoryMember(directory, name, memberCode);
       if (!member) return item;
       return {
         ...item,
@@ -2689,7 +2697,8 @@ async function closeSelectedCases() {
     return;
   }
 
-  if (!(await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm(`確認將 ${selectedCases.length} 筆資料移到「已結案」嗎？`, { title: '批次結案' }) : Promise.resolve(confirm(`確認將 ${selectedCases.length} 筆資料移到「已結案」嗎？`))))) return;
+  const ok = await (globalThis.ModernDialog ? globalThis.ModernDialog.confirm(`確認將 ${selectedCases.length} 筆資料移到「已結案」嗎？`, { title: '批次結案' }) : Promise.resolve(confirm(`確認將 ${selectedCases.length} 筆資料移到「已結案」嗎？`)));
+  if (!ok) return;
 
   setNotice(trackingNotice, '結案處理中...');
   closeBtn.disabled = true;

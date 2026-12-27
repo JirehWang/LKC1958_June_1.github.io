@@ -39,7 +39,7 @@ const GROUPS_CACHE_KEY = 'GROUPS_LIST_V1';
 const GROUPS_CACHE_TTL = 19800; // 5.5 小時；寫入即時重建，keepWarm 每 4 小時兜底
 
 function _ensureGroupListSchema(sheet) {
-  const expected = ["名稱", "狀態", "代碼", "建立日期", "UUID", "類型", "關聯常設小組"];
+  const expected = ["名稱", "狀態", "代碼", "建立日期", "UUID", "類型", "關聯常設小組", "異動時間"];
   const lastCol = sheet.getLastColumn();
   let cur = [];
   if (lastCol > 0) {
@@ -52,13 +52,22 @@ function _ensureGroupListSchema(sheet) {
   });
 }
 
+function _groupUpdatedAtIso(value) {
+  if (!value) return '';
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : value.toISOString();
+  const str = String(value).trim();
+  if (!str) return '';
+  const parsed = new Date(str);
+  return Number.isNaN(parsed.getTime()) ? str : parsed.toISOString();
+}
+
 function _readGroupsFromSheet() {
   const sheet = getGroupSheet('小組清單');
   if (!sheet) return [];
   _ensureGroupListSchema(sheet);
   const lastRow = sheet.getLastRow();
   if (lastRow <= 1) return [];
-  const data = sheet.getRange(2, 1, lastRow - 1, 7).getValues();
+  const data = sheet.getRange(2, 1, lastRow - 1, 8).getValues();
   return data
     .filter(row => row[0] && row[1] !== '隱藏')
     .map(row => ({
@@ -68,7 +77,8 @@ function _readGroupsFromSheet() {
       date: row[3],
       uuid: String(row[4] || '').trim(),
       type: String(row[5] || '一般小組').trim(),
-      associatedGroup: String(row[6] || '').trim()
+      associatedGroup: String(row[6] || '').trim(),
+      updated_at: _groupUpdatedAtIso(row[7])
     }));
 }
 
@@ -209,7 +219,8 @@ function createGroup(groupName, groupCode, groupType, associatedGroup) {
     const uuid = Utilities.getUuid();
     const type = groupType ? String(groupType).trim() : "一般小組";
     const assoc = associatedGroup ? String(associatedGroup).trim() : "";
-    sheet.appendRow([String(groupName).trim(), '顯示', String(groupCode).trim(), dateStr, uuid, type, assoc]);
+    const updatedAt = new Date().toISOString();
+    sheet.appendRow([String(groupName).trim(), '顯示', String(groupCode).trim(), dateStr, uuid, type, assoc, updatedAt]);
     
     // 如果是幸福小組，且選擇了繼承小組，則立刻自動初始化同工名單與紀錄表
     if (type === "幸福小組" && assoc) {
@@ -269,8 +280,9 @@ function getAdminGroupsList(authCode) {
 
       const type   = row[5] ? String(row[5]).trim() : "一般小組";
       const associatedGroup = row[6] ? String(row[6]).trim() : "";
+      const updated_at = _groupUpdatedAtIso(row[7]);
 
-      groups.push({ name, status, code, date, uuid, type, associatedGroup });
+      groups.push({ name, status, code, date, uuid, type, associatedGroup, updated_at });
     }
 
     if (isAdmin) {
@@ -349,6 +361,7 @@ function updateGroupInfo(uuid, oldName, newName, newCode, newStatus) {
 
     const listSheet = getGroupSheet("小組清單");
     if (!listSheet) return { success: false, message: "找不到小組清單" };
+    _ensureGroupListSchema(listSheet);
 
     const data = listSheet.getDataRange().getValues();
     let targetRowIndex = -1;
@@ -381,6 +394,7 @@ function updateGroupInfo(uuid, oldName, newName, newCode, newStatus) {
       finalStatus,
       String(newCode).trim()
     ]]);
+    listSheet.getRange(targetRowIndex, 8).setValue(new Date().toISOString());
 
     if (cleanOldName !== cleanNewName) {
       const nameSheet = getGroupSheet(cleanOldName + "_名單");

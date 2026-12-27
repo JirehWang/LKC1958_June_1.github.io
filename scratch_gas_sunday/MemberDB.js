@@ -296,9 +296,22 @@ function addMember(member) {
       if (data[i][0] == member.name) return "⚠️ 新增失敗：姓名 [" + member.name + "] 已存在！";
     }
     const now = new Date();
-    const uid = generateNextUID(data);
-    const role = _normalizeRole(member.role);
-    sheet.appendRow([member.name, member.gender, now, member.note, member.isExcluded, now, "初始建立", uid, "", member.group || "", role]);
+    const requestedUid = member.uid ? String(member.uid).trim().toUpperCase() : "";
+    let uid = "";
+    if (requestedUid && /^LK\d+$/i.test(requestedUid)) {
+      for (let i = 1; i < data.length; i++) {
+        const existingUid = data[i][7] ? String(data[i][7]).trim().toUpperCase() : "";
+        if (existingUid === requestedUid) {
+          return "⚠️ 新增失敗：編號 [" + requestedUid + "] 已被 [" + String(data[i][0] || "").trim() + "] 使用！";
+        }
+      }
+      uid = requestedUid;
+    } else {
+      uid = generateNextUID(data);
+    }
+    const groupName = String(member.group || "").trim();
+    const role = groupName ? _normalizeRole(member.role) : "";
+    sheet.appendRow([member.name, member.gender, now, member.note, member.isExcluded, now, "初始建立", uid, "", groupName, role]);
     invalidateAndRebuildMemberCache();
     firebaseInvalidate(['getAllMembers', 'getAllGroupMembers', 'getMemberSuggestions', 'getStats', 'getAllGroupsStats', 'getAdminGroupsList', 'ministry_getPageConfig', 'ministry_getGroupMembers', 'getAttendanceStats', 'getAttendanceSummary']);
     return "✅ 新增成功！編號：" + uid;
@@ -328,8 +341,10 @@ function updateMember(oldName, newData) {
         const finalGender   = newData.gender     !== undefined ? newData.gender     : data[i][1];
         const finalNote     = newData.note       !== undefined ? newData.note       : data[i][3];
         const finalExcluded = newData.isExcluded !== undefined ? newData.isExcluded : data[i][4];
-        const finalGroup    = newData.group      !== undefined ? String(newData.group || "").trim() : (data[i][9] || "");
-        const finalRole     = newData.role       !== undefined ? String(newData.role || "小羊").trim() : (data[i][10] || "小羊");
+        const finalGroup    = newData.group      !== undefined ? String(newData.group || "").trim() : String(data[i][9] || "").trim();
+        const finalRole     = !finalGroup
+          ? ""
+          : (newData.role !== undefined ? String(newData.role || "小羊").trim() : String(data[i][10] || "小羊").trim());
 
         const changeLog = [];
         if (data[i][0] != finalName)   changeLog.push("姓名: " + data[i][0] + "->" + finalName);
@@ -340,8 +355,8 @@ function updateMember(oldName, newData) {
         if (oldExcluded !== newExcluded) changeLog.push("統計狀態變更");
         const oldGroup = data[i][9] ? String(data[i][9]).trim() : "";
         if (oldGroup !== finalGroup)   changeLog.push("所屬小組: " + (oldGroup || "(無)") + "->" + (finalGroup || "(無)"));
-        const oldRole = data[i][10] ? String(data[i][10]).trim() : "小羊";
-        if (oldRole !== finalRole)     changeLog.push("身分: " + oldRole + "->" + finalRole);
+        const oldRole = data[i][10] ? String(data[i][10]).trim() : "";
+        if (oldRole !== finalRole)     changeLog.push("身分: " + (oldRole || "(無)") + "->" + (finalRole || "(無)"));
 
         if (changeLog.length > 0) {
           sheet.getRange(rowIndex, 1, 1, 7).setValues([[

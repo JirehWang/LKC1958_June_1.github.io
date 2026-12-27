@@ -148,3 +148,64 @@ test('runAudit writes matched, discrepancy, and source-unavailable records to GA
     STATUS.SOURCE_UNAVAILABLE
   );
 });
+
+test('groups adapter excludes hidden groups from both GAS and Supabase', async () => {
+  const { createDomainAdapters } = require('../scripts/reconcile-gas-supabase.js');
+  const supabase = {
+    from() {
+      return {
+        select() { return this; },
+        range() {
+          return Promise.resolve({
+            data: [
+              { uuid: 'g1', name: 'A組', code: 'A1', status: '顯示', updated_at: '2026-12-25T09:00:00Z' },
+              { uuid: 'g2', name: 'C組', code: 'C1', status: '隱藏', updated_at: '2026-12-25T09:06:58Z' }
+            ],
+            error: null
+          });
+        }
+      };
+    }
+  };
+  const gas = {
+    async main(action) {
+      assert.equal(action, 'getGroups');
+      return { groups: [{ uuid: 'g1', name: 'A組', code: 'A1', status: '顯示', updated_at: '2026-12-25T09:00:00Z' }] };
+    }
+  };
+  const adapters = createDomainAdapters({ config: { groupAdminCode: 'x' }, gas, supabase });
+  const snapshot = await adapters.groups.load();
+  assert.deepEqual(snapshot.gasRecords.map(r => r.uuid), ['g1']);
+  assert.deepEqual(snapshot.supabaseRecords.map(r => r.uuid), ['g1']);
+});
+
+test('runAudit records timestamp comparison metadata and treats date-only/missing values as UNKNOWN', async () => {
+  const ledger = new FakeLedger();
+  const adapters = {
+    church_members: {
+      domain: 'church_members',
+      async load() {
+        return {
+          gasRecords: [{ uid: 'LK1', v: 1, ts: '2026-12-25T10:00:00+08:00' }, { uid: 'LK2', v: 1, ts: '2026/12/25' }],
+          supabaseRecords: [{ uid: 'LK1', v: 2, ts: '2026-12-25T01:00:00Z' }, { uid: 'LK2', v: 2, ts: '2026-12-25T01:00:00Z' }],
+          keyOf: row => row.uid,
+          normalizeGas: row => ({ uid: row.uid, v: row.v }),
+          normalizeSupabase: row => ({ uid: row.uid, v: row.v }),
+          getUpdatedAt: row => row.ts
+        };
+      }
+    }
+  };
+  await runAudit({
+    runId: 'run-ts-test',
+    window: { start: '2026-01-01', end: '2026-12-26', days: 360, timeZone: 'Asia/Taipei' },
+    domains: ['church_members'],
+    adapters,
+    ledger
+  });
+  const items = ledger.items[0].items;
+  const lk1 = items.find(i => i.key === 'LK1');
+  const lk2 = items.find(i => i.key === 'LK2');
+  assert.equal(lk1.detail.timestamps.newerSide, 'GAS');
+  assert.equal(lk2.detail.timestamps.newerSide, 'UNKNOWN');
+});

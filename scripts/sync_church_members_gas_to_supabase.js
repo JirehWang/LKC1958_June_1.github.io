@@ -2,26 +2,25 @@
 
 /**
  * sync_church_members_gas_to_supabase.js
- * 
+ *
+ * ⚠️ 舊版工具（Legacy）：2026-12 起所有名單已確立「以 Supabase 為主（SSOT）」。
+ * 僅供災難復原或人工明確核准後執行，請勿在常態維運中用來覆寫 Supabase。
+ *
  * 將 Google Sheets (GAS 主日出席大名單) 中的會友資料（包含系統編號、姓名、性別、所屬小組、身分、狀態等）
  * 全量比對並同步至 Supabase hot layer 的 church_members 資料表。
- * 
- * 修正歷史問題：先前匯入時誤將「身分」欄位（小羊、核心同工等）填入 group_name，
- * 本腳本以 GAS 單一真實來源 (Single Source of Truth) 全量對齊 group_name 與 role。
  */
 
 const { createClient } = require('@supabase/supabase-js');
 const { SUPABASE_URL, SUPABASE_ANON_KEY } = require('../supabase/supabase-config.js');
 
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbxBOFeLiXu23kBMGU8iSvRyJci6fruTfk7HdahhcQFY777sCPSgasuNM7Z1CeuzuS-r/exec';
-const GAS_TOKEN = 'ChurchApp-2026';
+const GAS_URL = process.env.GAS_GATEWAY_URL || 'https://script.google.com/macros/s/AKfycbySKQ7JF7b1S_H7L2oPZJKOttGnEO_ZeAc8uTSd7xCCyRPa5SbL1e791BM0T0lJg33q/exec?target=LKC_SundayserviceAttendance';
 
 async function fetchGasMembers() {
   console.log('📡 正在從 GAS 讀取最新會友名單 (getAllMembers)...');
   const res = await fetch(GAS_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'getAllMembers', token: GAS_TOKEN })
+    body: JSON.stringify({ action: 'getAllMembers' })
   });
   if (!res.ok) throw new Error(`GAS HTTP 錯誤: ${res.status}`);
   const data = await res.json();
@@ -57,7 +56,8 @@ async function syncMembers() {
       const isExcluded = (gm[4] === true || gm[4] === 'TRUE');
       const uid = String(gm[7] || '').trim();
       const groupName = String(gm[8] || '').trim();
-      const role = String(gm[9] || '小羊').trim();
+      // 身分只屬於有小組的會友；無小組者應保持空白。
+      const role = groupName ? String(gm[9] || '小羊').trim() : '';
 
       if (!uid || !name) return;
 
@@ -84,7 +84,7 @@ async function syncMembers() {
       } else {
         // 檢查是否有欄位需要更新 (group_name, role, is_excluded, gender, note)
         const curGroup = String(existing.group_name || '').trim();
-        const curRole = String(existing.role || '小羊').trim();
+        const curRole = String(existing.role || (curGroup ? '小羊' : '')).trim();
         const curGender = String(existing.gender || '').trim();
         const curExcluded = Boolean(existing.is_excluded);
         const curNote = (existing.metadata && existing.metadata.note) || '';

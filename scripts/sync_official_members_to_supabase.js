@@ -163,7 +163,7 @@ function buildOfficialMembersSql(rows) {
     'SET',
     '  is_official_member = true,',
     '  official_category = om.category_name,',
-    '  updated_at = now()',
+    '  official_updated_at = now()',
     'FROM (',
     '  SELECT DISTINCT ON (uid) uid, category_name',
     '  FROM public.official_members',
@@ -176,7 +176,7 @@ function buildOfficialMembersSql(rows) {
     'SET',
     '  is_official_member = false,',
     "  official_category = '',",
-    '  updated_at = now()',
+    '  official_updated_at = now()',
     'WHERE cm.is_official_member = true',
     '  AND NOT EXISTS (',
     '    SELECT 1 FROM public.official_members AS om',
@@ -275,7 +275,7 @@ async function runCli() {
     if (Boolean(cm.is_official_member) !== targetFlag || String(cm.official_category || '') !== targetCat) {
       const { error: updErr } = await sb
         .from('church_members')
-        .update({ is_official_member: targetFlag, official_category: targetCat, updated_at: new Date().toISOString() })
+        .update({ is_official_member: targetFlag, official_category: targetCat, official_updated_at: new Date().toISOString() })
         .eq('uid', cm.uid);
       if (updErr) throw updErr;
       synced++;

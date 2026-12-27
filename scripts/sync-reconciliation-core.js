@@ -167,6 +167,36 @@ function emptyCounts() {
   return {};
 }
 
+function parseTimestampMs(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.getTime();
+  const str = String(value).trim();
+  if (!str) return null;
+  // Ignore date-only strings when judging exact ordering across systems
+  if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(str)) return null;
+  const parsed = Date.parse(str);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function buildTimestampMeta(gasRecord, supabaseRecord, getUpdatedAt) {
+  if (typeof getUpdatedAt !== 'function') return undefined;
+  const gasRaw = gasRecord ? getUpdatedAt(gasRecord, 'gas') : '';
+  const sbRaw = supabaseRecord ? getUpdatedAt(supabaseRecord, 'supabase') : '';
+  const gasMs = parseTimestampMs(gasRaw);
+  const sbMs = parseTimestampMs(sbRaw);
+  let newerSide = 'UNKNOWN';
+  if (gasMs !== null && sbMs !== null) {
+    if (gasMs > sbMs) newerSide = 'GAS';
+    else if (sbMs > gasMs) newerSide = 'SUPABASE';
+    else newerSide = 'EQUAL';
+  }
+  return {
+    gasUpdatedAt: gasRaw || '',
+    supabaseUpdatedAt: sbRaw || '',
+    newerSide
+  };
+}
+
 function compareRecords({
   domain,
   gasRecords = [],
@@ -174,6 +204,7 @@ function compareRecords({
   keyOf,
   normalizeGas = value => value,
   normalizeSupabase = value => value,
+  getUpdatedAt,
   sourceStatus,
   sourceError
 } = {}) {
@@ -226,12 +257,18 @@ function compareRecords({
     const supabaseRecord = supabaseIndex.map.get(key);
     if (!gasRecord) {
       counts[STATUS.SUPABASE_ONLY] = (counts[STATUS.SUPABASE_ONLY] || 0) + 1;
-      items.push({ domain, key, status: STATUS.SUPABASE_ONLY });
+      const item = { domain, key, status: STATUS.SUPABASE_ONLY };
+      const tsMeta = buildTimestampMeta(null, supabaseRecord, getUpdatedAt);
+      if (tsMeta) item.timestampMeta = tsMeta;
+      items.push(item);
       continue;
     }
     if (!supabaseRecord) {
       counts[STATUS.GAS_ONLY] = (counts[STATUS.GAS_ONLY] || 0) + 1;
-      items.push({ domain, key, status: STATUS.GAS_ONLY });
+      const item = { domain, key, status: STATUS.GAS_ONLY };
+      const tsMeta = buildTimestampMeta(gasRecord, null, getUpdatedAt);
+      if (tsMeta) item.timestampMeta = tsMeta;
+      items.push(item);
       continue;
     }
 
@@ -246,14 +283,17 @@ function compareRecords({
     }
 
     counts[STATUS.CONTENT_MISMATCH] = (counts[STATUS.CONTENT_MISMATCH] || 0) + 1;
-    items.push({
+    const item = {
       domain,
       key,
       status: STATUS.CONTENT_MISMATCH,
       gasHash,
       supabaseHash,
       diffPaths: collectDiffPaths(gasCanonical, supabaseCanonical)
-    });
+    };
+    const tsMeta = buildTimestampMeta(gasRecord, supabaseRecord, getUpdatedAt);
+    if (tsMeta) item.timestampMeta = tsMeta;
+    items.push(item);
   }
 
   return { domain, counts, items };

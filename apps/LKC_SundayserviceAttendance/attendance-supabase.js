@@ -417,15 +417,28 @@
       // 讀取當天已有的出席 UID 並進行聯集合併
       const { data: existingRec } = await sb
         .from('attendance_records')
-        .select('present_uids')
+        .select('id, present_uids')
         .eq('service_type', type)
         .eq('date', dateStr)
         .maybeSingle();
 
       const existingUids = (existingRec && Array.isArray(existingRec.present_uids)) ? existingRec.present_uids : [];
       const finalUids = Array.from(new Set([...existingUids, ...incomingUids]));
+      const isEmptyRecord = (finalUids.length === 0 && nfMale === 0 && nfFemale === 0);
 
-      // 1. 立即寫入 Supabase (極速 <50ms)
+      // 1. 立即寫入 Supabase (極速 <50ms)；全空紀錄比照 GAS 刪除或略過，避免產生 SUPABASE_ONLY 空列
+      if (isEmptyRecord) {
+        if (existingRec && existingRec.id) {
+          const { error: delError } = await sb
+            .from('attendance_records')
+            .delete()
+            .eq('id', existingRec.id);
+          if (delError) throw delError;
+        }
+        syncToGasBackup('saveAttendance', payload);
+        return '✅ 已清除當天空白紀錄';
+      }
+
       const { error } = await sb
         .from('attendance_records')
         .upsert({
@@ -482,15 +495,25 @@
 
       const existingUids = Array.isArray(existingRec.present_uids) ? existingRec.present_uids : [];
       const updatedUids = existingUids.filter(u => u !== targetUid);
+      const nfMale = Number(existingRec.new_friends_male || 0);
+      const nfFemale = Number(existingRec.new_friends_female || 0);
 
-      const { error } = await sb
-        .from('attendance_records')
-        .update({
-          present_uids: updatedUids,
-          raw_list_str: updatedUids.join(', '),
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', existingRec.id);
+      let error;
+      if (updatedUids.length === 0 && nfMale === 0 && nfFemale === 0) {
+        ({ error } = await sb
+          .from('attendance_records')
+          .delete()
+          .eq('id', existingRec.id));
+      } else {
+        ({ error } = await sb
+          .from('attendance_records')
+          .update({
+            present_uids: updatedUids,
+            raw_list_str: updatedUids.join(', '),
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', existingRec.id));
+      }
 
       if (error) throw error;
 
@@ -951,12 +974,14 @@
       const name = String(payload.name || '').trim();
       if (!name) throw new Error('會友姓名為必填');
 
-      // 檢查是否已存在
-      const { data: existing } = await sb
+      // 檢查是否已存在（避免同名雙筆時 maybeSingle 靜默失敗）
+      const { data: existingRows, error: existingErr } = await sb
         .from('church_members')
         .select('uid, name')
         .eq('name', name)
-        .maybeSingle();
+        .limit(2);
+      if (existingErr) throw existingErr;
+      const existing = Array.isArray(existingRows) && existingRows.length > 0 ? existingRows[0] : null;
 
       if (existing) {
         return `⚠️ 會友姓名「${name}」已存在（編號：${existing.uid}）`;
@@ -974,22 +999,27 @@
       });
       const newUid = 'LK' + String(maxNum + 1).padStart(5, '0');
 
+      const nowIso = new Date().toISOString();
+      const groupName = String(payload.group || payload.group_name || '').trim();
+      const role = groupName ? String(payload.role || '小羊').trim() : '';
       const row = {
         uid: newUid,
         name: name,
         gender: payload.gender || '男',
-        group_name: payload.group || payload.group_name || '',
-        role: payload.role || '小羊',
+        group_name: groupName,
+        role: role,
         is_excluded: Boolean(payload.isExcluded),
         metadata: { note: payload.note || '' },
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
+        created_at: nowIso,
+        updated_at: nowIso,
+        ...(groupName ? { group_updated_at: nowIso } : {})
       };
 
       const { error } = await sb.from('church_members').insert(row);
       if (error) throw error;
 
-      syncToGasBackup('addMember', payload);
+      // 同步備份時必須帶上已核發的 UID，避免 GAS 端自行重新取號造成撞號
+      syncToGasBackup('addMember', { ...payload, uid: newUid, group: groupName, role });
 
       return `✅ 成功新增會友：${name}（編號：${newUid}）`;
     },
@@ -1011,19 +1041,22 @@
       const targetName = String(oldName || newData.oldName || newData.name || '').trim();
       const targetUid = String(newData.uid || newData.id || '').trim();
 
+      const nowIso = new Date().toISOString();
       const updates = {
         name: String(newData.name || targetName).trim(),
         gender: newData.gender || '',
         is_excluded: Boolean(newData.isExcluded),
         metadata: { note: newData.note || '' },
-        updated_at: new Date().toISOString()
+        updated_at: nowIso
       };
 
       if (newData.group !== undefined || newData.group_name !== undefined) {
         updates.group_name = newData.group !== undefined ? newData.group : newData.group_name;
+        updates.group_updated_at = nowIso;
       }
       if (newData.role !== undefined) {
         updates.role = newData.role;
+        updates.group_updated_at = nowIso;
       }
 
       let query = sb.from('church_members').update(updates);
@@ -1242,7 +1275,7 @@
           .update({
             is_official_member: isActive,
             official_category: isActive ? categoryName : '',
-            updated_at: nowIso
+            official_updated_at: nowIso
           })
           .eq('uid', resolvedUid);
         if (cmUpdErr) {
@@ -1340,7 +1373,7 @@
             .update({
               is_official_member: om.is_active !== false,
               official_category: om.is_active !== false ? (om.category_name || '') : '',
-              updated_at: nowIso
+              official_updated_at: nowIso
             })
             .eq('uid', matchedUid);
 

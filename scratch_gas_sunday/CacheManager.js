@@ -166,7 +166,11 @@ function _readMembersFromSheet() {
       const idx = colIndex[h];
       if (idx === -1 || idx >= row.length) return '';
       const cell = row[idx];
-      if (cell instanceof Date) return Utilities.formatDate(cell, 'GMT+8', 'yyyy/MM/dd');
+      if (cell instanceof Date) {
+        // 異動日期保留完整時間與時區（ISO 8601），避免同步比對無法判斷哪邊較新
+        if (h === '異動日期') return Utilities.formatDate(cell, 'GMT+8', "yyyy-MM-dd'T'HH:mm:ssXXX");
+        return Utilities.formatDate(cell, 'GMT+8', 'yyyy/MM/dd');
+      }
       return cell;
     })
   );

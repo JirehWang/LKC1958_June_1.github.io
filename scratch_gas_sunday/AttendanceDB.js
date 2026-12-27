@@ -198,6 +198,27 @@ function revokeAttendance(nameOrUid, type, userId, dateStr, expectedRevision) {
   });
 }
 
+function _ensureAttendanceSheetSchema(sheet) {
+  if (!sheet) return;
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["出席日", "名單", "新朋友(男)", "新朋友(女)", "異動時間"]);
+    return;
+  }
+  const curHeader = sheet.getRange(1, 5).getValue();
+  if (!curHeader || String(curHeader).trim() !== "異動時間") {
+    sheet.getRange(1, 5).setValue("異動時間");
+  }
+}
+
+function _toIsoTimestampString(value) {
+  if (!value) return '';
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : value.toISOString();
+  const str = String(value).trim();
+  if (!str) return '';
+  const parsed = new Date(str);
+  return Number.isNaN(parsed.getTime()) ? str : parsed.toISOString();
+}
+
 function _revokeAttendanceLocked(nameOrUid, type, userId, dateStr, expectedRevision) {
   const ss = getSS();
   const todayStr = dateStr || Utilities.formatDate(new Date(), "GMT+8", "yyyy/M/d");
@@ -231,7 +252,9 @@ function _revokeAttendanceLocked(nameOrUid, type, userId, dateStr, expectedRevis
     if (newList.length === 0 && nfMale === 0 && nfFemale === 0) {
       sheet.deleteRow(rowIndex);
     } else {
+      _ensureAttendanceSheetSchema(sheet);
       sheet.getRange(rowIndex, 2).setValue(newList.join(", "));
+      sheet.getRange(rowIndex, 5).setValue(new Date().toISOString());
     }
     clearTempAfterSubmit(type, [targetUid], todayStr);
     if (typeof writeAttendanceTempTombstone === 'function') {
@@ -261,7 +284,7 @@ function _saveAttendanceLocked(date, presentList, type, nfMale, nfFemale, expect
   if (!_attendanceRevisionMatches(type, normalizedDate, expectedRevision)) return "STALE_REVISION";
   const sheetName = type + "點名紀錄";
   let sheet = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
-  if (sheet.getLastRow() === 0) sheet.appendRow(["出席日", "名單", "新朋友(男)", "新朋友(女)"]);
+  _ensureAttendanceSheetSchema(sheet);
 
   // 1. 正規化為純 UID 陣列
   const lookups = getMemberLookups();
@@ -300,10 +323,10 @@ function _saveAttendanceLocked(date, presentList, type, nfMale, nfFemale, expect
     if (isEmptyRecord) {
       sheet.deleteRow(rowIndex);
     } else {
-      sheet.getRange(rowIndex, 2, 1, 3).setValues([[finalNames, nfMale, nfFemale]]);
+      sheet.getRange(rowIndex, 2, 1, 4).setValues([[finalNames, nfMale, nfFemale, new Date().toISOString()]]);
     }
   } else {
-    if (!isEmptyRecord) sheet.appendRow([normalizedDate, finalNames, nfMale, nfFemale]);
+    if (!isEmptyRecord) sheet.appendRow([normalizedDate, finalNames, nfMale, nfFemale, new Date().toISOString()]);
   }
   clearTempAfterSubmit(type, finalUids, normalizedDate);
   _bumpAttendanceRevision(type, normalizedDate);
@@ -539,6 +562,7 @@ function getAttendanceRecords(types, start, end) {
       const listStr = data[r][1] ? data[r][1].toString().trim() : '';
       const nfMale = Number(data[r][2] || 0);
       const nfFemale = Number(data[r][3] || 0);
+      const updatedAt = data[r].length >= 5 ? _toIsoTimestampString(data[r][4]) : '';
       const uids = parseAttendanceList(listStr);
 
       if (uids.length > 0 || nfMale > 0 || nfFemale > 0) {
@@ -547,7 +571,8 @@ function getAttendanceRecords(types, start, end) {
           date: dStr,
           present_uids: uids,
           new_friends_male: nfMale,
-          new_friends_female: nfFemale
+          new_friends_female: nfFemale,
+          updated_at: updatedAt
         });
       }
     }

@@ -13,8 +13,13 @@ flowchart LR
     LedgerAPI --> LedgerSheets["Google Sheets<br/>SYNC_RUNS / SYNC_ITEMS<br/>SYNC_EVENTS / SYNC_REPAIR_QUEUE"]
 ~~~
 
+- **名單單一真實來源（SSOT）原則（2026-12 確認）**：所有名單（`church_members` 會友名單、`groups` 小組清單、`group_members` 小組成員、`new_family_cases` 新家人清單、`official_members` 正式會員名單）一律以 **Supabase 為主**，GAS／Google Sheets 為備份與歷史匯出層；遇差異時不得預設由 GAS 覆寫 Supabase。
 - 稽核範圍預設為最近 365 個含首尾日期；會友名單與小組現況為全量快照，主日出席、新家人、週報與小組點名依日期窗查詢。
-- church_members、attendance_records、new_family_cases、groups、group_members、group_attendance_records、sunday_bulletins 與 sunday_bulletin_reports 依穩定識別鍵比對 MATCHED、單側存在、內容差異與識別錯誤。
+- church_members、attendance_records、new_family_cases、groups、group_members、group_attendance_records、sunday_bulletins 與 sunday_bulletin_reports 依穩定識別鍵比對 MATCHED、單側存在、內容差異與識別錯誤；`groups` 兩側皆排除 `status === '隱藏'`（與 GAS `_readGroupsFromSheet()` 對齊），避免隱藏小組造成假性 `SUPABASE_ONLY`。
+- 寫入時間戳記契約（2026-12 起，既有無法回追歷史紀錄不回填）：
+  - GAS `CacheManager.js` 的 `異動日期`（index 5）保留完整 ISO 8601 時間與時區（不再截斷為 `yyyy/MM/dd`）；`AttendanceDB.js` `{類別}點名紀錄`、`GroupCore.js` `小組清單`、`GroupAttendance.js` `_名單`／`_點名紀錄` 寫入時皆補上 `異動時間` 欄位，並隨讀取 API 回傳 `updated_at`。
+  - Supabase `public.church_members` 新增 `group_updated_at` 與 `official_updated_at`（`supabase/church_members_field_timestamps.sql`）；`official_members` 旗標同步改寫 `official_updated_at`，不再覆寫 `updated_at`；稽核帳本 `detail.timestamps` 會記錄 `gasUpdatedAt`、`supabaseUpdatedAt`、`newerSide`（缺少任一端精確時間時標記為 `UNKNOWN`）。
+- 會友編號核發契約（2026-12）：`attendance-supabase.js` 的 `addMember` 改為以 `.limit(2)` 檢查重名，並於背景呼叫 `syncToGasBackup('addMember', { ...payload, uid: newUid })` 攜帶已核發編號；GAS `MemberDB.js` 的 `addMember` 支援接受指定 `uid` 並拒絕衝突，避免雙邊各自 `max+1` 撞號；`apps/LKC_NewFamily/script.js` 反查會友時會核對 `code` 與 `name` 須一致。
 - 讚美詩只比對 GAS 的歌名集合與 Supabase sunday_bulletin_praise_titles 索引；歌詞與日期歌單不納入雙邊內容一致性判定。
 - Supabase 與 GAS 任一來源無法讀取時，稽核結果記為 SOURCE_UNAVAILABLE，不得推論另一側資料已刪除。
 - 稽核器只寫入 GAS 帳本，不寫入 Supabase 或業務 GAS；SYNC_REPAIR_QUEUE 只保存待人工覆核的方向與差異摘要，目前沒有自動修復／刪除執行器。
@@ -78,7 +83,7 @@ sequenceDiagram
 ### 正式會員名單 Supabase 雙份同步與統計基準（2026-12）
 
 - Supabase 新增獨立表 `public.official_members`（DDL：`supabase/official_members.sql`），完整對應 Google Sheets `會員名單` 6 大類和會名單（含無 UID 的 `CAT_5`/`CAT_6` 未陪餐會員與不在 `church_members` 主檔的 `CAT_3`/`CAT_4` 會員）。
-- RLS 僅開放 `anon`/`authenticated` `SELECT`；前端透過 `lkc-write-proxy`（`official_members`: `insert` / `update` / `upsert`，不開放硬刪除）進行新增、變更類別與停用／啟用，寫入時一併同步 `church_members.is_official_member` 與 `official_category` 並背景備份至 GAS（`Core.js` 已補齊 `getOfficialMembers`、`saveOfficialMember`、`syncOfficialMemberUIDs` 路由）。
+- RLS 僅開放 `anon`/`authenticated` `SELECT`；前端透過 `lkc-write-proxy`（`official_members`: `insert` / `update` / `upsert`，不開放硬刪除）進行新增、變更類別與停用／啟用，寫入時一併同步 `church_members.is_official_member`、`official_category` 與 `official_updated_at`（不覆寫 `updated_at`）並背景備份至 GAS（`Core.js` 已補齊 `getOfficialMembers`、`saveOfficialMember`、`syncOfficialMemberUIDs` 路由）。
 - `apps/LKC_SundayserviceAttendance/attendance-supabase.js` 的 `getOfficialMembers`、`saveOfficialMember`、`syncOfficialMemberUIDs`、`getAttendanceStats`（`baseSheet='會員名單'`）與 `getAttendanceTrend`（`baseSheet='會員名單'`）統一以 `public.official_members` 為來源（性別與小組由 `church_members`／`group_members` 關聯補齊），且統計摘要人數依基準名單 `eligibleUids` 過濾。
 - `apps/LKC_SundayserviceAttendance/STATS.html` 的 `#baseSheetSource` 已補上 `onchange="fetchStatsData()"`，切換名單基準時即時重查。
 - `apps/LKC_SundayserviceAttendance/members.html` 的「和會獨立會員名單」支援「➕ 新增正式會員」（可從會友 `datalist` 選取或手動輸入）、6 大類選擇、啟用／停用狀態篩選與每列快速停用／啟用（採軟停用，不提供刪除）。
