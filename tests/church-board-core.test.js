@@ -107,3 +107,45 @@ test('buildGroupStatuses distinguishes meeting vs no meeting, resolves sermons, 
 test('escapeHtml neutralizes HTML special characters', () => {
   assert.equal(core.escapeHtml('<script>"x"&\'y\'</script>'), '&lt;script&gt;&quot;x&quot;&amp;&#39;y&#39;&lt;/script&gt;');
 });
+
+test('getWeekSundayTitle extracts meeting name events cleanly and defaults to 一般主日', () => {
+  assert.deepEqual(
+    { isSpecial: core.getWeekSundayTitle([], '2027-01-03').isSpecial, text: core.getWeekSundayTitle([], '2027-01-03').text },
+    { isSpecial: false, text: '一般主日' }
+  );
+
+  const single = core.getWeekSundayTitle([
+    { date: '2027-02-07', typeName: '聚會名稱', typeFullName: '聚會名稱', title: '聯合暨新春禮拜' },
+    { date: '2027-02-07', typeName: '長執會', typeFullName: '會議 · 長執會', title: '長執會' }
+  ], '2027-02-07');
+  assert.equal(single.isSpecial, true);
+  assert.equal(single.text, '聯合暨新春禮拜');
+
+  const multiDay = core.getWeekSundayTitle([
+    { date: '2027-12-25', typeName: '聚會名稱', typeFullName: '聚會名稱', title: '聖誕聯合讚美禮拜' },
+    { date: '2027-12-26', typeName: '聚會名稱', typeFullName: '聚會名稱', title: '同工就任/敬老' }
+  ], '2027-12-26');
+  assert.equal(multiDay.isSpecial, true);
+  assert.equal(multiDay.text, '12/25（六） 聖誕聯合讚美禮拜 ／ 12/26（日） 同工就任/敬老');
+});
+
+test('splitCalendarBySermon separates sermons first and buildPlainTextDigest orders sections correctly', () => {
+  const events = [
+    { date: '2027-01-03', isSermon: false, typeName: '長執會', typeFullName: '會議 · 長執會', title: '長執會', detailMap: {} },
+    { date: '2027-01-03', isSermon: true, typeName: '台語', typeFullName: '講道資訊 · 台語', title: '住在祢院宇的一日', detailMap: { '講員': '卓志傑牧師', '經文': '詩篇 84:10-12' } }
+  ];
+  const { sermons, others } = core.splitCalendarBySermon(events);
+  assert.equal(sermons.length, 1);
+  assert.equal(others.length, 1);
+
+  const digest = core.buildPlainTextDigest(core.getWeekBounds('2027-01-03'), {
+    calendar: events,
+    ministry: { items: [] },
+    worship: [],
+    groups: { total: 0, activeCount: 0, items: [] }
+  });
+  assert.ok(digest.indexOf('【一、講道資訊】') < digest.indexOf('【二、行事曆事項】'));
+  assert.ok(digest.indexOf('【二、行事曆事項】') < digest.indexOf('【三、主日事工排班】'));
+  assert.ok(digest.indexOf('【三、主日事工排班】') < digest.indexOf('【四、敬拜團服事】'));
+  assert.ok(digest.indexOf('【四、敬拜團服事】') < digest.indexOf('【五、小組聚會狀況'));
+});

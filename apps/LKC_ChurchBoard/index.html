@@ -19,7 +19,7 @@
     <div class="hero-inner">
       <div class="hero-eyebrow">台灣基督長老教會 · 林口教會</div>
       <h1>教會佈告欄</h1>
-      <p class="hero-subtitle">彙整本週（週一至週日）行事曆、事工排班、敬拜團與各小組聚會狀態</p>
+      <p class="hero-subtitle">彙整本週（週一至週日）講道資訊、行事曆、事工排班、敬拜團與各小組聚會狀態</p>
     </div>
   </header>
 
@@ -28,6 +28,10 @@
       <div class="week-range-display">
         <span id="weekRangeTag" class="week-range-tag">本週（週一至週日）</span>
         <span id="weekRangeText" class="week-range-text">—</span>
+        <div id="weekSundayBanner" class="week-sunday-banner is-normal" aria-live="polite">
+          <span class="week-sunday-label">當週主日</span>
+          <span id="weekSundayText" class="week-sunday-text">讀取中…</span>
+        </div>
       </div>
       <div class="week-controls">
         <button type="button" id="btnPrevWeek" class="ctrl-btn">‹ 上一週</button>
@@ -39,10 +43,15 @@
     </section>
 
     <section class="summary-grid" aria-label="本週摘要">
+      <a href="#secSermon" class="summary-card is-featured">
+        <span class="summary-label">講道資訊</span>
+        <span id="sumSermon" class="summary-value">—</span>
+        <span id="sumSermonSub" class="summary-sub">講題與經文</span>
+      </a>
       <a href="#secCalendar" class="summary-card">
         <span class="summary-label">行事曆事項</span>
         <span id="sumCal" class="summary-value">—</span>
-        <span class="summary-sub">含聚會與講道資訊</span>
+        <span class="summary-sub">聚會與會議</span>
       </a>
       <a href="#secMinistry" class="summary-card">
         <span class="summary-label">事工排班</span>
@@ -62,6 +71,19 @@
     </section>
 
     <div class="board-sections">
+      <section id="secSermon" class="board-section is-sermon">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-icon" aria-hidden="true">📖</span>
+            <h2 class="section-title">講道資訊</h2>
+          </div>
+          <span id="sermonBadge" class="section-badge">—</span>
+        </div>
+        <div id="sermonBody" class="section-body">
+          <div class="empty-state">讀取本週資料中…</div>
+        </div>
+      </section>
+
       <section id="secCalendar" class="board-section">
         <div class="section-header">
           <div class="section-title-group">

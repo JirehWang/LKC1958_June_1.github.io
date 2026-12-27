@@ -128,6 +128,56 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 
+.week-sunday-banner {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 4px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.week-sunday-banner.is-normal {
+  background: var(--brand-soft);
+  border-color: var(--brand-border);
+}
+
+.week-sunday-banner.is-error {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.week-sunday-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #8a6510;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.week-sunday-banner.is-normal .week-sunday-label {
+  color: var(--brand-deep);
+}
+
+.week-sunday-banner.is-error .week-sunday-label {
+  color: #991b1b;
+}
+
+.week-sunday-text {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+  line-height: 1.35;
+}
+
 .week-controls {
   display: flex;
   flex-wrap: wrap;
@@ -195,9 +245,27 @@ html, body {
 /* KPI Summary Strip */
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 20px;
+}
+
+.summary-card.is-featured {
+  background: linear-gradient(155deg, #ffffff 0%, var(--gold-soft) 100%);
+  border-color: var(--gold-border);
+}
+
+.board-section.is-sermon {
+  border-color: var(--gold-border);
+}
+
+.board-section.is-sermon .section-header {
+  background: linear-gradient(90deg, var(--gold-soft) 0%, var(--bg-soft) 100%);
+}
+
+.board-section.is-sermon .section-icon {
+  background: #ffffff;
+  border-color: var(--gold-border);
 }
 
 .summary-card {
@@ -686,6 +754,9 @@ html, body {
 @media (max-width: 780px) {
   .summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .summary-card.is-featured {
+    grid-column: 1 / -1;
   }
 }
 

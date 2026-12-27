@@ -351,20 +351,71 @@
     };
   }
 
-  function buildPlainTextDigest(bounds, data) {
-    const lines = [`📢【林口教會 本週佈告欄】`, `📅 ${bounds.label}`, ''];
+  // 取得當週主日（或特殊禮拜）的「聚會名稱」
+  function getWeekSundayTitle(calendarEvents, weekEndYmd) {
+    const meetingEvents = (calendarEvents || []).filter(ev =>
+      ev && (ev.typeName === '聚會名稱' || ev.typeFullName === '聚會名稱')
+    );
+    if (meetingEvents.length === 0) {
+      return {
+        isSpecial: false,
+        text: '一般主日',
+        items: []
+      };
+    }
+    const distinctDates = new Set(meetingEvents.map(ev => ev.date));
+    const showDatePrefix = distinctDates.size > 1 || meetingEvents.some(ev => weekEndYmd && ev.date !== weekEndYmd);
+    const parts = meetingEvents.map(ev => showDatePrefix ? `${formatDisplayDate(ev.date)} ${ev.title}` : ev.title);
+    return {
+      isSpecial: true,
+      text: parts.join(' ／ '),
+      items: meetingEvents
+    };
+  }
 
-    lines.push('【一、行事曆事項】');
-    if (data.calendar.length === 0) {
+  function splitCalendarBySermon(calendarEvents) {
+    const sermons = [];
+    const others = [];
+    (calendarEvents || []).forEach(ev => {
+      if (ev && ev.isSermon) sermons.push(ev);
+      else if (ev) others.push(ev);
+    });
+    return { sermons, others };
+  }
+
+  function buildPlainTextDigest(bounds, data) {
+    const sundayTitle = getWeekSundayTitle(data.calendar, bounds.end);
+    const { sermons, others } = splitCalendarBySermon(data.calendar);
+    const lines = [
+      `📢【林口教會 本週佈告欄】`,
+      `📅 ${bounds.label}`,
+      `⛪ 當週主日：${sundayTitle.text}`,
+      ''
+    ];
+
+    lines.push('【一、講道資訊】');
+    if (sermons.length === 0) {
+      lines.push('• 本週尚未登錄講道資訊');
+    } else {
+      sermons.forEach(ev => {
+        const speaker = ev.detailMap && ev.detailMap['講員'] ? `（${ev.detailMap['講員']}）` : '';
+        const scripture = ev.detailMap && ev.detailMap['經文'] ? `｜${ev.detailMap['經文']}` : '';
+        lines.push(`• ${formatDisplayDate(ev.date)} ${ev.typeName || '講道'}：${ev.title}${speaker}${scripture}`);
+      });
+    }
+    lines.push('');
+
+    lines.push('【二、行事曆事項】');
+    if (others.length === 0) {
       lines.push('• 本週無特別登記事項');
     } else {
-      data.calendar.forEach(ev => {
+      others.forEach(ev => {
         lines.push(`• ${formatDisplayDate(ev.date)} ${ev.title}（${ev.typeFullName}）`);
       });
     }
     lines.push('');
 
-    lines.push('【二、主日事工排班】');
+    lines.push('【三、主日事工排班】');
     const schedMins = data.ministry.items.filter(i => i.hasSchedule);
     if (schedMins.length === 0) {
       lines.push('• 本週尚未登錄事工排班');
@@ -378,7 +429,7 @@
     }
     lines.push('');
 
-    lines.push('【三、敬拜團服事】');
+    lines.push('【四、敬拜團服事】');
     if (data.worship.length === 0) {
       lines.push('• 本週尚未排定敬拜團');
     } else {
@@ -393,7 +444,7 @@
     }
     lines.push('');
 
-    lines.push(`【四、小組聚會狀況（有聚會 ${data.groups.activeCount} / ${data.groups.total}）】`);
+    lines.push(`【五、小組聚會狀況（有聚會 ${data.groups.activeCount} / ${data.groups.total}）】`);
     data.groups.items.forEach(g => {
       if (g.hasMeeting) {
         g.meetings.forEach(m => {
@@ -418,10 +469,12 @@
     shiftWeek,
     isInRange,
     normalizeCalendarEvents,
+    splitCalendarBySermon,
     buildMinistrySections,
     buildWorshipCards,
     resolveSermonForGroupRow,
     buildGroupStatuses,
+    getWeekSundayTitle,
     buildPlainTextDigest
   };
 

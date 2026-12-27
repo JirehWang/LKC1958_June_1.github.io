@@ -119,7 +119,25 @@
     }
   }
 
+  function renderSundayTitle(calendarItems, bounds, calErr) {
+    const banner = document.getElementById('weekSundayBanner');
+    const textEl = document.getElementById('weekSundayText');
+    if (!banner || !textEl) return;
+    banner.classList.remove('is-normal', 'is-error');
+    if (calErr) {
+      banner.classList.add('is-error');
+      textEl.textContent = '無法讀取聚會名稱';
+      return;
+    }
+    const info = core.getWeekSundayTitle(calendarItems, bounds.end);
+    if (!info.isSpecial) banner.classList.add('is-normal');
+    textEl.textContent = info.text;
+  }
+
   function renderSummary(data, errors) {
+    const { sermons, others } = core.splitCalendarBySermon(data.calendar);
+    const serEl = document.getElementById('sumSermon');
+    const serSub = document.getElementById('sumSermonSub');
     const calEl = document.getElementById('sumCal');
     const minEl = document.getElementById('sumMinistry');
     const minSub = document.getElementById('sumMinistrySub');
@@ -128,7 +146,16 @@
     const grpEl = document.getElementById('sumGroup');
     const grpSub = document.getElementById('sumGroupSub');
 
-    if (calEl) calEl.textContent = errors.calendar ? '讀取失敗' : `${data.calendar.length} 筆`;
+    if (serEl) serEl.textContent = errors.calendar ? '讀取失敗' : `${sermons.length} 場`;
+    if (serSub) {
+      if (errors.calendar) serSub.textContent = '請稍後再試';
+      else if (sermons.length === 0) serSub.textContent = '本週尚未登錄';
+      else {
+        const firstTitle = (sermons[0].detailMap && sermons[0].detailMap['講題']) || sermons[0].title || '';
+        serSub.textContent = firstTitle || '講題與經文';
+      }
+    }
+    if (calEl) calEl.textContent = errors.calendar ? '讀取失敗' : `${others.length} 筆`;
     if (minEl) minEl.textContent = errors.ministry ? '讀取失敗' : `${data.ministry.scheduledCount} / ${data.ministry.total}`;
     if (minSub) minSub.textContent = errors.ministry ? '請稍後再試' : '已排班事工頁數';
 
@@ -150,6 +177,35 @@
 
     if (grpEl) grpEl.textContent = errors.groups ? '讀取失敗' : `${data.groups.activeCount} / ${data.groups.total}`;
     if (grpSub) grpSub.textContent = errors.groups ? '請稍後再試' : (data.groups.attendedCount > 0 ? `已點名 ${data.groups.attendedCount} 組` : '本週有排定聚會');
+  }
+
+  function renderSermons(items, err) {
+    const body = document.getElementById('sermonBody');
+    const badge = document.getElementById('sermonBadge');
+    if (badge) badge.textContent = err ? '錯誤' : `${items.length} 場`;
+    if (!body) return;
+    if (err) {
+      body.innerHTML = `<div class="error-banner">無法讀取講道資訊：${esc(err)}</div>`;
+      return;
+    }
+    if (items.length === 0) {
+      body.innerHTML = '<div class="empty-state">本週尚未登錄講道資訊。</div>';
+      return;
+    }
+    body.innerHTML = `<div class="cal-list">${items.map(ev => `
+      <article class="cal-item" style="--ev-color:${esc(ev.color || '#b88a1e')}">
+        <div class="cal-meta">
+          <span class="cal-date">${esc(core.formatDisplayDate(ev.date))}</span>
+          <span class="type-pill">${esc(ev.icon)} ${esc(ev.typeName || ev.typeFullName)}</span>
+        </div>
+        <div class="cal-title">${esc(ev.title)}</div>
+        ${ev.details.length > 0 ? `
+          <div class="cal-details">
+            ${ev.details.map(d => `<div class="cal-detail-row"><span class="cal-detail-key">${esc(d.label)}：</span><span>${esc(d.value)}</span></div>`).join('')}
+          </div>
+        ` : ''}
+      </article>
+    `).join('')}</div>`;
   }
 
   function renderCalendar(items, err) {
@@ -322,7 +378,7 @@
     renderHeader(bounds);
 
     const loadingHtml = '<div class="empty-state">讀取本週資料中…</div>';
-    ['calendarBody', 'ministryBody', 'worshipBody', 'groupsBody'].forEach(id => {
+    ['sermonBody', 'calendarBody', 'ministryBody', 'worshipBody', 'groupsBody'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.innerHTML = loadingHtml;
     });
@@ -332,7 +388,8 @@
       sb = getClient();
     } catch (err) {
       const msg = esc(err.message || '連線初始化失敗');
-      ['calendarBody', 'ministryBody', 'worshipBody', 'groupsBody'].forEach(id => {
+      renderSundayTitle([], bounds, err.message || '連線初始化失敗');
+      ['sermonBody', 'calendarBody', 'ministryBody', 'worshipBody', 'groupsBody'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = `<div class="error-banner">${msg}</div>`;
       });
@@ -370,8 +427,11 @@
 
     _lastData = { calendar: calendarItems, ministry: ministrySummary, worship: worshipCards, groups: groupsSummary };
 
+    const { sermons, others } = core.splitCalendarBySermon(calendarItems);
+    renderSundayTitle(calendarItems, bounds, errors.calendar);
     renderSummary(_lastData, errors);
-    renderCalendar(calendarItems, errors.calendar);
+    renderSermons(sermons, errors.calendar);
+    renderCalendar(others, errors.calendar);
     renderMinistry(ministrySummary, errors.ministry);
     renderWorship(worshipCards, errors.worship);
     renderGroups(groupsSummary, errors.groups);
