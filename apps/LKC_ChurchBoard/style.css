@@ -1,0 +1,724 @@
+:root {
+  --bg-canvas: #f4f2ec;
+  --bg-surface: #ffffff;
+  --bg-soft: #f7f6f1;
+  --ink-primary: #13221c;
+  --ink-secondary: #43564e;
+  --ink-muted: #6c7d75;
+  --brand-deep: #063d2e;
+  --brand-primary: #059669;
+  --brand-soft: #ecfdf5;
+  --brand-border: #bbf7d0;
+  --gold-accent: #b88a1e;
+  --gold-soft: #fef9e7;
+  --gold-border: #f3dfb0;
+  --coral-accent: #c2511f;
+  --coral-soft: #fff4ed;
+  --coral-border: #fed7aa;
+  --slate-soft: #f1f5f9;
+  --slate-ink: #475569;
+  --border-subtle: rgba(19, 34, 28, 0.09);
+  --shadow-card: 0 2px 6px rgba(6, 61, 46, 0.04), 0 10px 24px -12px rgba(6, 61, 46, 0.09);
+  --radius-card: 18px;
+  --radius-pill: 999px;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+  --font-serif: "Noto Serif TC", Georgia, serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.board-hero {
+  background:
+    radial-gradient(80% 120% at 10% 0%, rgba(16, 185, 129, 0.25), transparent 55%),
+    radial-gradient(75% 110% at 92% 10%, rgba(212, 175, 55, 0.18), transparent 50%),
+    linear-gradient(145deg, #032219 0%, #053b2c 52%, #064e3b 100%);
+  color: #fff;
+  padding: 28px 20px 58px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hero-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 2px;
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #d1fae5;
+}
+
+.board-hero h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.65rem, 3.6vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.hero-subtitle {
+  margin: 0;
+  font-size: 0.92rem;
+  color: rgba(209, 250, 229, 0.85);
+}
+
+.board-shell {
+  max-width: 1180px;
+  margin: -34px auto 0;
+  padding: 0 18px 56px;
+}
+
+/* Week Controller */
+.week-bar {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.week-range-display {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.week-range-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--brand-primary);
+}
+
+.week-range-text {
+  font-size: clamp(1rem, 2.4vw, 1.2rem);
+  font-weight: 800;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.week-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ctrl-btn {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-soft);
+  color: var(--ink-primary);
+  padding: 8px 13px;
+  min-height: 38px;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.ctrl-btn:hover {
+  background: #ffffff;
+  border-color: var(--brand-primary);
+  color: var(--brand-deep);
+}
+
+.ctrl-btn:active { transform: scale(0.97); }
+
+.ctrl-btn.primary {
+  background: var(--brand-deep);
+  border-color: var(--brand-deep);
+  color: #ffffff;
+}
+
+.ctrl-btn.primary:hover {
+  background: #0a523e;
+  color: #ffffff;
+}
+
+.ctrl-btn.copied {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #ffffff;
+}
+
+.week-date-input {
+  height: 38px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-soft);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* KPI Summary Strip */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.summary-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 15px;
+  padding: 13px 15px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.summary-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand-primary);
+}
+
+.summary-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.summary-value {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.summary-sub {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+/* Sections */
+.board-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.board-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  scroll-margin-top: 16px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 15px 20px;
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.section-title-group {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.section-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.section-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 11px;
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.section-body {
+  padding: 18px 20px 20px;
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+  padding: 24px 14px;
+  background: var(--bg-soft);
+  border: 1px dashed rgba(108, 125, 117, 0.3);
+  border-radius: 12px;
+}
+
+.error-banner {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* Calendar Events List */
+.cal-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+.cal-item {
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--ev-color, var(--brand-primary));
+  border-radius: 13px;
+  padding: 13px 14px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cal-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cal-date {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.type-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-soft);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.cal-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.4;
+}
+
+.cal-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 2px;
+  padding-top: 7px;
+  border-top: 1px dashed rgba(108, 125, 117, 0.22);
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+
+.cal-detail-row {
+  display: flex;
+  gap: 6px;
+  line-height: 1.4;
+}
+
+.cal-detail-key {
+  font-weight: 700;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+/* Ministry Cards */
+.ministry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.ministry-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 13px;
+  padding: 13px 14px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ministry-card.is-empty {
+  background: var(--bg-soft);
+  opacity: 0.85;
+}
+
+.ministry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ministry-name {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.status-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.status-chip.ok {
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  border: 1px solid var(--brand-border);
+}
+
+.status-chip.muted {
+  background: var(--slate-soft);
+  color: var(--slate-ink);
+  border: 1px solid #e2e8f0;
+}
+
+.status-chip.warn {
+  background: var(--gold-soft);
+  color: #8a6510;
+  border: 1px solid var(--gold-border);
+}
+
+.status-chip.fellowship {
+  background: var(--coral-soft);
+  color: var(--coral-accent);
+  border: 1px solid var(--coral-border);
+}
+
+.ministry-row {
+  padding-top: 7px;
+  border-top: 1px dashed rgba(108, 125, 117, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ministry-row:first-of-type {
+  padding-top: 0;
+  border-top: none;
+}
+
+.ministry-date {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--brand-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.kv-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.87rem;
+}
+
+.kv-k {
+  color: var(--ink-muted);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.kv-v {
+  color: var(--ink-primary);
+  font-weight: 700;
+  text-align: right;
+  word-break: break-word;
+}
+
+/* Worship Team */
+.worship-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.worship-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 15px 16px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.worship-card.is-closed {
+  background: var(--gold-soft);
+  border-color: var(--gold-border);
+}
+
+.worship-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.worship-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
+.worship-pos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.pos-chip {
+  background: var(--bg-soft);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pos-role {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.pos-person {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+/* Groups Status */
+.group-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.filter-chip {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background: #fff;
+  color: var(--ink-secondary);
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filter-chip.active {
+  background: var(--brand-deep);
+  border-color: var(--brand-deep);
+  color: #fff;
+}
+
+.group-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 12px;
+}
+
+.group-card {
+  border: 1px solid var(--border-subtle);
+  border-top: 4px solid var(--brand-primary);
+  border-radius: 14px;
+  padding: 13px 14px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.group-card.is-fellowship {
+  border-top-color: var(--coral-accent);
+}
+
+.group-card.no-meeting {
+  border-top-color: #cbd5e1;
+  background: var(--bg-soft);
+}
+
+.group-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.group-name-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.group-name {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.group-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.group-meeting-box {
+  background: var(--bg-soft);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.group-topic {
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.35;
+}
+
+.group-sub {
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+
+.board-footer {
+  margin-top: 26px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.6;
+}
+
+@media (max-width: 780px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .board-hero {
+    padding: 22px 14px 52px;
+  }
+  .board-shell {
+    padding: 0 12px 44px;
+  }
+  .week-bar {
+    padding: 13px;
+  }
+  .week-controls {
+    width: 100%;
+  }
+  .ctrl-btn {
+    padding: 7px 11px;
+    font-size: 12.5px;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .week-date-input {
+    width: 100%;
+  }
+  .section-header, .section-body {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .cal-list, .ministry-grid, .group-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .worship-pos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

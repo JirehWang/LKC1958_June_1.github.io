@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>教會佈告欄 · 林口教會</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css?v=20261227_v1">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../supabase/supabase-config.js?v=20261227_board"></script>
+  <script src="../LKC_MinistrySchedule/group-meeting-times.js?v=20261227_v1"></script>
+  <script src="board-core.js?v=20261227_v1"></script>
+</head>
+<body>
+  <header class="board-hero">
+    <div class="hero-inner">
+      <div class="hero-eyebrow">台灣基督長老教會 · 林口教會</div>
+      <h1>教會佈告欄</h1>
+      <p class="hero-subtitle">彙整本週（週一至週日）行事曆、事工排班、敬拜團與各小組聚會狀態</p>
+    </div>
+  </header>
+
+  <main class="board-shell">
+    <section class="week-bar" aria-label="週次切換">
+      <div class="week-range-display">
+        <span id="weekRangeTag" class="week-range-tag">本週（週一至週日）</span>
+        <span id="weekRangeText" class="week-range-text">—</span>
+      </div>
+      <div class="week-controls">
+        <button type="button" id="btnPrevWeek" class="ctrl-btn">‹ 上一週</button>
+        <button type="button" id="btnThisWeek" class="ctrl-btn primary">本週</button>
+        <button type="button" id="btnNextWeek" class="ctrl-btn">下一週 ›</button>
+        <input type="date" id="weekDatePicker" class="week-date-input" aria-label="跳至指定日期所在週次">
+        <button type="button" id="btnCopyDigest" class="ctrl-btn">複製本週公告</button>
+      </div>
+    </section>
+
+    <section class="summary-grid" aria-label="本週摘要">
+      <a href="#secCalendar" class="summary-card">
+        <span class="summary-label">行事曆事項</span>
+        <span id="sumCal" class="summary-value">—</span>
+        <span class="summary-sub">含聚會與講道資訊</span>
+      </a>
+      <a href="#secMinistry" class="summary-card">
+        <span class="summary-label">事工排班</span>
+        <span id="sumMinistry" class="summary-value">—</span>
+        <span id="sumMinistrySub" class="summary-sub">已排班事工頁數</span>
+      </a>
+      <a href="#secWorship" class="summary-card">
+        <span class="summary-label">敬拜團</span>
+        <span id="sumWorship" class="summary-value">—</span>
+        <span id="sumWorshipSub" class="summary-sub">華語／聯合場次</span>
+      </a>
+      <a href="#secGroups" class="summary-card">
+        <span class="summary-label">小組聚會</span>
+        <span id="sumGroup" class="summary-value">—</span>
+        <span id="sumGroupSub" class="summary-sub">本週有排定聚會</span>
+      </a>
+    </section>
+
+    <div class="board-sections">
+      <section id="secCalendar" class="board-section">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-icon" aria-hidden="true">📅</span>
+            <h2 class="section-title">行事曆事項</h2>
+          </div>
+          <span id="calendarBadge" class="section-badge">—</span>
+        </div>
+        <div id="calendarBody" class="section-body">
+          <div class="empty-state">讀取本週資料中…</div>
+        </div>
+      </section>
+
+      <section id="secMinistry" class="board-section">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-icon" aria-hidden="true">🧩</span>
+            <h2 class="section-title">事工排班（事工型模板）</h2>
+          </div>
+          <span id="ministryBadge" class="section-badge">—</span>
+        </div>
+        <div id="ministryBody" class="section-body">
+          <div class="empty-state">讀取本週資料中…</div>
+        </div>
+      </section>
+
+      <section id="secWorship" class="board-section">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-icon" aria-hidden="true">🎵</span>
+            <h2 class="section-title">敬拜團服事</h2>
+          </div>
+          <span id="worshipBadge" class="section-badge">—</span>
+        </div>
+        <div id="worshipBody" class="section-body">
+          <div class="empty-state">讀取本週資料中…</div>
+        </div>
+      </section>
+
+      <section id="secGroups" class="board-section">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-icon" aria-hidden="true">🌿</span>
+            <h2 class="section-title">各小組／團契聚會狀態</h2>
+          </div>
+          <span id="groupsBadge" class="section-badge">—</span>
+        </div>
+        <div id="groupsBody" class="section-body">
+          <div class="empty-state">讀取本週資料中…</div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="board-footer">
+      <div>此頁面為單向唯讀佈告欄，即時讀取行事曆、事工、敬拜團與小組系統公開資料。</div>
+      <div id="lastUpdatedText"></div>
+    </footer>
+  </main>
+
+  <script src="app.js?v=20261227_v1"></script>
+</body>
+</html>

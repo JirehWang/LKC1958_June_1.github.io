@@ -1,0 +1,434 @@
+// 教會佈告欄核心純函式（週一～週日計算、資料聚合與 XSS 防護）
+(function(root) {
+  const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+
+  function escapeHtml(value) {
+    return String(value === null || value === undefined ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function parseYMD(value) {
+    const m = String(value || '').trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (!m) return null;
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    const dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+    return dt;
+  }
+
+  function formatYMD(dateObj) {
+    const d = dateObj instanceof Date ? dateObj : parseYMD(dateObj);
+    if (!d) return '';
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function formatDisplayDate(ymd) {
+    const d = parseYMD(ymd);
+    if (!d) return String(ymd || '');
+    return `${d.getMonth() + 1}/${d.getDate()}（${WEEKDAYS[d.getDay()]}）`;
+  }
+
+  function formatRangeLabel(startYmd, endYmd) {
+    const s = parseYMD(startYmd);
+    const e = parseYMD(endYmd);
+    if (!s || !e) return '';
+    const sameYear = s.getFullYear() === e.getFullYear();
+    const sStr = `${s.getFullYear()}/${String(s.getMonth() + 1).padStart(2, '0')}/${String(s.getDate()).padStart(2, '0')}（一）`;
+    const eStr = sameYear
+      ? `${String(e.getMonth() + 1).padStart(2, '0')}/${String(e.getDate()).padStart(2, '0')}（日）`
+      : `${e.getFullYear()}/${String(e.getMonth() + 1).padStart(2, '0')}/${String(e.getDate()).padStart(2, '0')}（日）`;
+    return `${sStr} — ${eStr}`;
+  }
+
+  // 以週一為起始、週日為結束（若傳入週日，則屬於該週日結束的那一週）
+  function getWeekBounds(input) {
+    const base = input instanceof Date
+      ? new Date(input.getFullYear(), input.getMonth(), input.getDate())
+      : (parseYMD(input) || (() => {
+          const now = new Date();
+          return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        })());
+    const dow = base.getDay(); // 0=日, 1=一, ..., 6=六
+    const diffToMonday = dow === 0 ? -6 : 1 - dow;
+    const monday = new Date(base.getFullYear(), base.getMonth(), base.getDate() + diffToMonday);
+    const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+      days.push(formatYMD(d));
+    }
+    const start = formatYMD(monday);
+    const end = formatYMD(sunday);
+    return { start, end, days, label: formatRangeLabel(start, end) };
+  }
+
+  function shiftWeek(dateOrYmd, deltaWeeks) {
+    const bounds = getWeekBounds(dateOrYmd);
+    const monday = parseYMD(bounds.start);
+    const shifted = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + (deltaWeeks * 7));
+    return getWeekBounds(shifted);
+  }
+
+  function isInRange(ymd, start, end) {
+    const s = String(ymd || '').slice(0, 10);
+    return Boolean(s && s >= start && s <= end);
+  }
+
+  function normalizeCalendarEvents(events, types, fields, values, start, end) {
+    const typeById = new Map();
+    (types || []).forEach(t => { if (t && t.type_id) typeById.set(t.type_id, t); });
+
+    const fieldById = new Map();
+    (fields || []).forEach(f => { if (f && f.field_id && f.name) fieldById.set(f.field_id, f.name); });
+
+    const valuesByEvent = new Map();
+    (values || []).forEach(v => {
+      if (!v || !v.event_id) return;
+      if (!valuesByEvent.has(v.event_id)) valuesByEvent.set(v.event_id, {});
+      const fName = fieldById.get(v.field_id);
+      if (fName) valuesByEvent.get(v.event_id)[fName] = String(v.value || '').trim();
+    });
+
+    return (events || [])
+      .filter(e => e && isInRange(e.date, start, end))
+      .map(e => {
+        const type = typeById.get(e.type_id) || {};
+        const parent = type.parent_type_id ? (typeById.get(type.parent_type_id) || null) : null;
+        const typeName = type.name || '';
+        const typeFullName = parent ? `${parent.name} · ${typeName}` : typeName;
+        const detailMap = Object.assign({}, valuesByEvent.get(e.event_id) || {});
+        if (e.field_values && typeof e.field_values === 'object') {
+          Object.entries(e.field_values).forEach(([fid, val]) => {
+            const fName = fieldById.get(fid);
+            const txt = String(val || '').trim();
+            if (fName && txt && !detailMap[fName]) detailMap[fName] = txt;
+          });
+        }
+        const details = Object.entries(detailMap)
+          .filter(([k, v]) => v && !(k === '聚會名稱' && v === e.title))
+          .map(([label, value]) => ({ label, value }));
+
+        return {
+          eventId: e.event_id,
+          date: String(e.date).slice(0, 10),
+          title: String(e.title || typeName || '教會事項').trim(),
+          typeName,
+          typeFullName: typeFullName || '一般事項',
+          icon: type.icon || (parent && parent.icon) || '📌',
+          color: type.color || (parent && parent.color) || '#059669',
+          isSermon: Boolean(parent && String(parent.name || '').includes('講道')),
+          detailMap,
+          details
+        };
+      })
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.isSermon ? 1 : 0) - (b.isSermon ? 1 : 0) || a.title.localeCompare(b.title));
+  }
+
+  function buildMinistrySections(pages, fields, schedules, start, end) {
+    const ministryPages = (pages || [])
+      .filter(p => p && p.template_type === 'ministry' && p.status !== '停用' && p.status !== '隱藏')
+      .sort((a, b) => a.page_name.localeCompare(b.page_name, 'zh-Hant'));
+
+    const enabledFieldsByPage = new Map();
+    (fields || []).forEach(f => {
+      if (!f || !f.page_name || f.enabled === false) return;
+      if (!enabledFieldsByPage.has(f.page_name)) enabledFieldsByPage.set(f.page_name, []);
+      enabledFieldsByPage.get(f.page_name).push({
+        name: f.field_name,
+        sortOrder: Number(f.sort_order) || 0
+      });
+    });
+    enabledFieldsByPage.forEach(list => list.sort((a, b) => a.sortOrder - b.sortOrder));
+
+    const schedByPage = new Map();
+    (schedules || []).forEach(s => {
+      if (!s || !isInRange(s.date, start, end)) return;
+      if (!schedByPage.has(s.page_name)) schedByPage.set(s.page_name, []);
+      schedByPage.get(s.page_name).push(s);
+    });
+
+    const items = ministryPages.map(p => {
+      const allowedFields = (enabledFieldsByPage.get(p.page_name) || []).map(f => f.name);
+      const rows = (schedByPage.get(p.page_name) || [])
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+        .map(row => {
+          const assignments = row.assignments || {};
+          const keys = allowedFields.length > 0 ? allowedFields : Object.keys(assignments);
+          const entries = keys
+            .filter(k => k && k !== '日期')
+            .map(k => ({ role: k, value: String(assignments[k] || '').trim() }))
+            .filter(item => item.value && item.value !== '-');
+          return {
+            date: String(row.date).slice(0, 10),
+            entries
+          };
+        })
+        .filter(row => row.entries.length > 0);
+
+      return {
+        pageName: p.page_name,
+        hasSchedule: rows.length > 0,
+        rows
+      };
+    });
+
+    return {
+      total: items.length,
+      scheduledCount: items.filter(i => i.hasSchedule).length,
+      items
+    };
+  }
+
+  const WORSHIP_ROLE_ORDER = [
+    '主領', 'Leader',
+    '配唱1', '配唱2', '配唱3', 'Vocal', 'H. Vocal',
+    'Keyboard', 'E. Piano', '吉他', 'Guitar', 'BASS', '鼓', 'Drum',
+    '音控', 'P.A.', '投影', 'Slide', '其它', '其他樂器支援'
+  ];
+
+  function buildWorshipCards(rows, start, end) {
+    return (rows || [])
+      .filter(r => r && isInRange(r.date, start, end))
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+      .map(r => {
+        const posObj = r.positions_assignment && typeof r.positions_assignment === 'object'
+          ? r.positions_assignment
+          : {};
+        const status = String(posObj['狀態'] || '').trim();
+        const isClosed = status === '停開';
+        const seen = new Set();
+        const positions = [];
+
+        WORSHIP_ROLE_ORDER.forEach(key => {
+          if (seen.has(key) || !Object.prototype.hasOwnProperty.call(posObj, key)) return;
+          seen.add(key);
+          const val = String(posObj[key] || '').trim();
+          if (val) positions.push({ role: key, person: val });
+        });
+        Object.keys(posObj).forEach(key => {
+          if (seen.has(key) || key === '狀態') return;
+          const val = String(posObj[key] || '').trim();
+          if (val) positions.push({ role: key, person: val });
+        });
+
+        return {
+          date: String(r.date).slice(0, 10),
+          meetingName: String(r.meeting_name || '').trim(),
+          meetingCategory: String(r.meeting_category || '').trim(),
+          preacher: String(r.preacher || '').trim(),
+          topic: String(r.topic || '').trim(),
+          scripture: String(r.scripture || '').trim(),
+          songs: String(r.songs || '').trim(),
+          status: status || (positions.length > 0 ? '正常' : ''),
+          isClosed,
+          positions
+        };
+      });
+  }
+
+  function resolveSermonForGroupRow(assignments, sermonEvents) {
+    const rawLink = assignments ? assignments['套用講道'] : '';
+    const linkStr = String(rawLink || '').trim();
+    if (!linkStr || linkStr === 'N' || linkStr.toUpperCase() === 'FALSE' || linkStr === '0') {
+      return {
+        topic: String((assignments && (assignments['主題'] || assignments['聚會名稱'])) || '').trim(),
+        scripture: String((assignments && assignments['經文']) || '').trim()
+      };
+    }
+    const targetTypes = (linkStr === 'Y' || linkStr.toUpperCase() === 'TRUE' || linkStr === '1')
+      ? ['華語', '聯合']
+      : linkStr.split('/').map(s => s.trim()).filter(Boolean);
+
+    let match = null;
+    for (const t of targetTypes) {
+      match = (sermonEvents || []).find(ev => ev.isSermon && ev.typeName && ev.typeName.includes(t));
+      if (match) break;
+    }
+    if (!match) {
+      return {
+        topic: String((assignments && assignments['主題']) || '主日講道信息').trim(),
+        scripture: String((assignments && assignments['經文']) || '').trim()
+      };
+    }
+    return {
+      topic: String(match.detailMap['講題'] || match.detailMap['主題'] || match.title || '主日講道信息').trim(),
+      scripture: String(match.detailMap['經文'] || '').trim()
+    };
+  }
+
+  function buildGroupStatuses(groups, pages, schedules, attendanceRecords, weekCalendarEvents, meetingTimesApi, start, end) {
+    const excludedKeys = new Set([
+      '日期', '分頁名稱', '模板類型', '聚會名稱', '聚會類別',
+      '地點', '經文', '主題', '講道連動', '套用講道', '聚會時間'
+    ]);
+
+    const gatheringStatusByName = new Map();
+    (pages || []).forEach(p => {
+      if (p && p.page_name && p.template_type === 'gathering') {
+        gatheringStatusByName.set(p.page_name, p.status || '顯示');
+      }
+    });
+
+    const activeNames = [];
+    const seen = new Set();
+    (groups || []).forEach(g => {
+      if (!g || !g.name || g.status === '隱藏' || g.status === '停用') return;
+      if (gatheringStatusByName.get(g.name) === '停用' || gatheringStatusByName.get(g.name) === '隱藏') return;
+      if (!seen.has(g.name)) {
+        seen.add(g.name);
+        activeNames.push(g.name);
+      }
+    });
+    activeNames.sort((a, b) => {
+      const ta = meetingTimesApi && meetingTimesApi.lookup(a);
+      const tb = meetingTimesApi && meetingTimesApi.lookup(b);
+      const da = ta ? ta.dayOrder : 9;
+      const db = tb ? tb.dayOrder : 9;
+      if (da !== db) return da - db;
+      return a.localeCompare(b, 'zh-Hant');
+    });
+
+    const schedByGroup = new Map();
+    (schedules || []).forEach(s => {
+      if (!s || !isInRange(s.date, start, end)) return;
+      if (!schedByGroup.has(s.page_name)) schedByGroup.set(s.page_name, []);
+      schedByGroup.get(s.page_name).push(s);
+    });
+
+    const attendedByGroup = new Set();
+    (attendanceRecords || []).forEach(r => {
+      if (r && r.group_name && isInRange(r.date, start, end)) {
+        attendedByGroup.add(r.group_name);
+      }
+    });
+
+    const items = activeNames.map(groupName => {
+      const fixed = meetingTimesApi ? meetingTimesApi.lookup(groupName) : null;
+      const rows = (schedByGroup.get(groupName) || []).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const meetings = rows.map(row => {
+        const a = row.assignments || {};
+        const resolved = resolveSermonForGroupRow(a, weekCalendarEvents);
+        const overrideTime = String(a['聚會時間'] || '').trim();
+        const timeText = overrideTime && overrideTime !== '-'
+          ? overrideTime
+          : (fixed ? fixed.timeText : '');
+        const duties = Object.keys(a)
+          .filter(k => !excludedKeys.has(k) && a[k] && String(a[k]).trim() && String(a[k]).trim() !== '-')
+          .map(k => ({ role: k, value: String(a[k]).trim() }));
+        return {
+          date: String(row.date).slice(0, 10),
+          timeText,
+          location: String(a['地點'] || '').trim(),
+          topic: resolved.topic || (groupName.includes('團契') ? '團契聚會' : '小組聚會'),
+          scripture: resolved.scripture,
+          duties
+        };
+      });
+
+      return {
+        groupName,
+        isFellowship: groupName.includes('團契'),
+        hasMeeting: meetings.length > 0,
+        hasAttendance: attendedByGroup.has(groupName),
+        fixedTimeHint: fixed
+          ? (fixed.frequencyNote ? `${fixed.frequencyNote} ${fixed.timeText}` : `${fixed.dayLabel} ${fixed.timeText}`)
+          : '',
+        meetings
+      };
+    });
+
+    return {
+      total: items.length,
+      activeCount: items.filter(i => i.hasMeeting).length,
+      attendedCount: items.filter(i => i.hasAttendance).length,
+      items
+    };
+  }
+
+  function buildPlainTextDigest(bounds, data) {
+    const lines = [`📢【林口教會 本週佈告欄】`, `📅 ${bounds.label}`, ''];
+
+    lines.push('【一、行事曆事項】');
+    if (data.calendar.length === 0) {
+      lines.push('• 本週無特別登記事項');
+    } else {
+      data.calendar.forEach(ev => {
+        lines.push(`• ${formatDisplayDate(ev.date)} ${ev.title}（${ev.typeFullName}）`);
+      });
+    }
+    lines.push('');
+
+    lines.push('【二、主日事工排班】');
+    const schedMins = data.ministry.items.filter(i => i.hasSchedule);
+    if (schedMins.length === 0) {
+      lines.push('• 本週尚未登錄事工排班');
+    } else {
+      schedMins.forEach(item => {
+        item.rows.forEach(row => {
+          const text = row.entries.map(e => `${e.role}：${e.value}`).join('、');
+          lines.push(`• ${item.pageName}（${formatDisplayDate(row.date)}）：${text}`);
+        });
+      });
+    }
+    lines.push('');
+
+    lines.push('【三、敬拜團服事】');
+    if (data.worship.length === 0) {
+      lines.push('• 本週尚未排定敬拜團');
+    } else {
+      data.worship.forEach(w => {
+        if (w.isClosed) {
+          lines.push(`• ${formatDisplayDate(w.date)} ${w.meetingName || w.meetingCategory || '主日'}：停開`);
+        } else {
+          const posText = w.positions.map(p => `${p.role}：${p.person}`).join('、');
+          lines.push(`• ${formatDisplayDate(w.date)} ${w.meetingName || w.meetingCategory || '主日'}：${posText || '尚未指定崗位'}`);
+        }
+      });
+    }
+    lines.push('');
+
+    lines.push(`【四、小組聚會狀況（有聚會 ${data.groups.activeCount} / ${data.groups.total}）】`);
+    data.groups.items.forEach(g => {
+      if (g.hasMeeting) {
+        g.meetings.forEach(m => {
+          lines.push(`• ✅ ${g.groupName}｜${formatDisplayDate(m.date)}${m.timeText ? ' ' + m.timeText : ''}｜${m.topic}`);
+        });
+      } else {
+        lines.push(`• ⏸️ ${g.groupName}｜本週無排定聚會`);
+      }
+    });
+
+    return lines.join('\n');
+  }
+
+  const api = {
+    WEEKDAYS,
+    escapeHtml,
+    parseYMD,
+    formatYMD,
+    formatDisplayDate,
+    formatRangeLabel,
+    getWeekBounds,
+    shiftWeek,
+    isInRange,
+    normalizeCalendarEvents,
+    buildMinistrySections,
+    buildWorshipCards,
+    resolveSermonForGroupRow,
+    buildGroupStatuses,
+    buildPlainTextDigest
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+  if (root) {
+    root.ChurchBoardCore = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

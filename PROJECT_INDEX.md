@@ -63,6 +63,7 @@
 |---|---|---|
 | `apps/LKC_CarolSinging/` | 報佳音歌詞同步投影（Supabase Realtime） | `index.html`、`host.html`、`karaoke.html`、`slides.js`、`README.md`。 |
 | `apps/LKC_ChildrenAttendance/` | 兒童主日出席點名 | `index.html`、`attendance.html` / `attendance.js`、`members.html`、`STATS.html` / `STATS.js`、`api.js`、`config.js`。 |
+| `apps/LKC_ChurchBoard/` | 教會週佈告欄（單向唯讀，週一至週日彙整行事曆、事工、敬拜團與小組狀態） | `index.html`、`style.css`、`board-core.js`、`app.js`；單元測試在 `tests/church-board-core.test.js`。 |
 | `apps/LKC_ChurchERP/` | 教會幹事的系統入口與 Dashboard | `index.html`、`dashboard.html` / `dashboard.js` / `dashboard.css`。此處主要負責導向其他系統，業務功能仍在各子系統。 |
 | `apps/LKC_FloorModel/` | 場地／空間樓層模型檢視頁 | `index.html`。 |
 | `apps/LKC_Group/` | 小組點名、名單、統計與管理 | `index.html` / `index.js`、`group.html` / `group.js`、`manage.html` / `manage.js`、`stats.html` / `stats.js`、`Core.gs`、`GroupCore.gs`、`group-supabase.js`。 |
