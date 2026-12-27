@@ -76,6 +76,8 @@
 ### 4. 統計與趨勢圖表
 * `STATS.html` / `STATS.js`：出席統計查詢與 CSV 匯出頁面。
 * 統計的「名單過濾基準」可選 `會友名單` 或 `會員名單`；切換 `#baseSheetSource` 會直接觸發 `fetchStatsData()` 重新查詢。Supabase 熱路徑 `attendance-supabase.js` 在 `baseSheet === '會員名單'` 時改讀 `public.official_members`（以 `uid` 關聯 `church_members` 性別／小組），並將單日與區間的 `presentCount`、`presentMale`、`presentFemale`、`avgCount` 摘要人數以 `eligibleUids` 過濾，與 GAS `ReportService.js` 契約一致；`getAttendanceTrend` 亦以 `public.official_members` 為正式會員來源。
+* **正式會員六大類出席狀況**：選擇 `會員名單` 時，Supabase `attendance-supabase.js` 與 GAS `ReportService.js` 會在 `details` 每筆回傳 `categoryCode`／`categoryName`。`STATS.html` / `STATS.js` 會顯示「正式會員六大類出席狀況」面板（`全部` + `CAT_1`～`CAT_6` 各類人數、男／女、出席率與無編號提示），點選類別即可篩選下方清單，表格亦會加上 `類別` 欄位；單日檢視在無 UID 列顯示「無編號」。
+* **所見即所得 CSV 匯出**：`exportToCSV()` 依目前螢幕顯示的清單匯出（同步套用名單基準、六大類篩選、出席率門檻與姓名搜尋），並進行標準 CSV 跳脫；選擇 `會員名單` 時，匯出內容會一併包含六大類統計摘要與 `會員類別` 欄位。
 * `Chart.html`：利用 `Chart.js` 繪製出席趨勢分析圖表（折線圖/長條圖）。
 
 ---

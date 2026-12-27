@@ -90,6 +90,14 @@ test('getAttendanceStats (single) filters details and summary counts by official
     res.details.map(x => x.name),
     ['正式會員甲', '不在主檔會員丙', '未陪餐丁']
   );
+  assert.deepEqual(
+    res.details.map(x => [x.categoryCode, x.categoryName]),
+    [
+      ['CAT_1', '1. 應到會員'],
+      ['CAT_4', '4. 外出會員(籍在人不在)'],
+      ['CAT_5', '5. 未陪餐會員']
+    ]
+  );
   assert.equal(res.details[0].inGroup, true);
   assert.equal(res.details[2].attended, false);
 });
@@ -126,6 +134,10 @@ test('getAttendanceStats (range) scopes averages and gender counts to official_m
   assert.equal(res.presentFemale, 0);
   assert.equal(res.avgCount, 2, 'avgCount=(2 正式會員人次 + 2 新朋友)/2');
   assert.equal(res.details.length, 2);
+  assert.deepEqual(
+    res.details.map(x => x.categoryCode),
+    ['CAT_1', 'CAT_6']
+  );
 });
 
 test('getOfficialMembers reads public.official_members with full schema', async () => {
@@ -361,4 +373,177 @@ test('members.html exposes official member add button, status filter, quick disa
   assert.match(html, /id="officialMemberNameSuggestions"/);
   assert.match(html, /function toggleOfficialMemberActive\(/);
   assert.doesNotMatch(html, /deleteOfficialMember/);
+});
+
+test('STATS.js builds six-category summary and exports only the currently displayed rows', () => {
+  const vm = require('node:vm');
+  const statsPath = path.join(__dirname, '..', 'apps', 'LKC_SundayserviceAttendance', 'STATS.js');
+  const statsSrc = fs.readFileSync(statsPath, 'utf8');
+
+  const elements = {};
+  const makeEl = (id, value = '') => ({
+    id,
+    value,
+    innerText: '',
+    innerHTML: '',
+    style: { display: '' },
+    disabled: false,
+    options: [],
+    add() {},
+    querySelectorAll() { return []; },
+    querySelector() { return null; },
+    appendChild() {},
+    setAttribute() {}
+  });
+  [
+    'statsStart', 'statsEnd', 'statsSingleDate', 'statsCategorySelect', 'statsGroupSelect',
+    'baseSheetSource', 'threshold', 'statsNameSearch', 'statsNameClearBtn', 'statsTableBody',
+    'tableHeaderRow', 'officialCategoryPanel', 'trendAnalysisRow', 'lblMainStat', 'valMainStat',
+    'valMemberStat', 'valMemberMale', 'valMemberFemale', 'valNewFriendStat', 'valNfMale', 'valNfFemale'
+  ].forEach(id => { elements[id] = makeEl(id); });
+  elements.baseSheetSource.value = '會員名單';
+  elements.statsStart.value = '2026-12-01';
+  elements.statsEnd.value = '2026-12-27';
+  elements.statsSingleDate.value = '2026-12-20';
+  elements.threshold.value = '100';
+
+  const context = {
+    console,
+    Date,
+    Number,
+    String,
+    Array,
+    Object,
+    Math,
+    Boolean,
+    Set,
+    Map,
+    RegExp,
+    parseInt,
+    isNaN,
+    window: {},
+    document: {
+      getElementById: (id) => elements[id] || null,
+      querySelector: () => null,
+      createElement: (tag) => makeEl(tag),
+      addEventListener: () => {},
+      body: { appendChild() {}, removeChild() {} }
+    },
+    google: {
+      script: {
+        run: {
+          withFailureHandler() { return this; },
+          withSuccessHandler() { return this; },
+          getGroupConfig() {}
+        }
+      }
+    }
+  };
+  vm.createContext(context);
+  vm.runInContext(statsSrc, context, { filename: statsPath });
+
+  // Range mode test with 6-category summary + filtering
+  const rangeData = {
+    presentCount: 2,
+    newFriends: 1,
+    nfMale: 1,
+    nfFemale: 0,
+    presentMale: 1,
+    presentFemale: 1,
+    avgCount: 3,
+    validDays: 2,
+    details: [
+      { name: '應到甲', gender: '男', uid: 'LK00001', count: 2, rate: 100, inGroup: true, categoryCode: 'CAT_1', categoryName: '1. 應到會員' },
+      { name: '應到乙', gender: '女', uid: 'LK00002', count: 1, rate: 50, inGroup: false, categoryCode: 'CAT_1', categoryName: '1. 應到會員' },
+      { name: '外出丙', gender: '女', uid: 'LK00003', count: 0, rate: 0, inGroup: false, categoryCode: 'CAT_4', categoryName: '4. 外出會員(籍在人不在)' },
+      { name: '未陪餐丁', gender: '', uid: '', count: 0, rate: 0, inGroup: false, categoryCode: 'CAT_5', categoryName: '5. 未陪餐會員' }
+    ]
+  };
+  context.currentStatsData = rangeData;
+  context.currentMode = 'range';
+  context.activeTab = '華語';
+  context.renderStatsTable(rangeData);
+
+  assert.equal(context.currentCategorySummary.all.total, 4);
+  assert.equal(context.currentCategorySummary.categories.length, 6);
+  const cat1 = context.currentCategorySummary.categories.find(c => c.code === 'CAT_1');
+  const cat5 = context.currentCategorySummary.categories.find(c => c.code === 'CAT_5');
+  assert.equal(cat1.total, 2);
+  assert.equal(cat1.avgPresent, 1.5);
+  assert.equal(cat1.rate, 75);
+  assert.equal(cat5.total, 1);
+  assert.equal(cat5.withUid, 0);
+  assert.match(elements.officialCategoryPanel.innerHTML, /正式會員六大類出席狀況/);
+  assert.match(elements.officialCategoryPanel.innerHTML, /無編號 1/);
+
+  // Filter by CAT_1 + threshold 60 -> only 應到乙 should remain in export
+  elements.threshold.value = '60';
+  context.selectOfficialCategory('CAT_1');
+  const rowsFiltered = context.buildStatsExportRows();
+  const headerIdx = rowsFiltered.findIndex(r => r[0] === '會員類別');
+  assert.notEqual(headerIdx, -1, '會員名單匯出應包含會員類別欄位');
+  const detailRows = JSON.parse(JSON.stringify(rowsFiltered.slice(headerIdx + 1)));
+  assert.deepEqual(detailRows, [
+    ['1. 應到會員', '應到乙', '女', '否', 1, '50%']
+  ]);
+
+  // Search filter also applies to exported list
+  elements.threshold.value = '100';
+  context.selectOfficialCategory('ALL');
+  elements.statsNameSearch.value = '未陪餐';
+  const rowsSearched = context.buildStatsExportRows();
+  const searchHeaderIdx = rowsSearched.findIndex(r => r[0] === '會員類別');
+  assert.deepEqual(JSON.parse(JSON.stringify(rowsSearched.slice(searchHeaderIdx + 1))), [
+    ['5. 未陪餐會員', '未陪餐丁', '', '否', 0, '0%']
+  ]);
+
+  // Single mode test
+  elements.statsNameSearch.value = '';
+  context.currentMode = 'single';
+  const singleData = {
+    presentCount: 1,
+    newFriends: 0,
+    nfMale: 0,
+    nfFemale: 0,
+    presentMale: 1,
+    presentFemale: 0,
+    details: [
+      { name: '應到甲', gender: '男', uid: 'LK00001', count: 1, attended: true, rate: 0, inGroup: true, categoryCode: 'CAT_1', categoryName: '1. 應到會員' },
+      { name: '未陪餐丁', gender: '', uid: '', count: 0, attended: false, rate: 0, inGroup: false, categoryCode: 'CAT_5', categoryName: '5. 未陪餐會員' }
+    ]
+  };
+  context.currentStatsData = singleData;
+  context.renderStatsTable(singleData);
+  const singleExport = context.buildStatsExportRows();
+  const singleHeaderIdx = singleExport.findIndex(r => r[0] === '會員類別');
+  assert.deepEqual(JSON.parse(JSON.stringify(singleExport.slice(singleHeaderIdx + 1))), [
+    ['1. 應到會員', '應到甲', '男', '是', '出席', ''],
+    ['5. 未陪餐會員', '未陪餐丁', '', '否', '缺席', '無編號']
+  ]);
+
+  // Switching back to 會友名單 hides category panel and omits category column in export
+  elements.baseSheetSource.value = '會友名單';
+  elements.threshold.value = '80';
+  context.currentMode = 'range';
+  context.currentStatsData = {
+    presentCount: 1,
+    newFriends: 0,
+    nfMale: 0,
+    nfFemale: 0,
+    presentMale: 1,
+    presentFemale: 0,
+    avgCount: 1,
+    validDays: 2,
+    details: [
+      { name: '一般甲', gender: '男', uid: 'LK00010', count: 2, rate: 100, inGroup: true },
+      { name: '一般乙', gender: '女', uid: 'LK00011', count: 1, rate: 50, inGroup: false }
+    ]
+  };
+  context.renderStatsTable(context.currentStatsData);
+  assert.equal(elements.officialCategoryPanel.style.display, 'none');
+  const generalExport = context.buildStatsExportRows();
+  const generalHeaderIdx = generalExport.findIndex(r => r[0] === '姓名');
+  assert.deepEqual(JSON.parse(JSON.stringify(generalExport.slice(generalHeaderIdx + 1))), [
+    ['一般乙', '女', '否', 1, '50%']
+  ]);
 });

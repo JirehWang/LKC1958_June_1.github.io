@@ -84,8 +84,8 @@ sequenceDiagram
 
 - Supabase 新增獨立表 `public.official_members`（DDL：`supabase/official_members.sql`），完整對應 Google Sheets `會員名單` 6 大類和會名單（含無 UID 的 `CAT_5`/`CAT_6` 未陪餐會員與不在 `church_members` 主檔的 `CAT_3`/`CAT_4` 會員）。
 - RLS 僅開放 `anon`/`authenticated` `SELECT`；前端透過 `lkc-write-proxy`（`official_members`: `insert` / `update` / `upsert`，不開放硬刪除）進行新增、變更類別與停用／啟用，寫入時一併同步 `church_members.is_official_member`、`official_category` 與 `official_updated_at`（不覆寫 `updated_at`）並背景備份至 GAS（`Core.js` 已補齊 `getOfficialMembers`、`saveOfficialMember`、`syncOfficialMemberUIDs` 路由）。
-- `apps/LKC_SundayserviceAttendance/attendance-supabase.js` 的 `getOfficialMembers`、`saveOfficialMember`、`syncOfficialMemberUIDs`、`getAttendanceStats`（`baseSheet='會員名單'`）與 `getAttendanceTrend`（`baseSheet='會員名單'`）統一以 `public.official_members` 為來源（性別與小組由 `church_members`／`group_members` 關聯補齊），且統計摘要人數依基準名單 `eligibleUids` 過濾。
-- `apps/LKC_SundayserviceAttendance/STATS.html` 的 `#baseSheetSource` 已補上 `onchange="fetchStatsData()"`，切換名單基準時即時重查。
+- `apps/LKC_SundayserviceAttendance/attendance-supabase.js` 的 `getOfficialMembers`、`saveOfficialMember`、`syncOfficialMemberUIDs`、`getAttendanceStats`（`baseSheet='會員名單'`）與 `getAttendanceTrend`（`baseSheet='會員名單'`）統一以 `public.official_members` 為來源（性別與小組由 `church_members`／`group_members` 關聯補齊），且統計摘要人數依基準名單 `eligibleUids` 過濾；`getAttendanceStats` 在 `會員名單` 基準下（含 GAS `ReportService.js` 冷端／備援路徑）會額外回傳 `categoryCode`／`categoryName`。
+- `apps/LKC_SundayserviceAttendance/STATS.html` 的 `#baseSheetSource` 已補上 `onchange="fetchStatsData()"`，切換名單基準時即時重查；選擇 `會員名單` 時顯示「正式會員六大類出席狀況」卡片面板（支援點選類別篩選清單），表格新增 `類別` 欄，`exportToCSV()` 依目前螢幕顯示清單匯出。
 - `apps/LKC_SundayserviceAttendance/members.html` 的「和會獨立會員名單」支援「➕ 新增正式會員」（可從會友 `datalist` 選取或手動輸入）、6 大類選擇、啟用／停用狀態篩選與每列快速停用／啟用（採軟停用，不提供刪除）。
 
 ## 管理入口快取維護流程（2026-07）

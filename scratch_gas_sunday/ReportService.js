@@ -91,6 +91,16 @@ function _getStatsMemberRows(ss, baseSheetName) {
   const genderIdx = findHeader(['性別']);
   const uidIdx = findHeader(['系統編號', '會友編號']);
   const excludeIdx = findHeader(['不列入統計']);
+  const categoryCodeIdx = baseSheetName === '會員名單' ? findHeader(['類別代碼']) : -1;
+  const categoryNameIdx = baseSheetName === '會員名單' ? findHeader(['類別名稱']) : -1;
+  const officialCategoryNames = {
+    CAT_1: '1. 應到會員',
+    CAT_2: '2. 準會員',
+    CAT_3: '3. 在外教派聚會',
+    CAT_4: '4. 外出會員(籍在人不在)',
+    CAT_5: '5. 未陪餐會員',
+    CAT_6: '6. 未陪餐籍在人不在'
+  };
   const lookups = getMemberLookups() || {};
   const nameToUid = lookups.n2u || {};
   const uidToGender = lookups.u2g || {};
@@ -102,7 +112,14 @@ function _getStatsMemberRows(ss, baseSheetName) {
     const gender = String(genderIdx !== -1 ? row[genderIdx] || '' : (uidToGender[uid] || '')).trim();
     const excludeValue = excludeIdx !== -1 ? row[excludeIdx] : false;
     const isExcluded = excludeValue === true || String(excludeValue).toUpperCase() === 'TRUE';
-    return { name, gender, uid, isExcluded };
+    const member = { name, gender, uid, isExcluded };
+    if (baseSheetName === '會員名單') {
+      const categoryCode = String(categoryCodeIdx !== -1 ? row[categoryCodeIdx] || '' : '').trim();
+      const categoryName = String(categoryNameIdx !== -1 ? row[categoryNameIdx] || '' : (officialCategoryNames[categoryCode] || categoryCode)).trim();
+      member.categoryCode = categoryCode;
+      member.categoryName = categoryName;
+    }
+    return member;
   }).filter(member => member.name);
 }
 
@@ -165,7 +182,12 @@ function _getSingleDayStats(ss, type, dateStr, baseSheetName) {
   members.forEach(member => {
     const attended = !!member.uid && presentUidSet.has(member.uid);
     if (!member.isExcluded || attended) {
-      result.details.push({ name: member.name, gender: member.gender, uid: member.uid, count: attended ? 1 : 0, attended, rate: 0 });
+      const row = { name: member.name, gender: member.gender, uid: member.uid, count: attended ? 1 : 0, attended, rate: 0 };
+      if (baseSheetName === '會員名單') {
+        row.categoryCode = member.categoryCode || '';
+        row.categoryName = member.categoryName || '';
+      }
+      result.details.push(row);
     }
   });
   result.details.sort((a, b) => (b.attended ? 1 : 0) - (a.attended ? 1 : 0));
@@ -219,7 +241,12 @@ function _getRangeStats(ss, type, startStr, endStr, baseSheetName) {
   members.forEach(member => {
     if (!member.isExcluded) {
       const count = (member.uid && attendanceMap[member.uid]) || 0;
-      result.details.push({ name: member.name, gender: member.gender, uid: member.uid, count, rate: validDays > 0 ? Math.round((count / validDays) * 100) : 0 });
+      const row = { name: member.name, gender: member.gender, uid: member.uid, count, rate: validDays > 0 ? Math.round((count / validDays) * 100) : 0 };
+      if (baseSheetName === '會員名單') {
+        row.categoryCode = member.categoryCode || '';
+        row.categoryName = member.categoryName || '';
+      }
+      result.details.push(row);
     }
   });
   result.details.sort((a, b) => b.rate - a.rate);
@@ -274,7 +301,12 @@ function _getCombinedRangeStats(ss, startStr, endStr, baseSheetName, targetTypes
     if (!member.isExcluded) {
       const count = (member.uid && memberDatesMap[member.uid]) ? memberDatesMap[member.uid].size : 0;
       sumAttendance += count;
-      details.push({ name: member.name, gender: member.gender, uid: member.uid, count, rate: validDays > 0 ? Math.round((count / validDays) * 100) : 0 });
+      const row = { name: member.name, gender: member.gender, uid: member.uid, count, rate: validDays > 0 ? Math.round((count / validDays) * 100) : 0 };
+      if (baseSheetName === '會員名單') {
+        row.categoryCode = member.categoryCode || '';
+        row.categoryName = member.categoryName || '';
+      }
+      details.push(row);
     }
   });
   details.sort((a, b) => b.rate - a.rate);
@@ -334,7 +366,12 @@ function _getCombinedSingleStats(ss, dateStr, baseSheetName, targetTypes) {
   members.forEach(member => {
     const attended = !!member.uid && uniqueAttendees.hasOwnProperty(member.uid);
     if (!member.isExcluded || attended) {
-      result.details.push({ name: member.name, gender: member.gender, uid: member.uid, count: attended ? 1 : 0, attended, rate: 0 });
+      const row = { name: member.name, gender: member.gender, uid: member.uid, count: attended ? 1 : 0, attended, rate: 0 };
+      if (baseSheetName === '會員名單') {
+        row.categoryCode = member.categoryCode || '';
+        row.categoryName = member.categoryName || '';
+      }
+      result.details.push(row);
     }
   });
   result.details.sort((a, b) => (b.attended ? 1 : 0) - (a.attended ? 1 : 0));

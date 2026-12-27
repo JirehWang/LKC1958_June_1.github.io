@@ -3,6 +3,14 @@
 
 (function(globalScope) {
   const HOT_YEAR_THRESHOLD = 2025;
+  const OFFICIAL_CAT_NAMES = {
+    CAT_1: '1. 應到會員',
+    CAT_2: '2. 準會員',
+    CAT_3: '3. 在外教派聚會',
+    CAT_4: '4. 外出會員(籍在人不在)',
+    CAT_5: '5. 未陪餐會員',
+    CAT_6: '6. 未陪餐籍在人不在'
+  };
 
   let _supabaseClient = null;
 
@@ -592,12 +600,16 @@
             .map(m => {
               const uid = String(m.uid || '').trim().toUpperCase();
               const linked = uid ? churchMemberMap.get(uid) : null;
+              const categoryCode = String(m.category_code || '').trim();
+              const categoryName = String(m.category_name || OFFICIAL_CAT_NAMES[categoryCode] || categoryCode).trim();
               return {
                 uid,
                 name: String(m.name || '').trim(),
                 gender: (linked && linked.gender) || '',
                 group_name: (linked && linked.group_name) || '',
-                is_excluded: false
+                is_excluded: false,
+                categoryCode,
+                categoryName
               };
             })
         : (churchMembers || []);
@@ -647,7 +659,7 @@
           .map(m => {
             const normUid = String(m.uid || '').trim().toUpperCase();
             const attended = Boolean(normUid && presentUidSet.has(normUid));
-            return {
+            const row = {
               name: m.name,
               gender: m.gender || '',
               uid: m.uid || '',
@@ -656,6 +668,11 @@
               rate: 0,
               inGroup: Boolean(m.group_name && m.group_name !== '未分組')
             };
+            if (isOfficialBase) {
+              row.categoryCode = m.categoryCode || '';
+              row.categoryName = m.categoryName || '';
+            }
+            return row;
           })
           .sort((a, b) => (b.attended ? 1 : 0) - (a.attended ? 1 : 0));
 
@@ -714,7 +731,7 @@
             const normUid = String(m.uid || '').trim().toUpperCase();
             const count = (normUid && memberDatesMap.has(normUid)) ? memberDatesMap.get(normUid).size : 0;
             const rate = validDays > 0 ? Math.min(100, Math.round((count / validDays) * 100)) : 0;
-            return {
+            const row = {
               name: m.name,
               gender: m.gender || '',
               uid: m.uid || '',
@@ -723,6 +740,11 @@
               inGroup: Boolean(m.group_name && m.group_name !== '未分組'),
               is_excluded: m.is_excluded
             };
+            if (isOfficialBase) {
+              row.categoryCode = m.categoryCode || '';
+              row.categoryName = m.categoryName || '';
+            }
+            return row;
           })
           .filter(m => !m.is_excluded || m.count > 0)
           .sort((a, b) => b.rate - a.rate);
@@ -1152,15 +1174,6 @@
 
       if (Array.isArray(payload)) payload = payload[0] || {};
       payload = payload || {};
-
-      const OFFICIAL_CAT_NAMES = {
-        CAT_1: '1. 應到會員',
-        CAT_2: '2. 準會員',
-        CAT_3: '3. 在外教派聚會',
-        CAT_4: '4. 外出會員(籍在人不在)',
-        CAT_5: '5. 未陪餐會員',
-        CAT_6: '6. 未陪餐籍在人不在'
-      };
 
       const name = String(payload.name || '').trim();
       if (!name) throw new Error('請提供會員姓名');
