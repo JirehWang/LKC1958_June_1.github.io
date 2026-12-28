@@ -151,6 +151,28 @@ test('getPreviousSundayYmd and resolveSermonForGroupRow strictly match the prece
   assert.equal(custom.scripture, '啟 21');
 });
 
+test('buildGroupStatuses uses pre-resolved v_group_meeting_schedules rows directly without re-running sermon lookup', () => {
+  const groups = [{ name: '芥菜種A組', status: '顯示' }];
+  const pages = [{ page_name: '芥菜種A組', template_type: 'gathering', status: '顯示' }];
+  const viewRows = [
+    {
+      page_name: '芥菜種A組',
+      date: '2027-01-08',
+      sermon_linked: true,
+      topic: '住在祢院宇的一日',
+      scripture: '詩篇 84:10-12',
+      assignments: { '套用講道': '華語/聯合', '主題': '主日信息・讀經分享', '地點': 'Ann & Ben家', '破冰': '王以勒' },
+      resolved_assignments: { '套用講道': '華語/聯合', '主題': '住在祢院宇的一日', '經文': '詩篇 84:10-12', '地點': 'Ann & Ben家', '破冰': '王以勒' }
+    }
+  ];
+  // 即使傳入空 sermonPool，也應直接採用 view 的最終 topic / scripture
+  const summary = core.buildGroupStatuses(groups, pages, viewRows, [], [], meetingTimes, '2027-01-04', '2027-01-10');
+  assert.equal(summary.activeCount, 1);
+  assert.equal(summary.items[0].meetings[0].topic, '住在祢院宇的一日');
+  assert.equal(summary.items[0].meetings[0].scripture, '詩篇 84:10-12');
+  assert.deepEqual(summary.items[0].meetings[0].duties, [{ role: '破冰', value: '王以勒' }]);
+});
+
 test('escapeHtml neutralizes HTML special characters', () => {
   assert.equal(core.escapeHtml('<script>"x"&\'y\'</script>'), '&lt;script&gt;&quot;x&quot;&amp;&#39;y&#39;&lt;/script&gt;');
 });
@@ -195,4 +217,31 @@ test('splitCalendarBySermon separates sermons first and buildPlainTextDigest ord
   assert.ok(digest.indexOf('【二、行事曆事項】') < digest.indexOf('【三、主日事工排班】'));
   assert.ok(digest.indexOf('【三、主日事工排班】') < digest.indexOf('【四、敬拜團服事】'));
   assert.ok(digest.indexOf('【四、敬拜團服事】') < digest.indexOf('【五、小組聚會狀況'));
+});
+
+test('buildPlainTextDigest reports read errors instead of unscheduled defaults', () => {
+  const digest = core.buildPlainTextDigest(
+    core.getWeekBounds('2027-01-03'),
+    {
+      calendar: [],
+      ministry: { items: [] },
+      worship: [],
+      groups: { total: 0, activeCount: 0, items: [] }
+    },
+    {
+      calendar: '行事曆逾時',
+      ministry: '權限錯誤',
+      worship: '連線中斷',
+      groups: '檢視錯誤'
+    }
+  );
+  assert.match(digest, /當週主日：讀取失敗/);
+  assert.match(digest, /讀取失敗（行事曆逾時）/);
+  assert.match(digest, /讀取失敗（權限錯誤）/);
+  assert.match(digest, /讀取失敗（連線中斷）/);
+  assert.match(digest, /讀取失敗（檢視錯誤）/);
+  assert.equal(digest.includes('一般主日'), false);
+  assert.equal(digest.includes('尚未登錄'), false);
+  assert.equal(digest.includes('尚未排定'), false);
+  assert.equal(digest.includes('有聚會 0 / 0'), false);
 });

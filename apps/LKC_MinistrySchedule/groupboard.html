@@ -12,7 +12,7 @@
     <!-- ⚡ Supabase 本地熱響應服務 (<50ms) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../supabase/supabase-config.js?v=20260906_v2_gatheringonly"></script>
-    <script src="ministry-supabase.js?v=20261223_split_template_cols"></script>
+    <script src="ministry-supabase.js?v=20261228_group_view"></script>
     <script src="group-meeting-times.js?v=20261227_v1"></script>
     <link rel="stylesheet" href="../../modern-web-enhancements.css">
     <script src="../../modern-dialog.js" defer></script>
@@ -1360,13 +1360,9 @@
                 const sermonEnd = new Date(today);
                 sermonEnd.setDate(sermonEnd.getDate() + 14);
 
-                const [smRes, othRes, sermonList] = await Promise.all([
+                const [smRes, othRes] = await Promise.all([
                     window.churchAPI('getAggregatedReport', { type: 'smallGroup' }),
-                    window.churchAPI('getAggregatedReport', { type: 'others' }),
-                    fetchSermonData(formatDate(sermonStart), formatDate(sermonEnd)).catch(se => {
-                        console.warn("無法取得主日講道行事曆，將僅使用 Sheets 本身儲存的資料:", se);
-                        return [];
-                    })
+                    window.churchAPI('getAggregatedReport', { type: 'others' })
                 ]);
 
                 if (smRes.status !== 'success') throw new Error(smRes.message || "小組資料抓取失敗");
@@ -1379,9 +1375,15 @@
                     r['模板類型'] === '小組聚會表模板' || r['模板類型'] === '團契聚會表模板' || r['模板類型'] === '聚會型模板' || r['模板類型'] === 'gathering'
                 );
 
-                allRawData.forEach(event => {
-                    resolveSermonForEvent(event, sermonList || []);
-                });
+                if (smRes.resolvedByView !== true) {
+                    const sermonList = await fetchSermonData(formatDate(sermonStart), formatDate(sermonEnd)).catch(se => {
+                        console.warn("無法取得主日講道行事曆，將僅使用 Sheets 本身儲存的資料:", se);
+                        return [];
+                    });
+                    allRawData.forEach(event => {
+                        resolveSermonForEvent(event, sermonList || []);
+                    });
+                }
 
                 dateRangeText.innerHTML = `願你們平安，在小組團契裡常存愛的陪伴❤️❤️❤️<br><small>📅 小組團契聚會預告：${formatDate(today)} ~ ${formatDate(next7Days)}</small>`;
 

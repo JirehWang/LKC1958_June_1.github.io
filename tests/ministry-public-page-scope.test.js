@@ -81,6 +81,12 @@ test('getAggregatedReport selects only public ministry_pages columns and classif
           error: null
         }, cols => selects.push({ table, cols }));
       }
+      if (table === 'v_group_meeting_schedules') {
+        return createQueryChain({
+          data: null,
+          error: { code: 'PGRST205', message: "Could not find the table 'public.v_group_meeting_schedules' in the schema cache" }
+        });
+      }
       return createQueryChain({ data: [], error: null });
     }
   };
@@ -121,6 +127,12 @@ test('getAggregatedReport throws and does not cache empty data when ministry_pag
         return createQueryChain({
           data: [{ page_name: '葡萄樹A組', date: '2026-12-27', assignments: {} }],
           error: null
+        });
+      }
+      if (table === 'v_group_meeting_schedules') {
+        return createQueryChain({
+          data: null,
+          error: { code: 'PGRST205', message: "Could not find the table 'public.v_group_meeting_schedules' in the schema cache" }
         });
       }
       return createQueryChain({ data: [], error: null });
@@ -278,6 +290,12 @@ test('getAggregatedReport keeps gathering and ministry headers strictly separate
       if (table === 'ministry_pages') return createQueryChain({ data: pages, error: null });
       if (table === 'ministry_fields') return createQueryChain({ data: fields, error: null });
       if (table === 'ministry_schedules') return createQueryChain({ data: schedules, error: null });
+      if (table === 'v_group_meeting_schedules') {
+        return createQueryChain({
+          data: null,
+          error: { code: 'PGRST205', message: "Could not find the table 'public.v_group_meeting_schedules' in the schema cache" }
+        });
+      }
       return createQueryChain({ data: [], error: null });
     }
   };
@@ -297,6 +315,59 @@ test('getAggregatedReport keeps gathering and ministry headers strictly separate
   for (const col of ['破冰', '敬拜', '話語分享', '主題', '經文', '地點', '套用講道', '聚會時間', '破冰/司會']) {
     assert.equal(oth.data[0].includes(col), false, `others must not include gathering column ${col}`);
   }
+});
+
+test('getAggregatedReport reads resolved smallGroup rows directly from v_group_meeting_schedules when available', async () => {
+  let rawScheduleQueries = 0;
+  const mockSupabase = {
+    from(table) {
+      if (table === 'ministry_pages') return createQueryChain({ data: [], error: null });
+      if (table === 'ministry_fields') return createQueryChain({ data: [], error: null });
+      if (table === 'ministry_schedules') {
+        rawScheduleQueries++;
+        return createQueryChain({ data: [], error: null });
+      }
+      if (table === 'v_group_meeting_schedules') {
+        return createQueryChain({
+          data: [
+            {
+              page_name: '芥菜種A組',
+              template_type: 'gathering',
+              page_status: '顯示',
+              date: '2027-01-08',
+              topic: '住在祢院宇的一日',
+              scripture: '詩篇 84:10-12',
+              resolved_assignments: { '破冰': '王以勒', '地點': 'Ann & Ben家', '套用講道': '華語/聯合', '主題': '住在祢院宇的一日', '經文': '詩篇 84:10-12' }
+            },
+            {
+              page_name: '隱藏小組',
+              template_type: 'gathering',
+              page_status: '隱藏',
+              date: '2027-01-08',
+              topic: '不應顯示',
+              scripture: '',
+              resolved_assignments: {}
+            }
+          ],
+          error: null
+        });
+      }
+      return createQueryChain({ data: [], error: null });
+    }
+  };
+
+  const service = loadMinistryService(mockSupabase);
+  const res = await service.getAggregatedReport({ type: 'smallGroup' });
+  assert.equal(rawScheduleQueries, 0);
+  assert.equal(res.resolvedByView, true);
+  assert.equal(res.data.__resolvedByView, true);
+  assert.equal(res.data.length, 2);
+  const headers = Array.from(res.data[0]);
+  const topicIdx = headers.indexOf('主題');
+  const scriptureIdx = headers.indexOf('經文');
+  assert.equal(res.data[1][0], '芥菜種A組');
+  assert.equal(res.data[1][topicIdx], '住在祢院宇的一日');
+  assert.equal(res.data[1][scriptureIdx], '詩篇 84:10-12');
 });
 
 test('showAggregatedReport smallGroup drops empty fellowship-only columns after excluding fellowships', async () => {

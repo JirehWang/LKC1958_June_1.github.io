@@ -546,55 +546,99 @@
       const pageMap = {};
       (_cachedPages || []).forEach(p => { pageMap[p.page_name] = p; });
 
-      // 讀取所有排班紀錄並分頁，讓前端年度／季度篩選能取得完整資料。
-      const schedules = [];
-      const pageSize = 1000;
-      for (let from = 0; ; from += pageSize) {
-        const { data: pageRows, error } = await sb
-          .from('ministry_schedules')
-          .select('*')
-          .order('date', { ascending: true })
-          .order('page_name', { ascending: true })
-          .range(from, from + pageSize - 1);
-
-        if (error) throw error;
-        const rows = pageRows || [];
-        schedules.push(...rows);
-        if (rows.length < pageSize) break;
-      }
-
-      // 先依報表類型篩選排班列，再只彙整該類型分頁的欄位，避免聚會型與事工型表頭互相混雜
       const matchedSchedules = [];
       const matchedPageNames = new Set();
+      let resolvedByView = false;
 
-      (schedules || []).forEach(s => {
-        const page = pageMap[s.page_name];
-        // 判斷是否為聚會型分頁 (小組/團契) 或 事工型排班
-        let isGathering = false;
-        let tType = '事工型模板';
+      if (reportType === 'smallGroup') {
+        try {
+          const viewRows = [];
+          const pageSize = 1000;
+          for (let from = 0; ; from += pageSize) {
+            const { data: pageRows, error } = await sb
+              .from('v_group_meeting_schedules')
+              .select('page_name,template_type,page_status,date,topic,scripture,resolved_assignments')
+              .order('date', { ascending: true })
+              .order('page_name', { ascending: true })
+              .range(from, from + pageSize - 1);
 
-        if (page) {
-          if (page.status === '隱藏') return;
-          if (page.template_type === 'gathering' || page.template_type === '聚會型模板' || page.template_type === '小組聚會表模板' || page.template_type === '團契聚會表模板') {
-            isGathering = true;
-            tType = '聚會型模板';
+            if (error) throw error;
+            const rows = pageRows || [];
+            viewRows.push(...rows);
+            if (rows.length < pageSize) break;
           }
+
+          viewRows.forEach(r => {
+            if (r.page_status === '隱藏') return;
+            const merged = Object.assign({}, r.resolved_assignments || {});
+            merged['主題'] = r.topic != null ? r.topic : (merged['主題'] || '');
+            merged['經文'] = r.scripture != null ? r.scripture : (merged['經文'] || '');
+            matchedSchedules.push({
+              page_name: r.page_name,
+              tType: '聚會型模板',
+              dateStr: String(r.date).slice(0, 10),
+              assignments: merged
+            });
+            if (r.page_name) matchedPageNames.add(r.page_name);
+          });
+          resolvedByView = true;
+        } catch (viewErr) {
+          const code = String((viewErr && viewErr.code) || '').toUpperCase();
+          const msg = String((viewErr && viewErr.message) || '');
+          const isMissingView = code === 'PGRST205' || code === '42P01' || (/v_group_meeting_schedules/i.test(msg) && /not found|does not exist|schema cache/i.test(msg));
+          if (!isMissingView) throw viewErr;
+          console.warn('[MinistrySupabase] v_group_meeting_schedules 尚未建立，暫時回退至 ministry_schedules：', msg);
+        }
+      }
+
+      if (!resolvedByView) {
+        // 讀取所有排班紀錄並分頁，讓前端年度／季度篩選能取得完整資料。
+        const schedules = [];
+        const pageSize = 1000;
+        for (let from = 0; ; from += pageSize) {
+          const { data: pageRows, error } = await sb
+            .from('ministry_schedules')
+            .select('*')
+            .order('date', { ascending: true })
+            .order('page_name', { ascending: true })
+            .range(from, from + pageSize - 1);
+
+          if (error) throw error;
+          const rows = pageRows || [];
+          schedules.push(...rows);
+          if (rows.length < pageSize) break;
         }
 
-        if (reportType === 'smallGroup') {
-          if (!isGathering) return;
-        } else if (reportType === 'others') {
-          if (isGathering) return;
-        }
+        // 先依報表類型篩選排班列，再只彙整該類型分頁的欄位，避免聚會型與事工型表頭互相混雜
+        (schedules || []).forEach(s => {
+          const page = pageMap[s.page_name];
+          // 判斷是否為聚會型分頁 (小組/團契) 或 事工型排班
+          let isGathering = false;
+          let tType = '事工型模板';
 
-        matchedSchedules.push({
-          page_name: s.page_name,
-          tType,
-          dateStr: String(s.date).slice(0, 10),
-          assignments: s.assignments || {}
+          if (page) {
+            if (page.status === '隱藏') return;
+            if (page.template_type === 'gathering' || page.template_type === '聚會型模板' || page.template_type === '小組聚會表模板' || page.template_type === '團契聚會表模板') {
+              isGathering = true;
+              tType = '聚會型模板';
+            }
+          }
+
+          if (reportType === 'smallGroup') {
+            if (!isGathering) return;
+          } else if (reportType === 'others') {
+            if (isGathering) return;
+          }
+
+          matchedSchedules.push({
+            page_name: s.page_name,
+            tType,
+            dateStr: String(s.date).slice(0, 10),
+            assignments: s.assignments || {}
+          });
+          if (s.page_name) matchedPageNames.add(s.page_name);
         });
-        if (s.page_name) matchedPageNames.add(s.page_name);
-      });
+      }
 
       const fieldNamesSet = reportType === 'smallGroup'
         ? new Set(['破冰', '敬拜', '話語分享', '主題', '經文', '地點', '套用講道'])
@@ -623,7 +667,10 @@
         matrix.push(row);
       });
 
-      return { status: 'success', data: matrix, matrix: matrix };
+      if (resolvedByView) {
+        Object.defineProperty(matrix, '__resolvedByView', { value: true, enumerable: false });
+      }
+      return { status: 'success', data: matrix, matrix: matrix, resolvedByView };
     },
 
     // ── 11. 強制重整講道行事曆 (forceRefreshEvents) ─────────────

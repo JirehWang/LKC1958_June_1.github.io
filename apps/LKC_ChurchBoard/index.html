@@ -8,11 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261227_v1">
+  <link rel="stylesheet" href="style.css?v=20261228_v5">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../../supabase/supabase-config.js?v=20261227_board"></script>
   <script src="../LKC_MinistrySchedule/group-meeting-times.js?v=20261227_v1"></script>
-  <script src="board-core.js?v=20261228_v3"></script>
+  <script src="board-core.js?v=20261228_v5"></script>
 </head>
 <body>
   <header class="board-hero">
@@ -38,7 +38,7 @@
         <button type="button" id="btnThisWeek" class="ctrl-btn primary">本週</button>
         <button type="button" id="btnNextWeek" class="ctrl-btn">下一週 ›</button>
         <input type="date" id="weekDatePicker" class="week-date-input" aria-label="跳至指定日期所在週次">
-        <button type="button" id="btnCopyDigest" class="ctrl-btn">複製本週公告</button>
+        <button type="button" id="btnCopyDigest" class="ctrl-btn" disabled aria-disabled="true">載入中…</button>
       </div>
     </section>
 
@@ -143,6 +143,6 @@
     </footer>
   </main>
 
-  <script src="app.js?v=20261228_v3"></script>
+  <script src="app.js?v=20261228_v5"></script>
 </body>
 </html>

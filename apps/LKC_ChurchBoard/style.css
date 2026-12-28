@@ -204,13 +204,18 @@ html, body {
   transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
 }
 
-.ctrl-btn:hover {
+.ctrl-btn:hover:not(:disabled) {
   background: #ffffff;
   border-color: var(--brand-primary);
   color: var(--brand-deep);
 }
 
-.ctrl-btn:active { transform: scale(0.97); }
+.ctrl-btn:active:not(:disabled) { transform: scale(0.97); }
+
+.ctrl-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 
 .ctrl-btn.primary {
   background: var(--brand-deep);
@@ -218,7 +223,7 @@ html, body {
   color: #ffffff;
 }
 
-.ctrl-btn.primary:hover {
+.ctrl-btn.primary:hover:not(:disabled) {
   background: #0a523e;
   color: #ffffff;
 }

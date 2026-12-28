@@ -346,8 +346,14 @@
       const fixed = meetingTimesApi ? meetingTimesApi.lookup(groupName) : null;
       const rows = (schedByGroup.get(groupName) || []).sort((a, b) => String(a.date).localeCompare(String(b.date)));
       const meetings = rows.map(row => {
-        const a = row.assignments || {};
-        const resolved = resolveSermonForGroupRow(a, sermonCalendarEvents, row.date);
+        const isResolvedByView = Boolean(row && (row.sermon_linked !== undefined || row.resolved_assignments));
+        const a = (isResolvedByView && row.resolved_assignments) ? row.resolved_assignments : (row.assignments || {});
+        const resolved = isResolvedByView
+          ? {
+              topic: String(row.topic != null ? row.topic : (a['主題'] || a['聚會名稱'] || '')).trim(),
+              scripture: String(row.scripture != null ? row.scripture : (a['經文'] || '')).trim()
+            }
+          : resolveSermonForGroupRow(a, sermonCalendarEvents, row.date);
         const overrideTime = String(a['聚會時間'] || '').trim();
         const timeText = overrideTime && overrideTime !== '-'
           ? overrideTime
@@ -417,8 +423,11 @@
     return { sermons, others };
   }
 
-  function buildPlainTextDigest(bounds, data) {
-    const sundayTitle = getWeekSundayTitle(data.calendar, bounds.end);
+  function buildPlainTextDigest(bounds, data, errors) {
+    const err = errors || {};
+    const sundayTitle = err.calendar
+      ? { text: '讀取失敗（請稍後再試）' }
+      : getWeekSundayTitle(data.calendar, bounds.end);
     const { sermons, others } = splitCalendarBySermon(data.calendar);
     const lines = [
       `📢【林口教會 本週佈告欄】`,
@@ -428,7 +437,9 @@
     ];
 
     lines.push('【一、講道資訊】');
-    if (sermons.length === 0) {
+    if (err.calendar) {
+      lines.push(`• 讀取失敗（${err.calendar}）`);
+    } else if (sermons.length === 0) {
       lines.push('• 本週尚未登錄講道資訊');
     } else {
       sermons.forEach(ev => {
@@ -440,7 +451,9 @@
     lines.push('');
 
     lines.push('【二、行事曆事項】');
-    if (others.length === 0) {
+    if (err.calendar) {
+      lines.push(`• 讀取失敗（${err.calendar}）`);
+    } else if (others.length === 0) {
       lines.push('• 本週無特別登記事項');
     } else {
       others.forEach(ev => {
@@ -450,21 +463,27 @@
     lines.push('');
 
     lines.push('【三、主日事工排班】');
-    const schedMins = data.ministry.items.filter(i => i.hasSchedule);
-    if (schedMins.length === 0) {
-      lines.push('• 本週尚未登錄事工排班');
+    if (err.ministry) {
+      lines.push(`• 讀取失敗（${err.ministry}）`);
     } else {
-      schedMins.forEach(item => {
-        item.rows.forEach(row => {
-          const text = row.entries.map(e => `${e.role}：${e.value}`).join('、');
-          lines.push(`• ${item.pageName}（${formatDisplayDate(row.date)}）：${text}`);
+      const schedMins = data.ministry.items.filter(i => i.hasSchedule);
+      if (schedMins.length === 0) {
+        lines.push('• 本週尚未登錄事工排班');
+      } else {
+        schedMins.forEach(item => {
+          item.rows.forEach(row => {
+            const text = row.entries.map(e => `${e.role}：${e.value}`).join('、');
+            lines.push(`• ${item.pageName}（${formatDisplayDate(row.date)}）：${text}`);
+          });
         });
-      });
+      }
     }
     lines.push('');
 
     lines.push('【四、敬拜團服事】');
-    if (data.worship.length === 0) {
+    if (err.worship) {
+      lines.push(`• 讀取失敗（${err.worship}）`);
+    } else if (data.worship.length === 0) {
       lines.push('• 本週尚未排定敬拜團');
     } else {
       data.worship.forEach(w => {
@@ -478,16 +497,21 @@
     }
     lines.push('');
 
-    lines.push(`【五、小組聚會狀況（有聚會 ${data.groups.activeCount} / ${data.groups.total}）】`);
-    data.groups.items.forEach(g => {
-      if (g.hasMeeting) {
-        g.meetings.forEach(m => {
-          lines.push(`• ✅ ${g.groupName}｜${formatDisplayDate(m.date)}${m.timeText ? ' ' + m.timeText : ''}｜${m.topic}`);
-        });
-      } else {
-        lines.push(`• ⏸️ ${g.groupName}｜本週無排定聚會`);
-      }
-    });
+    if (err.groups) {
+      lines.push('【五、小組聚會狀況】');
+      lines.push(`• 讀取失敗（${err.groups}）`);
+    } else {
+      lines.push(`【五、小組聚會狀況（有聚會 ${data.groups.activeCount} / ${data.groups.total}）】`);
+      data.groups.items.forEach(g => {
+        if (g.hasMeeting) {
+          g.meetings.forEach(m => {
+            lines.push(`• ✅ ${g.groupName}｜${formatDisplayDate(m.date)}${m.timeText ? ' ' + m.timeText : ''}｜${m.topic}`);
+          });
+        } else {
+          lines.push(`• ⏸️ ${g.groupName}｜本週無排定聚會`);
+        }
+      });
+    }
 
     return lines.join('\n');
   }
