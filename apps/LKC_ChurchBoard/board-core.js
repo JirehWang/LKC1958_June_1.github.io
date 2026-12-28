@@ -232,37 +232,7 @@
       });
   }
 
-  function resolveSermonForGroupRow(assignments, sermonEvents) {
-    const rawLink = assignments ? assignments['套用講道'] : '';
-    const linkStr = String(rawLink || '').trim();
-    if (!linkStr || linkStr === 'N' || linkStr.toUpperCase() === 'FALSE' || linkStr === '0') {
-      return {
-        topic: String((assignments && (assignments['主題'] || assignments['聚會名稱'])) || '').trim(),
-        scripture: String((assignments && assignments['經文']) || '').trim()
-      };
-    }
-    const targetTypes = (linkStr === 'Y' || linkStr.toUpperCase() === 'TRUE' || linkStr === '1')
-      ? ['華語', '聯合']
-      : linkStr.split('/').map(s => s.trim()).filter(Boolean);
-
-    let match = null;
-    for (const t of targetTypes) {
-      match = (sermonEvents || []).find(ev => ev.isSermon && ev.typeName && ev.typeName.includes(t));
-      if (match) break;
-    }
-    if (!match) {
-      return {
-        topic: String((assignments && assignments['主題']) || '主日講道信息').trim(),
-        scripture: String((assignments && assignments['經文']) || '').trim()
-      };
-    }
-    return {
-      topic: String(match.detailMap['講題'] || match.detailMap['主題'] || match.title || '主日講道信息').trim(),
-      scripture: String(match.detailMap['經文'] || '').trim()
-    };
-  }
-
-  function buildGroupStatuses(groups, pages, schedules, attendanceRecords, weekCalendarEvents, meetingTimesApi, start, end) {
+  function buildGroupStatuses(groups, pages, schedules, attendanceRecords, meetingTimesApi, start, end) {
     const excludedKeys = new Set([
       '日期', '分頁名稱', '模板類型', '聚會名稱', '聚會類別',
       '地點', '經文', '主題', '講道連動', '套用講道', '聚會時間'
@@ -313,7 +283,6 @@
       const rows = (schedByGroup.get(groupName) || []).sort((a, b) => String(a.date).localeCompare(String(b.date)));
       const meetings = rows.map(row => {
         const a = row.assignments || {};
-        const resolved = resolveSermonForGroupRow(a, weekCalendarEvents);
         const overrideTime = String(a['聚會時間'] || '').trim();
         const timeText = overrideTime && overrideTime !== '-'
           ? overrideTime
@@ -321,12 +290,13 @@
         const duties = Object.keys(a)
           .filter(k => !excludedKeys.has(k) && a[k] && String(a[k]).trim() && String(a[k]).trim() !== '-')
           .map(k => ({ role: k, value: String(a[k]).trim() }));
+        const rawTopic = String(a['主題'] || a['聚會名稱'] || '').trim();
         return {
           date: String(row.date).slice(0, 10),
           timeText,
           location: String(a['地點'] || '').trim(),
-          topic: resolved.topic || (groupName.includes('團契') ? '團契聚會' : '小組聚會'),
-          scripture: resolved.scripture,
+          topic: rawTopic || (groupName.includes('團契') ? '團契聚會' : '小組聚會'),
+          scripture: String(a['經文'] || '').trim(),
           duties
         };
       });
@@ -472,7 +442,6 @@
     splitCalendarBySermon,
     buildMinistrySections,
     buildWorshipCards,
-    resolveSermonForGroupRow,
     buildGroupStatuses,
     getWeekSundayTitle,
     buildPlainTextDigest

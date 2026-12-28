@@ -422,7 +422,7 @@
     );
     const groupsSummary = core.buildGroupStatuses(
       groupsRaw.groups, ministryRaw.pages, ministryRaw.schedules, groupsRaw.attendanceRecords,
-      calendarItems, window.GROUP_MEETING_TIMES || null, bounds.start, bounds.end
+      window.GROUP_MEETING_TIMES || null, bounds.start, bounds.end
     );
 
     _lastData = { calendar: calendarItems, ministry: ministrySummary, worship: worshipCards, groups: groupsSummary };

@@ -69,35 +69,50 @@ test('buildWorshipCards handles closed status and both Chinese and English posit
   assert.equal(cards[1].isClosed, true);
 });
 
-test('buildGroupStatuses distinguishes meeting vs no meeting, resolves sermons, tracks attendance, and skips hidden groups', () => {
+test('buildGroupStatuses distinguishes meeting vs no meeting, reads stored topic/scripture directly, tracks attendance, and skips hidden groups', () => {
   const groups = [
     { name: '提摩太小組', status: '顯示' },
+    { name: '芥菜種A組', status: '顯示' },
     { name: '學青小組', status: '顯示' },
     { name: '芥菜種C組', status: '隱藏' }
   ];
   const pages = [
     { page_name: '提摩太小組', template_type: 'gathering', status: '顯示' },
+    { page_name: '芥菜種A組', template_type: 'gathering', status: '顯示' },
     { page_name: '學青小組', template_type: 'gathering', status: '顯示' }
   ];
   const schedules = [
-    { page_name: '提摩太小組', date: '2027-01-02', assignments: { '套用講道': '華語', '地點': '209', '聚會時間': '', '破冰': '阿金' } }
+    {
+      page_name: '芥菜種A組',
+      date: '2027-01-08',
+      assignments: { '套用講道': '華語/聯合', '主題': '住在祢院宇的一日', '經文': '詩篇 84:10-12', '地點': 'Ann & Ben家', '聚會時間': '', '破冰': '王以勒' }
+    },
+    {
+      page_name: '提摩太小組',
+      date: '2027-01-09',
+      assignments: { '套用講道': '華語', '主題': '', '聚會名稱': '', '經文': '', '地點': '209' }
+    }
   ];
-  const attendance = [{ group_name: '提摩太小組', date: '2027-01-02' }];
-  const calEvents = [
-    { isSermon: true, typeName: '華語', title: '道', detailMap: { '講題': '住在祢院宇的一日', '經文': '詩篇 84:10-12' } }
-  ];
+  const attendance = [{ group_name: '芥菜種A組', date: '2027-01-08' }];
 
-  const summary = core.buildGroupStatuses(groups, pages, schedules, attendance, calEvents, meetingTimes, '2026-12-28', '2027-01-03');
-  assert.equal(summary.total, 2);
-  assert.equal(summary.activeCount, 1);
+  const summary = core.buildGroupStatuses(groups, pages, schedules, attendance, meetingTimes, '2027-01-04', '2027-01-10');
+  assert.equal(summary.total, 3);
+  assert.equal(summary.activeCount, 2);
   assert.equal(summary.attendedCount, 1);
+
+  const mustard = summary.items.find(i => i.groupName === '芥菜種A組');
+  assert.equal(mustard.hasMeeting, true);
+  assert.equal(mustard.hasAttendance, true);
+  assert.equal(mustard.meetings[0].topic, '住在祢院宇的一日');
+  assert.equal(mustard.meetings[0].scripture, '詩篇 84:10-12');
+  assert.equal(mustard.meetings[0].timeText, '晚上 8:00-10:00');
+  assert.deepEqual(mustard.meetings[0].duties, [{ role: '破冰', value: '王以勒' }]);
 
   const timothy = summary.items.find(i => i.groupName === '提摩太小組');
   assert.equal(timothy.hasMeeting, true);
-  assert.equal(timothy.hasAttendance, true);
-  assert.equal(timothy.meetings[0].topic, '住在祢院宇的一日');
+  assert.equal(timothy.meetings[0].topic, '小組聚會');
+  assert.equal(timothy.meetings[0].scripture, '');
   assert.equal(timothy.meetings[0].timeText, '晚上 7:30-9:30');
-  assert.deepEqual(timothy.meetings[0].duties, [{ role: '破冰', value: '阿金' }]);
 
   const youth = summary.items.find(i => i.groupName === '學青小組');
   assert.equal(youth.hasMeeting, false);
