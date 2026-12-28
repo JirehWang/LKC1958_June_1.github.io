@@ -784,6 +784,35 @@ async function loadDashboard() {
   }
 }
 
+const WORSHIP_ROLE_ICONS = {
+  '主領': '🎙️',
+  'Leader': '🎙️',
+  '配唱1': '🎶',
+  '配唱2': '🎶',
+  '配唱3': '🎶',
+  'Vocal': '🎶',
+  'H. Vocal': '🎶',
+  '吉他': '🎸',
+  'Guitar': '🎸',
+  'BASS': '🎸',
+  'Keyboard': '🎹',
+  'E. Piano': '🎹',
+  '鼓': '🥁',
+  'Drum': '🥁',
+  '其它': '✨',
+  '其他樂器支援': '✨',
+  '音控': '🎚️',
+  'P.A.': '🎚️',
+  '投影': '🖥️',
+  'Slide': '🖥️'
+};
+
+function getWorshipRoleIcon(role, fallback = '') {
+  const key = String(role || '').trim();
+  if (!key) return fallback;
+  return WORSHIP_ROLE_ICONS[key] || fallback;
+}
+
 function renderDashboardTable(data) {
   const container = document.getElementById('dashboardContainer');
   loadedDashboardData = data || []; // 儲存已載入的資料供團員查詢使用
@@ -815,19 +844,6 @@ function renderDashboardTable(data) {
     !positionHeaders.includes(k)
   );
   const dynamicHeaders = [...positionHeaders, ...fallbackHeaders];
-  const roleIcons = {
-    '主領': '🎙️',
-    '配唱1': '🎶',
-    '配唱2': '🎶',
-    '配唱3': '🎶',
-    '吉他': '🎸',
-    'BASS': '🎸',
-    'Keyboard': '🎹',
-    '鼓': '🥁',
-    '其它': '✨',
-    '音控': '🎚️',
-    '投影': '🖥️'
-  };
 
   // 建立雙視圖的容器
   container.innerHTML = `
@@ -919,7 +935,7 @@ function renderDashboardTable(data) {
         personBadge = `<span class="badge-b">${person}</span>`;
       }
       cardsHtml += `<div class="personnel-item">
-        <span class="personnel-role">${roleIcons[role] || '🙋'} ${role}：</span>${personBadge}
+        <span class="personnel-role">${getWorshipRoleIcon(role, '🙋')} ${role}：</span>${personBadge}
       </div>`;
     });
     cardsHtml += `</div>`;
@@ -973,7 +989,7 @@ function renderDashboardTable(data) {
   
   // 動態欄位表頭
   dynamicHeaders.forEach(role => {
-    tableHtml += `<th>${roleIcons[role] || '🙋'} ${role}</th>`;
+    tableHtml += `<th>${getWorshipRoleIcon(role, '🙋')} ${role}</th>`;
   });
   
   tableHtml += `
@@ -1155,18 +1171,13 @@ function copyWorshipEvent(idx, btn) {
       !positionHeaders.includes(k)
     );
     const dynamicHeaders = [...positionHeaders, ...fallbackHeaders];
-    const roleIcons = {
-      '主領': '🎙️', '配唱1': '🎶', '配唱2': '🎶', '配唱3': '🎶',
-      '吉他': '🎸', 'BASS': '🎸', 'Keyboard': '🎹', '鼓': '🥁',
-      '其它': '✨', '音控': '🎚️', '投影': '🖥️'
-    };
 
     const coworkerLines = [];
     dynamicHeaders.forEach(role => {
       let person = (row[role] || '').trim();
       if (person && person !== '-' && person !== '【待定】' && person !== '待定') {
-        const icon = roleIcons[role] || '•';
-        coworkerLines.push(`  • ${icon} ${role}：${person}`);
+        const icon = getWorshipRoleIcon(role);
+        coworkerLines.push(icon ? `  • ${icon} ${role}：${person}` : `  • ${role}：${person}`);
       }
     });
 
