@@ -437,15 +437,23 @@
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <div class="d-flex gap-2 mb-3 align-items-start">
+          <div id="memberAuthGate" class="alert alert-warning py-2 px-3 mb-3 hidden" role="status">
+            <div class="small fw-bold mb-2">請輸入此分頁代碼（或管理代碼）以載入／儲存名單：</div>
+            <div class="d-flex gap-2">
+              <input type="password" id="memberAuthCodeInput" class="form-control form-control-sm" placeholder="輸入代碼">
+              <button type="button" class="btn btn-sm btn-dark text-nowrap flex-shrink-0" onclick="unlockAndLoadMembers()">載入名單</button>
+            </div>
+            <div id="memberAuthError" class="text-danger small mt-1 hidden">代碼錯誤，請再試一次。</div>
+          </div>
+          <div class="d-flex gap-2 mb-3 align-items-stretch">
             <input type="text" id="newMemberInput" class="form-control" list="memberSuggestionsList" placeholder="輸入姓名 (可從下拉清單選擇)">
             <datalist id="memberSuggestionsList"></datalist>
-            <div class="d-flex flex-column gap-2">
+            <div class="d-flex gap-2 flex-shrink-0">
               <select id="newMemberRole" class="form-select w-auto hidden">
                 <option value="一般同工">一般同工</option>
                 <option value="小家長">小家長</option>
               </select>
-              <button class="btn btn-success fw-bold h-100" onclick="addMember()">新增</button>
+              <button type="button" class="btn btn-success fw-bold text-nowrap flex-shrink-0" onclick="addMember()">新增</button>
             </div>
           </div>
           <ul id="memberList" class="list-group" style="max-height: 40vh; overflow-y: auto;">
@@ -634,7 +642,7 @@
   <!-- ⚡ Supabase 本地熱響應服務 (<50ms) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../../supabase/supabase-config.js?v=20260906_v2_gatheringonly"></script>
-  <script src="ministry-supabase.js?v=20261228_group_view"></script>
+  <script src="ministry-supabase.js?v=20261228_custom_members"></script>
   <!-- 解鎖編輯權限彈窗 (Bootstrap 5) -->
   <div class="modal fade" id="unlockVerifyModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
@@ -655,6 +663,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261228_group_view"></script>
+  <script src="script.js?v=20261228_custom_members"></script>
 </body>
 </html>

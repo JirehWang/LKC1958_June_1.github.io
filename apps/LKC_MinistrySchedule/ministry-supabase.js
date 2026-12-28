@@ -336,6 +336,56 @@
       return data;
     },
 
+    // ── 2.7. 授權讀取自訂同工／小組名單 (getCustomMembers) ────────
+    async getCustomMembers(payload) {
+      const sb = getSupabase();
+      if (!sb || !sb.functions || typeof sb.functions.invoke !== 'function') {
+        return { success: false, message: '驗證服務不可用' };
+      }
+      const identifier = decryptId(String((payload && (payload.identifier || payload.groupName || payload.id)) || '')).trim();
+      const code = String((payload && payload.code) || '').trim();
+      if (!identifier || !code) return { success: false, message: '請提供分頁與代碼' };
+      const { data, error } = await sb.functions.invoke('lkc-ministry-auth', {
+        body: { action: 'getCustomMembers', identifier, code }
+      });
+      if (error || !data || !data.success) {
+        return { success: false, message: (data && data.message) || '代碼錯誤或讀取失敗' };
+      }
+      return data;
+    },
+
+    // ── 2.8. 授權儲存自訂同工／小組名單 (saveGroupMembers) ────────
+    async saveGroupMembers(payload) {
+      const sb = getSupabase();
+      if (!sb || !sb.functions || typeof sb.functions.invoke !== 'function') {
+        return null;
+      }
+      const identifier = String((payload && (payload.groupName || payload.pageName || decryptId(payload.id || ''))) || '').trim();
+      const code = String((payload && payload.code) || '').trim();
+      const members = Array.isArray(payload && payload.members) ? payload.members : null;
+      if (!identifier || !code || !members) {
+        throw new Error('請先驗證此分頁代碼後再儲存名單');
+      }
+      const { data, error } = await sb.functions.invoke('lkc-ministry-auth', {
+        body: { action: 'saveCustomMembers', identifier, code, members }
+      });
+      if (error || !data || !data.success) {
+        throw new Error((data && data.message) || '名單儲存失敗（請確認代碼是否正確）');
+      }
+      // 背景非同步雙寫同步至 Google Sheets（若已設定）
+      setTimeout(() => {
+        try {
+          if (typeof window.churchAPI_original === 'function') {
+            window.churchAPI_original('ministry_saveGroupMembers', {
+              id: payload.id,
+              members: data.customMembers || members
+            }).catch(e => console.warn('[Ministry Backup] GAS sync:', e.message));
+          }
+        } catch (e) {}
+      }, 10);
+      return { status: 'success', data: { message: '名單儲存成功', customMembers: data.customMembers || members } };
+    },
+
     // ── 3. 取得模板清單 (getTemplates) ───────────────────────────
     async getTemplates(payload) {
       const templates = ['聚會型模板', '事工型模板'];

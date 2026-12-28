@@ -600,6 +600,26 @@ window.onload = async () => {
       const autoCreate = urlParams.get('from') === 'group' || urlParams.get('autoCreate') === '1';
       const urlGroupName = (urlParams.get('name') || '').trim();
       const data = await fetchAPI('getPageConfig', { id: currentId, groupName: urlGroupName, autoCreate: autoCreate });
+      if (isEditorUnlocked && getSavedUnlockCode()) {
+        try {
+          const authSvc = window.MinistrySupabaseService;
+          if (authSvc && typeof authSvc.getCustomMembers === 'function') {
+            const secretRes = await authSvc.getCustomMembers({
+              identifier: (data && (data.groupName || data.pageName)) || decryptGroupCode(currentId),
+              code: getSavedUnlockCode()
+            });
+            if (secretRes && secretRes.success && Array.isArray(secretRes.customMembers)) {
+              data.customMembers = secretRes.customMembers;
+              if (secretRes.prompt && !data.prompt) {
+                data.prompt = secretRes.prompt;
+                data.groupPrompt = secretRes.prompt;
+              }
+            }
+          }
+        } catch (secretErr) {
+          console.warn('[CustomMembers] 初始載入名單失敗:', secretErr);
+        }
+      }
       await prepareClustersAndRender(data);
 
       // 如果未解鎖，才顯示佈告欄 (預覽模式)
@@ -2951,6 +2971,98 @@ async function closeModalOrUnlock() {
   }
 }
 
+function getUnlockCodeStorageKey(id = currentId) {
+  return `ministry_code_${id}`;
+}
+
+function getSavedUnlockCode(id = currentId) {
+  try {
+    return (sessionStorage.getItem(getUnlockCodeStorageKey(id)) || '').trim();
+  } catch (_) {
+    return '';
+  }
+}
+
+function setSavedUnlockCode(code, id = currentId) {
+  try {
+    if (code) sessionStorage.setItem(getUnlockCodeStorageKey(id), String(code).trim());
+    else sessionStorage.removeItem(getUnlockCodeStorageKey(id));
+  } catch (_) {}
+}
+
+function refreshMemberDatalistsInDom() {
+  if (isMeetingTemplate(currentTemplate)) return;
+  const upsertDatalist = (id, names) => {
+    let dl = document.getElementById(id);
+    if (!dl) {
+      const container = document.getElementById('dynamicFormContainer');
+      if (!container) return;
+      dl = document.createElement('datalist');
+      dl.id = id;
+      container.prepend(dl);
+    }
+    dl.innerHTML = (names || []).map(n => `<option value="${String(n).replace(/"/g, '&quot;')}">`).join('');
+  };
+
+  const customNames = localCustomMembers.map(m => m.name);
+  currentGroupMembers = customNames;
+  upsertDatalist('customMembersList', customNames);
+  if (currentTemplate === "新家人服事表模板") {
+    const parentNames = localCustomMembers.filter(m => m.role === "小家長").map(m => m.name);
+    const normalNames = localCustomMembers.filter(m => m.role === "一般同工").map(m => m.name);
+    upsertDatalist('parentMembersList', parentNames);
+    upsertDatalist('normalMembersList', normalNames);
+    currentAutoRoleRules = `【系統強制權限】：\n小家長 (${parentNames.join(", ")})：可排所有服事。\n一般同工 (${normalNames.join(", ")})：不可排特定帶領服事。`;
+  }
+}
+
+async function loadProtectedCustomMembers(codeOverride) {
+  const code = String(codeOverride || getSavedUnlockCode() || '').trim();
+  if (!code) return { success: false, message: '請先輸入代碼' };
+  const authSvc = window.MinistrySupabaseService;
+  if (!authSvc || typeof authSvc.getCustomMembers !== 'function') {
+    return { success: false, message: '驗證服務不可用' };
+  }
+  const res = await authSvc.getCustomMembers({
+    identifier: activeGroupName || decryptGroupCode(currentId),
+    code
+  });
+  if (!res || !res.success) return res || { success: false, message: '代碼錯誤' };
+  setSavedUnlockCode(code);
+  if (!isMeetingTemplate(currentTemplate) && Array.isArray(res.customMembers)) {
+    localCustomMembers = res.customMembers;
+    refreshMemberDatalistsInDom();
+  }
+  if (typeof res.prompt === 'string' && res.prompt) {
+    currentGroupPrompt = res.prompt;
+    const promptInput = document.getElementById('groupPromptInput');
+    if (promptInput && !promptInput.value) promptInput.value = res.prompt;
+  }
+  return res;
+}
+
+async function unlockAndLoadMembers() {
+  const input = document.getElementById('memberAuthCodeInput');
+  const errEl = document.getElementById('memberAuthError');
+  const gateEl = document.getElementById('memberAuthGate');
+  const code = (input && input.value || '').trim();
+  if (!code) {
+    getNotifier().warning("⚠️ 請輸入此分頁代碼或管理代碼");
+    return;
+  }
+  if (errEl) errEl.classList.add('hidden');
+  const res = await loadProtectedCustomMembers(code);
+  if (res && res.success) {
+    if (gateEl) gateEl.classList.add('hidden');
+    if (input) input.value = '';
+    renderMemberList();
+    loadMemberSuggestions();
+    getNotifier().success(`✅ 已載入 ${localCustomMembers.length} 筆名單`);
+  } else {
+    if (errEl) errEl.classList.remove('hidden');
+  }
+}
+
 async function submitUnlockVerifyCode() {
   const pwd = document.getElementById('unlockVerifyCode').value.trim();
   if (!pwd) {
@@ -2979,7 +3091,9 @@ async function submitUnlockVerifyCode() {
 
   if (isVerified) {
     isEditorUnlocked = true;
+    setSavedUnlockCode(pwd);
     getSessionMgr().setUnlocked(currentId);
+    loadProtectedCustomMembers(pwd).catch(e => console.warn('[CustomMembers] 解鎖後載入失敗:', e));
     const bModal = document.getElementById('bulletinModal');
     if (bModal && bModal.classList) bModal.classList.remove('bulletin-locked-mode');
     if (document.body && document.body.classList) document.body.classList.remove('bulletin-locked-active');
@@ -3175,9 +3289,28 @@ function openMemberModal() {
     }
   }
 
+  const gateEl = document.getElementById('memberAuthGate');
+  const errEl = document.getElementById('memberAuthError');
+  if (errEl) errEl.classList.add('hidden');
+  if (gateEl) {
+    const needCode = !isMeetingTemplate(currentTemplate) && !getSavedUnlockCode();
+    gateEl.classList.toggle('hidden', !needCode);
+  }
+
   renderMemberList();
   loadMemberSuggestions();
   new bootstrap.Modal(modalEl).show();
+
+  if (!isMeetingTemplate(currentTemplate) && getSavedUnlockCode()) {
+    loadProtectedCustomMembers().then(res => {
+      if (res && res.success) {
+        renderMemberList();
+        loadMemberSuggestions();
+      } else if (gateEl) {
+        gateEl.classList.remove('hidden');
+      }
+    }).catch(() => {});
+  }
 }
 
 function renderMemberList() {
@@ -3254,7 +3387,18 @@ async function saveMembersToServer() {
   getNotifier().showLoading("💾 儲存名單中...");
 
   try {
-    await fetchAPI("saveGroupMembers", { id: currentId, members: localCustomMembers });
+    const savedCode = getSavedUnlockCode();
+    if (!savedCode) {
+      const gateEl = document.getElementById('memberAuthGate');
+      if (gateEl) gateEl.classList.remove('hidden');
+      throw new Error('請先於上方輸入此分頁代碼（或管理代碼）再儲存名單');
+    }
+    await fetchAPI("saveGroupMembers", {
+      id: currentId,
+      groupName: activeGroupName,
+      code: savedCode,
+      members: localCustomMembers
+    });
     getNotifier().success("✅ 名單儲存成功！");
 
     const memberModalEl = document.getElementById('memberModal');
@@ -3264,7 +3408,8 @@ async function saveMembersToServer() {
     }
 
     getNotifier().showLoading("🔄 更新畫面中...");
-    const freshConfig = await fetchAPI('getPageConfig', { id: currentId });
+    const freshConfig = await fetchAPI('getPageConfig', { id: currentId, groupName: activeGroupName });
+    freshConfig.customMembers = localCustomMembers.slice();
     await prepareClustersAndRender(freshConfig);
     getNotifier().success("✅ 畫面已更新");
   } catch (err) {
