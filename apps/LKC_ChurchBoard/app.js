@@ -4,8 +4,16 @@
 
   let _supabase = null;
   let _currentBounds = core.getWeekBounds(new Date());
+  let _viewMode = 'week'; // 'week' | 'day'
+  let _selectedDate = null;
+  const _todayYmd = core.formatYMD(new Date());
+  let _calMonth = { year: new Date().getFullYear(), month: new Date().getMonth() + 1 };
+  let _calendarExpanded = true;
+  const _monthIndicatorsCache = new Map();
+  let _monthRequestSeq = 0;
   let _groupFilter = 'all';
   let _lastData = null;
+  let _lastWeekCalendar = [];
   let _requestSeq = 0;
 
   function getClient() {
@@ -104,10 +112,160 @@
     };
   }
 
+  async function fetchMonthIndicators(year, month) {
+    const key = `${year}-${String(month).padStart(2, '0')}`;
+    if (_monthIndicatorsCache.has(key)) return _monthIndicatorsCache.get(key);
+
+    const bounds = core.getMonthBounds(year, month);
+    const sb = getClient();
+    const [typesRes, eventsRes, pagesRes, schedRes, worRes, attRes] = await Promise.all([
+      sb.from('calendar_types').select('type_id,parent_type_id,name'),
+      sb.from('calendar_events').select('type_id,date').gte('date', bounds.gridStart).lte('date', bounds.gridEnd),
+      sb.from('ministry_pages').select('page_name,template_type'),
+      sb.from('ministry_schedules').select('page_name,date,assignments').gte('date', bounds.gridStart).lte('date', bounds.gridEnd),
+      sb.from('worship_schedules').select('date').gte('date', bounds.gridStart).lte('date', bounds.gridEnd),
+      sb.from('group_attendance_records').select('date').gte('date', bounds.gridStart).lte('date', bounds.gridEnd)
+    ]);
+    if (typesRes.error) throw typesRes.error;
+    if (eventsRes.error) throw eventsRes.error;
+    if (pagesRes.error) throw pagesRes.error;
+    if (schedRes.error) throw schedRes.error;
+    if (worRes.error) throw worRes.error;
+    if (attRes.error) throw attRes.error;
+
+    const typeById = new Map();
+    (typesRes.data || []).forEach(t => { if (t && t.type_id) typeById.set(t.type_id, t); });
+    const calItems = (eventsRes.data || []).map(ev => {
+      const t = typeById.get(ev.type_id) || {};
+      const parent = t.parent_type_id ? (typeById.get(t.parent_type_id) || null) : null;
+      return {
+        date: String(ev.date || '').slice(0, 10),
+        typeName: t.name || '',
+        typeFullName: parent ? `${parent.name} · ${t.name || ''}` : (t.name || ''),
+        isSermon: Boolean(parent && String(parent.name || '').includes('講道'))
+      };
+    });
+    const groupPageNames = (pagesRes.data || [])
+      .filter(p => p && p.template_type === 'gathering')
+      .map(p => p.page_name);
+
+    const map = core.buildDayIndicatorsMap(
+      calItems,
+      schedRes.data || [],
+      worRes.data || [],
+      groupPageNames,
+      attRes.data || []
+    );
+    _monthIndicatorsCache.set(key, map);
+    return map;
+  }
+
+  function renderMonthCalendar(statusText) {
+    const labelEl = document.getElementById('monthCalLabel');
+    const gridEl = document.getElementById('monthCalGrid');
+    const statusEl = document.getElementById('monthCalStatus');
+    const backBtn = document.getElementById('btnViewActiveWeek');
+    if (!gridEl) return;
+
+    const key = `${_calMonth.year}-${String(_calMonth.month).padStart(2, '0')}`;
+    const indicators = _monthIndicatorsCache.get(key) || null;
+    const { bounds, cells } = core.buildMonthGrid(
+      _calMonth.year,
+      _calMonth.month,
+      _viewMode === 'day' ? _selectedDate : null,
+      _currentBounds,
+      indicators,
+      _todayYmd
+    );
+
+    if (labelEl) labelEl.textContent = bounds.label;
+    if (backBtn) backBtn.hidden = _viewMode !== 'day';
+    if (statusEl && statusText !== undefined) statusEl.textContent = statusText;
+
+    gridEl.innerHTML = cells.map(c => {
+      const cls = ['cal-day-cell'];
+      if (!c.inMonth) cls.push('is-out');
+      if (c.isInActiveWeek) cls.push('is-in-week');
+      if (c.weekday === 0) cls.push('is-sun');
+      if (c.isToday) cls.push('is-today');
+      if (c.isSelected) cls.push('is-selected');
+      const ariaParts = [core.formatSingleDayLabel(c.ymd)];
+      if (c.info && c.info.count > 0) ariaParts.push(`共 ${c.info.count} 筆資料`);
+      else if (indicators) ariaParts.push('無登錄資料');
+      const dotsHtml = c.dots.map(d => `<i class="cal-dot dot-${d}" aria-hidden="true"></i>`).join('');
+      return `
+        <button type="button" class="${cls.join(' ')}" data-ymd="${esc(c.ymd)}" aria-label="${esc(ariaParts.join('，'))}" aria-pressed="${c.isSelected ? 'true' : 'false'}">
+          <span class="cal-day-num">${c.day}</span>
+          <span class="cal-day-dots">${dotsHtml}</span>
+        </button>
+      `;
+    }).join('');
+
+    gridEl.querySelectorAll('[data-ymd]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ymd = btn.getAttribute('data-ymd');
+        if (!ymd) return;
+        const dt = core.parseYMD(ymd);
+        if (dt) _calMonth = { year: dt.getFullYear(), month: dt.getMonth() + 1 };
+        loadDay(ymd, { scrollOnMobile: true });
+      });
+    });
+  }
+
+  async function ensureMonthIndicators(year, month) {
+    const seq = ++_monthRequestSeq;
+    const key = `${year}-${String(month).padStart(2, '0')}`;
+    if (_monthIndicatorsCache.has(key)) {
+      renderMonthCalendar('');
+      return;
+    }
+    renderMonthCalendar('載入月曆標記中…');
+    try {
+      await fetchMonthIndicators(year, month);
+      if (seq !== _monthRequestSeq) return;
+      renderMonthCalendar('');
+    } catch (_) {
+      if (seq !== _monthRequestSeq) return;
+      renderMonthCalendar('月曆標記暫無法讀取，仍可點擊任一日期查詢。');
+    }
+  }
+
+  function syncCalendarMonthTo(ymd) {
+    const dt = core.parseYMD(ymd);
+    if (!dt) return;
+    _calMonth = { year: dt.getFullYear(), month: dt.getMonth() + 1 };
+  }
+
   function renderHeader(bounds) {
     const rangeEl = document.getElementById('weekRangeText');
     const tagEl = document.getElementById('weekRangeTag');
     const picker = document.getElementById('weekDatePicker');
+    const modeWeekBtn = document.getElementById('btnModeWeek');
+    const modeDayBtn = document.getElementById('btnModeDay');
+    const prevBtn = document.getElementById('btnPrevWeek');
+    const todayBtn = document.getElementById('btnThisWeek');
+    const nextBtn = document.getElementById('btnNextWeek');
+    const copyBtn = document.getElementById('btnCopyDigest');
+
+    const isDay = _viewMode === 'day' && Boolean(_selectedDate);
+    if (modeWeekBtn) modeWeekBtn.classList.toggle('active', !isDay);
+    if (modeDayBtn) modeDayBtn.classList.toggle('active', isDay);
+
+    if (isDay) {
+      if (rangeEl) rangeEl.textContent = core.formatSingleDayLabel(_selectedDate);
+      if (picker) picker.value = _selectedDate;
+      if (tagEl) {
+        if (_selectedDate === _todayYmd) tagEl.textContent = '今日檢視';
+        else if (_selectedDate > _todayYmd) tagEl.textContent = '指定日期（未來）';
+        else tagEl.textContent = '指定日期（歷史）';
+      }
+      if (prevBtn) prevBtn.textContent = '‹ 前一日';
+      if (todayBtn) todayBtn.textContent = '今天';
+      if (nextBtn) nextBtn.textContent = '下一日 ›';
+      if (copyBtn) copyBtn.textContent = '複製當日公告';
+      return;
+    }
+
     if (rangeEl) rangeEl.textContent = bounds.label;
     if (picker) picker.value = bounds.start;
 
@@ -117,6 +275,10 @@
       else if (bounds.start > todayBounds.start) tagEl.textContent = '未來週次（週一至週日）';
       else tagEl.textContent = '歷史週次（週一至週日）';
     }
+    if (prevBtn) prevBtn.textContent = '‹ 上一週';
+    if (todayBtn) todayBtn.textContent = '本週';
+    if (nextBtn) nextBtn.textContent = '下一週 ›';
+    if (copyBtn) copyBtn.textContent = '複製本週公告';
   }
 
   function renderSundayTitle(calendarItems, bounds, calErr) {
@@ -135,6 +297,8 @@
   }
 
   function renderSummary(data, errors) {
+    const isDay = _viewMode === 'day';
+    const periodWord = isDay ? '當日' : '本週';
     const { sermons, others } = core.splitCalendarBySermon(data.calendar);
     const serEl = document.getElementById('sumSermon');
     const serSub = document.getElementById('sumSermonSub');
@@ -149,7 +313,7 @@
     if (serEl) serEl.textContent = errors.calendar ? '讀取失敗' : `${sermons.length} 場`;
     if (serSub) {
       if (errors.calendar) serSub.textContent = '請稍後再試';
-      else if (sermons.length === 0) serSub.textContent = '本週尚未登錄';
+      else if (sermons.length === 0) serSub.textContent = `${periodWord}尚未登錄`;
       else {
         const firstTitle = (sermons[0].detailMap && sermons[0].detailMap['講題']) || sermons[0].title || '';
         serSub.textContent = firstTitle || '講題與經文';
@@ -167,7 +331,7 @@
     }
     if (worSub) {
       if (errors.worship) worSub.textContent = '請稍後再試';
-      else if (data.worship.length === 0) worSub.textContent = '本週無敬拜團資料';
+      else if (data.worship.length === 0) worSub.textContent = `${periodWord}無敬拜團資料`;
       else {
         const first = data.worship[0];
         const leader = (first.positions.find(p => p.role === '主領' || p.role === 'Leader') || {}).person || '';
@@ -176,10 +340,11 @@
     }
 
     if (grpEl) grpEl.textContent = errors.groups ? '讀取失敗' : `${data.groups.activeCount} / ${data.groups.total}`;
-    if (grpSub) grpSub.textContent = errors.groups ? '請稍後再試' : (data.groups.attendedCount > 0 ? `已點名 ${data.groups.attendedCount} 組` : '本週有排定聚會');
+    if (grpSub) grpSub.textContent = errors.groups ? '請稍後再試' : (data.groups.attendedCount > 0 ? `已點名 ${data.groups.attendedCount} 組` : `${periodWord}有排定聚會`);
   }
 
   function renderSermons(items, err) {
+    const periodWord = _viewMode === 'day' ? '當日' : '本週';
     const body = document.getElementById('sermonBody');
     const badge = document.getElementById('sermonBadge');
     if (badge) badge.textContent = err ? '錯誤' : `${items.length} 場`;
@@ -189,7 +354,7 @@
       return;
     }
     if (items.length === 0) {
-      body.innerHTML = '<div class="empty-state">本週尚未登錄講道資訊。</div>';
+      body.innerHTML = `<div class="empty-state">${periodWord}尚未登錄講道資訊。</div>`;
       return;
     }
     body.innerHTML = `<div class="cal-list">${items.map(ev => `
@@ -209,6 +374,7 @@
   }
 
   function renderCalendar(items, err) {
+    const periodWord = _viewMode === 'day' ? '當日' : '本週';
     const body = document.getElementById('calendarBody');
     const badge = document.getElementById('calendarBadge');
     if (badge) badge.textContent = err ? '錯誤' : `${items.length} 筆`;
@@ -218,7 +384,7 @@
       return;
     }
     if (items.length === 0) {
-      body.innerHTML = '<div class="empty-state">本週目前沒有登記的行事曆事項。</div>';
+      body.innerHTML = `<div class="empty-state">${periodWord}目前沒有登記的行事曆事項。</div>`;
       return;
     }
     body.innerHTML = `<div class="cal-list">${items.map(ev => `
@@ -261,12 +427,13 @@
             <div class="ministry-date">${esc(core.formatDisplayDate(row.date))}</div>
             ${row.entries.map(e => `<div class="kv-line"><span class="kv-k">${esc(e.role)}</span><span class="kv-v">${esc(e.value)}</span></div>`).join('')}
           </div>
-        `).join('') : '<div class="group-sub">本週無排班資料</div>'}
+        `).join('') : `<div class="group-sub">${_viewMode === 'day' ? '當日' : '本週'}無排班資料</div>`}
       </article>
     `).join('')}</div>`;
   }
 
   function renderWorship(cards, err) {
+    const periodWord = _viewMode === 'day' ? '當日' : '本週';
     const body = document.getElementById('worshipBody');
     const badge = document.getElementById('worshipBadge');
     if (badge) badge.textContent = err ? '錯誤' : `${cards.length} 場`;
@@ -276,7 +443,7 @@
       return;
     }
     if (cards.length === 0) {
-      body.innerHTML = '<div class="empty-state">本週尚未排定敬拜團服事表。</div>';
+      body.innerHTML = `<div class="empty-state">${periodWord}尚未排定敬拜團服事表。</div>`;
       return;
     }
     body.innerHTML = `<div class="worship-list">${cards.map(w => `
@@ -358,7 +525,7 @@
                 ${m.duties.length > 0 ? `<div class="group-sub">${m.duties.map(d => `${esc(d.role)}：${esc(d.value)}`).join(' · ')}</div>` : ''}
               </div>
             `).join('') : `
-              <div class="group-sub">本週無排定聚會紀錄${g.fixedTimeHint ? `<br>平常時段：${esc(g.fixedTimeHint)}` : ''}</div>
+              <div class="group-sub">${_viewMode === 'day' ? '當日' : '本週'}無排定聚會紀錄${g.fixedTimeHint ? `<br>平常時段：${esc(g.fixedTimeHint)}` : ''}</div>
             `}
           </article>
         `).join('')}</div>`;
@@ -372,12 +539,30 @@
     });
   }
 
-  async function loadWeek(bounds) {
+  async function loadBoardRange(weekBounds, options) {
     const seq = ++_requestSeq;
-    _currentBounds = bounds;
-    renderHeader(bounds);
+    const isDay = Boolean(options && options.mode === 'day' && options.selectedDate);
+    const targetDate = isDay ? options.selectedDate : null;
+    const queryBounds = isDay ? { start: targetDate, end: targetDate } : weekBounds;
+    const periodWord = isDay ? '當日' : '本週';
 
-    const loadingHtml = '<div class="empty-state">讀取本週資料中…</div>';
+    _viewMode = isDay ? 'day' : 'week';
+    _selectedDate = targetDate;
+    _currentBounds = weekBounds;
+    syncCalendarMonthTo(isDay ? targetDate : weekBounds.start);
+
+    renderHeader(weekBounds);
+    renderMonthCalendar();
+    ensureMonthIndicators(_calMonth.year, _calMonth.month);
+
+    if (options && options.scrollOnMobile && window.innerWidth <= 780) {
+      const summaryEl = document.getElementById('boardSummary');
+      if (summaryEl && typeof summaryEl.scrollIntoView === 'function') {
+        summaryEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    const loadingHtml = `<div class="empty-state">讀取${periodWord}資料中…</div>`;
     ['sermonBody', 'calendarBody', 'ministryBody', 'worshipBody', 'groupsBody'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.innerHTML = loadingHtml;
@@ -388,7 +573,7 @@
       sb = getClient();
     } catch (err) {
       const msg = esc(err.message || '連線初始化失敗');
-      renderSundayTitle([], bounds, err.message || '連線初始化失敗');
+      renderSundayTitle([], weekBounds, err.message || '連線初始化失敗');
       ['sermonBody', 'calendarBody', 'ministryBody', 'worshipBody', 'groupsBody'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = `<div class="error-banner">${msg}</div>`;
@@ -397,10 +582,10 @@
     }
 
     const [calRes, minRes, worRes, grpRes] = await Promise.allSettled([
-      fetchCalendar(sb, bounds),
-      fetchMinistryData(sb, bounds),
-      fetchWorship(sb, bounds),
-      fetchGroupsMeta(sb, bounds)
+      fetchCalendar(sb, weekBounds),
+      fetchMinistryData(sb, queryBounds),
+      fetchWorship(sb, queryBounds),
+      fetchGroupsMeta(sb, queryBounds)
     ]);
 
     if (seq !== _requestSeq) return;
@@ -412,23 +597,27 @@
       groups: grpRes.status === 'rejected' ? (grpRes.reason && grpRes.reason.message || '查詢失敗') : (minRes.status === 'rejected' ? '事工排班讀取失敗' : null)
     };
 
-    const calendarItems = calRes.status === 'fulfilled' ? calRes.value : [];
+    const weekCalendarItems = calRes.status === 'fulfilled' ? calRes.value : [];
+    const calendarItems = isDay
+      ? weekCalendarItems.filter(ev => ev.date === targetDate)
+      : weekCalendarItems;
     const ministryRaw = minRes.status === 'fulfilled' ? minRes.value : { pages: [], fields: [], schedules: [] };
     const worshipCards = worRes.status === 'fulfilled' ? worRes.value : [];
     const groupsRaw = grpRes.status === 'fulfilled' ? grpRes.value : { groups: [], attendanceRecords: [] };
 
     const ministrySummary = core.buildMinistrySections(
-      ministryRaw.pages, ministryRaw.fields, ministryRaw.schedules, bounds.start, bounds.end
+      ministryRaw.pages, ministryRaw.fields, ministryRaw.schedules, queryBounds.start, queryBounds.end
     );
     const groupsSummary = core.buildGroupStatuses(
       groupsRaw.groups, ministryRaw.pages, ministryRaw.schedules, groupsRaw.attendanceRecords,
-      calendarItems, window.GROUP_MEETING_TIMES || null, bounds.start, bounds.end
+      weekCalendarItems, window.GROUP_MEETING_TIMES || null, queryBounds.start, queryBounds.end
     );
 
+    _lastWeekCalendar = weekCalendarItems;
     _lastData = { calendar: calendarItems, ministry: ministrySummary, worship: worshipCards, groups: groupsSummary };
 
     const { sermons, others } = core.splitCalendarBySermon(calendarItems);
-    renderSundayTitle(calendarItems, bounds, errors.calendar);
+    renderSundayTitle(weekCalendarItems, weekBounds, errors.calendar);
     renderSummary(_lastData, errors);
     renderSermons(sermons, errors.calendar);
     renderCalendar(others, errors.calendar);
@@ -443,9 +632,27 @@
     }
   }
 
+  function loadWeek(bounds) {
+    return loadBoardRange(bounds, { mode: 'week' });
+  }
+
+  function loadDay(ymd, opts) {
+    const clean = core.formatYMD(core.parseYMD(ymd) || new Date());
+    return loadBoardRange(core.getWeekBounds(clean), {
+      mode: 'day',
+      selectedDate: clean,
+      scrollOnMobile: Boolean(opts && opts.scrollOnMobile)
+    });
+  }
+
   async function copyDigest(btn) {
     if (!_lastData) return;
-    const text = core.buildPlainTextDigest(_currentBounds, _lastData);
+    const isDay = _viewMode === 'day' && Boolean(_selectedDate);
+    const text = core.buildPlainTextDigest(_currentBounds, _lastData, {
+      mode: _viewMode,
+      selectedDate: _selectedDate,
+      weekCalendar: _lastWeekCalendar
+    });
     try {
       await navigator.clipboard.writeText(text);
     } catch (_) {
@@ -459,28 +666,81 @@
       document.body.removeChild(ta);
     }
     if (btn) {
-      const orig = btn.textContent;
-      btn.textContent = '✓ 已複製本週公告';
+      btn.textContent = isDay ? '✓ 已複製當日公告' : '✓ 已複製本週公告';
       btn.classList.add('copied');
       setTimeout(() => {
-        btn.textContent = orig;
+        btn.textContent = (_viewMode === 'day' && _selectedDate) ? '複製當日公告' : '複製本週公告';
         btn.classList.remove('copied');
       }, 1600);
     }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    const qWeek = new URLSearchParams(window.location.search).get('date');
-    const initialBounds = qWeek ? core.getWeekBounds(qWeek) : core.getWeekBounds(new Date());
+    const params = new URLSearchParams(window.location.search);
+    const qDay = params.get('day');
+    const qWeek = params.get('date');
 
-    document.getElementById('btnPrevWeek').addEventListener('click', () => loadWeek(core.shiftWeek(_currentBounds.start, -1)));
-    document.getElementById('btnThisWeek').addEventListener('click', () => loadWeek(core.getWeekBounds(new Date())));
-    document.getElementById('btnNextWeek').addEventListener('click', () => loadWeek(core.shiftWeek(_currentBounds.start, 1)));
+    document.getElementById('btnPrevWeek').addEventListener('click', () => {
+      if (_viewMode === 'day' && _selectedDate) loadDay(core.shiftDay(_selectedDate, -1));
+      else loadWeek(core.shiftWeek(_currentBounds.start, -1));
+    });
+    document.getElementById('btnThisWeek').addEventListener('click', () => {
+      if (_viewMode === 'day') loadDay(_todayYmd);
+      else loadWeek(core.getWeekBounds(new Date()));
+    });
+    document.getElementById('btnNextWeek').addEventListener('click', () => {
+      if (_viewMode === 'day' && _selectedDate) loadDay(core.shiftDay(_selectedDate, 1));
+      else loadWeek(core.shiftWeek(_currentBounds.start, 1));
+    });
     document.getElementById('btnCopyDigest').addEventListener('click', (e) => copyDigest(e.currentTarget));
     document.getElementById('weekDatePicker').addEventListener('change', (e) => {
-      if (e.target.value) loadWeek(core.getWeekBounds(e.target.value));
+      if (!e.target.value) return;
+      if (_viewMode === 'day') loadDay(e.target.value);
+      else loadWeek(core.getWeekBounds(e.target.value));
     });
 
-    loadWeek(initialBounds);
+    document.getElementById('btnModeWeek').addEventListener('click', () => loadWeek(_currentBounds));
+    document.getElementById('btnModeDay').addEventListener('click', () => {
+      const target = _selectedDate || ((_todayYmd >= _currentBounds.start && _todayYmd <= _currentBounds.end) ? _todayYmd : _currentBounds.end);
+      loadDay(target);
+    });
+    document.getElementById('btnViewActiveWeek').addEventListener('click', () => loadWeek(_currentBounds));
+
+    const calPanel = document.getElementById('monthCalendarPanel');
+    const toggleBtn = document.getElementById('btnToggleCalendar');
+    if (toggleBtn && calPanel) {
+      toggleBtn.addEventListener('click', () => {
+        _calendarExpanded = !_calendarExpanded;
+        calPanel.hidden = !_calendarExpanded;
+        toggleBtn.setAttribute('aria-expanded', _calendarExpanded ? 'true' : 'false');
+        toggleBtn.textContent = _calendarExpanded ? '收合月曆' : '展開月曆';
+      });
+    }
+
+    document.getElementById('btnPrevMonth').addEventListener('click', () => {
+      const next = core.shiftMonth(_calMonth.year, _calMonth.month, -1);
+      _calMonth = { year: next.year, month: next.month };
+      renderMonthCalendar();
+      ensureMonthIndicators(_calMonth.year, _calMonth.month);
+    });
+    document.getElementById('btnThisMonth').addEventListener('click', () => {
+      const now = new Date();
+      _calMonth = { year: now.getFullYear(), month: now.getMonth() + 1 };
+      renderMonthCalendar();
+      ensureMonthIndicators(_calMonth.year, _calMonth.month);
+    });
+    document.getElementById('btnNextMonth').addEventListener('click', () => {
+      const next = core.shiftMonth(_calMonth.year, _calMonth.month, 1);
+      _calMonth = { year: next.year, month: next.month };
+      renderMonthCalendar();
+      ensureMonthIndicators(_calMonth.year, _calMonth.month);
+    });
+
+    if (qDay && core.parseYMD(qDay)) {
+      loadDay(qDay);
+    } else {
+      const initialBounds = qWeek ? core.getWeekBounds(qWeek) : core.getWeekBounds(new Date());
+      loadWeek(initialBounds);
+    }
   });
 })();

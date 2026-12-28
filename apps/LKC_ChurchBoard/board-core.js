@@ -75,6 +75,140 @@
     return getWeekBounds(shifted);
   }
 
+  function shiftDay(ymd, deltaDays) {
+    const dt = parseYMD(ymd) || new Date();
+    const shifted = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + deltaDays);
+    return formatYMD(shifted);
+  }
+
+  function formatSingleDayLabel(ymd) {
+    const d = parseYMD(ymd);
+    if (!d) return String(ymd || '');
+    return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}（${WEEKDAYS[d.getDay()]}）`;
+  }
+
+  // 月曆範圍（1-indexed month，週一為起始、週日為結束）
+  function getMonthBounds(year, month) {
+    const y = Number(year);
+    const m = Number(month);
+    const first = new Date(y, m - 1, 1);
+    const last = new Date(y, m, 0);
+    const firstDow = first.getDay();
+    const leadDays = firstDow === 0 ? 6 : firstDow - 1;
+    const gridStartDate = new Date(y, m - 1, 1 - leadDays);
+    const lastDow = last.getDay();
+    const trailDays = lastDow === 0 ? 0 : 7 - lastDow;
+    const gridEndDate = new Date(y, m - 1, last.getDate() + trailDays);
+    return {
+      year: first.getFullYear(),
+      month: first.getMonth() + 1,
+      firstDay: formatYMD(first),
+      lastDay: formatYMD(last),
+      gridStart: formatYMD(gridStartDate),
+      gridEnd: formatYMD(gridEndDate),
+      label: `${first.getFullYear()} 年 ${first.getMonth() + 1} 月`
+    };
+  }
+
+  function shiftMonth(year, month, deltaMonths) {
+    const dt = new Date(Number(year), Number(month) - 1 + Number(deltaMonths), 1);
+    return getMonthBounds(dt.getFullYear(), dt.getMonth() + 1);
+  }
+
+  function buildDayIndicatorsMap(calendarItems, ministrySchedules, worshipRows, groupPageNames, attendanceRecords) {
+    const map = {};
+    const groupSet = new Set(groupPageNames || []);
+    const ensure = (ymd) => {
+      const key = String(ymd || '').slice(0, 10);
+      if (!key) return null;
+      if (!map[key]) {
+        map[key] = {
+          hasSermon: false,
+          hasSpecial: false,
+          hasCalendar: false,
+          hasMinistry: false,
+          hasWorship: false,
+          hasGroup: false,
+          count: 0
+        };
+      }
+      return map[key];
+    };
+
+    (calendarItems || []).forEach(ev => {
+      const slot = ensure(ev && ev.date);
+      if (!slot) return;
+      if (ev.isSermon) slot.hasSermon = true;
+      else if (ev.typeName === '聚會名稱' || ev.typeFullName === '聚會名稱') slot.hasSpecial = true;
+      else slot.hasCalendar = true;
+      slot.count += 1;
+    });
+
+    (ministrySchedules || []).forEach(s => {
+      if (!s || !s.date) return;
+      const a = s.assignments;
+      const hasVal = a && typeof a === 'object' && Object.entries(a).some(([k, v]) => {
+        if (k === '日期' || k === '聚會名稱' || k === '聚會類別') return false;
+        const txt = String(v || '').trim();
+        return Boolean(txt && txt !== '-');
+      });
+      if (!hasVal) return;
+      const slot = ensure(s.date);
+      if (!slot) return;
+      if (groupSet.has(s.page_name)) slot.hasGroup = true;
+      else slot.hasMinistry = true;
+      slot.count += 1;
+    });
+
+    (worshipRows || []).forEach(w => {
+      const slot = ensure(w && w.date);
+      if (!slot) return;
+      slot.hasWorship = true;
+      slot.count += 1;
+    });
+
+    (attendanceRecords || []).forEach(r => {
+      const slot = ensure(r && r.date);
+      if (!slot) return;
+      slot.hasGroup = true;
+      slot.count += 1;
+    });
+
+    return map;
+  }
+
+  function buildMonthGrid(year, month, selectedDate, activeWeekBounds, indicatorsMap, todayYmd) {
+    const bounds = getMonthBounds(year, month);
+    const startDt = parseYMD(bounds.gridStart);
+    const endDt = parseYMD(bounds.gridEnd);
+    const cells = [];
+    const cur = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate());
+    while (cur <= endDt) {
+      const ymd = formatYMD(cur);
+      const info = (indicatorsMap && indicatorsMap[ymd]) || null;
+      const dots = [];
+      if (info) {
+        if (info.hasSermon || info.hasSpecial) dots.push('sermon');
+        if (info.hasCalendar) dots.push('calendar');
+        if (info.hasMinistry || info.hasWorship) dots.push('service');
+        if (info.hasGroup) dots.push('group');
+      }
+      cells.push({
+        ymd,
+        day: cur.getDate(),
+        inMonth: cur.getMonth() + 1 === bounds.month && cur.getFullYear() === bounds.year,
+        isToday: Boolean(todayYmd && ymd === todayYmd),
+        isSelected: Boolean(selectedDate && ymd === selectedDate),
+        isInActiveWeek: Boolean(activeWeekBounds && ymd >= activeWeekBounds.start && ymd <= activeWeekBounds.end),
+        weekday: cur.getDay(),
+        dots,
+        info
+      });
+      cur.setDate(cur.getDate() + 1);
+    }
+    return { bounds, cells };
+  }
+
   function isInRange(ymd, start, end) {
     const s = String(ymd || '').slice(0, 10);
     return Boolean(s && s >= start && s <= end);
@@ -383,19 +517,25 @@
     return { sermons, others };
   }
 
-  function buildPlainTextDigest(bounds, data) {
-    const sundayTitle = getWeekSundayTitle(data.calendar, bounds.end);
+  function buildPlainTextDigest(bounds, data, options) {
+    const isDay = Boolean(options && options.mode === 'day' && options.selectedDate);
+    const targetDate = isDay ? options.selectedDate : null;
+    const periodWord = isDay ? '當日' : '本週';
+    const headerTitle = isDay ? '林口教會 當日佈告欄' : '林口教會 本週佈告欄';
+    const headerDate = isDay ? formatSingleDayLabel(targetDate) : bounds.label;
+    const sundaySource = (options && options.weekCalendar) ? options.weekCalendar : data.calendar;
+    const sundayTitle = getWeekSundayTitle(sundaySource, bounds.end);
     const { sermons, others } = splitCalendarBySermon(data.calendar);
     const lines = [
-      `📢【林口教會 本週佈告欄】`,
-      `📅 ${bounds.label}`,
+      `📢【${headerTitle}】`,
+      `📅 ${headerDate}`,
       `⛪ 當週主日：${sundayTitle.text}`,
       ''
     ];
 
     lines.push('【一、講道資訊】');
     if (sermons.length === 0) {
-      lines.push('• 本週尚未登錄講道資訊');
+      lines.push(`• ${periodWord}尚未登錄講道資訊`);
     } else {
       sermons.forEach(ev => {
         const speaker = ev.detailMap && ev.detailMap['講員'] ? `（${ev.detailMap['講員']}）` : '';
@@ -407,7 +547,7 @@
 
     lines.push('【二、行事曆事項】');
     if (others.length === 0) {
-      lines.push('• 本週無特別登記事項');
+      lines.push(`• ${periodWord}無特別登記事項`);
     } else {
       others.forEach(ev => {
         lines.push(`• ${formatDisplayDate(ev.date)} ${ev.title}（${ev.typeFullName}）`);
@@ -418,7 +558,7 @@
     lines.push('【三、主日事工排班】');
     const schedMins = data.ministry.items.filter(i => i.hasSchedule);
     if (schedMins.length === 0) {
-      lines.push('• 本週尚未登錄事工排班');
+      lines.push(`• ${periodWord}尚未登錄事工排班`);
     } else {
       schedMins.forEach(item => {
         item.rows.forEach(row => {
@@ -431,7 +571,7 @@
 
     lines.push('【四、敬拜團服事】');
     if (data.worship.length === 0) {
-      lines.push('• 本週尚未排定敬拜團');
+      lines.push(`• ${periodWord}尚未排定敬拜團`);
     } else {
       data.worship.forEach(w => {
         if (w.isClosed) {
@@ -451,7 +591,7 @@
           lines.push(`• ✅ ${g.groupName}｜${formatDisplayDate(m.date)}${m.timeText ? ' ' + m.timeText : ''}｜${m.topic}`);
         });
       } else {
-        lines.push(`• ⏸️ ${g.groupName}｜本週無排定聚會`);
+        lines.push(`• ⏸️ ${g.groupName}｜${periodWord}無排定聚會`);
       }
     });
 
@@ -464,9 +604,15 @@
     parseYMD,
     formatYMD,
     formatDisplayDate,
+    formatSingleDayLabel,
     formatRangeLabel,
     getWeekBounds,
     shiftWeek,
+    shiftDay,
+    getMonthBounds,
+    shiftMonth,
+    buildDayIndicatorsMap,
+    buildMonthGrid,
     isInRange,
     normalizeCalendarEvents,
     splitCalendarBySermon,

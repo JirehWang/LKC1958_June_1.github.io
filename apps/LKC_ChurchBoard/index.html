@@ -8,25 +8,31 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261227_v1">
+  <link rel="stylesheet" href="style.css?v=20261228_cal1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../../supabase/supabase-config.js?v=20261227_board"></script>
   <script src="../LKC_MinistrySchedule/group-meeting-times.js?v=20261227_v1"></script>
-  <script src="board-core.js?v=20261227_v1"></script>
+  <script src="board-core.js?v=20261228_cal1"></script>
 </head>
 <body>
   <header class="board-hero">
     <div class="hero-inner">
       <div class="hero-eyebrow">台灣基督長老教會 · 林口教會</div>
       <h1>教會佈告欄</h1>
-      <p class="hero-subtitle">彙整本週（週一至週日）講道資訊、行事曆、事工排班、敬拜團與各小組聚會狀態</p>
+      <p class="hero-subtitle">彙整每週或指定日期的講道資訊、行事曆、事工排班、敬拜團與各小組聚會狀態</p>
     </div>
   </header>
 
   <main class="board-shell">
-    <section class="week-bar" aria-label="週次切換">
+    <section class="week-bar" aria-label="日期與週次切換">
       <div class="week-range-display">
-        <span id="weekRangeTag" class="week-range-tag">本週（週一至週日）</span>
+        <div class="week-tag-row">
+          <span id="weekRangeTag" class="week-range-tag">本週（週一至週日）</span>
+          <div class="view-mode-switch" role="group" aria-label="檢視模式">
+            <button type="button" id="btnModeWeek" class="mode-pill active">整週</button>
+            <button type="button" id="btnModeDay" class="mode-pill">當日</button>
+          </div>
+        </div>
         <span id="weekRangeText" class="week-range-text">—</span>
         <div id="weekSundayBanner" class="week-sunday-banner is-normal" aria-live="polite">
           <span class="week-sunday-label">當週主日</span>
@@ -37,12 +43,39 @@
         <button type="button" id="btnPrevWeek" class="ctrl-btn">‹ 上一週</button>
         <button type="button" id="btnThisWeek" class="ctrl-btn primary">本週</button>
         <button type="button" id="btnNextWeek" class="ctrl-btn">下一週 ›</button>
-        <input type="date" id="weekDatePicker" class="week-date-input" aria-label="跳至指定日期所在週次">
+        <input type="date" id="weekDatePicker" class="week-date-input" aria-label="跳至指定日期">
+        <button type="button" id="btnToggleCalendar" class="ctrl-btn" aria-expanded="true" aria-controls="monthCalendarPanel">收合月曆</button>
         <button type="button" id="btnCopyDigest" class="ctrl-btn">複製本週公告</button>
       </div>
     </section>
 
-    <section class="summary-grid" aria-label="本週摘要">
+    <section id="monthCalendarPanel" class="month-calendar-card" aria-label="月曆選取日期">
+      <div class="month-cal-header">
+        <div class="month-cal-title-wrap">
+          <span class="month-cal-title" id="monthCalLabel">—</span>
+          <span class="month-cal-hint">點擊任一日期即可檢視當天資料</span>
+        </div>
+        <div class="month-cal-nav">
+          <button type="button" id="btnPrevMonth" class="cal-nav-btn" aria-label="上個月">‹ 上月</button>
+          <button type="button" id="btnThisMonth" class="cal-nav-btn">本月</button>
+          <button type="button" id="btnNextMonth" class="cal-nav-btn" aria-label="下個月">下月 ›</button>
+        </div>
+      </div>
+      <div class="month-cal-weekdays" aria-hidden="true">
+        <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span class="is-sun">日</span>
+      </div>
+      <div id="monthCalGrid" class="month-cal-grid" role="grid" aria-label="月曆日期格"></div>
+      <div class="month-cal-legend" aria-label="標記說明">
+        <span class="legend-item"><i class="cal-dot dot-sermon"></i>講道／特殊主日</span>
+        <span class="legend-item"><i class="cal-dot dot-calendar"></i>行事曆事項</span>
+        <span class="legend-item"><i class="cal-dot dot-service"></i>事工／敬拜團</span>
+        <span class="legend-item"><i class="cal-dot dot-group"></i>小組聚會／點名</span>
+        <button type="button" id="btnViewActiveWeek" class="legend-week-btn" hidden>↩ 回到整週檢視</button>
+      </div>
+      <div id="monthCalStatus" class="month-cal-status" aria-live="polite"></div>
+    </section>
+
+    <section id="boardSummary" class="summary-grid" aria-label="摘要統計">
       <a href="#secSermon" class="summary-card is-featured">
         <span class="summary-label">講道資訊</span>
         <span id="sumSermon" class="summary-value">—</span>
@@ -143,6 +176,6 @@
     </footer>
   </main>
 
-  <script src="app.js?v=20261227_v1"></script>
+  <script src="app.js?v=20261228_cal1"></script>
 </body>
 </html>
