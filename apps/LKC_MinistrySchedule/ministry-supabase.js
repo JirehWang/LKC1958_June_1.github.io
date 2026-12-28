@@ -161,12 +161,15 @@
       }
       const effectivePageName = page.page_name;
 
-      // 平行查詢欄位、排班矩陣、組員名冊與講道行事曆
+      // 僅聚會型模板需要講道行事曆連動；事工型模板跳過講道日期查詢。
+      const isMinistryPage = page.template_type === 'ministry' || page.template_type === '事工型模板';
+
+      // 平行查詢欄位、排班矩陣、組員名冊與（必要時的）講道行事曆
       const [fieldsRes, schedulesRes, membersRes, sermonEvents] = await Promise.all([
         sb.from('ministry_fields').select('*').eq('page_name', effectivePageName).order('sort_order', { ascending: true }),
         sb.from('ministry_schedules').select('*').eq('page_name', effectivePageName).order('date', { ascending: true }),
         sb.from('group_members').select('*').eq('group_name', effectivePageName).order('sort_order', { ascending: true }),
-        getSermonEventData(sb)
+        isMinistryPage ? Promise.resolve([]) : getSermonEventData(sb)
       ]);
 
       const fields = (fieldsRes.data || []).map(f => ({

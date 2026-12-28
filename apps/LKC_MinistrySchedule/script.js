@@ -978,25 +978,7 @@ function renderTable(data) {
     });
   }
 
-  // 2. 若為非小組/聚會型模板（事工型模板），僅補入真正缺少的日期（避免同一日多筆講道重複插入空白列）
-  if (dateColIdx !== -1 && !isMeetingTemplate(currentTemplate) && currentEventData.length > 0) {
-    const existingDates = new Set(
-      validRows
-        .map(r => parseToSlashDate(r[dateColIdx]) || String(r[dateColIdx] || '').trim())
-        .filter(Boolean)
-    );
-    currentEventData.forEach(event => {
-      const evDate = parseToSlashDate(event.date) || String(event.date || '').trim();
-      if (!evDate || existingDates.has(evDate)) return;
-      let newRow = new Array(validColCount).fill("");
-      newRow[dateColIdx] = evDate;
-      if (nameColIdx !== -1) newRow[nameColIdx] = event.name;
-      if (catColIdx !== -1) newRow[catColIdx] = event.category;
-      if (sermonLinkColIdx !== -1) newRow[sermonLinkColIdx] = "N";
-      validRows.push(newRow);
-      existingDates.add(evDate);
-    });
-  }
+  // 2. 事工型模板不再自動從行事曆講道日期補入空白列；僅聚會型模板使用講道連動。
 
   // 3. 排序前再確保日期格式一致
   if (dateColIdx !== -1) {
