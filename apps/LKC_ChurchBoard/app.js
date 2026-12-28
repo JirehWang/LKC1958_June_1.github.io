@@ -22,12 +22,15 @@
   }
 
   async function fetchCalendar(sb, bounds) {
+    // 涵蓋前一主日（bounds.start 前一天），供小組聚會「套用講道」使用；
+    // 本週佈告欄的講道資訊、行事曆事項與當週主日仍嚴格只取 [bounds.start, bounds.end]。
+    const prevSunday = core.getPreviousSundayYmd(bounds.start) || bounds.start;
     const [typesRes, fieldsRes, eventsRes] = await Promise.all([
       sb.from('calendar_types').select('type_id,parent_type_id,name,icon,color,hidden'),
       sb.from('calendar_fields').select('field_id,type_id,name'),
       sb.from('calendar_events')
         .select('event_id,type_id,date,title,field_values')
-        .gte('date', bounds.start)
+        .gte('date', prevSunday)
         .lte('date', bounds.end)
         .order('date', { ascending: true })
     ]);
@@ -45,14 +48,18 @@
       values = valRes.data || [];
     }
 
-    return core.normalizeCalendarEvents(
+    const allEvents = core.normalizeCalendarEvents(
       eventsRes.data || [],
       typesRes.data || [],
       fieldsRes.data || [],
       values,
-      bounds.start,
+      prevSunday,
       bounds.end
     );
+    return {
+      weekEvents: allEvents.filter(ev => core.isInRange(ev.date, bounds.start, bounds.end)),
+      groupSermonPool: allEvents.filter(ev => ev.isSermon)
+    };
   }
 
   async function fetchMinistryData(sb, bounds) {
@@ -412,7 +419,9 @@
       groups: grpRes.status === 'rejected' ? (grpRes.reason && grpRes.reason.message || '查詢失敗') : (minRes.status === 'rejected' ? '事工排班讀取失敗' : null)
     };
 
-    const calendarItems = calRes.status === 'fulfilled' ? calRes.value : [];
+    const calendarData = calRes.status === 'fulfilled' ? calRes.value : { weekEvents: [], groupSermonPool: [] };
+    const calendarItems = calendarData.weekEvents || [];
+    const groupSermonPool = calendarData.groupSermonPool || [];
     const ministryRaw = minRes.status === 'fulfilled' ? minRes.value : { pages: [], fields: [], schedules: [] };
     const worshipCards = worRes.status === 'fulfilled' ? worRes.value : [];
     const groupsRaw = grpRes.status === 'fulfilled' ? grpRes.value : { groups: [], attendanceRecords: [] };
@@ -422,7 +431,7 @@
     );
     const groupsSummary = core.buildGroupStatuses(
       groupsRaw.groups, ministryRaw.pages, ministryRaw.schedules, groupsRaw.attendanceRecords,
-      window.GROUP_MEETING_TIMES || null, bounds.start, bounds.end
+      groupSermonPool, window.GROUP_MEETING_TIMES || null, bounds.start, bounds.end
     );
 
     _lastData = { calendar: calendarItems, ministry: ministrySummary, worship: worshipCards, groups: groupsSummary };

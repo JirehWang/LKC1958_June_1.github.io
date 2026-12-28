@@ -232,7 +232,71 @@
       });
   }
 
-  function buildGroupStatuses(groups, pages, schedules, attendanceRecords, meetingTimesApi, start, end) {
+  // 取得指定日期「前一主日」的 YYYY-MM-DD（週日聚會取 7 天前；週一至週六取當週往前最近的週日）
+  // 與 LKC_MinistrySchedule/groupboard.html 及 script.js 規則一致
+  function getPreviousSundayYmd(dateOrYmd) {
+    const d = dateOrYmd instanceof Date
+      ? new Date(dateOrYmd.getFullYear(), dateOrYmd.getMonth(), dateOrYmd.getDate())
+      : parseYMD(dateOrYmd);
+    if (!d) return '';
+    const dow = d.getDay(); // 0=日, 1=一, ..., 6=六
+    const offset = dow === 0 ? 7 : dow;
+    d.setDate(d.getDate() - offset);
+    return formatYMD(d);
+  }
+
+  function resolveSermonForGroupRow(assignments, sermonEvents, meetingDate) {
+    const rawLink = assignments ? assignments['套用講道'] : '';
+    const linkStr = String(rawLink || '').trim();
+    if (!linkStr || linkStr === 'N' || linkStr.toUpperCase() === 'FALSE' || linkStr === '0') {
+      return {
+        topic: String((assignments && (assignments['主題'] || assignments['聚會名稱'])) || '').trim(),
+        scripture: String((assignments && assignments['經文']) || '').trim()
+      };
+    }
+
+    const targetSunday = meetingDate ? getPreviousSundayYmd(meetingDate) : '';
+    if (!targetSunday) {
+      return {
+        topic: '主日講道信息',
+        scripture: ''
+      };
+    }
+
+    const sundaySermons = (sermonEvents || []).filter(
+      ev => ev && ev.isSermon && String(ev.date || '').slice(0, 10) === targetSunday
+    );
+    if (sundaySermons.length === 0) {
+      return {
+        topic: '主日講道信息',
+        scripture: ''
+      };
+    }
+
+    const targetTypes = (linkStr === 'Y' || linkStr.toUpperCase() === 'TRUE' || linkStr === '1')
+      ? ['華語', '聯合']
+      : linkStr.split('/').map(s => s.trim()).filter(Boolean);
+
+    let match = null;
+    for (const t of targetTypes) {
+      match = sundaySermons.find(ev => ev.typeName && ev.typeName.includes(t));
+      if (match) break;
+    }
+    if (!match) {
+      return {
+        topic: '主日講道信息',
+        scripture: ''
+      };
+    }
+    const detailTopic = String((match.detailMap && (match.detailMap['講題'] || match.detailMap['主題'])) || '').trim();
+    const fallbackTitle = String(match.title || '').replace(/（.*）|\(.*\)|\s*牧師.*/, '').trim();
+    return {
+      topic: detailTopic || fallbackTitle || '主日講道信息',
+      scripture: String((match.detailMap && match.detailMap['經文']) || '').trim()
+    };
+  }
+
+  function buildGroupStatuses(groups, pages, schedules, attendanceRecords, sermonCalendarEvents, meetingTimesApi, start, end) {
     const excludedKeys = new Set([
       '日期', '分頁名稱', '模板類型', '聚會名稱', '聚會類別',
       '地點', '經文', '主題', '講道連動', '套用講道', '聚會時間'
@@ -283,6 +347,7 @@
       const rows = (schedByGroup.get(groupName) || []).sort((a, b) => String(a.date).localeCompare(String(b.date)));
       const meetings = rows.map(row => {
         const a = row.assignments || {};
+        const resolved = resolveSermonForGroupRow(a, sermonCalendarEvents, row.date);
         const overrideTime = String(a['聚會時間'] || '').trim();
         const timeText = overrideTime && overrideTime !== '-'
           ? overrideTime
@@ -290,13 +355,12 @@
         const duties = Object.keys(a)
           .filter(k => !excludedKeys.has(k) && a[k] && String(a[k]).trim() && String(a[k]).trim() !== '-')
           .map(k => ({ role: k, value: String(a[k]).trim() }));
-        const rawTopic = String(a['主題'] || a['聚會名稱'] || '').trim();
         return {
           date: String(row.date).slice(0, 10),
           timeText,
           location: String(a['地點'] || '').trim(),
-          topic: rawTopic || (groupName.includes('團契') ? '團契聚會' : '小組聚會'),
-          scripture: String(a['經文'] || '').trim(),
+          topic: resolved.topic || (groupName.includes('團契') ? '團契聚會' : '小組聚會'),
+          scripture: resolved.scripture,
           duties
         };
       });
@@ -442,6 +506,8 @@
     splitCalendarBySermon,
     buildMinistrySections,
     buildWorshipCards,
+    getPreviousSundayYmd,
+    resolveSermonForGroupRow,
     buildGroupStatuses,
     getWeekSundayTitle,
     buildPlainTextDigest
