@@ -69,39 +69,108 @@ test('buildWorshipCards handles closed status and both Chinese and English posit
   assert.equal(cards[1].isClosed, true);
 });
 
-test('buildGroupStatuses distinguishes meeting vs no meeting, resolves sermons, tracks attendance, and skips hidden groups', () => {
+test('buildGroupStatuses distinguishes meeting vs no meeting, resolves previous-Sunday sermons, tracks attendance, and skips hidden groups', () => {
   const groups = [
     { name: '提摩太小組', status: '顯示' },
+    { name: '芥菜種A組', status: '顯示' },
     { name: '學青小組', status: '顯示' },
     { name: '芥菜種C組', status: '隱藏' }
   ];
   const pages = [
     { page_name: '提摩太小組', template_type: 'gathering', status: '顯示' },
+    { page_name: '芥菜種A組', template_type: 'gathering', status: '顯示' },
     { page_name: '學青小組', template_type: 'gathering', status: '顯示' }
   ];
   const schedules = [
-    { page_name: '提摩太小組', date: '2027-01-02', assignments: { '套用講道': '華語', '地點': '209', '聚會時間': '', '破冰': '阿金' } }
+    {
+      page_name: '芥菜種A組',
+      date: '2027-01-08',
+      assignments: { '套用講道': '華語/聯合', '主題': '主日信息・讀經分享', '地點': 'Ann & Ben家', '聚會時間': '', '破冰': '王以勒' }
+    },
+    {
+      page_name: '提摩太小組',
+      date: '2027-01-09',
+      assignments: { '套用講道': '華語/聯合', '主題': '舊文字', '經文': '舊經文', '地點': '209' }
+    }
   ];
-  const attendance = [{ group_name: '提摩太小組', date: '2027-01-02' }];
-  const calEvents = [
-    { isSermon: true, typeName: '華語', title: '道', detailMap: { '講題': '住在祢院宇的一日', '經文': '詩篇 84:10-12' } }
+  const attendance = [{ group_name: '芥菜種A組', date: '2027-01-08' }];
+  const sermonPool = [
+    { date: '2027-01-03', isSermon: true, typeName: '華語', title: '住在祢院宇的一日（卓志傑牧師）', detailMap: { '講題': '住在祢院宇的一日', '經文': '詩篇 84:10-12' } },
+    { date: '2027-01-10', isSermon: true, typeName: '華語', title: '道成了肉身，住在我們中間', detailMap: { '講題': '道成了肉身，住在我們中間', '經文': '約翰福音 1:14-18' } }
   ];
 
-  const summary = core.buildGroupStatuses(groups, pages, schedules, attendance, calEvents, meetingTimes, '2026-12-28', '2027-01-03');
-  assert.equal(summary.total, 2);
-  assert.equal(summary.activeCount, 1);
+  const summary = core.buildGroupStatuses(groups, pages, schedules, attendance, sermonPool, meetingTimes, '2027-01-04', '2027-01-10');
+  assert.equal(summary.total, 3);
+  assert.equal(summary.activeCount, 2);
   assert.equal(summary.attendedCount, 1);
+
+  const mustard = summary.items.find(i => i.groupName === '芥菜種A組');
+  assert.equal(mustard.hasMeeting, true);
+  assert.equal(mustard.hasAttendance, true);
+  assert.equal(mustard.meetings[0].topic, '住在祢院宇的一日');
+  assert.equal(mustard.meetings[0].scripture, '詩篇 84:10-12');
+  assert.equal(mustard.meetings[0].timeText, '晚上 8:00-10:00');
+  assert.deepEqual(mustard.meetings[0].duties, [{ role: '破冰', value: '王以勒' }]);
 
   const timothy = summary.items.find(i => i.groupName === '提摩太小組');
   assert.equal(timothy.hasMeeting, true);
-  assert.equal(timothy.hasAttendance, true);
   assert.equal(timothy.meetings[0].topic, '住在祢院宇的一日');
+  assert.equal(timothy.meetings[0].scripture, '詩篇 84:10-12');
   assert.equal(timothy.meetings[0].timeText, '晚上 7:30-9:30');
-  assert.deepEqual(timothy.meetings[0].duties, [{ role: '破冰', value: '阿金' }]);
 
   const youth = summary.items.find(i => i.groupName === '學青小組');
   assert.equal(youth.hasMeeting, false);
   assert.equal(youth.fixedTimeHint, '星期六 晚上 7:30-9:00');
+});
+
+test('getPreviousSundayYmd and resolveSermonForGroupRow strictly match the preceding Sunday', () => {
+  assert.equal(core.getPreviousSundayYmd('2027-01-04'), '2027-01-03'); // Mon
+  assert.equal(core.getPreviousSundayYmd('2027-01-08'), '2027-01-03'); // Fri
+  assert.equal(core.getPreviousSundayYmd('2027-01-09'), '2027-01-03'); // Sat
+  assert.equal(core.getPreviousSundayYmd('2027-01-10'), '2027-01-03'); // Sun -> 7 days prior
+  assert.equal(core.getPreviousSundayYmd('2027-01-02'), '2026-12-27'); // Year rollover
+
+  const sermonPool = [
+    { date: '2027-01-03', isSermon: true, typeName: '華語', title: '住在祢院宇的一日（卓志傑牧師）', detailMap: { '講題': '住在祢院宇的一日', '經文': '詩篇 84:10-12' } },
+    { date: '2027-01-10', isSermon: true, typeName: '華語', title: '道成了肉身，住在我們中間', detailMap: { '講題': '道成了肉身，住在我們中間', '經文': '約翰福音 1:14-18' } }
+  ];
+
+  // 1/8 (五) 必須對應前一主日 1/3，不可誤抓當週最後一天 1/10 或停在佔位文字
+  const fri = core.resolveSermonForGroupRow({ '套用講道': '華語/聯合', '主題': '主日信息・讀經分享' }, sermonPool, '2027-01-08');
+  assert.equal(fri.topic, '住在祢院宇的一日');
+  assert.equal(fri.scripture, '詩篇 84:10-12');
+
+  // 1/2 (六) 若前一主日 12/27 沒有資料，應回退預設「主日講道信息」而非誤抓 1/3 或舊文字
+  const missing = core.resolveSermonForGroupRow({ '套用講道': '華語/聯合', '主題': '主日信息・讀經分享', '經文': '舊經文' }, sermonPool, '2027-01-02');
+  assert.equal(missing.topic, '主日講道信息');
+  assert.equal(missing.scripture, '');
+
+  // 未啟用套用講道時，維持原排班表自填主題與經文
+  const custom = core.resolveSermonForGroupRow({ '套用講道': 'N', '主題': '啟示錄21~22章', '經文': '啟 21' }, sermonPool, '2027-01-08');
+  assert.equal(custom.topic, '啟示錄21~22章');
+  assert.equal(custom.scripture, '啟 21');
+});
+
+test('buildGroupStatuses uses pre-resolved v_group_meeting_schedules rows directly without re-running sermon lookup', () => {
+  const groups = [{ name: '芥菜種A組', status: '顯示' }];
+  const pages = [{ page_name: '芥菜種A組', template_type: 'gathering', status: '顯示' }];
+  const viewRows = [
+    {
+      page_name: '芥菜種A組',
+      date: '2027-01-08',
+      sermon_linked: true,
+      topic: '住在祢院宇的一日',
+      scripture: '詩篇 84:10-12',
+      assignments: { '套用講道': '華語/聯合', '主題': '主日信息・讀經分享', '地點': 'Ann & Ben家', '破冰': '王以勒' },
+      resolved_assignments: { '套用講道': '華語/聯合', '主題': '住在祢院宇的一日', '經文': '詩篇 84:10-12', '地點': 'Ann & Ben家', '破冰': '王以勒' }
+    }
+  ];
+  // 即使傳入空 sermonPool，也應直接採用 view 的最終 topic / scripture
+  const summary = core.buildGroupStatuses(groups, pages, viewRows, [], [], meetingTimes, '2027-01-04', '2027-01-10');
+  assert.equal(summary.activeCount, 1);
+  assert.equal(summary.items[0].meetings[0].topic, '住在祢院宇的一日');
+  assert.equal(summary.items[0].meetings[0].scripture, '詩篇 84:10-12');
+  assert.deepEqual(summary.items[0].meetings[0].duties, [{ role: '破冰', value: '王以勒' }]);
 });
 
 test('escapeHtml neutralizes HTML special characters', () => {
@@ -204,18 +273,50 @@ test('getMonthBounds, shiftMonth, shiftDay, and buildMonthGrid align Monday thro
 
 test('buildPlainTextDigest supports day mode using weekCalendar for 當週主日 banner', () => {
   const weekBounds = core.getWeekBounds('2027-02-07');
-  const digest = core.buildPlainTextDigest(weekBounds, {
-    calendar: [],
-    ministry: { items: [] },
-    worship: [],
-    groups: { total: 1, activeCount: 0, items: [{ groupName: '提摩太小組', hasMeeting: false, meetings: [] }] }
-  }, {
-    mode: 'day',
-    selectedDate: '2027-02-06',
-    weekCalendar: [{ date: '2027-02-07', isSermon: false, typeName: '聚會名稱', typeFullName: '聚會名稱', title: '聯合暨新春禮拜' }]
-  });
+  const digest = core.buildPlainTextDigest(
+    weekBounds,
+    {
+      calendar: [],
+      ministry: { items: [] },
+      worship: [],
+      groups: { total: 1, activeCount: 0, items: [{ groupName: '提摩太小組', hasMeeting: false, meetings: [] }] }
+    },
+    {},
+    {
+      mode: 'day',
+      selectedDate: '2027-02-06',
+      weekCalendar: [{ date: '2027-02-07', isSermon: false, typeName: '聚會名稱', typeFullName: '聚會名稱', title: '聯合暨新春禮拜' }]
+    }
+  );
   assert.ok(digest.includes('林口教會 當日佈告欄'));
   assert.ok(digest.includes('2027/02/06（六）'));
   assert.ok(digest.includes('當週主日：聯合暨新春禮拜'));
   assert.ok(digest.includes('當日無排定聚會'));
+});
+
+test('buildPlainTextDigest reports read errors instead of unscheduled defaults', () => {
+  const digest = core.buildPlainTextDigest(
+    core.getWeekBounds('2027-01-03'),
+    {
+      calendar: [],
+      ministry: { items: [] },
+      worship: [],
+      groups: { total: 0, activeCount: 0, items: [] }
+    },
+    {
+      calendar: '行事曆逾時',
+      ministry: '權限錯誤',
+      worship: '連線中斷',
+      groups: '檢視錯誤'
+    }
+  );
+  assert.match(digest, /當週主日：讀取失敗/);
+  assert.match(digest, /讀取失敗（行事曆逾時）/);
+  assert.match(digest, /讀取失敗（權限錯誤）/);
+  assert.match(digest, /讀取失敗（連線中斷）/);
+  assert.match(digest, /讀取失敗（檢視錯誤）/);
+  assert.equal(digest.includes('一般主日'), false);
+  assert.equal(digest.includes('尚未登錄'), false);
+  assert.equal(digest.includes('尚未排定'), false);
+  assert.equal(digest.includes('有聚會 0 / 0'), false);
 });

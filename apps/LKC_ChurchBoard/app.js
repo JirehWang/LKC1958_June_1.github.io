@@ -14,6 +14,12 @@
   let _groupFilter = 'all';
   let _lastData = null;
   let _lastWeekCalendar = [];
+  let _lastBounds = null;
+  let _lastMode = 'week';
+  let _lastSelectedDate = null;
+  let _lastErrors = null;
+  let _isLoading = false;
+  let _copyResetTimer = null;
   let _requestSeq = 0;
 
   function getClient() {
@@ -30,12 +36,15 @@
   }
 
   async function fetchCalendar(sb, bounds) {
+    // 涵蓋前一主日（bounds.start 前一天），供小組聚會「套用講道」使用；
+    // 本週佈告欄的講道資訊、行事曆事項與當週主日仍嚴格只取 [bounds.start, bounds.end]。
+    const prevSunday = core.getPreviousSundayYmd(bounds.start) || bounds.start;
     const [typesRes, fieldsRes, eventsRes] = await Promise.all([
       sb.from('calendar_types').select('type_id,parent_type_id,name,icon,color,hidden'),
       sb.from('calendar_fields').select('field_id,type_id,name'),
       sb.from('calendar_events')
         .select('event_id,type_id,date,title,field_values')
-        .gte('date', bounds.start)
+        .gte('date', prevSunday)
         .lte('date', bounds.end)
         .order('date', { ascending: true })
     ]);
@@ -53,14 +62,18 @@
       values = valRes.data || [];
     }
 
-    return core.normalizeCalendarEvents(
+    const allEvents = core.normalizeCalendarEvents(
       eventsRes.data || [],
       typesRes.data || [],
       fieldsRes.data || [],
       values,
-      bounds.start,
+      prevSunday,
       bounds.end
     );
+    return {
+      weekEvents: allEvents.filter(ev => core.isInRange(ev.date, bounds.start, bounds.end)),
+      groupSermonPool: allEvents.filter(ev => ev.isSermon)
+    };
   }
 
   async function fetchMinistryData(sb, bounds) {
@@ -234,6 +247,24 @@
     const dt = core.parseYMD(ymd);
     if (!dt) return;
     _calMonth = { year: dt.getFullYear(), month: dt.getMonth() + 1 };
+  }
+
+  async function fetchGroupSchedulesFromView(sb, bounds) {
+    const { data, error } = await sb.from('v_group_meeting_schedules')
+      .select('page_name,template_type,page_status,date,sermon_sunday,sermon_link,sermon_linked,sermon_matched,sermon_type,sermon_speaker,topic,scripture,assignments,resolved_assignments')
+      .gte('date', bounds.start)
+      .lte('date', bounds.end)
+      .order('date', { ascending: true });
+    if (error) {
+      const code = String(error.code || '').toUpperCase();
+      const msg = String(error.message || '');
+      if (code === 'PGRST205' || code === '42P01' || (/v_group_meeting_schedules/i.test(msg) && /not found|does not exist|schema cache/i.test(msg))) {
+        console.warn('[ChurchBoard] v_group_meeting_schedules 尚未建立，暫時回退至 ministry_schedules + 前一主日比對：', msg);
+        return null;
+      }
+      throw error;
+    }
+    return data || [];
   }
 
   function renderHeader(bounds) {
@@ -539,12 +570,64 @@
     });
   }
 
+  function hasAllErrors(errs) {
+    return Boolean(errs && errs.calendar && errs.ministry && errs.worship && errs.groups);
+  }
+
+  function hasAnyError(errs) {
+    return Boolean(errs && (errs.calendar || errs.ministry || errs.worship || errs.groups));
+  }
+
+  function updateCopyButtonState() {
+    const btn = document.getElementById('btnCopyDigest');
+    if (!btn) return;
+    if (_copyResetTimer) {
+      clearTimeout(_copyResetTimer);
+      _copyResetTimer = null;
+    }
+    btn.classList.remove('copied');
+
+    const periodWord = (_viewMode === 'day' && _selectedDate) ? '當日' : '本週';
+    const baseLabel = `複製${periodWord}公告`;
+
+    if (_isLoading) {
+      btn.disabled = true;
+      btn.setAttribute('aria-disabled', 'true');
+      btn.textContent = '載入中…';
+      btn.title = `資料載入完成後即可複製${periodWord}公告`;
+      return;
+    }
+    if (!_lastData || !_lastBounds || hasAllErrors(_lastErrors)) {
+      btn.disabled = true;
+      btn.setAttribute('aria-disabled', 'true');
+      btn.textContent = baseLabel;
+      btn.title = `目前無法取得${periodWord}完整資料，請稍後再試`;
+      return;
+    }
+    btn.disabled = false;
+    btn.removeAttribute('aria-disabled');
+    if (hasAnyError(_lastErrors)) {
+      btn.textContent = `${baseLabel}（含錯誤）`;
+      btn.title = '部分區塊讀取失敗，複製內容會標示「讀取失敗」而非「尚未排定」';
+    } else {
+      btn.textContent = baseLabel;
+      btn.title = `複製${periodWord}公告純文字`;
+    }
+  }
+
   async function loadBoardRange(weekBounds, options) {
     const seq = ++_requestSeq;
     const isDay = Boolean(options && options.mode === 'day' && options.selectedDate);
     const targetDate = isDay ? options.selectedDate : null;
     const queryBounds = isDay ? { start: targetDate, end: targetDate } : weekBounds;
     const periodWord = isDay ? '當日' : '本週';
+
+    _isLoading = true;
+    _lastData = null;
+    _lastBounds = null;
+    _lastErrors = null;
+    _lastWeekCalendar = [];
+    updateCopyButtonState();
 
     _viewMode = isDay ? 'day' : 'week';
     _selectedDate = targetDate;
@@ -572,8 +655,14 @@
     try {
       sb = getClient();
     } catch (err) {
-      const msg = esc(err.message || '連線初始化失敗');
-      renderSundayTitle([], weekBounds, err.message || '連線初始化失敗');
+      const rawMsg = err.message || '連線初始化失敗';
+      const msg = esc(rawMsg);
+      _isLoading = false;
+      _lastData = null;
+      _lastBounds = null;
+      _lastErrors = { calendar: rawMsg, ministry: rawMsg, worship: rawMsg, groups: rawMsg };
+      updateCopyButtonState();
+      renderSundayTitle([], weekBounds, rawMsg);
       ['sermonBody', 'calendarBody', 'ministryBody', 'worshipBody', 'groupsBody'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = `<div class="error-banner">${msg}</div>`;
@@ -581,40 +670,56 @@
       return;
     }
 
-    const [calRes, minRes, worRes, grpRes] = await Promise.allSettled([
+    const [calRes, minRes, worRes, grpRes, grpViewRes] = await Promise.allSettled([
       fetchCalendar(sb, weekBounds),
       fetchMinistryData(sb, queryBounds),
       fetchWorship(sb, queryBounds),
-      fetchGroupsMeta(sb, queryBounds)
+      fetchGroupsMeta(sb, queryBounds),
+      fetchGroupSchedulesFromView(sb, queryBounds)
     ]);
 
     if (seq !== _requestSeq) return;
 
+    const groupViewRows = grpViewRes.status === 'fulfilled' ? grpViewRes.value : null;
+    const usingGroupView = Array.isArray(groupViewRows);
     const errors = {
       calendar: calRes.status === 'rejected' ? (calRes.reason && calRes.reason.message || '查詢失敗') : null,
       ministry: minRes.status === 'rejected' ? (minRes.reason && minRes.reason.message || '查詢失敗') : null,
       worship: worRes.status === 'rejected' ? (worRes.reason && worRes.reason.message || '查詢失敗') : null,
-      groups: grpRes.status === 'rejected' ? (grpRes.reason && grpRes.reason.message || '查詢失敗') : (minRes.status === 'rejected' ? '事工排班讀取失敗' : null)
+      groups: grpRes.status === 'rejected'
+        ? (grpRes.reason && grpRes.reason.message || '查詢失敗')
+        : (grpViewRes.status === 'rejected'
+          ? (grpViewRes.reason && grpViewRes.reason.message || '聚會檢視讀取失敗')
+          : (!usingGroupView && minRes.status === 'rejected' ? '事工排班讀取失敗' : null))
     };
 
-    const weekCalendarItems = calRes.status === 'fulfilled' ? calRes.value : [];
+    const calendarData = calRes.status === 'fulfilled' ? calRes.value : { weekEvents: [], groupSermonPool: [] };
+    const weekCalendarItems = calendarData.weekEvents || [];
+    const groupSermonPool = calendarData.groupSermonPool || [];
     const calendarItems = isDay
       ? weekCalendarItems.filter(ev => ev.date === targetDate)
       : weekCalendarItems;
     const ministryRaw = minRes.status === 'fulfilled' ? minRes.value : { pages: [], fields: [], schedules: [] };
     const worshipCards = worRes.status === 'fulfilled' ? worRes.value : [];
     const groupsRaw = grpRes.status === 'fulfilled' ? grpRes.value : { groups: [], attendanceRecords: [] };
+    const effectiveGroupSchedules = usingGroupView ? groupViewRows : ministryRaw.schedules;
 
     const ministrySummary = core.buildMinistrySections(
       ministryRaw.pages, ministryRaw.fields, ministryRaw.schedules, queryBounds.start, queryBounds.end
     );
     const groupsSummary = core.buildGroupStatuses(
-      groupsRaw.groups, ministryRaw.pages, ministryRaw.schedules, groupsRaw.attendanceRecords,
-      weekCalendarItems, window.GROUP_MEETING_TIMES || null, queryBounds.start, queryBounds.end
+      groupsRaw.groups, ministryRaw.pages, effectiveGroupSchedules, groupsRaw.attendanceRecords,
+      groupSermonPool, window.GROUP_MEETING_TIMES || null, queryBounds.start, queryBounds.end
     );
 
+    _isLoading = false;
+    _lastBounds = weekBounds;
+    _lastMode = isDay ? 'day' : 'week';
+    _lastSelectedDate = targetDate;
+    _lastErrors = errors;
     _lastWeekCalendar = weekCalendarItems;
     _lastData = { calendar: calendarItems, ministry: ministrySummary, worship: worshipCards, groups: groupsSummary };
+    updateCopyButtonState();
 
     const { sermons, others } = core.splitCalendarBySermon(calendarItems);
     renderSundayTitle(weekCalendarItems, weekBounds, errors.calendar);
@@ -646,9 +751,11 @@
   }
 
   async function copyDigest(btn) {
-    if (!_lastData) return;
+    if (_isLoading || !_lastData || !_lastBounds || hasAllErrors(_lastErrors)) return;
+    if (_lastBounds.start !== _currentBounds.start || _lastBounds.end !== _currentBounds.end) return;
+    if (_lastMode !== _viewMode || _lastSelectedDate !== _selectedDate) return;
     const isDay = _viewMode === 'day' && Boolean(_selectedDate);
-    const text = core.buildPlainTextDigest(_currentBounds, _lastData, {
+    const text = core.buildPlainTextDigest(_lastBounds, _lastData, _lastErrors, {
       mode: _viewMode,
       selectedDate: _selectedDate,
       weekCalendar: _lastWeekCalendar
@@ -666,11 +773,12 @@
       document.body.removeChild(ta);
     }
     if (btn) {
+      if (_copyResetTimer) clearTimeout(_copyResetTimer);
       btn.textContent = isDay ? '✓ 已複製當日公告' : '✓ 已複製本週公告';
       btn.classList.add('copied');
-      setTimeout(() => {
-        btn.textContent = (_viewMode === 'day' && _selectedDate) ? '複製當日公告' : '複製本週公告';
-        btn.classList.remove('copied');
+      _copyResetTimer = setTimeout(() => {
+        _copyResetTimer = null;
+        updateCopyButtonState();
       }, 1600);
     }
   }

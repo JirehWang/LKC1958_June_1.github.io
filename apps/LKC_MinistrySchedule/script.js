@@ -3415,7 +3415,9 @@ async function showAggregatedReport(type) {
           !String(obj['分頁名稱'] || '').includes('團契')
         );
 
-        await _ms_applySermonsToReport(objs);
+        if (!(smRaw && smRaw.__resolvedByView)) {
+          await _ms_applySermonsToReport(objs);
+        }
 
         // 排除僅屬於已濾掉分頁（如團契的「破冰/司會」）且在小組成員中完全無值的額外欄位
         const coreGroupHeaders = new Set(['分頁名稱', '日期', '破冰', '敬拜', '話語分享', '主題', '經文', '地點']);
