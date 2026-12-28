@@ -412,12 +412,20 @@
         const headers = matrix[0] || [];
         const dateIdx = 0;
 
+        const normalizeIsoDate = (val) => {
+          const m = String(val || '').trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+          if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+          return String(val || '').slice(0, 10).replace(/\//g, '-');
+        };
+        const countFilled = (assignments) => Object.values(assignments || {})
+          .filter(v => String(v === null || v === undefined ? '' : v).trim() !== '').length;
+
         const scheduleRows = [];
         for (let i = 1; i < matrix.length; i++) {
           const row = matrix[i];
           const rawDate = row[dateIdx];
           if (!rawDate) continue;
-          const dateStr = String(rawDate).slice(0, 10);
+          const dateStr = normalizeIsoDate(rawDate);
 
           const assignments = {};
           for (let col = 1; col < headers.length; col++) {
@@ -435,7 +443,12 @@
           });
         }
         const rowByDate = new Map();
-        scheduleRows.forEach(r => rowByDate.set(r.date, r));
+        scheduleRows.forEach(r => {
+          const prev = rowByDate.get(r.date);
+          if (!prev || countFilled(r.assignments) >= countFilled(prev.assignments)) {
+            rowByDate.set(r.date, r);
+          }
+        });
         const dedupedRows = Array.from(rowByDate.values());
 
         const { data: existingRows, error: fetchErr } = await sb

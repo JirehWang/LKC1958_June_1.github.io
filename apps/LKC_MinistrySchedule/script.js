@@ -966,22 +966,7 @@ function renderTable(data) {
   const nameColIdx = currentTableHeaders.findIndex(h => h.includes("聚會名稱"));
   const catColIdx = currentTableHeaders.findIndex(h => h.includes("聚會類別"));
 
-  // 1. 若為非小組/聚會型模板（事工型模板），先將 eventData 中缺少的日期補入
-  if (dateColIdx !== -1 && !isMeetingTemplate(currentTemplate) && currentEventData.length > 0) {
-    const existingDates = validRows.map(r => r[dateColIdx]);
-    currentEventData.forEach(event => {
-      if (!existingDates.includes(event.date)) {
-        let newRow = new Array(validColCount).fill("");
-        newRow[dateColIdx] = event.date;
-        if (nameColIdx !== -1) newRow[nameColIdx] = event.name;
-        if (catColIdx !== -1) newRow[catColIdx] = event.category;
-        if (sermonLinkColIdx !== -1) newRow[sermonLinkColIdx] = "N";
-        validRows.push(newRow);
-      }
-    });
-  }
-
-  // 2. 對於所有有效的 rows 中的日期，一律先格式化為 yyyy/mm/dd
+  // 1. 先將既有列日期統一格式化為 yyyy/mm/dd，避免 2027-01-03 與 2027/01/03 比對失敗而產生重複空白列
   if (dateColIdx !== -1) {
     validRows.forEach(row => {
       if (row[dateColIdx]) {
@@ -991,6 +976,30 @@ function renderTable(data) {
         }
       }
     });
+  }
+
+  // 2. 若為非小組/聚會型模板（事工型模板），僅補入真正缺少的日期（避免同一日多筆講道重複插入空白列）
+  if (dateColIdx !== -1 && !isMeetingTemplate(currentTemplate) && currentEventData.length > 0) {
+    const existingDates = new Set(
+      validRows
+        .map(r => parseToSlashDate(r[dateColIdx]) || String(r[dateColIdx] || '').trim())
+        .filter(Boolean)
+    );
+    currentEventData.forEach(event => {
+      const evDate = parseToSlashDate(event.date) || String(event.date || '').trim();
+      if (!evDate || existingDates.has(evDate)) return;
+      let newRow = new Array(validColCount).fill("");
+      newRow[dateColIdx] = evDate;
+      if (nameColIdx !== -1) newRow[nameColIdx] = event.name;
+      if (catColIdx !== -1) newRow[catColIdx] = event.category;
+      if (sermonLinkColIdx !== -1) newRow[sermonLinkColIdx] = "N";
+      validRows.push(newRow);
+      existingDates.add(evDate);
+    });
+  }
+
+  // 3. 排序前再確保日期格式一致
+  if (dateColIdx !== -1) {
 
     // 3. 不限模板，全域按日期由小到大排序 (空白排在最下方)
     validRows.sort((a, b) => {

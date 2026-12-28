@@ -416,3 +416,48 @@ test('showAggregatedReport smallGroup drops empty fellowship-only columns after 
   assert.equal(renderedMatrix.length, 2);
   assert.equal(renderedMatrix[1][0], '芥菜種B組');
 });
+
+test('saveSheetData normalizes slash dates and never lets blank duplicate rows overwrite filled rows', async () => {
+  let upserted = null;
+  let deletedDates = [];
+  const mockSupabase = {
+    from(table) {
+      assert.equal(table, 'ministry_schedules');
+      return {
+        select() { return this; },
+        eq() { return Promise.resolve({ data: [{ date: '2027-01-03' }, { date: '2027-02-07' }], error: null }); },
+        delete() {
+          return {
+            eq() { return this; },
+            in(_col, vals) {
+              deletedDates = vals;
+              return Promise.resolve({ error: null });
+            }
+          };
+        },
+        upsert(rows) {
+          upserted = rows;
+          return Promise.resolve({ error: null });
+        }
+      };
+    }
+  };
+
+  const service = loadMinistryService(mockSupabase);
+  const res = await service.saveSheetData({
+    groupName: '範例班表',
+    matrix: [
+      ['日期', '司琴'],
+      ['2027/1/3', '測試甲'],
+      ['2027-01-03', ''],
+      ['2027/02/07', '測試乙'],
+      ['2027/02/07', '']
+    ]
+  });
+
+  assert.equal(res.status, 'success');
+  assert.deepEqual(deletedDates, [], 'slash-formatted dates must match existing ISO dates without deleting them');
+  assert.equal(upserted.length, 2);
+  assert.equal(upserted.find(r => r.date === '2027-01-03').assignments['司琴'], '測試甲');
+  assert.equal(upserted.find(r => r.date === '2027-02-07').assignments['司琴'], '測試乙');
+});
