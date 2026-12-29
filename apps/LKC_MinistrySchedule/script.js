@@ -832,7 +832,7 @@ function renderTable(data) {
   const isGroupOrFellowship = isMeetingTemplate(currentTemplate);
   const recentThreeMonthsButton = document.getElementById('recentThreeMonthsToggle');
   if (recentThreeMonthsButton) {
-    recentThreeMonthsButton.textContent = isGroupOrFellowship ? '未來 3 個月' : '近 3 個月';
+    recentThreeMonthsButton.textContent = '未來 3 個月';
   }
   if (currentDateFilterMode === 'recent-three-months') setRecentThreeMonthsDateRange();
 
@@ -1718,9 +1718,8 @@ function setRecentThreeMonthsToggleState(isActive) {
 function setRecentThreeMonthsDateRange() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const isUpcoming = isMeetingTemplate(currentTemplate);
-  const start = isUpcoming ? new Date(today) : _ms_addMonthsClamped(today, -3);
-  const end = isUpcoming ? _ms_addMonthsClamped(today, 3) : new Date(today);
+  const start = new Date(today);
+  const end = _ms_addMonthsClamped(today, 3);
   document.getElementById('startDate').value = formatDateInputValue(start);
   document.getElementById('endDate').value = formatDateInputValue(end);
 }

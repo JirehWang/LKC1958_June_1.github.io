@@ -73,13 +73,22 @@ test('upcoming meeting range clamps to the last valid day of the target month', 
   assert.equal(elements.endDate.value, '2027-02-28');
 });
 
-test('other ministry templates keep their prior three-month history range', () => {
+test('other ministry templates also default to today through three calendar months ahead', () => {
   const { api, elements } = createContext('事工型模板');
 
   api.setRecentThreeMonthsDateRange();
 
-  assert.equal(elements.startDate.value, '2026-07-17');
-  assert.equal(elements.endDate.value, '2026-10-17');
+  assert.equal(elements.startDate.value, '2026-10-17');
+  assert.equal(elements.endDate.value, '2027-01-17');
+});
+
+test('ministry template upcoming range crosses year end without clamping to current year', () => {
+  const { api, elements } = createContext('事工型模板', 2026, 11, 29);
+
+  api.setRecentThreeMonthsDateRange();
+
+  assert.equal(elements.startDate.value, '2026-12-29');
+  assert.equal(elements.endDate.value, '2027-03-29');
 });
 
 test('upcoming report filter includes today and the three-month boundary only', () => {
