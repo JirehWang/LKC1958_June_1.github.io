@@ -44,12 +44,12 @@
         <button type="button" id="btnThisWeek" class="ctrl-btn primary">本週</button>
         <button type="button" id="btnNextWeek" class="ctrl-btn">下一週 ›</button>
         <input type="date" id="weekDatePicker" class="week-date-input" aria-label="跳至指定日期">
-        <button type="button" id="btnToggleCalendar" class="ctrl-btn" aria-expanded="true" aria-controls="monthCalendarPanel">收合月曆</button>
+        <button type="button" id="btnToggleCalendar" class="ctrl-btn" aria-expanded="false" aria-controls="monthCalendarPanel">展開月曆</button>
         <button type="button" id="btnCopyDigest" class="ctrl-btn" disabled aria-disabled="true">載入中…</button>
       </div>
     </section>
 
-    <section id="monthCalendarPanel" class="month-calendar-card" aria-label="月曆選取日期">
+    <section id="monthCalendarPanel" class="month-calendar-card" aria-label="月曆選取日期" hidden>
       <div class="month-cal-header">
         <div class="month-cal-title-wrap">
           <span class="month-cal-title" id="monthCalLabel">—</span>
@@ -176,6 +176,6 @@
     </footer>
   </main>
 
-  <script src="app.js?v=20261228_cal1"></script>
+  <script src="app.js?v=20261229_cal_collapsed"></script>
 </body>
 </html>

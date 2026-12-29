@@ -8,7 +8,7 @@
   let _selectedDate = null;
   const _todayYmd = core.formatYMD(new Date());
   let _calMonth = { year: new Date().getFullYear(), month: new Date().getMonth() + 1 };
-  let _calendarExpanded = true;
+  let _calendarExpanded = false;
   const _monthIndicatorsCache = new Map();
   let _monthRequestSeq = 0;
   let _groupFilter = 'all';
@@ -635,8 +635,10 @@
     syncCalendarMonthTo(isDay ? targetDate : weekBounds.start);
 
     renderHeader(weekBounds);
-    renderMonthCalendar();
-    ensureMonthIndicators(_calMonth.year, _calMonth.month);
+    if (_calendarExpanded) {
+      renderMonthCalendar();
+      ensureMonthIndicators(_calMonth.year, _calMonth.month);
+    }
 
     if (options && options.scrollOnMobile && window.innerWidth <= 780) {
       const summaryEl = document.getElementById('boardSummary');
@@ -822,6 +824,10 @@
         calPanel.hidden = !_calendarExpanded;
         toggleBtn.setAttribute('aria-expanded', _calendarExpanded ? 'true' : 'false');
         toggleBtn.textContent = _calendarExpanded ? '收合月曆' : '展開月曆';
+        if (_calendarExpanded) {
+          renderMonthCalendar();
+          ensureMonthIndicators(_calMonth.year, _calMonth.month);
+        }
       });
     }
 
