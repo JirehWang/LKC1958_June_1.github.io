@@ -2548,6 +2548,31 @@ function _ms_buildTableHtml(matrix, opts = {}) {
   return html;
 }
 
+function _ms_getCardFallbackLabels() {
+  const isMeeting = isMeetingTemplate(currentTemplate);
+  if (!isMeeting) {
+    return {
+      isMeeting: false,
+      groupFallback: '服事班表',
+      title: '服事班表',
+      dateFallback: '服事日',
+      copyTitle: '一鍵複製此日服事資訊',
+      copyHeadingSuffix: '服事資訊',
+      emptyDuties: '尚無排班資料'
+    };
+  }
+  const isFellowship = Boolean(activeGroupName && activeGroupName.includes('團契'));
+  return {
+    isMeeting: true,
+    groupFallback: isFellowship ? '團契' : '小組',
+    title: isFellowship ? '團契聚會' : '小組聚會',
+    dateFallback: '聚會日',
+    copyTitle: '一鍵複製此日聚會資訊',
+    copyHeadingSuffix: '聚會資訊',
+    emptyDuties: '一般聚會，無需特別服事'
+  };
+}
+
 function _ms_buildCardsHtml(matrix) {
   if (!matrix || matrix.length <= 1) {
     return '<p class="text-center text-muted my-4">此範圍內沒有資料，請改選其他季度</p>';
@@ -2556,6 +2581,7 @@ function _ms_buildCardsHtml(matrix) {
   const headers = matrix[0];
   const dateColIdx = _ms_getDateColIdx(headers);
   const closestIdx = _ms_findClosestRowIndex(matrix, dateColIdx);
+  const labels = _ms_getCardFallbackLabels();
 
   const topicColIdx = headers.findIndex(h => h === '主題' || h === '聚會名稱');
   const verseColIdx = headers.findIndex(h => h === '經文');
@@ -2580,8 +2606,8 @@ function _ms_buildCardsHtml(matrix) {
       weekDay = '星期' + ['日', '一', '二', '三', '四', '五', '六'][dateObj.getDay()];
     } else {
       day = '📅';
-      yearMonth = dateVal || '聚會日';
-      weekDay = '聚會日';
+      yearMonth = dateVal || labels.dateFallback;
+      weekDay = labels.dateFallback;
     }
 
     const topic = topicColIdx >= 0 ? row[topicColIdx] : '';
@@ -2623,14 +2649,14 @@ function _ms_buildCardsHtml(matrix) {
         </div>
         <div class="glass-content">
           <div class="glass-topic-line d-flex justify-content-between align-items-center mb-2">
-            <h3 class="glass-topic m-0">${topic || ((activeGroupName && activeGroupName.includes('團契')) ? '團契聚會' : '小組聚會')}</h3>
-            <button type="button" class="btn-copy-glass-card" onclick="_ms_copyCardEvent(${i}, this)" title="一鍵複製此日聚會資訊">
+            <h3 class="glass-topic m-0">${topic || labels.title}</h3>
+            <button type="button" class="btn-copy-glass-card" onclick="_ms_copyCardEvent(${i}, this)" title="${labels.copyTitle}">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
               <span>複製</span>
             </button>
           </div>
           <div class="glass-duties">
-            ${dutyItemsHtml || '<div class="text-muted small">一般聚會，無需特別服事</div>'}
+            ${dutyItemsHtml || `<div class="text-muted small">${labels.emptyDuties}</div>`}
           </div>
           ${metaHtml}
         </div>
@@ -2695,7 +2721,8 @@ function _ms_copyCardEvent(rowIdx, btn) {
     const topic = topicColIdx >= 0 ? row[topicColIdx] : '';
     const verse = verseColIdx >= 0 ? row[verseColIdx] : '';
     const location = locColIdx >= 0 ? row[locColIdx] : '';
-    const groupName = activeGroupName || '小組';
+    const labels = _ms_getCardFallbackLabels();
+    const groupName = activeGroupName || labels.groupFallback;
 
     const excludeFields = ['日期', '主題', '經文', '地點', '聚會名稱', '聚會類別', '分頁名稱', '模板類型', '講道連動', '套用講道'];
     const dutyLines = [];
@@ -2707,10 +2734,14 @@ function _ms_copyCardEvent(rowIdx, btn) {
       }
     });
 
+    const summaryLine = labels.isMeeting
+      ? `🏷️ 主題：${topic || labels.title}`
+      : (topic ? `🏷️ 主題：${topic}` : `🏷️ 類別：${labels.title}`);
+
     let lines = [
-      `🌿【${groupName} 聚會資訊】`,
+      `🌿【${groupName} ${labels.copyHeadingSuffix}】`,
       `📅 日期：${dateFormatted}`,
-      `🏷️ 主題：${topic || ((activeGroupName && activeGroupName.includes('團契')) ? '團契聚會' : '小組聚會')}`
+      summaryLine
     ];
     if (location) lines.push(`📍 地點：${location}`);
     if (verse) {

@@ -165,3 +165,76 @@ test('main date filter actions refresh bulletin cards while the board is open', 
   assert.match(filterSources, /_ms_refreshBulletinCards\(\)/);
   assert.equal((filterSources.match(/_ms_refreshBulletinCards\(\)/g) || []).length, 2, 'both apply and clear update the bulletin view');
 });
+
+test('bulletin cards and copy text distinguish ministry schedules from gathering templates', () => {
+  const cardStart = source.indexOf('function _ms_getCardFallbackLabels()');
+  const cardEnd = source.indexOf('\n/**\n * 在指定容器內渲染', cardStart);
+  assert.notEqual(cardStart, -1, 'card fallback label helper exists');
+  assert.notEqual(cardEnd, -1, 'card rendering block end found');
+  const cardSource = source.slice(cardStart, cardEnd);
+
+  function renderAndCopy({ template, groupName, matrix }) {
+    let copiedText = '';
+    const context = {
+      window: { location: { href: 'https://example.com/apps/LKC_MinistrySchedule/index.html' } },
+      currentTemplate: template,
+      activeGroupName: groupName,
+      _ms_lastFilteredCardsMatrix: [],
+      _ms_getDateColIdx: headers => headers.findIndex(h => String(h || '').includes('日期')),
+      _ms_findClosestRowIndex: () => -1,
+      _ms_parseLocalDate: value => {
+        const [y, m, d] = String(value || '').split('/').map(Number);
+        return y && m && d ? new Date(y, m - 1, d) : null;
+      },
+      _ms_formatLocalDate: d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+      isMeetingTemplate: value => ['聚會型模板', '小組聚會表模板', '團契聚會表模板', 'gathering'].includes(value),
+      _ms_copyTextToClipboard: async text => { copiedText = text; return true; },
+      console
+    };
+    vm.createContext(context);
+    vm.runInContext(
+      `${cardSource}\nthis.build = _ms_buildCardsHtml; this.copy = _ms_copyCardEvent;`,
+      context
+    );
+    context._ms_copyTextToClipboard = async text => { copiedText = text; return true; };
+    const html = context.build(matrix);
+    context.copy(1, null);
+    return { html, copiedText };
+  }
+
+  const ministry = renderAndCopy({
+    template: '事工型模板',
+    groupName: '台語司琴班表',
+    matrix: [['日期', '司琴'], ['2027/01/03', '鄭逸華']]
+  });
+  assert.match(ministry.html, />服事班表<\/h3>/);
+  assert.doesNotMatch(ministry.html, /小組聚會|團契聚會/);
+  assert.match(ministry.html, /title="一鍵複製此日服事資訊"/);
+  assert.match(ministry.copiedText, /【台語司琴班表 服事資訊】/);
+  assert.doesNotMatch(ministry.copiedText, /小組聚會|聚會資訊/);
+
+  const ministryEmpty = renderAndCopy({
+    template: '事工型模板',
+    groupName: '台語司琴班表',
+    matrix: [['日期', '司琴'], ['invalid', '']]
+  });
+  assert.match(ministryEmpty.html, />服事日</);
+  assert.match(ministryEmpty.html, /尚無排班資料/);
+
+  const group = renderAndCopy({
+    template: '聚會型模板',
+    groupName: '葡萄樹A組',
+    matrix: [['日期', '敬拜'], ['2027/01/03', '王小明']]
+  });
+  assert.match(group.html, />小組聚會<\/h3>/);
+  assert.match(group.copiedText, /【葡萄樹A組 聚會資訊】/);
+
+  const fellowship = renderAndCopy({
+    template: '聚會型模板',
+    groupName: '松年團契',
+    matrix: [['日期', '司會'], ['2027/01/03', '李大明']]
+  });
+  assert.match(fellowship.html, />團契聚會<\/h3>/);
+  assert.match(fellowship.copiedText, /【松年團契 聚會資訊】/);
+});
+
