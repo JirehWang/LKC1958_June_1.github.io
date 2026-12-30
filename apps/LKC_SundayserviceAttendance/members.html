@@ -1932,7 +1932,7 @@
 
   function fetchOfficialMembersData() {
     const tbody = document.getElementById('officialMemberTableBody');
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center p-5"><div class="spinner-border text-primary"></div><br>載入獨立「會員名單」中...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center p-5"><div class="spinner-border text-primary"></div><br>載入獨立「會員名單」中...</td></tr>';
 
     if (typeof google !== 'undefined' && google.script && google.script.run) {
       google.script.run
@@ -1957,6 +1957,8 @@
     member = member || {};
     return {
       rowIndex: member.rowIndex || 0,
+      id: member.id || '',
+      officialMemberCode: String(member.officialMemberCode || member.official_member_code || '').trim().toUpperCase(),
       name: String(member.name || '').trim(),
       categoryCode: member.categoryCode || member.category_code || '',
       categoryName: member.categoryName || member.category_name || '',
