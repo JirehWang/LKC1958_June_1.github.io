@@ -826,12 +826,13 @@
 
     <!-- 獨立會員表格 -->
     <div class="member-table-container shadow-sm">
-      <table class="table table-hover align-middle mb-0" style="min-width: 880px;">
+      <table class="table table-hover align-middle mb-0" style="min-width: 1000px;">
         <thead>
           <tr>
-            <th class="col-filter-th" style="width: 138px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="name" onclick="openColumnFilterPopover('official', 'name', this, event)"><span>會員姓名</span><span class="col-filter-indicators" data-indicator="official:name">▾</span></button></th>
+            <th class="col-filter-th" style="width: 125px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="officialMemberCode" onclick="openColumnFilterPopover('official', 'officialMemberCode', this, event)"><span>正式會員編號</span><span class="col-filter-indicators" data-indicator="official:officialMemberCode">▾</span></button></th>
+            <th class="col-filter-th" style="width: 130px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="name" onclick="openColumnFilterPopover('official', 'name', this, event)"><span>會員姓名</span><span class="col-filter-indicators" data-indicator="official:name">▾</span></button></th>
             <th class="col-filter-th" style="width: 165px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="category" onclick="openColumnFilterPopover('official', 'category', this, event)"><span>會員類別</span><span class="col-filter-indicators" data-indicator="official:category">▾</span></button></th>
-            <th class="col-filter-th" style="width: 155px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="uid" onclick="openColumnFilterPopover('official', 'uid', this, event)"><span>對應會友編號 (UID)</span><span class="col-filter-indicators" data-indicator="official:uid">▾</span></button></th>
+            <th class="col-filter-th" style="width: 150px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="uid" onclick="openColumnFilterPopover('official', 'uid', this, event)"><span>對應會友編號 (UID)</span><span class="col-filter-indicators" data-indicator="official:uid">▾</span></button></th>
             <th class="col-filter-th" style="width: 175px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="lockStatus" onclick="openColumnFilterPopover('official', 'lockStatus', this, event)"><span>防覆寫與鎖定狀態</span><span class="col-filter-indicators" data-indicator="official:lockStatus">▾</span></button></th>
             <th class="col-filter-th" style="width: 112px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="votingRights" onclick="openColumnFilterPopover('official', 'votingRights', this, event)"><span>和會表決權</span><span class="col-filter-indicators" data-indicator="official:votingRights">▾</span></button></th>
             <th class="col-filter-th" style="width: 108px;"><button type="button" class="col-filter-trigger" data-table="official" data-col="isResident" onclick="openColumnFilterPopover('official', 'isResident', this, event)"><span>居住本地</span><span class="col-filter-indicators" data-indicator="official:isResident">▾</span></button></th>
@@ -839,7 +840,7 @@
           </tr>
         </thead>
         <tbody id="officialMemberTableBody">
-          <tr><td colspan="7" class="text-center p-5">載入獨立會員資料中...</td></tr>
+          <tr><td colspan="8" class="text-center p-5">載入獨立會員資料中...</td></tr>
         </tbody>
       </table>
     </div>
@@ -909,7 +910,12 @@
     <hr style="opacity: 0.1;">
     <input type="hidden" id="editOffRowIndex">
     <input type="hidden" id="editOffId">
+    <input type="hidden" id="editOffOfficialCode">
     <div class="row g-3">
+      <div class="col-12">
+        <label class="form-label fw-bold small text-secondary">正式會員編號</label>
+        <input type="text" id="editOffOfficialCodeDisplay" class="form-control border-0 bg-light py-2" readonly placeholder="新增後自動依類別編碼（例如 CAT1-001）" style="border-radius: 10px; font-size: 0.92rem; color: #0f766e; font-weight: 700;">
+      </div>
       <div class="col-12">
         <label class="form-label fw-bold small text-secondary">會員姓名 <span class="text-danger">*</span></label>
         <input type="text" id="editOffName" list="officialMemberNameSuggestions" class="form-control border-0 bg-light py-2.5" placeholder="可搜尋選取現有會友，或直接輸入姓名" oninput="onOfficialNameInput()" style="border-radius: 10px; font-size: 0.95rem;">
@@ -1084,10 +1090,11 @@
     const keyword = (document.getElementById('officialSearchInput') ? document.getElementById('officialSearchInput').value : '').trim().toLowerCase();
     if (keyword) {
       list = list.filter(m => {
+        const officialCode = (m.officialMemberCode || m.official_member_code || '').toLowerCase();
         const name = (m.name || '').toLowerCase();
         const uid = (m.uid || '').toLowerCase();
         const cat = (m.categoryName || m.category_name || '').toLowerCase();
-        return name.includes(keyword) || uid.includes(keyword) || cat.includes(keyword);
+        return officialCode.includes(keyword) || name.includes(keyword) || uid.includes(keyword) || cat.includes(keyword);
       });
     }
     return list;
@@ -2062,12 +2069,13 @@
   function renderOfficialTable(data) {
     const tbody = document.getElementById('officialMemberTableBody');
     if (!data || data.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center p-5 text-muted">查無獨立會員資料</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center p-5 text-muted">查無獨立會員資料</td></tr>';
       return;
     }
 
     let html = '';
     data.forEach(m => {
+      const officialCode = m.officialMemberCode || m.official_member_code || '';
       const name = m.name || '';
       const catName = m.categoryName || m.category_name || '';
       const catCode = m.categoryCode || m.category_code || '';
@@ -2103,6 +2111,7 @@
         : `<button class="btn btn-sm btn-outline-secondary ms-1" style="border-radius: 999px; font-weight: 600;" onclick="toggleOfficialMemberActive('${safeIdAttr}', '${safeNameAttr}', false)">停用</button>`;
 
       html += `<tr class="${m.isActive === false ? 'table-secondary opacity-75' : ''}">
+        <td><code class="fw-bold" style="color: #0f766e; font-family: var(--font-sans);">${escapeColHtml(officialCode || '（待編）')}</code></td>
         <td class="text-dark"><strong>${name}</strong></td>
         <td><span class="badge ${catBadgeClass} px-2 py-1">${catName}</span></td>
         <td><code class="text-primary fw-bold" style="font-family: var(--font-sans);">${uid || '（空白）'}</code></td>
@@ -2280,6 +2289,10 @@
     document.getElementById('editOffRowIndex').value = "";
     const idEl = document.getElementById('editOffId');
     if (idEl) idEl.value = "";
+    const codeEl = document.getElementById('editOffOfficialCode');
+    if (codeEl) codeEl.value = "";
+    const codeDisplayEl = document.getElementById('editOffOfficialCodeDisplay');
+    if (codeDisplayEl) codeDisplayEl.value = "";
     document.getElementById('editOffName').value = "";
     document.getElementById('editOffName').disabled = false;
     document.getElementById('editOffCategory').value = "CAT_1";
@@ -2299,6 +2312,11 @@
     document.getElementById('editOffRowIndex').value = rowIndex || (item ? item.rowIndex : '');
     const idEl = document.getElementById('editOffId');
     if (idEl) idEl.value = item && item.id ? item.id : '';
+    const officialCode = item ? (item.officialMemberCode || item.official_member_code || '') : '';
+    const codeEl = document.getElementById('editOffOfficialCode');
+    if (codeEl) codeEl.value = officialCode;
+    const codeDisplayEl = document.getElementById('editOffOfficialCodeDisplay');
+    if (codeDisplayEl) codeDisplayEl.value = officialCode;
     document.getElementById('editOffName').value = name;
     document.getElementById('editOffName').disabled = false;
     document.getElementById('editOffCategory').value = item ? (item.categoryCode || item.category_code || 'CAT_1') : 'CAT_1';
@@ -2322,6 +2340,7 @@
     const payload = {
       id: item.id || '',
       rowIndex: item.rowIndex || 0,
+      officialMemberCode: item.officialMemberCode || item.official_member_code || '',
       name: item.name,
       categoryCode: item.categoryCode || item.category_code || 'CAT_1',
       categoryName: item.categoryName || item.category_name || (catNamesMap[item.categoryCode] || '1. 應到會員'),
@@ -2356,6 +2375,7 @@
     ensureOfficialActiveControl();
     const rowIndex = document.getElementById('editOffRowIndex').value;
     const id = document.getElementById('editOffId') ? document.getElementById('editOffId').value : '';
+    const officialMemberCode = document.getElementById('editOffOfficialCode') ? document.getElementById('editOffOfficialCode').value.trim() : '';
     const name = document.getElementById('editOffName').value.trim();
     const categoryCode = document.getElementById('editOffCategory').value;
     const categoryName = catNamesMap[categoryCode] || categoryCode;
@@ -2377,6 +2397,7 @@
     const payload = {
       id: id || '',
       rowIndex: rowIndex ? parseInt(rowIndex, 10) : 0,
+      officialMemberCode: officialMemberCode,
       name: name,
       uid: existingGen && existingGen[7] ? String(existingGen[7]).trim() : '',
       categoryCode: categoryCode,

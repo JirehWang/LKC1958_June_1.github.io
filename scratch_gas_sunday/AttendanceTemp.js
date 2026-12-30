@@ -43,9 +43,17 @@ function _attendanceTempScopeKey(scope) {
   return encodeURIComponent(value);
 }
 
-function _attendanceTempUidKey(uid) {
+function _isValidAttendanceTempKey(value, scope) {
+  const normalized = String(value || '').trim().toUpperCase();
+  const isAgmScope = String(scope || '').trim().indexOf('AGM:') === 0;
+  return isAgmScope
+    ? /^(CAT\d+-\d+|LK\d+)$/i.test(normalized)
+    : /^LK\d+$/i.test(normalized);
+}
+
+function _attendanceTempUidKey(uid, scope) {
   const value = String(uid || '').trim().toUpperCase();
-  if (!/^LK\d+$/i.test(value)) throw new Error('無效的點名 UID');
+  if (!_isValidAttendanceTempKey(value, scope)) throw new Error('無效的點名 UID');
   return encodeURIComponent(value);
 }
 
@@ -54,13 +62,13 @@ function _attendanceTempUrl(scope) {
 }
 
 function _attendanceTempEntryUrl(scope, uid) {
-  return _attendanceTempUrl(scope).replace(/\.json$/, '/' + _attendanceTempUidKey(uid) + '.json');
+  return _attendanceTempUrl(scope).replace(/\.json$/, '/' + _attendanceTempUidKey(uid, scope) + '.json');
 }
 
 function writeAttendanceTempTombstone(type, dateStr, uid, operatorId) {
   const normalizedUid = String(uid || '').trim().toUpperCase();
-  if (!/^LK\d+$/i.test(normalizedUid)) throw new Error('attendance temp tombstone UID is invalid');
   const scope = _attendanceTempScopeForDate(type, dateStr);
+  if (!_isValidAttendanceTempKey(normalizedUid, scope)) throw new Error('attendance temp tombstone UID is invalid');
   const token = _getFirebaseAccessToken();
   for (let attempt = 0; attempt < 3; attempt++) {
     const read = UrlFetchApp.fetch(_attendanceTempEntryUrl(scope, normalizedUid), {
@@ -133,16 +141,16 @@ function _readAttendanceTempSnapshot(scope) {
   };
 }
 
-function _normalizeAttendanceTempEntry(raw, key, now) {
+function _normalizeAttendanceTempEntry(raw, key, now, scope) {
   if (!raw || typeof raw !== 'object') return null;
   let uid = String(raw.uid || key || '').trim().toUpperCase();
   try { uid = decodeURIComponent(uid); } catch (e) {}
-  if (!/^LK\d+$/i.test(uid)) return null;
+  if (!_isValidAttendanceTempKey(uid, scope)) return null;
   const updatedAt = Number(raw.updatedAt || 0);
   const expiresAt = Number(raw.expiresAt || 0);
   return {
     schemaVersion: Number(raw.schemaVersion || 1),
-    key: String(key || _attendanceTempUidKey(uid)),
+    key: String(key || _attendanceTempUidKey(uid, scope)),
     uid: uid,
     checked: raw.checked === true,
     state: raw.state === 'pending' || raw.checked === true ? 'pending' : 'none',
@@ -181,7 +189,7 @@ function _buildAttendanceTempMutationPlan(rows, entries, type, now, dateStr) {
     const rowDate = row[9] ? _normalizeAttendanceTempDate(row[9]) : legacyDate;
     if (rowType !== String(type || '').trim() || rowDate !== requestedDate) continue;
     const uid = String(row[0] || '').trim().toUpperCase();
-    if (!/^LK\d+$/i.test(uid)) continue;
+    if (!_isValidAttendanceTempKey(uid, type)) continue;
     if (!existing[uid]) existing[uid] = {
       rowNumber: i + 1,
       status: String(row[1] || '').trim().toLowerCase(),
@@ -194,7 +202,7 @@ function _buildAttendanceTempMutationPlan(rows, entries, type, now, dateStr) {
   }
 
   Object.keys(entries || {}).forEach(key => {
-    const entry = _normalizeAttendanceTempEntry(entries[key], key, currentTime);
+    const entry = _normalizeAttendanceTempEntry(entries[key], key, currentTime, type);
     if (!entry) return;
     if (entry.expiresAt <= currentTime) {
       expired.push(entry.uid);
@@ -243,7 +251,7 @@ function _ackAttendanceTempSnapshot(scope, etag, keys) {
   const uniqueKeys = Array.from(new Set(keys || [])).filter(Boolean);
   if (!etag || !uniqueKeys.length) return { removed: 0, conflict: false };
   const updates = {};
-  uniqueKeys.forEach(key => { updates[_attendanceTempUidKey(key.replace(/^.*\//, ''))] = null; });
+  uniqueKeys.forEach(key => { updates[_attendanceTempUidKey(key.replace(/^.*\//, ''), scope)] = null; });
   const token = _getFirebaseAccessToken();
   const response = UrlFetchApp.fetch(_attendanceTempUrl(scope), {
     method: 'patch',
@@ -327,7 +335,7 @@ function getFirebaseAttendanceTempData(type, dateStr) {
   const result = {};
   const now = Date.now();
   Object.keys(snapshot.entries || {}).forEach(key => {
-    const entry = _normalizeAttendanceTempEntry(snapshot.entries[key], key, now);
+    const entry = _normalizeAttendanceTempEntry(snapshot.entries[key], key, now, scope);
     if (!entry || entry.expiresAt <= now) return;
     result[entry.uid] = {
       checked: entry.checked,

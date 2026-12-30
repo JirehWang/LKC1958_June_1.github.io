@@ -146,6 +146,7 @@ test('getOfficialMembers reads public.official_members with full schema', async 
       {
         id: 'uuid-1',
         seq: 1,
+        official_member_code: 'CAT1-001',
         name: '余威達',
         category_code: 'CAT_1',
         category_name: '1. 應到會員',
@@ -163,6 +164,7 @@ test('getOfficialMembers reads public.official_members with full schema', async 
   assert.deepEqual(list, [{
     rowIndex: 1,
     id: 'uuid-1',
+    officialMemberCode: 'CAT1-001',
     name: '余威達',
     categoryCode: 'CAT_1',
     categoryName: '1. 應到會員',
@@ -322,6 +324,7 @@ test('saveOfficialMember supports insert, category update, soft-disable, and UID
     isActive: true
   });
   assert.equal(added.success, true);
+  assert.equal(added.data.officialMemberCode, 'CAT1-002');
   assert.equal(added.data.uid, 'LK00002');
   assert.equal(added.data.status, 'MATCHED');
   assert.equal(db.church_members.find(m => m.uid === 'LK00002').is_official_member, true);

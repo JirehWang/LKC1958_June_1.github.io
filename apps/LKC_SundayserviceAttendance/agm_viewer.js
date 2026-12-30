@@ -31,7 +31,17 @@ function isAgmViewerMemberActive(member) {
   }
 
   function viewerMemberKey(member) {
-    return String(member && (member.uid || member.memberUid || member.id || member.name) || '').trim().toUpperCase();
+    return String(
+      member && (member.officialMemberCode || member.official_member_code || member.uid || member.memberUid || member.id || member.name) || ''
+    ).trim().toUpperCase();
+  }
+
+  function resolveViewerIncomingKey(rawKey) {
+    const normalized = String(rawKey || '').trim().toUpperCase();
+    if (!normalized) return '';
+    if (/^CAT\d+-\d+$/i.test(normalized)) return normalized;
+    const matched = viewerMembers.find(member => member.uid === normalized || member.officialMemberCode === normalized);
+    return matched ? viewerMemberKey(matched) : normalized;
   }
 
   function escapeViewerHtml(value) {
@@ -86,9 +96,10 @@ function isAgmViewerMemberActive(member) {
       const status = isLeave ? '請假' : (isPresent ? '已到' : '未到');
       const klass = isLeave ? 'leave' : (isPresent ? 'present' : '');
       const category = member.categoryName || member.category_name || member.categoryCode || member.category_code || '';
+      const codePrefix = member.officialMemberCode ? escapeViewerHtml(member.officialMemberCode) + ' · ' : '';
       return '<div class="agm-viewer-member ' + klass + '">' +
         '<div class="agm-viewer-member-name">' + escapeViewerHtml(member.name) + '</div>' +
-        '<div class="agm-viewer-member-status">' + escapeViewerHtml(category) + ' · ' + status + '</div>' +
+        '<div class="agm-viewer-member-status">' + codePrefix + escapeViewerHtml(category) + ' · ' + status + '</div>' +
         '</div>';
     }).join('');
   }
@@ -115,8 +126,8 @@ function isAgmViewerMemberActive(member) {
 
   function applyViewerState(result) {
     if (!result || !hasViewerSession() || result.scope !== viewerActiveSession.scope) return;
-    viewerCheckedUids = new Set((result.checkedUids || []).map(uid => String(uid || '').trim().toUpperCase()));
-    viewerLeaveUids = new Set((result.leaveUids || []).map(uid => String(uid || '').trim().toUpperCase()));
+    viewerCheckedUids = new Set([].concat(result.checkedOfficialCodes || [], result.checkedUids || []).map(resolveViewerIncomingKey).filter(Boolean));
+    viewerLeaveUids = new Set([].concat(result.leaveOfficialCodes || [], result.leaveUids || []).map(resolveViewerIncomingKey).filter(Boolean));
     viewerLeaveUids.forEach(uid => viewerCheckedUids.delete(uid));
     renderViewerStats(new Date().toLocaleTimeString('zh-TW', { hour12: false }));
     renderViewerMembers();
@@ -154,6 +165,7 @@ function isAgmViewerMemberActive(member) {
   function loadViewerMembers() {
     viewerMembers = [];
     const normalizeMember = member => Object.assign({}, member, {
+      officialMemberCode: String(member.officialMemberCode || member.official_member_code || '').trim().toUpperCase(),
       uid: String(member.uid || member.memberUid || member.id || '').trim().toUpperCase(),
       categoryCode: member.categoryCode || member.category_code || ''
     });

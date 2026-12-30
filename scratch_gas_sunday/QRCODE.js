@@ -18,14 +18,15 @@ function getMemberMap() {
     if (qrCode) map[qrCode.toString().trim()] = name;
   }
 
-  // 會員大會使用獨立「會員名單」作為正式會員來源；若 UID 尚未出現在主日名單，
-  // 仍允許 QR 掃描器先解析出姓名，後續由 AGM 流程以 UID 直接寫入 SYNC_TEMP。
+  // 會員大會使用獨立「會員名單」作為正式會員來源；支援以正式會員編號 (CATx-xxx) 或既有 UID 解析姓名。
   const officialSheet = ss.getSheetByName('會員名單');
   if (officialSheet) {
     const officialData = officialSheet.getDataRange().getValues();
     for (let i = 1; i < officialData.length; i++) {
       const officialName = String(officialData[i][0] || '').trim();
-      const officialUid = String(officialData[i][3] || '').trim(); // D 欄：會友編號
+      const officialUid = String(officialData[i][3] || '').trim().toUpperCase(); // D 欄：會友編號
+      const officialCode = String(officialData[i][9] || '').trim().toUpperCase(); // J 欄：正式會員編號
+      if (officialName && officialCode && !map[officialCode]) map[officialCode] = officialName;
       if (officialName && officialUid && !map[officialUid]) map[officialUid] = officialName;
     }
   }
@@ -49,9 +50,16 @@ function handleQrScanRequest(e) {
 
   const props = PropertiesService.getScriptProperties();
   const activeMode = e.parameter.mode || props.getProperty('MODE_' + userId) || '台語';
-  const scanValue = /^LK\d+$/i.test(qrContent) && String(activeMode).indexOf('AGM:') === 0
-    ? qrContent.toUpperCase()
-    : foundName;
+  let scanValue = foundName;
+  if (String(activeMode).indexOf('AGM:') === 0) {
+    const normalizedQr = qrContent.toUpperCase();
+    if (/^CAT\d+-\d+$/i.test(normalizedQr)) {
+      scanValue = normalizedQr;
+    } else if (/^LK\d+$/i.test(normalizedQr)) {
+      const officialLookups = typeof _getOfficialMemberLookups_ === 'function' ? _getOfficialMemberLookups_() : { uidToCode: {} };
+      scanValue = (officialLookups.uidToCode && officialLookups.uidToCode[normalizedQr]) || normalizedQr;
+    }
+  }
 
   try {
     syncClickToServer(scanValue, true, activeMode, userId);

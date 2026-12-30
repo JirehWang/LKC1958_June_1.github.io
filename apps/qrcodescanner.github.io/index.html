@@ -220,7 +220,11 @@
 
     function enqueueScan(uid, scope, operatorId) {
       const normalizedUid = String(uid || '').trim().toUpperCase();
-      if (!/^LK\d+$/i.test(normalizedUid)) throw new Error('QR Code ?芸??急???UID');
+      const isAgmScope = String(scope || '').trim().indexOf('AGM:') === 0;
+      const isValidCode = isAgmScope
+        ? /^(CAT\d+-\d+|LK\d+)$/i.test(normalizedUid)
+        : /^LK\d+$/i.test(normalizedUid);
+      if (!isValidCode) throw new Error('QR Code 內容不是有效的會員編號');
       if (!scope) throw new Error('Scanner scope is required');
       const queue = loadPendingScans();
       let item = queue.find(entry => entry.scope === scope && entry.uid === normalizedUid);

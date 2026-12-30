@@ -272,6 +272,31 @@ function createGasReader(config, options = {}) {
   };
 }
 
+function canonicalGroupAndRole(rawGroup, rawRole) {
+  const groups = String(rawGroup || '')
+    .split(/[,，、]\s*/)
+    .map(text)
+    .filter(Boolean);
+  if (groups.length === 0) return { group_name: '', role: '' };
+  const sortedGroups = [...new Set(groups)].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+  const rawRoleText = text(rawRole);
+  const roleByGroup = new Map();
+  let singleRole = '';
+  if (rawRoleText) {
+    for (const part of rawRoleText.split(/[,，、]\s*/)) {
+      const token = text(part);
+      if (!token) continue;
+      const m = token.match(/^(.+?)\(([^)]+)\)$/);
+      if (m) roleByGroup.set(text(m[2]), text(m[1]));
+      else if (!singleRole) singleRole = token;
+    }
+  }
+  const role = sortedGroups.length === 1
+    ? (roleByGroup.get(sortedGroups[0]) || singleRole || '小羊')
+    : sortedGroups.map(g => `${roleByGroup.get(g) || singleRole || '小羊'}(${g})`).join('、');
+  return { group_name: sortedGroups.join('、'), role };
+}
+
 function normalizeMemberGas(record) {
   const row = Array.isArray(record)
     ? {
@@ -285,13 +310,13 @@ function normalizeMemberGas(record) {
         role: record[9]
       }
     : (record || {});
-  const groupName = text(row.group_name || row.group);
+  const { group_name, role } = canonicalGroupAndRole(row.group_name || row.group, row.role);
   return {
     uid: text(row.uid),
     name: text(row.name),
     gender: text(row.gender),
-    group_name: groupName,
-    role: groupName ? text(row.role || '小羊') : '',
+    group_name,
+    role,
     is_excluded: booleanValue(row.is_excluded),
     note: text(row.note || (row.metadata && row.metadata.note))
   };
@@ -300,7 +325,17 @@ function normalizeMemberGas(record) {
 function memberUpdatedAt(record, side) {
   if (!record) return '';
   if (Array.isArray(record)) return text(record[5]);
-  if (side === 'supabase') return text(record.group_updated_at || record.updated_at);
+  if (side === 'supabase') {
+    const a = text(record.updated_at);
+    const b = text(record.group_updated_at);
+    if (!a) return b;
+    if (!b) return a;
+    const am = Date.parse(a);
+    const bm = Date.parse(b);
+    if (Number.isNaN(am)) return b;
+    if (Number.isNaN(bm)) return a;
+    return bm > am ? b : a;
+  }
   return text(record.updated_at);
 }
 
@@ -621,10 +656,20 @@ function createDomainAdapters({ config, gas, supabase, fetchImpl } = {}) {
       if (!config.groupAdminCode) {
         throw new SourceUnavailableError('GAS', '缺少 GROUP_ADMIN_CODE，無法讀取小組成員總表');
       }
-      const payload = await gas.main('getAllGroupMembers', { authCode: config.groupAdminCode });
+      const [payload, sbGroups] = await Promise.all([
+        gas.main('getAllGroupMembers', { authCode: config.groupAdminCode }),
+        fetchSupabaseRows(supabase, 'groups')
+      ]);
+      const hiddenGroups = new Set(
+        sbGroups.filter(g => text(g && g.status) === '隱藏').map(g => text(g && g.name)).filter(Boolean)
+      );
       const data = unwrapData(payload);
-      const gasRecords = ensureArray(data && data.data !== undefined ? data.data : data, 'GAS 小組成員').flatMap(expandGasGroupMembers);
-      const supabaseRecords = (await fetchSupabaseRows(supabase, 'group_members')).map(normalizeGroupMember);
+      const gasRecords = ensureArray(data && data.data !== undefined ? data.data : data, 'GAS 小組成員')
+        .flatMap(expandGasGroupMembers)
+        .filter(r => !hiddenGroups.has(text(r.group_name)));
+      const supabaseRecords = (await fetchSupabaseRows(supabase, 'group_members'))
+        .map(normalizeGroupMember)
+        .filter(r => !hiddenGroups.has(text(r.group_name)));
       return { gasRecords, supabaseRecords, keyOf: keyGroupMember, normalizeGas: canonicalOptions(), normalizeSupabase: canonicalOptions() };
     }
   };
@@ -635,8 +680,14 @@ function createDomainAdapters({ config, gas, supabase, fetchImpl } = {}) {
       if (!config.groupAdminCode) {
         throw new SourceUnavailableError('GAS', '缺少 GROUP_ADMIN_CODE，無法讀取小組點名紀錄');
       }
-      const groupsPayload = await gas.main('getGroups', {});
-      const groups = getGroupList(groupsPayload);
+      const [groupsPayload, sbGroups] = await Promise.all([
+        gas.main('getGroups', {}),
+        fetchSupabaseRows(supabase, 'groups')
+      ]);
+      const hiddenGroups = new Set(
+        sbGroups.filter(g => text(g && g.status) === '隱藏').map(g => text(g && g.name)).filter(Boolean)
+      );
+      const groups = getGroupList(groupsPayload).filter(g => text(g && g.status) !== '隱藏' && !hiddenGroups.has(text(g && g.name)));
       const gasRecords = [];
 
       for (const group of groups) {
@@ -670,7 +721,9 @@ function createDomainAdapters({ config, gas, supabase, fetchImpl } = {}) {
       const supabaseRecords = (await fetchSupabaseRows(supabase, 'group_attendance_records', {
         gte: ['date', window.start],
         lte: ['date', window.end]
-      })).map(normalizeGroupAttendance);
+      }))
+        .map(normalizeGroupAttendance)
+        .filter(r => !hiddenGroups.has(text(r.group_name)));
       return { gasRecords, supabaseRecords, keyOf: keyGroupAttendance, normalizeGas: canonicalOptions(true), normalizeSupabase: canonicalOptions(true) };
     }
   };

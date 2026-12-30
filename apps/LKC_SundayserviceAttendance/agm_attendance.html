@@ -61,7 +61,7 @@
 
   #agmListBody {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(22%, 85px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(30%, 96px), 1fr));
     gap: 8px;
   }
 
@@ -69,13 +69,13 @@
     background: linear-gradient(165deg, #ffffff 0%, #f4f9fb 100%);
     border: 1px solid rgba(14, 116, 144, 0.14);
     border-radius: 12px;
-    padding: 5px 4px;
+    padding: 7px 5px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    height: clamp(66px, 15vw, 86px);
+    min-height: clamp(78px, 19vw, 94px);
     transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, border-color 160ms ease;
     position: relative;
     box-shadow: 0 3px 10px rgba(15, 42, 53, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.96);
@@ -96,6 +96,15 @@
     text-align: center;
     line-height: 1.24;
   }
+  .agm-code {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #0f766e;
+    line-height: 1.1;
+    margin-bottom: 1px;
+    font-variant-numeric: tabular-nums;
+  }
   .agm-cat-tag {
     font-size: 0.64rem;
     font-weight: 600;
@@ -104,6 +113,10 @@
     border-radius: 999px;
     background: rgba(14, 116, 144, 0.07);
     color: #365a68;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .agm-item.selected {
@@ -115,13 +128,16 @@
     box-shadow: 0 8px 18px rgba(9, 104, 128, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.34);
   }
   .agm-item.selected .agm-name { color: #ffffff !important; text-shadow: 0 1px 2px rgba(6, 58, 72, 0.22); }
+  .agm-item.selected .agm-code { color: rgba(255, 255, 255, 0.9) !important; }
   .agm-item.selected .agm-cat-tag { background: rgba(255, 255, 255, 0.20) !important; color: #ffffff !important; }
   .agm-item.on-leave {
     background: linear-gradient(160deg, #fffbeb 0%, #fef3c7 100%) !important;
     border-color: rgba(217, 119, 6, 0.45) !important;
     box-shadow: 0 4px 12px rgba(217, 119, 6, 0.12);
+    padding-top: 17px;
   }
   .agm-item.on-leave .agm-name { color: #92400e !important; }
+  .agm-item.on-leave .agm-code { color: #b45309 !important; }
   .agm-item.on-leave .agm-cat-tag { background: rgba(217, 119, 6, 0.14) !important; color: #92400e !important; }
   .agm-item.on-leave::after {
     content: '請假';
@@ -361,7 +377,7 @@
     <span class="input-group-text bg-transparent border-0 px-3" style="color: #5c7884;">
       <svg class="agm-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
     </span>
-    <input type="text" id="agmSearchInput" class="form-control py-2" placeholder="搜尋會員姓名、類別..." oninput="renderAgmGrid()" style="font-size: 0.9rem;">
+    <input type="text" id="agmSearchInput" class="form-control py-2" placeholder="搜尋正式會員編號、姓名、類別..." oninput="renderAgmGrid()" style="font-size: 0.9rem;">
   </div>
 </div>
 

@@ -24,6 +24,7 @@ function loadAgmHelpers() {
 
 function makeMembers(count) {
   return Array.from({ length: count }, (_, index) => ({
+    officialMemberCode: `CAT1-${String(index + 1).padStart(3, '0')}`,
     name: `Member ${index + 1}`,
     uid: `LK${String(index + 1).padStart(5, '0')}`,
     categoryCode: 'CAT_1'
@@ -31,7 +32,7 @@ function makeMembers(count) {
 }
 
 function stateFor(members) {
-  return Object.fromEntries(members.map(member => [member.uid, true]));
+  return Object.fromEntries(members.map(member => [member.officialMemberCode, true]));
 }
 
 test('AGM quorum requires strictly more than half of 100 eligible members', () => {
@@ -75,9 +76,35 @@ test('AGM leave members are removed from the denominator and cannot count as pre
   assert.equal(payload.cat1Present, 40);
   assert.equal(payload.cat1Leave, 10);
   assert.equal(
+    JSON.stringify(payload.leaveOfficialCodes),
+    JSON.stringify(members.slice(0, 10).map(member => member.officialMemberCode))
+  );
+  assert.equal(
     JSON.stringify(payload.leaveUids),
     JSON.stringify(members.slice(0, 10).map(member => member.uid))
   );
+});
+
+test('AGM registers attendance by officialMemberCode even when member has no LK uid', () => {
+  const { agmMemberKey, getAgmQuorumStats, buildAgmAttendancePayload } = loadAgmHelpers();
+  const members = [
+    { officialMemberCode: 'CAT1-001', name: '有UID會員', uid: 'LK00001', categoryCode: 'CAT_1' },
+    { officialMemberCode: 'CAT1-099', name: '無UID正式會員', uid: '', categoryCode: 'CAT_1' },
+    { officialMemberCode: 'CAT5-316', name: '未陪餐會員', uid: '', categoryCode: 'CAT_5' }
+  ];
+  assert.equal(agmMemberKey(members[0]), 'CAT1-001');
+  assert.equal(agmMemberKey(members[1]), 'CAT1-099');
+  assert.equal(agmMemberKey(members[2]), 'CAT5-316');
+
+  const checked = { 'CAT1-001': true, 'CAT1-099': true, 'CAT5-316': true };
+  const stats = getAgmQuorumStats(members, checked, {});
+  assert.equal(stats.totalPresent, 3);
+  assert.equal(stats.cat1Present, 2);
+  assert.equal(stats.isQuorumMet, true);
+
+  const payload = buildAgmAttendancePayload(members, checked, '2026 AGM', 'AGM:S1', {});
+  assert.deepEqual(Array.from(payload.checkedOfficialCodes), ['CAT1-001', 'CAT1-099', 'CAT5-316']);
+  assert.deepEqual(Array.from(payload.checkedUids), ['LK00001']);
 });
 
 test('AGM session QR uses a stable session scope instead of the editable title', () => {

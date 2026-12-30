@@ -157,19 +157,32 @@
       try {
         const gasFn = window.churchAPI_original || window.churchAPI;
         if (typeof gasFn === 'function') {
-          gasFn(action, payload).catch(e => console.warn(`[Group Backup] GAS sync (${action}):`, e.message));
+          const res = await gasFn(action, payload);
+          if (res && (res.success === false || res.error)) {
+            console.warn(`[Group Backup] GAS rejected (${action}):`, res.message || res.error);
+          }
           return;
         }
 
         const apiUrl = window.GAS_URL;
         if (apiUrl) {
-          fetch(apiUrl, {
+          const resp = await fetch(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ action: action, data: payload, payload: payload })
-          }).catch(e => console.warn(`[Group Backup] Fetch sync (${action}):`, e.message));
+          });
+          if (!resp.ok) {
+            console.warn(`[Group Backup] HTTP ${resp.status} (${action})`);
+            return;
+          }
+          const json = typeof resp.json === 'function' ? await resp.json().catch(() => null) : null;
+          if (json && (json.success === false || json.error)) {
+            console.warn(`[Group Backup] GAS rejected (${action}):`, json.message || json.error);
+          }
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn(`[Group Backup] GAS sync (${action}):`, e && e.message ? e.message : e);
+      }
     }, 50);
   }
 
@@ -687,6 +700,14 @@
           onConflict: 'group_name,date'
         });
         if (error) throw error;
+        syncToGasBackup('updateAttendanceRecord', {
+          groupName,
+          originalDate: String(payload.originalDate || dateStr).slice(0, 10),
+          newDate: dateStr,
+          present: attendees,
+          absent,
+          newFriends: Array.isArray(newFriends) ? newFriends.join(', ') : String(newFriends || '')
+        });
       } else {
         // The database unique constraint decides the winner, including concurrent submissions.
         const { data, error } = await sb.from('group_attendance_records').upsert(record, {
@@ -694,9 +715,8 @@
         }).select('id').maybeSingle();
         if (error) throw error;
         if (!data) return { success: false, message: '此小組當天已有點名紀錄，請使用「修改紀錄」。' };
+        syncToGasBackup('submitAttendance', payload);
       }
-
-      syncToGasBackup('submitAttendance', payload);
 
       return { success: true, message: '小組點名已成功送出！' };
     },
@@ -760,6 +780,8 @@
       }});
       if (error) throw new Error(error.message || '小組名單儲存失敗');
       if (!data || !data.success) return { success:false, message:(data && data.message) || '小組名單儲存失敗' };
+      // 背景同步備份至 GAS（不含小組密碼，僅寫入名單內容）
+      syncToGasBackup('updateMemberList', { groupName, members });
       return { success: true, message: '名冊已成功更新！' };
     },
 
@@ -795,6 +817,8 @@
           allowEmpty: false
         });
         if (!rosterRes || !rosterRes.success) return rosterRes || { success: false, message: '小組名單初始化失敗' };
+      } else {
+        syncToGasBackup('initGroup', { groupName, members: [] });
       }
 
       return { success: true, message: '小組與名冊已成功初始化！' };

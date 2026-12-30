@@ -1,5 +1,16 @@
 function agmMemberKey(member) {
-  return String(member && (member.uid || member.memberUid || member.id || member.name) || '').trim();
+  return String(
+    member && (member.officialMemberCode || member.official_member_code || member.uid || member.memberUid || member.id || member.name) || ''
+  ).trim().toUpperCase();
+}
+
+function isOfficialMemberCode(value) {
+  return /^CAT\d+-\d+$/i.test(String(value || '').trim());
+}
+
+function getAgmOfficialCode(member) {
+  const code = String(member && (member.officialMemberCode || member.official_member_code) || '').trim().toUpperCase();
+  return isOfficialMemberCode(code) ? code : '';
 }
 
 function getAgmCategoryCounts(list) {
@@ -13,8 +24,11 @@ function getAgmCategoryCounts(list) {
 }
 
 function getAgmStateValue(state, member) {
+  if (!state || !member) return false;
   const key = agmMemberKey(member);
-  return !!(state && (state[key] || state[member.name]));
+  const code = getAgmOfficialCode(member);
+  const uid = String(member.uid || member.memberUid || '').trim().toUpperCase();
+  return !!(state[key] || (code && state[code]) || (uid && state[uid]) || state[member.name]);
 }
 
 function getAgmQuorumStats(list, checkedState, leaveState) {
@@ -51,10 +65,16 @@ function buildAgmAttendancePayload(list, checkedState, meetingTitle, scope, leav
   const state = checkedState || {};
   const stats = getAgmQuorumStats(members, state, leaveState);
   const checkedMembers = stats.checkedMembers;
+  const checkedOfficialCodes = [...new Set(checkedMembers
+    .map(member => getAgmOfficialCode(member))
+    .filter(Boolean))];
   const checkedUids = [...new Set(checkedMembers
     .map(member => String(member.uid || member.memberUid || member.id || '').trim().toUpperCase())
     .filter(uid => /^LK\d+$/i.test(uid)))];
   const checkedNames = checkedMembers.map(member => String(member.name || '').trim()).filter(Boolean);
+  const leaveOfficialCodes = [...new Set(stats.leaveMembers
+    .map(member => getAgmOfficialCode(member))
+    .filter(Boolean))];
   const leaveUids = [...new Set(stats.leaveMembers
     .map(member => String(member.uid || member.memberUid || member.id || '').trim().toUpperCase())
     .filter(uid => /^LK\d+$/i.test(uid)))];
@@ -69,8 +89,10 @@ function buildAgmAttendancePayload(list, checkedState, meetingTitle, scope, leav
     cat1Leave: stats.cat1LeaveCount,
     quorumThreshold: stats.threshold,
     isQuorumMet: stats.isQuorumMet,
+    checkedOfficialCodes,
     checkedUids,
     checkedNames,
+    leaveOfficialCodes,
     leaveUids,
     leaveNames
   };
@@ -132,6 +154,7 @@ function isOfficialMemberActive(member) {
 
   function normalizeAgmMember(member) {
     return Object.assign({}, member, {
+      officialMemberCode: String(member.officialMemberCode || member.official_member_code || '').trim().toUpperCase(),
       name: String(member.name || '').trim(),
       uid: String(member.uid || member.memberUid || member.id || '').trim().toUpperCase(),
       categoryCode: member.categoryCode || member.category_code || '',
@@ -284,15 +307,24 @@ function isOfficialMemberActive(member) {
   function setAgmMembers(list) {
     agmMembers = (Array.isArray(list) ? list : []).map(normalizeAgmMember).filter(member => member.name && member.isActive);
     agmMembers.forEach(member => {
-      if (member.uid && checkedStateMap[member.name] && !checkedStateMap[member.uid]) {
-        checkedStateMap[member.uid] = true;
+      const key = agmMemberKey(member);
+      if (key && ((member.name && checkedStateMap[member.name]) || (member.uid && checkedStateMap[member.uid])) && !checkedStateMap[key]) {
+        checkedStateMap[key] = true;
       }
-      if (member.uid && leaveStateMap[member.name] && !leaveStateMap[member.uid]) {
-        leaveStateMap[member.uid] = true;
+      if (key && ((member.name && leaveStateMap[member.name]) || (member.uid && leaveStateMap[member.uid])) && !leaveStateMap[key]) {
+        leaveStateMap[key] = true;
       }
     });
     saveAgmLocalState();
     updateAgmMemberCounts();
+  }
+
+  function resolveAgmIncomingKey(rawKey) {
+    const normalized = String(rawKey || '').trim().toUpperCase();
+    if (!normalized) return '';
+    if (isOfficialMemberCode(normalized)) return normalized;
+    const matched = agmMembers.find(member => member.uid === normalized || getAgmOfficialCode(member) === normalized);
+    return matched ? agmMemberKey(matched) : normalized;
   }
 
   function updateAgmMemberCounts() {
@@ -478,7 +510,12 @@ function isOfficialMemberActive(member) {
       filtered = filtered.filter(member => (member.categoryCode || member.category_code) === activeCat);
     }
     if (keyword) {
-      filtered = filtered.filter(member => (member.name || '').toLowerCase().includes(keyword));
+      filtered = filtered.filter(member =>
+        (member.officialMemberCode || '').toLowerCase().includes(keyword) ||
+        (member.name || '').toLowerCase().includes(keyword) ||
+        (member.uid || '').toLowerCase().includes(keyword) ||
+        (member.categoryName || member.category_name || '').toLowerCase().includes(keyword)
+      );
     }
 
     if (filtered.length === 0) {
@@ -499,7 +536,9 @@ function isOfficialMemberActive(member) {
       if (catCode === 'CAT_3') catBadgeStyle = 'background: #f1f5f9; color: #475569;';
       if (catCode === 'CAT_4') catBadgeStyle = 'background: #fef3c7; color: #92400e;';
       const stateTitle = leaveClass ? '已請假' : (selectedClass ? '已出席' : '未點名');
+      const codeHtml = member.officialMemberCode ? `<div class="agm-code">${escapeHtml(member.officialMemberCode)}</div>` : '';
       return `<div class="agm-item ${selectedClass} ${leaveClass}" data-agm-key="${encodeURIComponent(key)}" title="${stateTitle}">
+        ${codeHtml}
         <div class="agm-name">${escapeHtml(member.name)}</div>
         <span class="agm-cat-tag fw-bold" style="${catBadgeStyle}">${escapeHtml(catName)}</span>
       </div>`;
@@ -552,18 +591,20 @@ function isOfficialMemberActive(member) {
       .withSuccessHandler(function(result) {
         if (!result || result.scope !== scope) return;
         let changed = false;
-        (result.leaveUids || []).forEach(uid => {
-          const normalizedUid = String(uid || '').trim().toUpperCase();
-          if (normalizedUid && !leaveStateMap[normalizedUid]) {
-            leaveStateMap[normalizedUid] = true;
-            delete checkedStateMap[normalizedUid];
+        const incomingLeaves = [].concat(result.leaveOfficialCodes || [], result.leaveUids || []);
+        incomingLeaves.forEach(rawKey => {
+          const resolvedKey = resolveAgmIncomingKey(rawKey);
+          if (resolvedKey && !leaveStateMap[resolvedKey]) {
+            leaveStateMap[resolvedKey] = true;
+            delete checkedStateMap[resolvedKey];
             changed = true;
           }
         });
-        (result.checkedUids || []).forEach(uid => {
-          const normalizedUid = String(uid || '').trim().toUpperCase();
-          if (normalizedUid && !leaveStateMap[normalizedUid] && !checkedStateMap[normalizedUid]) {
-            checkedStateMap[normalizedUid] = true;
+        const incomingChecked = [].concat(result.checkedOfficialCodes || [], result.checkedUids || []);
+        incomingChecked.forEach(rawKey => {
+          const resolvedKey = resolveAgmIncomingKey(rawKey);
+          if (resolvedKey && !leaveStateMap[resolvedKey] && !checkedStateMap[resolvedKey]) {
+            checkedStateMap[resolvedKey] = true;
             changed = true;
           }
         });
@@ -658,8 +699,9 @@ function isOfficialMemberActive(member) {
     const confirmMsg = `🏛️ 確認送出會員大會點名紀錄？\n\n` +
       `📌 會議名稱: ${meetingTitle}\n` +
       `👥 總簽到人數: ${payload.totalPresent} 人\n` +
+      `🆔 正式會員編號數: ${payload.checkedOfficialCodes.length} 筆\n` +
       `🏛️ 應到會員出席: ${payload.cat1Present} / ${payload.cat1Total} 人 (${quorumText})\n\n` +
-      `將送出點名紀錄至 Google Sheets「和會點名紀錄」工作表紀錄存檔。`;
+      `將依「正式會員編號」登記至 Google Sheets「和會點名紀錄」工作表存檔。`;
     if (!confirm(confirmMsg)) return;
 
     if (typeof flushAttendanceTempQueue === 'function') {

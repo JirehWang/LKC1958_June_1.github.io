@@ -182,6 +182,16 @@
       }
     },
     official: {
+      officialMemberCode: {
+        label: '正式會員編號',
+        sortType: 'natural',
+        getTokens: function (m) {
+          var v = normalizeText(m.officialMemberCode || m.official_member_code);
+          return [v || EMPTY_TOKEN];
+        },
+        getSortValue: function (m) { return normalizeText(m.officialMemberCode || m.official_member_code); },
+        getSearchText: function (m) { return normalizeText(m.officialMemberCode || m.official_member_code); }
+      },
       name: {
         label: '會員姓名',
         sortType: 'text',

@@ -197,12 +197,20 @@ export function createNewFamilyApiHandler({
 }) {
 
   function safeBackup(action, payload) {
-    if (typeof backupToGas !== 'function') return;
+    if (typeof backupToGas !== 'function') {
+      console.warn('[lkc-new-family-api] background backup disabled (GAS_SHARED_TOKEN missing):', action);
+      return;
+    }
     const task = Promise.resolve()
       .then(() => backupToGas(action, payload))
-      .catch(() => {
+      .then(res => {
+        if (res && (res.success === false || res.error)) {
+          console.warn('[lkc-new-family-api] background backup rejected:', action, res.message || res.error);
+        }
+      })
+      .catch(err => {
         // Backup failure must never leak details or break primary DB commits.
-        console.warn('[lkc-new-family-api] background backup failed:', action);
+        console.warn('[lkc-new-family-api] background backup failed:', action, err && err.message ? err.message : '');
       });
     if (typeof deferTask === 'function') {
       try {

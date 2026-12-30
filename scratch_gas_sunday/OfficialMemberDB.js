@@ -4230,21 +4230,54 @@ function getOfficialMembers() {
       votingRights: row[5] === true || String(row[5]).toUpperCase() === "TRUE",
       isResident: row[6] === true || String(row[6]).toUpperCase() === "TRUE",
       notes: String(row[7] || '').trim(),
-      isActive: _isOfficialMemberActive(row[8])
+      isActive: _isOfficialMemberActive(row[8]),
+      officialMemberCode: String(row[9] || '').trim()
     });
   }
   return result;
 }
 
 /** 新增或更新獨立會員名單 */
+function _nextOfficialMemberCode_(sheet, categoryCode) {
+  const data = sheet.getDataRange().getValues();
+  let maxSeq = 0;
+  for (let i = 1; i < data.length; i++) {
+    const code = String(data[i][9] || '').trim();
+    const m = code.match(/-(\d+)$/);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (Number.isFinite(n) && n > maxSeq) maxSeq = n;
+    }
+  }
+  const nextSeq = Math.max(maxSeq + 1, Math.max(sheet.getLastRow(), 1));
+  const prefix = String(categoryCode || 'CAT_1').trim().replace(/_/g, '');
+  return prefix + '-' + String(nextSeq).padStart(3, '0');
+}
+
+function _findOfficialMemberRowIndex_(sheet, officialMemberCode, name) {
+  const data = sheet.getDataRange().getValues();
+  const targetCode = String(officialMemberCode || '').trim();
+  const targetName = String(name || '').replace(/\s+/g, '');
+  if (targetCode) {
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][9] || '').trim() === targetCode) return i + 1;
+    }
+  }
+  if (targetName) {
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0] || '').replace(/\s+/g, '') === targetName) return i + 1;
+    }
+  }
+  return 0;
+}
+
 function saveOfficialMember(payload) {
   if (!payload || !payload.name) {
     return { success: false, message: "請提供會員姓名" };
   }
-  
+
   const sheet = getOfficialMemberSheet();
   _ensureOfficialMemberActiveHeader(sheet);
-  const rowIndex = payload.rowIndex;
   const name = String(payload.name).trim();
   const categoryCode = String(payload.categoryCode || 'CAT_1').trim();
   const categoryName = String(payload.categoryName || '1. 應到會員').trim();
@@ -4252,9 +4285,17 @@ function saveOfficialMember(payload) {
   const isResident = !!payload.isResident;
   const notes = String(payload.notes || '').trim();
   const isActive = _isOfficialMemberActive(payload.isActive);
-  
+  const officialMemberCode = String(payload.officialMemberCode || payload.official_member_code || '').trim();
+  let rowIndex = payload.rowIndex;
+  if (!(rowIndex && rowIndex > 1)) {
+    const matchedRow = _findOfficialMemberRowIndex_(sheet, officialMemberCode, name);
+    if (matchedRow > 1) rowIndex = matchedRow;
+  }
+
   if (rowIndex && rowIndex > 1) {
     // 編輯既有會員資料列 (保留原 UID 與鎖定狀態)
+    const existingCode = String(sheet.getRange(rowIndex, 10).getValue() || '').trim();
+    const codeToWrite = officialMemberCode || existingCode || _nextOfficialMemberCode_(sheet, categoryCode);
     sheet.getRange(rowIndex, 1).setValue(name);
     sheet.getRange(rowIndex, 2).setValue(categoryCode);
     sheet.getRange(rowIndex, 3).setValue(categoryName);
@@ -4262,17 +4303,19 @@ function saveOfficialMember(payload) {
     sheet.getRange(rowIndex, 7).setValue(isResident);
     sheet.getRange(rowIndex, 8).setValue(notes);
     sheet.getRange(rowIndex, 9).setValue(isActive ? '啟用' : '停用');
-    
+    sheet.getRange(rowIndex, 10).setValue(codeToWrite);
+
     // 若名稱變更或未鎖定，重新比對
     syncOfficialMemberUIDs();
-    return { success: true, message: "會員資料與類別更新成功", rowIndex: rowIndex };
+    return { success: true, message: "會員資料與類別更新成功", rowIndex: rowIndex, officialMemberCode: codeToWrite };
   } else {
-    // 新增全新會員資料列 (UID 保持空白，不自動發放代碼)
-    sheet.appendRow([name, categoryCode, categoryName, "", "UNMATCHED", votingRights, isResident, notes, isActive ? '啟用' : '停用']);
-    
+    // 新增全新會員資料列 (UID 保持空白，不自動發放 LK 代碼；CATx-xxx 獨立編號)
+    const codeToWrite = officialMemberCode || _nextOfficialMemberCode_(sheet, categoryCode);
+    sheet.appendRow([name, categoryCode, categoryName, "", "UNMATCHED", votingRights, isResident, notes, isActive ? '啟用' : '停用', codeToWrite]);
+
     // 嘗試比對常態會友既有編號
     syncOfficialMemberUIDs();
-    return { success: true, message: "新會員新增成功" };
+    return { success: true, message: "新會員新增成功", officialMemberCode: codeToWrite };
   }
 }
 
@@ -4334,7 +4377,7 @@ function syncOfficialMemberUIDs() {
   const mainData = mainSheet.getDataRange().getValues();
   const nameToUidMap = {};
   for (let i = 1; i < mainData.length; i++) {
-    const name = String(mainData[i][0] || '').trim();
+    const name = String(mainData[i][0] || '').replace(/\s+/g, '');
     const uid = String(mainData[i][7] || '').trim(); // H 欄: 系統編號
     if (name && uid) {
       nameToUidMap[name] = uid;
@@ -4347,7 +4390,7 @@ function syncOfficialMemberUIDs() {
   let unmatchedCount = 0;
   
   for (let i = 1; i < officialData.length; i++) {
-    const name = String(officialData[i][0] || '').trim();
+    const name = String(officialData[i][0] || '').replace(/\s+/g, '');
     const catCode = String(officialData[i][1] || '').trim();
     const currentUid = String(officialData[i][3] || '').trim(); // D 欄: 會友編號
     
@@ -4419,6 +4462,8 @@ function _isOfficialMemberActive(value) {
 function _ensureOfficialMemberActiveHeader(sheet) {
   const activeHeader = sheet.getRange(1, 9);
   if (!activeHeader.getValue()) activeHeader.setValue('啟用狀態');
+  const codeHeader = sheet.getRange(1, 10);
+  if (!codeHeader.getValue()) codeHeader.setValue('正式會員編號');
 }
 
 function _formatAgmSessionDate(value) {
@@ -4481,27 +4526,57 @@ function _normalizeAgmScope(scope) {
   return normalized;
 }
 
-/** 從 SYNC_TEMP rows 取出指定會員大會 scope 的去重 UID。 */
+function _isValidAgmMemberKey_(value) {
+  return /^(CAT\d+-\d+|LK\d+)$/i.test(String(value || '').trim());
+}
+
+function _isOfficialMemberCode_(value) {
+  return /^CAT\d+-\d+$/i.test(String(value || '').trim());
+}
+
+function _getOfficialMemberLookups_() {
+  const sheet = getOfficialMemberSheet();
+  const data = sheet ? sheet.getDataRange().getValues() : [];
+  const nameToCode = {};
+  const uidToCode = {};
+  const codeToUid = {};
+  const codeToName = {};
+  for (let i = 1; i < data.length; i++) {
+    const name = String(data[i][0] || '').trim();
+    const compactName = name.replace(/\s+/g, '');
+    const uid = String(data[i][3] || '').trim().toUpperCase();
+    const code = String(data[i][9] || '').trim().toUpperCase();
+    if (code && _isOfficialMemberCode_(code)) {
+      if (compactName && !nameToCode[compactName]) nameToCode[compactName] = code;
+      if (uid && !uidToCode[uid]) uidToCode[uid] = code;
+      if (uid && !codeToUid[code]) codeToUid[code] = uid;
+      if (name && !codeToName[code]) codeToName[code] = name;
+    }
+  }
+  return { nameToCode: nameToCode, uidToCode: uidToCode, codeToUid: codeToUid, codeToName: codeToName };
+}
+
+/** 從 SYNC_TEMP rows 取出指定會員大會 scope 的去重識別鍵（正式會員編號 CATx-xxx 或舊 LKxxxxx）。 */
 function _getAgmCheckedUidsFromRows(rows, scope) {
-  const uidSet = {};
+  const keySet = {};
   (rows || []).slice(1).forEach(row => {
     if (String(row[2] || '').trim() !== scope) return;
     if (String(row[1] || '').trim().toLowerCase() !== 'checked') return;
-    const uid = String(row[0] || '').trim().toUpperCase();
-    if (/^LK\d+$/i.test(uid)) uidSet[uid] = true;
+    const key = String(row[0] || '').trim().toUpperCase();
+    if (_isValidAgmMemberKey_(key)) keySet[key] = true;
   });
-  return Object.keys(uidSet);
+  return Object.keys(keySet);
 }
 
 function _getAgmLeaveUidsFromRows(rows, scope) {
-  const uidSet = {};
+  const keySet = {};
   (rows || []).slice(1).forEach(row => {
     if (String(row[2] || '').trim() !== scope) return;
     if (String(row[1] || '').trim().toLowerCase() !== 'leave') return;
-    const uid = String(row[0] || '').trim().toUpperCase();
-    if (/^LK\d+$/i.test(uid)) uidSet[uid] = true;
+    const key = String(row[0] || '').trim().toUpperCase();
+    if (_isValidAgmMemberKey_(key)) keySet[key] = true;
   });
-  return Object.keys(uidSet);
+  return Object.keys(keySet);
 }
 
 function _clearAgmSyncRows(scope) {
@@ -4520,32 +4595,54 @@ function _clearAgmSyncRows(scope) {
   return removed;
 }
 
+function _resolveAgmKeysToOfficialCodes_(keys, lookups) {
+  const codeSet = {};
+  const uidToCode = (lookups && lookups.uidToCode) || {};
+  (keys || []).forEach(raw => {
+    const k = String(raw || '').trim().toUpperCase();
+    if (_isOfficialMemberCode_(k)) codeSet[k] = true;
+    else if (uidToCode[k]) codeSet[uidToCode[k]] = true;
+  });
+  return Object.keys(codeSet);
+}
+
 /** 讀取目前會員大會 QR 掃描暫存，供所有點名裝置同步。 */
 function getAgmCheckinState(scope) {
   const normalized = _normalizeAgmScope(scope);
   const sheet = getSS().getSheetByName('SYNC_TEMP');
   const rows = sheet ? sheet.getDataRange().getValues() : [];
+  const lookups = _getOfficialMemberLookups_();
   const checkedSet = {};
-  _getAgmCheckedUidsFromRows(rows, normalized).forEach(uid => { checkedSet[uid] = true; });
-  const leaveUids = _getAgmLeaveUidsFromRows(rows, normalized);
+  _getAgmCheckedUidsFromRows(rows, normalized).forEach(key => { checkedSet[key] = true; });
+  const leaveKeys = _getAgmLeaveUidsFromRows(rows, normalized);
+  const leaveSet = {};
+  leaveKeys.forEach(key => {
+    leaveSet[key] = true;
+    if (lookups.uidToCode[key]) leaveSet[lookups.uidToCode[key]] = true;
+  });
   if (typeof getFirebaseAttendanceTempData === 'function') {
     try {
       const firebaseData = getFirebaseAttendanceTempData(normalized);
-      Object.keys(firebaseData || {}).forEach(uid => {
-        if (leaveUids.indexOf(uid) !== -1) return;
-        if (firebaseData[uid].checked) checkedSet[uid] = true;
-        else delete checkedSet[uid];
+      Object.keys(firebaseData || {}).forEach(key => {
+        const mapped = lookups.uidToCode[key] || key;
+        if (leaveSet[key] || leaveSet[mapped]) return;
+        if (firebaseData[key].checked) checkedSet[key] = true;
+        else delete checkedSet[key];
       });
     } catch (e) {
       console.log('[attendance-temp] AGM Firebase read fallback: ' + e.message);
     }
   }
-  const checkedUids = Object.keys(checkedSet);
+  const checkedKeys = Object.keys(checkedSet);
+  const checkedOfficialCodes = _resolveAgmKeysToOfficialCodes_(checkedKeys, lookups);
+  const leaveOfficialCodes = _resolveAgmKeysToOfficialCodes_(leaveKeys, lookups);
   return {
     scope: normalized,
-    checkedUids: checkedUids,
-    leaveUids: leaveUids,
-    count: checkedUids.length
+    checkedOfficialCodes: checkedOfficialCodes,
+    leaveOfficialCodes: leaveOfficialCodes,
+    checkedUids: checkedKeys,
+    leaveUids: leaveKeys,
+    count: Math.max(checkedOfficialCodes.length, checkedKeys.length)
   };
 }
 
@@ -4561,15 +4658,25 @@ function setAgmLeaveState(nameOrUid, isOnLeave, scope, userId) {
   const sheet = ss.getSheetByName('SYNC_TEMP') || ss.insertSheet('SYNC_TEMP');
   if (sheet.getLastRow() === 0) sheet.appendRow(["UID", "狀態", "類別", "時間", "操作者"]);
 
-  const lookups = getMemberLookups();
+  const officialLookups = _getOfficialMemberLookups_();
+  const memberLookups = typeof getMemberLookups === 'function' ? (getMemberLookups() || { n2u: {} }) : { n2u: {} };
   const cleaned = String(nameOrUid || '').split('(')[0].trim();
-  const uid = /^LK\d+$/i.test(cleaned) ? cleaned.toUpperCase() : (lookups.n2u[cleaned] || cleaned);
-  if (!/^LK\d+$/i.test(uid)) throw new Error('會員 UID 無效');
+  const compact = cleaned.replace(/\s+/g, '');
+  const upper = cleaned.toUpperCase();
+  let key = '';
+  if (_isOfficialMemberCode_(upper)) {
+    key = upper;
+  } else if (/^LK\d+$/i.test(upper)) {
+    key = officialLookups.uidToCode[upper] || upper;
+  } else {
+    key = officialLookups.nameToCode[compact] || (memberLookups.n2u && memberLookups.n2u[cleaned]) || '';
+  }
+  if (!_isValidAgmMemberKey_(key)) throw new Error('正式會員編號或 UID 無效');
 
   const data = sheet.getDataRange().getValues();
   let foundRow = -1;
   for (let i = 1; i < data.length; i++) {
-    if (String(data[i][0] || '').trim().toUpperCase() === uid && String(data[i][2] || '').trim() === normalized) {
+    if (String(data[i][0] || '').trim().toUpperCase() === key && String(data[i][2] || '').trim() === normalized) {
       foundRow = i + 1;
       break;
     }
@@ -4579,40 +4686,52 @@ function setAgmLeaveState(nameOrUid, isOnLeave, scope, userId) {
     if (foundRow !== -1) {
       sheet.getRange(foundRow, 2, 1, 4).setValues([["leave", normalized, new Date(), userId || ""]]);
     } else {
-      sheet.appendRow([uid, "leave", normalized, new Date(), userId || ""]);
+      sheet.appendRow([key, "leave", normalized, new Date(), userId || ""]);
     }
   } else if (foundRow !== -1 && String(data[foundRow - 1][1] || '').trim().toLowerCase() === 'leave') {
     sheet.deleteRow(foundRow);
   }
 
-  return { scope: normalized, uid: uid, isOnLeave: !!isOnLeave };
+  return { scope: normalized, officialMemberCode: _isOfficialMemberCode_(key) ? key : '', uid: key, isOnLeave: !!isOnLeave };
 }
 
-/** 儲存會員大會 (和會) 點名紀錄至獨立工作表 '和會點名紀錄' */
+/** 儲存會員大會 (和會) 點名紀錄至獨立工作表 '和會點名紀錄'（依正式會員編號登記） */
 function saveAgmAttendance(payload) {
   if (!payload) return { success: false, message: "無點名資料" };
-  
+
   const ss = getSS();
   let sheet = ss.getSheetByName('和會點名紀錄');
   if (!sheet) {
     sheet = ss.insertSheet('和會點名紀錄');
     sheet.appendRow(["點名日期", "會議名稱", "總簽到人數", "應到出席數(CAT_1)", "應到總人數(CAT_1)", "成會狀態", "出席人員明細", "操作備註"]);
   }
-  
+
   const nowStr = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone() || "GMT+8", "yyyy/MM/dd HH:mm:ss");
   const meetingTitle = String(payload.meetingTitle || "會員大會點名紀錄").trim();
   const syncScope = payload.scope ? _normalizeAgmScope(payload.scope) : '';
+  const officialLookups = _getOfficialMemberLookups_();
   const providedNames = Array.isArray(payload.checkedNames)
     ? payload.checkedNames.map(name => String(name || '').trim()).filter(Boolean)
     : [];
-  const checkedUids = Array.isArray(payload.checkedUids)
+  const rawCheckedOfficialCodes = Array.isArray(payload.checkedOfficialCodes)
+    ? payload.checkedOfficialCodes.map(code => String(code || '').trim().toUpperCase()).filter(_isOfficialMemberCode_)
+    : [];
+  const checkedUidsInput = Array.isArray(payload.checkedUids)
     ? [...new Set(payload.checkedUids.map(uid => String(uid || '').trim().toUpperCase()).filter(uid => /^LK\d+$/i.test(uid)))]
     : [];
+  const checkedOfficialCodes = [...new Set(rawCheckedOfficialCodes.concat(
+    checkedUidsInput.map(uid => officialLookups.uidToCode[uid]).filter(Boolean)
+  ))];
+  const checkedUids = [...new Set(checkedUidsInput.concat(
+    checkedOfficialCodes.map(code => officialLookups.codeToUid[code]).filter(Boolean)
+  ))];
   const lookups = checkedUids.length && typeof getMemberLookups === 'function' ? (getMemberLookups() || {}) : {};
   const uidToName = lookups.u2n || {};
   const resolvedNames = providedNames.length
     ? providedNames
-    : checkedUids.map(uid => uidToName[uid] || uid);
+    : (checkedOfficialCodes.length
+      ? checkedOfficialCodes.map(code => officialLookups.codeToName[code] || code)
+      : checkedUids.map(uid => uidToName[uid] || uid));
   const totalPresent = Number.isFinite(Number(payload.totalPresent))
     ? Number(payload.totalPresent)
     : resolvedNames.length;
@@ -4624,6 +4743,7 @@ function saveAgmAttendance(payload) {
   const isQuorumMet = quorumThreshold > 0 && cat1Present >= quorumThreshold;
   const quorumStatus = isQuorumMet ? "✅ 已達超過50%成會門檻" : "⚠️ 未達超過50%成會門檻";
   const checkedNamesStr = resolvedNames.join("、");
+  const checkedOfficialCodesStr = checkedOfficialCodes.join("、");
   const checkedUidsStr = checkedUids.join("、");
 
   const headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0].map(h => String(h || '').trim());
@@ -4631,10 +4751,17 @@ function saveAgmAttendance(payload) {
   if (uidColumnIndex === -1) {
     uidColumnIndex = headers.length;
     sheet.getRange(1, uidColumnIndex + 1).setValue('出席會員UID明細');
+    headers.push('出席會員UID明細');
+  }
+  let officialCodeColumnIndex = headers.indexOf('出席正式會員編號明細');
+  if (officialCodeColumnIndex === -1) {
+    officialCodeColumnIndex = headers.length;
+    sheet.getRange(1, officialCodeColumnIndex + 1).setValue('出席正式會員編號明細');
+    headers.push('出席正式會員編號明細');
   }
   const operationColumnIndex = headers.indexOf('操作備註') !== -1 ? headers.indexOf('操作備註') : 7;
   const sessionId = payload.sessionId ? _normalizeAgmSessionId(payload.sessionId) : '';
-  let nextColumnIndex = Math.max(headers.length, uidColumnIndex + 1, operationColumnIndex + 1);
+  let nextColumnIndex = Math.max(headers.length, uidColumnIndex + 1, officialCodeColumnIndex + 1, operationColumnIndex + 1);
   let sessionColumnIndex = headers.indexOf('AGM_SESSION_ID');
   let leaveColumnIndex = headers.indexOf('LEAVE_CAT_1');
   let thresholdColumnIndex = headers.indexOf('QUORUM_THRESHOLD');
@@ -4651,20 +4778,22 @@ function saveAgmAttendance(payload) {
     sheet.getRange(1, thresholdColumnIndex + 1).setValue('QUORUM_THRESHOLD');
   }
   const rowValues = [nowStr, meetingTitle, totalPresent, cat1Present, cat1Total, quorumStatus, checkedNamesStr];
-  while (rowValues.length <= Math.max(uidColumnIndex, operationColumnIndex, sessionColumnIndex, leaveColumnIndex, thresholdColumnIndex)) rowValues.push('');
+  while (rowValues.length <= Math.max(uidColumnIndex, officialCodeColumnIndex, operationColumnIndex, sessionColumnIndex, leaveColumnIndex, thresholdColumnIndex)) rowValues.push('');
   rowValues[operationColumnIndex] = "系統存檔";
   rowValues[uidColumnIndex] = checkedUidsStr;
+  rowValues[officialCodeColumnIndex] = checkedOfficialCodesStr;
   if (sessionColumnIndex !== -1) rowValues[sessionColumnIndex] = sessionId;
   if (leaveColumnIndex !== -1) rowValues[leaveColumnIndex] = Number(payload.cat1Leave || 0);
   if (thresholdColumnIndex !== -1) rowValues[thresholdColumnIndex] = quorumThreshold;
-  
+
   sheet.appendRow(rowValues);
   if (syncScope) _clearAgmSyncRows(syncScope);
-  
+
   return {
     success: true,
-    message: "🎉 會員大會點名紀錄已成功儲存至 Google Sheet 獨立工作表「和會點名紀錄」！",
+    message: "🎉 會員大會點名紀錄已依正式會員編號儲存至「和會點名紀錄」！",
     recordTime: nowStr,
+    checkedOfficialCodes: checkedOfficialCodes,
     checkedUids: checkedUids,
     sessionId: sessionId
   };

@@ -127,19 +127,37 @@
       try {
         const apiUrl = (window.GAS_CONFIG && window.GAS_CONFIG.apiUrl) || window.GAS_URL;
         if (apiUrl) {
-          fetch(apiUrl, {
+          const resp = await fetch(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ action: action, data: payload, payload: payload })
-          }).catch(e => console.warn(`[Attendance Backup] Fetch sync (${action}):`, e.message));
+          });
+          if (!resp.ok) {
+            console.warn(`[Attendance Backup] HTTP ${resp.status} (${action})`);
+            return;
+          }
+          const json = typeof resp.json === 'function' ? await resp.json().catch(() => null) : null;
+          const inner = json && json.data !== undefined ? json.data : json;
+          if (json && json.error) {
+            console.warn(`[Attendance Backup] GAS error (${action}):`, json.error);
+          } else if (inner && typeof inner === 'object' && inner.success === false) {
+            console.warn(`[Attendance Backup] GAS rejected (${action}):`, inner.message || inner.error);
+          } else if (inner === 'STALE_REVISION') {
+            console.warn(`[Attendance Backup] GAS STALE_REVISION (${action})`);
+          }
           return;
         }
 
         const gasFn = window.churchAPI_original || window.churchAPI;
         if (typeof gasFn === 'function') {
-          gasFn(action, payload).catch(e => console.warn(`[Attendance Backup] GAS sync (${action}):`, e.message));
+          const res = await gasFn(action, payload);
+          if (res && (res.success === false || res.error)) {
+            console.warn(`[Attendance Backup] GAS rejected (${action}):`, res.message || res.error);
+          }
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn(`[Attendance Backup] GAS sync (${action}):`, e && e.message ? e.message : e);
+      }
     }, 50);
   }
 
@@ -525,13 +543,17 @@
 
       if (error) throw error;
 
-      setTimeout(() => {
+      setTimeout(async () => {
         try {
           if (typeof window.churchAPI === 'function') {
-            window.churchAPI('revokeAttendance', nameOrUid, type, userId, dateStr, formalRevision)
-              .catch(e => console.warn('[Revoke Backup] GAS sync:', e.message));
+            const res = await window.churchAPI('revokeAttendance', nameOrUid, type, userId, dateStr, formalRevision);
+            if (res && (res.success === false || res.error || res === 'STALE_REVISION')) {
+              console.warn('[Revoke Backup] GAS rejected:', res.message || res.error || res);
+            }
           }
-        } catch (e) {}
+        } catch (e) {
+          console.warn('[Revoke Backup] GAS sync:', e && e.message ? e.message : e);
+        }
       }, 10);
 
       return 'OK';
@@ -1156,6 +1178,7 @@
       return (rows || []).map((m, idx) => ({
         rowIndex: m.seq || idx + 1,
         id: m.id,
+        officialMemberCode: m.official_member_code || '',
         name: m.name,
         categoryCode: m.category_code || 'CAT_1',
         categoryName: m.category_name || '1. 應到會員',
@@ -1258,8 +1281,12 @@
           const n = Number(r && r.seq || 0);
           if (Number.isFinite(n) && n > maxSeq) maxSeq = n;
         });
+        const nextSeq = maxSeq + 1;
+        const explicitCode = String(payload.officialMemberCode || payload.official_member_code || '').trim();
+        const officialMemberCode = explicitCode || `${categoryCode.replace('_', '')}-${String(nextSeq).padStart(3, '0')}`;
         const insertRow = {
-          seq: maxSeq + 1,
+          seq: nextSeq,
+          official_member_code: officialMemberCode,
           name,
           category_code: categoryCode,
           category_name: categoryName,
@@ -1302,6 +1329,7 @@
         categoryCode,
         categoryName,
         uid: resolvedUid,
+        officialMemberCode: (savedRow && savedRow.official_member_code) || '',
         votingRights,
         isResident,
         isActive,
@@ -1316,6 +1344,7 @@
         data: savedRow ? {
           rowIndex: savedRow.seq,
           id: savedRow.id,
+          officialMemberCode: savedRow.official_member_code || '',
           name: savedRow.name,
           categoryCode: savedRow.category_code,
           categoryName: savedRow.category_name,

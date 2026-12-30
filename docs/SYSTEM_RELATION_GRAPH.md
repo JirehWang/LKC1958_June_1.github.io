@@ -17,8 +17,13 @@ flowchart LR
 - 稽核範圍預設為最近 365 個含首尾日期；會友名單與小組現況為全量快照，主日出席、新家人、週報與小組點名依日期窗查詢。
 - church_members、attendance_records、new_family_cases、groups、group_members、group_attendance_records、sunday_bulletins 與 sunday_bulletin_reports 依穩定識別鍵比對 MATCHED、單側存在、內容差異與識別錯誤；`groups` 兩側皆排除 `status === '隱藏'`（與 GAS `_readGroupsFromSheet()` 對齊），避免隱藏小組造成假性 `SUPABASE_ONLY`。
 - 寫入時間戳記契約（2026-12 起，既有無法回追歷史紀錄不回填）：
-  - GAS `CacheManager.js` 的 `異動日期`（index 5）保留完整 ISO 8601 時間與時區（不再截斷為 `yyyy/MM/dd`）；`AttendanceDB.js` `{類別}點名紀錄`、`GroupCore.js` `小組清單`、`GroupAttendance.js` `_名單`／`_點名紀錄` 寫入時皆補上 `異動時間` 欄位，並隨讀取 API 回傳 `updated_at`。
-  - Supabase `public.church_members` 新增 `group_updated_at` 與 `official_updated_at`（`supabase/church_members_field_timestamps.sql`）；`official_members` 旗標同步改寫 `official_updated_at`，不再覆寫 `updated_at`；稽核帳本 `detail.timestamps` 會記錄 `gasUpdatedAt`、`supabaseUpdatedAt`、`newerSide`（缺少任一端精確時間時標記為 `UNKNOWN`）。
+  - GAS `CacheManager.js` 的 `異動日期`（index 5）保留完整 ISO 8601 時間與時區（不再截斷為 `yyyy/MM/dd`）；`AttendanceDB.js` `{類別}點名紀錄`、`GroupCore.js` `小組清單`（L 欄 `異動時間`，保留 H:K `district_uuid` 等階層欄位）、`GroupAttendance.js` `_名單`／`_點名紀錄` 寫入時皆補上 `異動時間` 欄位，並隨讀取 API 回傳 `updated_at`。
+  - Supabase `public.church_members` 新增 `group_updated_at` 與 `official_updated_at`（`supabase/church_members_field_timestamps.sql`）；`official_members` 旗標同步改寫 `official_updated_at`，不再覆寫 `updated_at`；稽核帳本 `detail.timestamps` 會記錄 `gasUpdatedAt`、`supabaseUpdatedAt`（取 `updated_at` 與 `group_updated_at` 較新者）、`newerSide`（缺少任一端精確時間時標記為 `UNKNOWN`）。
+- 稽核器與跨系統備份修復（2026-12）：
+  - `reconcile-gas-supabase.js` 正規化 `church_members` 的 `group_name`/`role` 逗號排序，並在 `group_members`／`group_attendance_records` 兩側排除隱藏小組；`.github/workflows/reconcile-gas-supabase.yml` 預設 `AUDIT_DOMAINS` 納入 `group_attendance_records`（`new_family_cases` 因 `LKC_NewFamily` 受 Gateway token 保護不納入匿名排程）。
+  - `新家人管理系統/Code.js` 更新／標記／結案／刪除改以 `表單號`（`form_number`）優先定位列號（`rowNumber` 僅作 fallback）；`lkc-new-family-api/handler.mjs` 的 `safeBackup()` 會記錄缺 `GAS_SHARED_TOKEN` 或 GAS 回傳 `success: false`／`error`。
+  - `apps/LKC_Group/group-supabase.js` 修正編輯模式誤送 `submitAttendance` 的重複附加問題（改送 `updateAttendanceRecord`），補上 `updateMemberList`／`initGroup` 背景備份，並檢查 GAS HTTP／JSON 錯誤回應。
+  - `apps/LKC_SundayserviceAttendance/attendance-supabase.js` 的 `syncToGasBackup` 安全解析 JSON 並記錄錯誤／`STALE_REVISION`。
 - 會友編號核發契約（2026-12）：`attendance-supabase.js` 的 `addMember` 改為以 `.limit(2)` 檢查重名，並於背景呼叫 `syncToGasBackup('addMember', { ...payload, uid: newUid })` 攜帶已核發編號；GAS `MemberDB.js` 的 `addMember` 支援接受指定 `uid` 並拒絕衝突，避免雙邊各自 `max+1` 撞號；`apps/LKC_NewFamily/script.js` 反查會友時會核對 `code` 與 `name` 須一致。
 - 讚美詩只比對 GAS 的歌名集合與 Supabase sunday_bulletin_praise_titles 索引；歌詞與日期歌單不納入雙邊內容一致性判定。
 - Supabase 與 GAS 任一來源無法讀取時，稽核結果記為 SOURCE_UNAVAILABLE，不得推論另一側資料已刪除。
@@ -78,11 +83,12 @@ sequenceDiagram
     GAS->>Temp: 清除該 AGM scope 暫存
 ```
 
-會員大會與主日點名共用 QR Scanner 及 `syncClickToServer`，但以 `AGM:<會議名稱>` 作為 `SYNC_TEMP` 的獨立類別 scope；因此不會把會員大會掃描結果混入台語、華語或聯合點名。會員大會提交資料的正式來源仍是 `會員名單`，UID 是跨裝置同步與存檔的穩定鍵。
+會員大會與主日點名共用 QR Scanner 及 `syncClickToServer`，但以 `AGM:<會議名稱>` 作為 `SYNC_TEMP` 的獨立類別 scope；因此不會把會員大會掃描結果混入台語、華語或聯合點名。會員大會提交資料的正式來源仍是 `會員名單`，自 2026-12 起以獨立的 **正式會員編號**（`officialMemberCode`，格式 `CAT1-001`～`CAT6-418`）作為登記、請假與暫存同步主鍵（寫入 `和會點名紀錄` 的 `出席正式會員編號明細` 欄），並同時保留 `出席會員UID明細`（`LKxxxxx`）相容舊卡片與跨表參照；一般主日點名暫存仍嚴格限定 `LKxxxxx`。
 
 ### 正式會員名單 Supabase 雙份同步與統計基準（2026-12）
 
 - Supabase 新增獨立表 `public.official_members`（DDL：`supabase/official_members.sql`），完整對應 Google Sheets `會員名單` 6 大類和會名單（含無 UID 的 `CAT_5`/`CAT_6` 未陪餐會員與不在 `church_members` 主檔的 `CAT_3`/`CAT_4` 會員）。
+- 正式會員編號隔離契約（2026-12）：`public.official_members.official_member_code`（`UNIQUE`，對應 `會員名單` J 欄 `正式會員編號`）採 `CAT1-001`～`CAT6-418` 格式（依類別代碼與原始 `seq`），與常態會友 `LKxxxxx` 編號完全隔離；未比對到實名相符 `church_members` 的正式會員保持 `uid=''`，不得預發 `LK` 代碼。`OfficialMemberDB.js` 同步讀寫 J 欄並在 `syncOfficialMemberUIDs()` 移除姓名空白後比對；`scripts/sync_official_members_to_supabase.js` 同步 `church_members` 旗標時額外核對姓名與 UID 一致。
 - RLS 僅開放 `anon`/`authenticated` `SELECT`；前端透過 `lkc-write-proxy`（`official_members`: `insert` / `update` / `upsert`，不開放硬刪除）進行新增、變更類別與停用／啟用，寫入時一併同步 `church_members.is_official_member`、`official_category` 與 `official_updated_at`（不覆寫 `updated_at`）並背景備份至 GAS（`Core.js` 已補齊 `getOfficialMembers`、`saveOfficialMember`、`syncOfficialMemberUIDs` 路由）。
 - `apps/LKC_SundayserviceAttendance/attendance-supabase.js` 的 `getOfficialMembers`、`saveOfficialMember`、`syncOfficialMemberUIDs`、`getAttendanceStats`（`baseSheet='會員名單'`）與 `getAttendanceTrend`（`baseSheet='會員名單'`）統一以 `public.official_members` 為來源（性別與小組由 `church_members`／`group_members` 關聯補齊），且統計摘要人數依基準名單 `eligibleUids` 過濾；`getAttendanceStats` 在 `會員名單` 基準下（含 GAS `ReportService.js` 冷端／備援路徑）會額外回傳 `categoryCode`／`categoryName`。
 - `apps/LKC_SundayserviceAttendance/STATS.html` 的 `#baseSheetSource` 已補上 `onchange="fetchStatsData()"`，切換名單基準時即時重查；選擇 `會員名單` 時顯示「正式會員六大類出席狀況」卡片面板（支援點選類別篩選清單），表格新增 `類別` 欄，`exportToCSV()` 依目前螢幕顯示清單匯出。

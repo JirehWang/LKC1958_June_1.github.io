@@ -4,6 +4,7 @@
 CREATE TABLE IF NOT EXISTS public.official_members (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   seq integer,
+  official_member_code text UNIQUE,
   name text NOT NULL UNIQUE,
   category_code text NOT NULL DEFAULT 'CAT_1',
   category_name text NOT NULL DEFAULT '1. 應到會員',
@@ -16,6 +17,20 @@ CREATE TABLE IF NOT EXISTS public.official_members (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Upgrade existing tables safely
+ALTER TABLE public.official_members
+  ADD COLUMN IF NOT EXISTS official_member_code text;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'official_members_code_key'
+  ) THEN
+    ALTER TABLE public.official_members
+      ADD CONSTRAINT official_members_code_key UNIQUE (official_member_code);
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS official_members_uid_idx
   ON public.official_members (uid)

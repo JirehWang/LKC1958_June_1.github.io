@@ -96,7 +96,11 @@ export async function writeAttendanceTemp({
   expiresAt = updatedAt + ATTENDANCE_TEMP_TTL_MS
 }) {
   const normalizedUid = String(uid || '').trim().toUpperCase();
-  if (!/^LK\d+$/i.test(normalizedUid)) throw new Error('attendance temp UID is invalid');
+  const isAgmScope = String(scope || '').trim().indexOf('AGM:') === 0;
+  const isValidKey = isAgmScope
+    ? /^(CAT\d+-\d+|LK\d+)$/i.test(normalizedUid)
+    : /^LK\d+$/i.test(normalizedUid);
+  if (!isValidKey) throw new Error('attendance temp UID is invalid');
   const actor = String(operatorId || '').trim();
   const eventId = String(requestId || makeAttendanceRequestId(scope, normalizedUid, actor, updatedAt));
   const user = await ensureAttendanceAuth();

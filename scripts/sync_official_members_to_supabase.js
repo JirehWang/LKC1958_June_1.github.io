@@ -107,8 +107,13 @@ function buildOfficialMemberRows({ liveMembers, seedMembers = [], sourceMode = '
 
     const notes = String((isFullGas ? raw.notes : '') || '').trim();
 
+    const officialMemberCode = String(
+      (isFullGas ? (raw.officialMemberCode || raw.official_member_code) : seed.official_member_code) || ''
+    ).trim();
+
     rows.push({
       seq: isFullGas ? (rows.length + 1) : (Number(seed.seq) || (9000 + rows.length + 1)),
+      official_member_code: officialMemberCode,
       name,
       category_code: categoryCode,
       category_name: categoryName,
@@ -129,13 +134,18 @@ function buildOfficialMemberRows({ liveMembers, seedMembers = [], sourceMode = '
     ));
     rows.forEach((r, idx) => { r.seq = idx + 1; });
   }
+  rows.forEach(r => {
+    if (!r.official_member_code) {
+      r.official_member_code = `${r.category_code.replace('_', '')}-${String(r.seq).padStart(3, '0')}`;
+    }
+  });
 
   return rows;
 }
 
 function buildOfficialMembersSql(rows) {
   const values = rows.map(r => (
-    `(${r.seq}, ${sqlLiteral(r.name)}, ${sqlLiteral(r.category_code)}, ${sqlLiteral(r.category_name)}, ` +
+    `(${r.seq}, ${sqlLiteral(r.official_member_code || '')}, ${sqlLiteral(r.name)}, ${sqlLiteral(r.category_code)}, ${sqlLiteral(r.category_name)}, ` +
     `${sqlLiteral(r.uid)}, ${sqlLiteral(r.status)}, ${r.voting_rights}, ${r.is_resident}, ` +
     `${sqlLiteral(r.notes)}, ${r.is_active})`
   )).join(',\n');
@@ -143,11 +153,12 @@ function buildOfficialMembersSql(rows) {
   return [
     'BEGIN;',
     '',
-    'INSERT INTO public.official_members (seq, name, category_code, category_name, uid, status, voting_rights, is_resident, notes, is_active)',
+    'INSERT INTO public.official_members (seq, official_member_code, name, category_code, category_name, uid, status, voting_rights, is_resident, notes, is_active)',
     'VALUES',
     values,
     'ON CONFLICT (name) DO UPDATE SET',
     '  seq = EXCLUDED.seq,',
+    "  official_member_code = CASE WHEN coalesce(public.official_members.official_member_code, '') <> '' THEN public.official_members.official_member_code ELSE EXCLUDED.official_member_code END,",
     '  category_code = EXCLUDED.category_code,',
     '  category_name = EXCLUDED.category_name,',
     "  uid = CASE WHEN public.official_members.uid <> '' THEN public.official_members.uid ELSE EXCLUDED.uid END,",
@@ -158,19 +169,19 @@ function buildOfficialMembersSql(rows) {
     '  is_active = EXCLUDED.is_active,',
     '  updated_at = now();',
     '',
-    '-- 同步對齊 church_members.is_official_member 與 official_category（僅針對具備 UID 的啟用正式會員）',
+    '-- 同步對齊 church_members.is_official_member 與 official_category（嚴格核對 UID 與姓名一致，避免撞號誤標）',
     'UPDATE public.church_members AS cm',
     'SET',
     '  is_official_member = true,',
     '  official_category = om.category_name,',
     '  official_updated_at = now()',
     'FROM (',
-    '  SELECT DISTINCT ON (uid) uid, category_name',
+    '  SELECT DISTINCT ON (uid) uid, name, category_name',
     '  FROM public.official_members',
     "  WHERE uid <> '' AND is_active = true",
     '  ORDER BY uid, seq ASC',
     ') AS om',
-    'WHERE cm.uid = om.uid;',
+    "WHERE cm.uid = om.uid AND regexp_replace(trim(cm.name), '\\s+', '', 'g') = regexp_replace(trim(om.name), '\\s+', '', 'g');",
     '',
     'UPDATE public.church_members AS cm',
     'SET',
