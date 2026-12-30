@@ -12,6 +12,68 @@ let _currentDetailEvent = null;
 let _isInitialLoad = true;
 let _eventFormDraftValues = {}; // fieldId -> value（切換場次/類型時保留已輸入內容）
 let _eventFormDraftNames = {};  // 欄位名稱 -> value（跨類型切換時的名稱備援）
+let _editingEventShowOnBoardInitial = null;
+
+function _parseNullableBoolSelect(raw) {
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  return null;
+}
+
+function _formatNullableBoolSelect(val) {
+  if (val === true) return 'true';
+  if (val === false) return 'false';
+  return '';
+}
+
+function _getTypeBoardDefault(typeId) {
+  if (!typeId || !_types || !Array.isArray(_types.flat)) {
+    return { effective: true, source: 'default' };
+  }
+  const t = _types.flat.find(x => String(x.typeId) === String(typeId));
+  if (!t) return { effective: true, source: 'default' };
+  if (t.showOnBoard === true || t.showOnBoard === false) {
+    return { effective: t.showOnBoard, source: 'type' };
+  }
+  if (t.parentTypeId) {
+    const parent = _types.flat.find(p => String(p.typeId) === String(t.parentTypeId));
+    if (parent && (parent.showOnBoard === true || parent.showOnBoard === false)) {
+      return { effective: parent.showOnBoard, source: 'parent' };
+    }
+  }
+  if (typeof t.effectiveShowOnBoard === 'boolean') {
+    return { effective: t.effectiveShowOnBoard, source: t.boardVisibilitySource || 'default' };
+  }
+  return { effective: true, source: 'default' };
+}
+
+function _updateBoardVisibilityHint(selectId, hintId, typeId) {
+  const sel = document.getElementById(selectId);
+  const hint = document.getElementById(hintId);
+  if (!sel) return;
+  const typeInfo = _getTypeBoardDefault(typeId);
+  if (sel.options && sel.options[0]) {
+    sel.options[0].text = `依類型預設（目前：${typeInfo.effective ? '顯示' : '不顯示'}）`;
+  }
+  if (hint) {
+    const override = _parseNullableBoolSelect(sel.value);
+    const effective = override !== null ? override : typeInfo.effective;
+    const sourceText = override !== null
+      ? '單筆覆寫'
+      : (typeInfo.source === 'parent' ? '依父類型預設' : '依類型預設');
+    hint.innerText = `目前生效：${effective ? '顯示於教會佈告欄' : '不顯示於教會佈告欄'}（${sourceText}）`;
+  }
+}
+
+function updateEventBoardVisibilityHint() {
+  const typeEl = document.getElementById('evf_typeId');
+  _updateBoardVisibilityHint('evf_showOnBoard', 'evf_showOnBoardHint', typeEl ? typeEl.value : '');
+}
+
+function updateBatchBoardVisibilityHint() {
+  const typeEl = document.getElementById('batch_typeId');
+  _updateBoardVisibilityHint('batch_showOnBoard', 'batch_showOnBoardHint', typeEl ? typeEl.value : '');
+}
 
 const SCRIPTURE_FIELD_NAMES = new Set(['經文', '宣召', '金句']);
 
@@ -204,11 +266,15 @@ function initCalendar() {
       const iconHtml = ev.typeIcon ? `<span class="icon-span">${ev.typeIcon}</span>` : '';
       const color = ev.typeColor || '#6366f1';
       const transparentBg = color + '1f'; // 12% opacity
+      const hiddenMark = ev.effectiveShowOnBoard === false
+        ? '<span class="board-hidden-mark" title="不顯示於教會佈告欄" aria-label="不顯示於教會佈告欄">⊘</span>'
+        : '';
       return {
         html: `
           <div class="custom-event-card" style="--event-theme-color: ${color}; --card-bg-opacity: ${transparentBg};">
             ${iconHtml}
             <span class="title-text" style="color: #334155;">${escapeHtml(ev.title || ev.typeName)}</span>
+            ${hiddenMark}
           </div>
         `
       };
@@ -276,8 +342,8 @@ function renderTypeChips() {
       return `<span class="badge filter-chip" style="${styleStr}"
                 data-tid="${t.typeId}" onclick="toggleChip('${t.typeId}')">${label}</span>`;
     }).join('');
-    return `<div class="d-flex align-items-center gap-1 me-3">
-              <small class="text-muted fw-semibold" style="cursor:pointer;" title="點擊切換此類別全部顯示/隱藏" onclick="toggleGroupChips('${group.root.typeId}')">${group.root.icon || ''} ${group.root['名稱']}：</small>
+    return `<div class="d-flex align-items-center flex-wrap gap-1 me-2 mb-1">
+              <small class="text-muted fw-semibold text-nowrap" style="cursor:pointer;" title="點擊切換此類別全部顯示/隱藏" onclick="toggleGroupChips('${group.root.typeId}')">${group.root.icon || ''} ${group.root['名稱']}：</small>
               ${chipsHtml}
             </div>`;
   }).join('');
@@ -500,6 +566,10 @@ function openAddEventModal(dateStr) {
   document.getElementById('evf_date').value = dateVal;
   
   document.getElementById('evf_title').value = '';
+  _editingEventShowOnBoardInitial = null;
+  const boardSel = document.getElementById('evf_showOnBoard');
+  if (boardSel) boardSel.value = '';
+  updateEventBoardVisibilityHint();
   document.getElementById('evf_fieldsContainer').innerHTML =
     '<div class="text-muted text-center py-4">請先選擇事項類型，下方會顯示對應欄位</div>';
   document.getElementById('evf_deleteBtn').style.display = 'none';
@@ -527,6 +597,11 @@ async function openEditEventModal(event) {
   document.getElementById('evf_date').value = dateVal;
   
   document.getElementById('evf_title').value = event.title || '';
+  const initialShowOnBoard = (event.showOnBoard === true || event.showOnBoard === false) ? event.showOnBoard : null;
+  _editingEventShowOnBoardInitial = initialShowOnBoard;
+  const boardSel = document.getElementById('evf_showOnBoard');
+  if (boardSel) boardSel.value = _formatNullableBoolSelect(initialShowOnBoard);
+  updateEventBoardVisibilityHint();
   document.getElementById('evf_deleteBtn').style.display = '';
 
   // 載入欄位 + 預填值
@@ -537,6 +612,7 @@ async function openEditEventModal(event) {
 async function onTypeChanged() {
   _captureCurrentFormDraftValues();
   const tid = document.getElementById('evf_typeId').value;
+  updateEventBoardVisibilityHint();
   if (!tid) {
     document.getElementById('evf_fieldsContainer').innerHTML =
       '<div class="text-muted text-center py-4">請先選擇事項類型</div>';
@@ -731,6 +807,17 @@ async function saveEvent() {
 
   const title = rawTitle || resolveAutoEventTitle(typeId, valuesObj);
   const data = { typeId, date, title, values: valuesObj };
+  const boardSel = document.getElementById('evf_showOnBoard');
+  if (boardSel) {
+    const nextShowOnBoard = _parseNullableBoolSelect(boardSel.value);
+    if (eventId) {
+      if (nextShowOnBoard !== _editingEventShowOnBoardInitial) {
+        data.showOnBoard = nextShowOnBoard;
+      }
+    } else if (nextShowOnBoard !== null) {
+      data.showOnBoard = nextShowOnBoard;
+    }
+  }
   try {
     let res;
     if (eventId) {
@@ -785,14 +872,68 @@ function openEventDetail(event) {
       </div>`).join('')
     : '<div class="text-muted text-center py-2">沒有填寫任何欄位</div>';
 
+  const effectiveShow = event.effectiveShowOnBoard !== false;
+  const hasOverride = event.showOnBoard === true || event.showOnBoard === false;
+  const sourceLabel = hasOverride
+    ? '單筆覆寫'
+    : (event.boardVisibilitySource === 'parent' ? '依父類型預設' : '依類型預設');
+  const nextToggleVal = effectiveShow ? false : true;
+  const toggleBtnText = effectiveShow ? '改為不顯示' : '改為顯示';
+  const boardBadgeHtml = effectiveShow
+    ? '<span class="badge bg-success-subtle text-success border border-success-subtle">顯示於教會佈告欄</span>'
+    : '<span class="badge bg-danger-subtle text-danger border border-danger-subtle">🚫 不顯示於教會佈告欄</span>';
+  const safeEventId = escapeAttr(event.eventId || '');
+
   document.getElementById('eventDetailBody').innerHTML = `
     <div class="event-meta mb-3">
       📅 <b>${event.date}</b>
       🏷️ <span class="badge" style="background:${event.typeColor};">${event.typeFullName}</span>
     </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3 p-2 rounded border bg-light">
+      <span class="small fw-bold text-secondary">教會佈告欄：</span>
+      ${boardBadgeHtml}
+      <span class="small text-muted">（${sourceLabel}）</span>
+      <div class="ms-auto d-flex gap-1">
+        <button type="button" class="btn btn-sm ${effectiveShow ? 'btn-outline-danger' : 'btn-outline-success'}" onclick="quickSetEventBoardVisibility('${safeEventId}', ${nextToggleVal})">${toggleBtnText}</button>
+        ${hasOverride ? `<button type="button" class="btn btn-sm btn-outline-secondary" onclick="quickSetEventBoardVisibility('${safeEventId}', null)">恢復預設</button>` : ''}
+      </div>
+    </div>
     ${valuesHtml}
   `;
   bootstrap.Modal.getOrCreateInstance(document.getElementById('eventDetailModal')).show();
+}
+
+async function quickSetEventBoardVisibility(eventId, showOnBoardVal) {
+  if (!eventId) return;
+  try {
+    const res = await callAPI('cal_updateEvent', {
+      eventId,
+      showOnBoard: showOnBoardVal
+    });
+    if (!res || !res.success) throw new Error((res && res.message) || '更新失敗');
+    clearEventsCache();
+    const view = _calendar.view;
+    await loadEventsForRange(window.formatYMD(view.activeStart), window.formatYMD(view.activeEnd));
+
+    if (_currentDetailEvent && String(_currentDetailEvent.eventId) === String(eventId)) {
+      const typeInfo = _getTypeBoardDefault(_currentDetailEvent.typeId);
+      const nextOverride = (showOnBoardVal === true || showOnBoardVal === false) ? showOnBoardVal : null;
+      _currentDetailEvent = {
+        ..._currentDetailEvent,
+        showOnBoard: nextOverride,
+        effectiveShowOnBoard: nextOverride !== null ? nextOverride : typeInfo.effective,
+        boardVisibilitySource: nextOverride !== null ? 'event' : typeInfo.source
+      };
+      openEventDetail(_currentDetailEvent);
+    }
+    if (window.userNotification) {
+      window.userNotification.success(
+        showOnBoardVal === null ? '已恢復依類型預設' : (showOnBoardVal ? '已設為顯示於教會佈告欄' : '已設為不顯示於教會佈告欄')
+      );
+    }
+  } catch (err) {
+    (globalThis.ModernDialog ? globalThis.ModernDialog.alert('❌ ' + err.message) : globalThis.alert?.('❌ ' + err.message));
+  }
 }
 
 function editFromDetail() {
@@ -821,6 +962,10 @@ async function openDuplicateEventModal(event) {
   }
   document.getElementById('evf_date').value = dateVal;
   document.getElementById('evf_title').value = event.title || '';
+  _editingEventShowOnBoardInitial = null;
+  const boardSel = document.getElementById('evf_showOnBoard');
+  if (boardSel) boardSel.value = _formatNullableBoolSelect(event.showOnBoard);
+  updateEventBoardVisibilityHint();
   document.getElementById('evf_deleteBtn').style.display = 'none';
 
   await renderFieldsForType(event.typeId, event.values);
@@ -859,6 +1004,9 @@ function openBatchModal() {
   document.getElementById('batch_typeId').value = '';
   const batchTitleEl = document.getElementById('batch_title');
   if (batchTitleEl) batchTitleEl.value = '';
+  const batchBoardSel = document.getElementById('batch_showOnBoard');
+  if (batchBoardSel) batchBoardSel.value = '';
+  updateBatchBoardVisibilityHint();
   document.getElementById('batch_fieldsContainer').innerHTML = '<div class="text-muted text-center py-3">請先選擇類型</div>';
 
   // 星期幾按鈕互動
@@ -914,6 +1062,7 @@ function removeBatchDate(idx) {
 
 async function onBatchTypeChanged() {
   const tid = document.getElementById('batch_typeId').value;
+  updateBatchBoardVisibilityHint();
   const container = document.getElementById('batch_fieldsContainer');
   if (!tid) {
     container.innerHTML = '<div class="text-muted text-center py-3">請先選擇類型</div>';
@@ -969,7 +1118,13 @@ async function confirmBatchAdd() {
 
   const rawTitle = (document.getElementById('batch_title')?.value || '').trim();
   const title = rawTitle || resolveAutoEventTitle(typeId, valuesObj);
-  const events = _batchDates.map(d => ({ typeId, date: d, values: valuesObj, title }));
+  const batchBoardSel = document.getElementById('batch_showOnBoard');
+  const batchShowOnBoard = batchBoardSel ? _parseNullableBoolSelect(batchBoardSel.value) : null;
+  const events = _batchDates.map(d => {
+    const item = { typeId, date: d, values: valuesObj, title };
+    if (batchShowOnBoard !== null) item.showOnBoard = batchShowOnBoard;
+    return item;
+  });
 
   try {
     const res = await callAPI('cal_addEventsBatch', { events });

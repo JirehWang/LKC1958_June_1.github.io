@@ -8,6 +8,53 @@ let _calTypesFlat = []; // 平坦清單（含 children）
 let _calTypesTree = []; // 樹（root 陣列）
 let _currentFieldsRootTypeId = null;
 let _currentFieldsList = [];
+let _editingTypeShowOnBoardInitial = null;
+
+function _parseNullableBoolSelect(raw) {
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  return null;
+}
+
+function _formatNullableBoolSelect(val) {
+  if (val === true) return 'true';
+  if (val === false) return 'false';
+  return '';
+}
+
+function _getTypeEffectiveShowOnBoard(typeObj) {
+  if (!typeObj) return true;
+  if (typeof typeObj.effectiveShowOnBoard === 'boolean') return typeObj.effectiveShowOnBoard;
+  if (typeObj.showOnBoard === true || typeObj.showOnBoard === false) return typeObj.showOnBoard;
+  if (typeObj.parentTypeId) {
+    const parent = (_calTypesFlat || []).find(p => p.typeId === typeObj.parentTypeId);
+    if (parent) return _getTypeEffectiveShowOnBoard(parent);
+  }
+  return true;
+}
+
+function updateTypeBoardVisibilityHint() {
+  const sel = document.getElementById('typeForm_showOnBoard');
+  const hint = document.getElementById('typeForm_showOnBoardHint');
+  const parentTypeId = (document.getElementById('typeForm_parentTypeId') || {}).value || '';
+  if (!sel) return;
+
+  const isChild = Boolean(parentTypeId);
+  const parentObj = isChild ? (_calTypesFlat || []).find(p => p.typeId === parentTypeId) : null;
+  const parentEffective = parentObj ? _getTypeEffectiveShowOnBoard(parentObj) : true;
+
+  if (sel.options && sel.options[0]) {
+    sel.options[0].text = isChild
+      ? `依父類型預設（目前：${parentEffective ? '顯示' : '不顯示'}）`
+      : '預設顯示於教會佈告欄';
+  }
+
+  if (hint) {
+    const selected = _parseNullableBoolSelect(sel.value);
+    const effective = selected !== null ? selected : parentEffective;
+    hint.textContent = `目前生效：${effective ? '顯示於教會佈告欄' : '不顯示於教會佈告欄'}（僅影響教會佈告欄，不影響行事曆後台與類型篩選；單筆事項仍可個別覆寫）。`;
+  }
+}
 
 async function callAPI(action, data) {
   if (window.CalendarSupabaseService && typeof window.CalendarSupabaseService[action] === 'function') {
@@ -93,6 +140,17 @@ function _renderTypeNode(type, isChild) {
 
   const lockPill   = type.hasPassword ? '<span class="pill lock-pill me-1">🔒 有密碼</span>' : '';
   const hiddenPill = type.hidden ? '<span class="pill hidden-pill me-1">👁️ 隱藏</span>' : '';
+  const parentObj = isChild ? (_calTypesFlat || []).find(p => p.typeId === type.parentTypeId) : null;
+  const parentEffective = parentObj ? _getTypeEffectiveShowOnBoard(parentObj) : true;
+  const effectiveShow = _getTypeEffectiveShowOnBoard(type);
+  let boardPill = '';
+  if (type.showOnBoard === false) {
+    boardPill = '<span class="pill board-hide-pill me-1">🚫 佈告欄不顯示</span>';
+  } else if (type.showOnBoard === null && !effectiveShow) {
+    boardPill = '<span class="pill board-hide-pill me-1">🚫 佈告欄不顯示（依父類型）</span>';
+  } else if (isChild && type.showOnBoard === true && !parentEffective) {
+    boardPill = '<span class="pill board-show-pill me-1">📋 佈告欄顯示（覆寫）</span>';
+  }
 
   const childRender = (type.children && type.children.length > 0)
     ? type.children.map(c => _renderTypeNode(c, true)).join('')
@@ -107,7 +165,7 @@ function _renderTypeNode(type, isChild) {
           </div>
           ${isChild ? '<span class="badge bg-light text-muted">子類型</span>' : ''}
           <div class="ms-auto d-flex gap-1 flex-wrap">
-            ${syncPills}${lockPill}${hiddenPill}
+            ${syncPills}${lockPill}${hiddenPill}${boardPill}
           </div>
         </div>
         <div class="mt-2 d-flex gap-2 flex-wrap">
@@ -133,6 +191,10 @@ function openAddTypeModal(parentTypeId) {
   document.getElementById('typeForm_parentTypeId').value = parentTypeId || '';
   // 子類型不顯示「同步/密碼/隱藏」區塊（繼承父）
   document.getElementById('typeForm_parentOnlySection').style.display = parentTypeId ? 'none' : '';
+  _editingTypeShowOnBoardInitial = null;
+  const boardSel = document.getElementById('typeForm_showOnBoard');
+  if (boardSel) boardSel.value = '';
+  updateTypeBoardVisibilityHint();
   bootstrap.Modal.getOrCreateInstance(document.getElementById('typeModal')).show();
 }
 
@@ -153,6 +215,11 @@ function openEditTypeModal(type) {
   document.getElementById('typeForm_password').value = '';
   document.getElementById('typeForm_password').placeholder = type.hasPassword ? '已設密碼（留空 = 不改 / 輸入空白以外字串才會更新）' : '留空 = 公開';
   document.getElementById('typeForm_parentOnlySection').style.display = type.parentTypeId ? 'none' : '';
+  const initialShowOnBoard = (type.showOnBoard === true || type.showOnBoard === false) ? type.showOnBoard : null;
+  _editingTypeShowOnBoardInitial = initialShowOnBoard;
+  const boardSel = document.getElementById('typeForm_showOnBoard');
+  if (boardSel) boardSel.value = _formatNullableBoolSelect(initialShowOnBoard);
+  updateTypeBoardVisibilityHint();
   bootstrap.Modal.getOrCreateInstance(document.getElementById('typeModal')).show();
 }
 
@@ -162,6 +229,9 @@ function _resetTypeForm() {
   document.getElementById('typeForm_color').value = '#667eea';
   ['typeForm_syncToAttendance','typeForm_syncToMinistry','typeForm_syncToWorship','typeForm_hidden']
     .forEach(id => document.getElementById(id).checked = false);
+  const boardSel = document.getElementById('typeForm_showOnBoard');
+  if (boardSel) boardSel.value = '';
+  _editingTypeShowOnBoardInitial = null;
   document.getElementById('typeForm_password').placeholder = '留空 = 公開';
 }
 
@@ -186,6 +256,17 @@ async function saveType() {
     if (pwd.trim() !== '') data.password = pwd; // 含空白也算改成空
   } else {
     if (pwd) data.password = pwd;
+  }
+  const boardSel = document.getElementById('typeForm_showOnBoard');
+  if (boardSel) {
+    const nextShowOnBoard = _parseNullableBoolSelect(boardSel.value);
+    if (isEdit) {
+      if (nextShowOnBoard !== _editingTypeShowOnBoardInitial) {
+        data.showOnBoard = nextShowOnBoard;
+      }
+    } else if (nextShowOnBoard !== null) {
+      data.showOnBoard = nextShowOnBoard;
+    }
   }
 
   if (!data.name) { alert('請輸入名稱'); return; }

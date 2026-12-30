@@ -35,6 +35,60 @@
     return (prefix || 'id') + '_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
   }
 
+  function parseNullableBoolean(value) {
+    if (value === true || value === false) return value;
+    if (value === null || value === undefined || value === '') return null;
+    const str = String(value).trim().toLowerCase();
+    if (str === 'true' || str === '1') return true;
+    if (str === 'false' || str === '0') return false;
+    return null;
+  }
+
+  function resolveTypeBoardVisibility(typeRow, parentRow) {
+    const typeVal = parseNullableBoolean(typeRow && typeRow.show_on_board);
+    if (typeVal !== null) return { effective: typeVal, source: 'type' };
+    const parentVal = parseNullableBoolean(parentRow && parentRow.show_on_board);
+    if (parentVal !== null) return { effective: parentVal, source: 'parent' };
+    return { effective: true, source: 'default' };
+  }
+
+  function resolveEventBoardVisibility(eventRow, typeRow, parentRow) {
+    const typeInfo = resolveTypeBoardVisibility(typeRow, parentRow);
+    const eventVal = parseNullableBoolean(eventRow && eventRow.show_on_board);
+    if (eventVal !== null) {
+      return {
+        showOnBoard: eventVal,
+        effectiveShowOnBoard: eventVal,
+        typeEffectiveShowOnBoard: typeInfo.effective,
+        boardVisibilitySource: 'event'
+      };
+    }
+    return {
+      showOnBoard: null,
+      effectiveShowOnBoard: typeInfo.effective,
+      typeEffectiveShowOnBoard: typeInfo.effective,
+      boardVisibilitySource: typeInfo.source
+    };
+  }
+
+  function isMissingBoardVisibilityColumnError(error) {
+    if (!error) return false;
+    const code = String(error.code || '').toUpperCase();
+    const msg = String(error.message || '');
+    return /show_on_board/i.test(msg) && (
+      code === '42703' ||
+      code === 'PGRST204' ||
+      /does not exist|not found|schema cache|column/i.test(msg)
+    );
+  }
+
+  function wrapBoardVisibilityWriteError(error) {
+    if (isMissingBoardVisibilityColumnError(error)) {
+      return new Error('資料庫尚未建立 show_on_board 欄位，請先在 Supabase SQL Editor 執行 supabase/calendar_board_visibility.sql');
+    }
+    return error;
+  }
+
   function normalizeValuesInput(valuesInput, eventId) {
     const fieldValuesMap = {};
     const valueRows = [];
@@ -86,21 +140,31 @@
 
       if (error) throw error;
 
-      const all = (data || []).map(t => ({
-        typeId: t.type_id,
-        parentTypeId: t.parent_type_id || '',
-        name: t.name,
-        '名稱': t.name,
-        icon: t.icon || '📌',
-        color: t.color || '#5b8def',
-        sortOrder: parseFloat(t.sort_order) || 0,
-        syncToAttendance: Boolean(t.sync_to_attendance),
-        syncToMinistry: Boolean(t.sync_to_ministry),
-        syncToWorship: Boolean(t.sync_to_worship),
-        hasPassword: Boolean(t.password && String(t.password).trim()),
-        hidden: Boolean(t.hidden),
-        excludedFieldIds: Array.isArray(t.excluded_field_ids) ? t.excluded_field_ids : []
-      }));
+      const rawById = {};
+      (data || []).forEach(t => { rawById[t.type_id] = t; });
+
+      const all = (data || []).map(t => {
+        const parentRow = t.parent_type_id ? rawById[t.parent_type_id] : null;
+        const vis = resolveTypeBoardVisibility(t, parentRow);
+        return {
+          typeId: t.type_id,
+          parentTypeId: t.parent_type_id || '',
+          name: t.name,
+          '名稱': t.name,
+          icon: t.icon || '📌',
+          color: t.color || '#5b8def',
+          sortOrder: parseFloat(t.sort_order) || 0,
+          syncToAttendance: Boolean(t.sync_to_attendance),
+          syncToMinistry: Boolean(t.sync_to_ministry),
+          syncToWorship: Boolean(t.sync_to_worship),
+          hasPassword: Boolean(t.password && String(t.password).trim()),
+          hidden: Boolean(t.hidden),
+          excludedFieldIds: Array.isArray(t.excluded_field_ids) ? t.excluded_field_ids : [],
+          showOnBoard: parseNullableBoolean(t.show_on_board),
+          effectiveShowOnBoard: vis.effective,
+          boardVisibilitySource: vis.source
+        };
+      });
 
       // 建立階層樹狀結構
       const byId = {};
@@ -141,9 +205,14 @@
         hidden: Boolean(data.hidden),
         excluded_field_ids: Array.isArray(data.excludedFieldIds) ? data.excludedFieldIds : []
       };
+      const hasShowOnBoard = Object.prototype.hasOwnProperty.call(data, 'showOnBoard') && data.showOnBoard !== undefined;
+      const parsedShowOnBoard = hasShowOnBoard ? parseNullableBoolean(data.showOnBoard) : null;
+      if (parsedShowOnBoard !== null) {
+        row.show_on_board = parsedShowOnBoard;
+      }
 
       const { error } = await sb.from('calendar_types').insert(row);
-      if (error) throw error;
+      if (error) throw wrapBoardVisibilityWriteError(error);
 
       return { success: true, message: '事項類型已新增', data: { typeId } };
     },
@@ -166,9 +235,12 @@
       if (data.password !== undefined) updates.password = data.password;
       if (data.hidden !== undefined) updates.hidden = Boolean(data.hidden);
       if (data.excludedFieldIds !== undefined) updates.excluded_field_ids = data.excludedFieldIds;
+      if (Object.prototype.hasOwnProperty.call(data, 'showOnBoard') && data.showOnBoard !== undefined) {
+        updates.show_on_board = parseNullableBoolean(data.showOnBoard);
+      }
 
       const { error } = await sb.from('calendar_types').update(updates).eq('type_id', typeId);
-      if (error) throw error;
+      if (error) throw wrapBoardVisibilityWriteError(error);
 
       return { success: true, message: '事項類型已更新' };
     },
@@ -468,6 +540,8 @@
         const eventIcon = (type && type.icon) || (rootType && rootType.icon) || '📌';
         const eventColor = (type && type.color) || (rootType && rootType.color) || '#667eea';
         const typeFullName = type ? (rootType && rootType.type_id !== type.type_id ? `${rootType.name} - ${type.name}` : (type.name || '')) : '';
+        const parentType = type.parent_type_id ? (typeById[type.parent_type_id] || null) : null;
+        const boardVis = resolveEventBoardVisibility(e, type, parentType);
 
         return {
           eventId: e.event_id,
@@ -493,6 +567,10 @@
           '建立者': e.created_by || '',
           createdAt: e.created_at,
           updatedAt: e.updated_at,
+          showOnBoard: boardVis.showOnBoard,
+          effectiveShowOnBoard: boardVis.effectiveShowOnBoard,
+          typeEffectiveShowOnBoard: boardVis.typeEffectiveShowOnBoard,
+          boardVisibilitySource: boardVis.boardVisibilitySource,
           values: evValues,
           fields: evValues,
           sermons: sermonObj ? [sermonObj] : []
@@ -532,7 +610,7 @@
       }
       if (!title) title = '聚會事項';
 
-      const { error: evErr } = await sb.from('calendar_events').insert({
+      const insertRow = {
         event_id: eventId,
         type_id: typeId,
         date: date,
@@ -540,8 +618,14 @@
         created_by: data.createdBy || data['建立者'] || '',
         field_values: fieldValuesMap,
         updated_at: new Date().toISOString()
-      });
-      if (evErr) throw evErr;
+      };
+      if (Object.prototype.hasOwnProperty.call(data, 'showOnBoard') && data.showOnBoard !== undefined) {
+        const parsedShowOnBoard = parseNullableBoolean(data.showOnBoard);
+        if (parsedShowOnBoard !== null) insertRow.show_on_board = parsedShowOnBoard;
+      }
+
+      const { error: evErr } = await sb.from('calendar_events').insert(insertRow);
+      if (evErr) throw wrapBoardVisibilityWriteError(evErr);
 
       if (valueRows.length > 0) {
         await sb.from('calendar_event_values').insert(valueRows);
@@ -581,8 +665,12 @@
         updates.title = nextTitle || '聚會事項';
       }
 
+      if (Object.prototype.hasOwnProperty.call(data, 'showOnBoard') && data.showOnBoard !== undefined) {
+        updates.show_on_board = parseNullableBoolean(data.showOnBoard);
+      }
+
       const { error } = await sb.from('calendar_events').update(updates).eq('event_id', eventId);
-      if (error) throw error;
+      if (error) throw wrapBoardVisibilityWriteError(error);
 
       return { success: true, message: '事項已更新' };
     },
@@ -610,6 +698,7 @@
 
       const eventRows = [];
       const allValueRows = [];
+      let batchHasBoardVisibility = false;
 
       events.forEach(ev => {
         const eventId = ev.eventId || generateId('ev');
@@ -628,7 +717,7 @@
         if (!title) title = '聚會事項';
 
         allValueRows.push(...valueRows);
-        eventRows.push({
+        const row = {
           event_id: eventId,
           type_id: typeId,
           date: date,
@@ -636,12 +725,28 @@
           created_by: ev.createdBy || ev['建立者'] || '',
           field_values: fieldValuesMap,
           updated_at: new Date().toISOString()
-        });
+        };
+        if (Object.prototype.hasOwnProperty.call(ev, 'showOnBoard') && ev.showOnBoard !== undefined) {
+          const parsedShowOnBoard = parseNullableBoolean(ev.showOnBoard);
+          if (parsedShowOnBoard !== null) {
+            row.show_on_board = parsedShowOnBoard;
+            batchHasBoardVisibility = true;
+          }
+        }
+        eventRows.push(row);
       });
+
+      if (batchHasBoardVisibility) {
+        eventRows.forEach(r => {
+          if (!Object.prototype.hasOwnProperty.call(r, 'show_on_board')) {
+            r.show_on_board = null;
+          }
+        });
+      }
 
       if (eventRows.length > 0) {
         const { error: evErr } = await sb.from('calendar_events').upsert(eventRows, { onConflict: 'event_id' });
-        if (evErr) throw evErr;
+        if (evErr) throw wrapBoardVisibilityWriteError(evErr);
       }
 
       if (allValueRows.length > 0) {

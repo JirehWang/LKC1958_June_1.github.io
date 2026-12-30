@@ -320,3 +320,47 @@ test('buildPlainTextDigest reports read errors instead of unscheduled defaults',
   assert.equal(digest.includes('尚未排定'), false);
   assert.equal(digest.includes('有聚會 0 / 0'), false);
 });
+
+test('parseNullableBoolean and resolveCalendarBoardVisibility follow event > type > parent > default(true)', () => {
+  assert.equal(core.parseNullableBoolean(true), true);
+  assert.equal(core.parseNullableBoolean(false), false);
+  assert.equal(core.parseNullableBoolean('true'), true);
+  assert.equal(core.parseNullableBoolean('false'), false);
+  assert.equal(core.parseNullableBoolean(null), null);
+  assert.equal(core.parseNullableBoolean(undefined), null);
+  assert.equal(core.parseNullableBoolean(''), null);
+
+  assert.equal(core.resolveCalendarBoardVisibility({ show_on_board: null }, { show_on_board: null }, { show_on_board: null }), true);
+  assert.equal(core.resolveCalendarBoardVisibility({ show_on_board: null }, { show_on_board: null }, { show_on_board: false }), false);
+  assert.equal(core.resolveCalendarBoardVisibility({ show_on_board: null }, { show_on_board: false }, { show_on_board: true }), false);
+  assert.equal(core.resolveCalendarBoardVisibility({ show_on_board: null }, { show_on_board: true }, { show_on_board: false }), true);
+  assert.equal(core.resolveCalendarBoardVisibility({ show_on_board: true }, { show_on_board: false }, { show_on_board: false }), true);
+  assert.equal(core.resolveCalendarBoardVisibility({ show_on_board: false }, { show_on_board: true }, { show_on_board: true }), false);
+});
+
+test('normalizeCalendarEvents sets showOnBoard and buildDayIndicatorsMap skips hidden events', () => {
+  const types = [
+    { type_id: 'mtg', parent_type_id: '', name: '會議', icon: '🤝', color: '#444', show_on_board: null },
+    { type_id: 'mtg_elder', parent_type_id: 'mtg', name: '長執會', icon: '📋', color: '#555', show_on_board: false },
+    { type_id: 'mtg_care', parent_type_id: 'mtg', name: '關懷網會議', icon: '💛', color: '#666', show_on_board: null }
+  ];
+  const events = [
+    { event_id: 'e1', type_id: 'mtg_elder', date: '2027-01-05', title: '一般長執會', show_on_board: null },
+    { event_id: 'e2', type_id: 'mtg_elder', date: '2027-01-06', title: '公開長執會', show_on_board: true },
+    { event_id: 'e3', type_id: 'mtg_care', date: '2027-01-07', title: '關懷網會議', show_on_board: false },
+    { event_id: 'e4', type_id: 'mtg_care', date: '2027-01-08', title: '關懷網例會', show_on_board: null }
+  ];
+
+  const normalized = core.normalizeCalendarEvents(events, types, [], [], '2027-01-01', '2027-01-31');
+  const byId = Object.fromEntries(normalized.map(ev => [ev.eventId, ev]));
+  assert.equal(byId.e1.showOnBoard, false);
+  assert.equal(byId.e2.showOnBoard, true);
+  assert.equal(byId.e3.showOnBoard, false);
+  assert.equal(byId.e4.showOnBoard, true);
+
+  const map = core.buildDayIndicatorsMap(normalized, [], [], [], []);
+  assert.equal(map['2027-01-05'], undefined);
+  assert.equal(map['2027-01-06'].hasCalendar, true);
+  assert.equal(map['2027-01-07'], undefined);
+  assert.equal(map['2027-01-08'].hasCalendar, true);
+});

@@ -71,6 +71,16 @@
       color: #5c5346;
       border: 1px solid rgba(140, 114, 80, 0.26);
     }
+    .board-hide-pill {
+      background: #fdf2f2;
+      color: #9b2c2c;
+      border: 1px solid rgba(185, 28, 28, 0.24);
+    }
+    .board-show-pill {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid rgba(5, 150, 105, 0.26);
+    }
     .field-row {
       padding: .75rem 1rem;
       border: 1px solid rgba(61, 76, 92, 0.14);
@@ -114,8 +124,11 @@
     .btn:hover { transform: translateY(-1px) !important; }
     @media (max-width: 720px) {
       .types-header { padding: 1rem 1.1rem; }
-      .type-child { margin-left: 1.4rem; }
-      .type-child::before { left: -0.75rem; }
+      .rk-brand-lockup > div { min-width: 0; }
+      .rk-subtitle { overflow-wrap: anywhere; }
+      .type-card .btn { padding: 0.38rem 0.65rem !important; font-size: 0.8rem !important; }
+      .type-child { margin-left: 1.1rem; }
+      .type-child::before { left: -0.6rem; }
     }
   </style>
   <link rel="stylesheet" href="../../modern-web-enhancements.css">
@@ -212,6 +225,19 @@
             <label class="form-check-label" for="typeForm_hidden">隱藏此類型（公開頁完全不顯示，但 admin 仍可見）</label>
           </div>
         </div>
+
+        <hr>
+        <div class="mb-1">
+          <label class="form-label fw-bold" for="typeForm_showOnBoard">教會佈告欄顯示（僅影響 LKC_ChurchBoard）</label>
+          <select id="typeForm_showOnBoard" class="form-select" onchange="updateTypeBoardVisibilityHint()">
+            <option value="">依父類型預設</option>
+            <option value="true">顯示於教會佈告欄</option>
+            <option value="false">不顯示於教會佈告欄</option>
+          </select>
+          <div class="form-text" id="typeForm_showOnBoardHint">
+            僅控制「教會佈告欄」預設是否顯示；不影響行事曆月曆與篩選。單場事項仍可在行事曆中個別覆寫。
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-light border" data-bs-dismiss="modal">取消</button>
@@ -252,7 +278,7 @@
 <script src="gateway-route.js?v=20261128"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../supabase/supabase-config.js"></script>
-<script src="calendar-supabase.js?v=20260910"></script>
-<script src="types.js?v=20260910"></script>
+<script src="calendar-supabase.js?v=20261230_board_vis"></script>
+<script src="types.js?v=20261230_board_vis"></script>
 </body>
 </html>

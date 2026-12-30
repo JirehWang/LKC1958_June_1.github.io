@@ -136,6 +136,7 @@
     };
 
     (calendarItems || []).forEach(ev => {
+      if (ev && ev.showOnBoard === false) return;
       const slot = ensure(ev && ev.date);
       if (!slot) return;
       if (ev.isSermon) slot.hasSermon = true;
@@ -214,6 +215,29 @@
     return Boolean(s && s >= start && s <= end);
   }
 
+  function parseNullableBoolean(value) {
+    if (value === true || value === false) return value;
+    if (value === null || value === undefined || value === '') return null;
+    const str = String(value).trim().toLowerCase();
+    if (str === 'true' || str === '1') return true;
+    if (str === 'false' || str === '0') return false;
+    return null;
+  }
+
+  function resolveCalendarBoardVisibility(eventRow, typeRow, parentTypeRow) {
+    const rawEvent = eventRow && (Object.prototype.hasOwnProperty.call(eventRow, 'show_on_board') ? eventRow.show_on_board : eventRow.showOnBoard);
+    const rawType = typeRow && (Object.prototype.hasOwnProperty.call(typeRow, 'show_on_board') ? typeRow.show_on_board : typeRow.showOnBoard);
+    const rawParent = parentTypeRow && (Object.prototype.hasOwnProperty.call(parentTypeRow, 'show_on_board') ? parentTypeRow.show_on_board : parentTypeRow.showOnBoard);
+
+    const eventVal = parseNullableBoolean(rawEvent);
+    if (eventVal !== null) return eventVal;
+    const typeVal = parseNullableBoolean(rawType);
+    if (typeVal !== null) return typeVal;
+    const parentVal = parseNullableBoolean(rawParent);
+    if (parentVal !== null) return parentVal;
+    return true;
+  }
+
   function normalizeCalendarEvents(events, types, fields, values, start, end) {
     const typeById = new Map();
     (types || []).forEach(t => { if (t && t.type_id) typeById.set(t.type_id, t); });
@@ -257,6 +281,7 @@
           icon: type.icon || (parent && parent.icon) || '📌',
           color: type.color || (parent && parent.color) || '#059669',
           isSermon: Boolean(parent && String(parent.name || '').includes('講道')),
+          showOnBoard: resolveCalendarBoardVisibility(e, type, parent),
           detailMap,
           details
         };
@@ -672,6 +697,8 @@
     buildDayIndicatorsMap,
     buildMonthGrid,
     isInRange,
+    parseNullableBoolean,
+    resolveCalendarBoardVisibility,
     normalizeCalendarEvents,
     splitCalendarBySermon,
     buildMinistrySections,

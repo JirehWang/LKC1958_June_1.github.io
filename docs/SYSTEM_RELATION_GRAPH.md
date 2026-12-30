@@ -437,6 +437,8 @@ flowchart TB
 | 小組點名 | `apps/LKC_Group` | `_handleGroupRequest` | `getGroups`, `verifyGroup`, `submitAttendance`, `getWeeklyReport`, `happyGroup_*` |
 | 事工管理 | `apps/LKC_MinistrySchedule` | `_handleMinistryRequest` | `ministry_getGroups`, `ministry_getPageConfig`, `ministry_saveSheetData`, `ministry_savePageFieldConfig`, `ministry_saveGroupMembers`, `ministry_getGroupMembers` |
 | 教會行事曆 | `apps/LKC_MasterSchedule` | `_handleCalendarRequest` | `cal_getTypes`, `cal_getFields`, `cal_getEvents`, `cal_addEvent`, `cal_queryBible` |
+
+> **教會佈告欄顯示控制（`show_on_board`，2026-12）**：`LKC_MasterSchedule` 透過 `calendar-supabase.js` 讀寫 Supabase `public.calendar_types.show_on_board` 與 `public.calendar_events.show_on_board`（皆為可為 `NULL` 的 `boolean`；schema 定義見 [`supabase/calendar_board_visibility.sql`](../supabase/calendar_board_visibility.sql)）。`LKC_ChurchBoard` 依「單筆覆寫 → 子類型預設 → 父類型預設 → 預設顯示（`true`）」決定週檢視／當日檢視與月曆圓點是否顯示該事項；不影響行事曆後台、篩選 chips 與小組講道連動池（`groupSermonPool`）。
 | 敬拜團 | `apps/LKC_worship` | `_handleWorshipRequest` | `worship_getSchedule`, `worship_getScheduleByDateRange`, `worship_getPositions`, `worship_getTeamMembers`, `worship_getSongs`, `worship_saveSchedule`, `worship_savePositions`, `worship_saveTeamMembers`, `worship_saveSongs` |
 | 會友狀態監控 | `apps/LKC_MemberStatus` | `_handleMemberStatusRequest` | `memberStatus_getMembers`, `memberStatus_getProfile`, `memberStatus_getServiceIndex`, `memberStatus_refreshCaches` |
 | 兒童出席 | `apps/LKC_ChildrenAttendance` | `兒童出席_GAS/Core.js` | `children_getAllMembers`, `children_getSmartAttendanceList`, `children_saveAttendance` |

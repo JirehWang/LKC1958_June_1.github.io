@@ -249,6 +249,17 @@
   align-items: center;
 }
 
+.custom-event-card .board-hidden-mark {
+  margin-left: auto;
+  padding-left: 0.3rem;
+  color: #b91c1c;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
 /* Global Buttons */
 .btn {
   border-radius: 10px !important;
@@ -417,6 +428,19 @@
     padding: 0.95rem !important;
     border-radius: 16px !important;
     overflow-x: auto;
+  }
+
+  .fc .fc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.55rem !important;
+  }
+
+  .fc .fc-toolbar-chunk {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.3rem;
   }
 
   .rk-search-input {

@@ -46,6 +46,7 @@
 * `types.html`：事項類別與欄位設定的管理頁面。
 * `types.js`：
   * **類別樹管理**：載入類別樹並以遞迴方式渲染（`_renderTypeNode`），支援類別的 CRUD（`cal_addType`, `cal_updateType`, `cal_deleteType`）。
+  * **教會佈告欄顯示控制（`show_on_board`）**：頂層類型與子類型皆可設定在 `LKC_ChurchBoard` 的預設顯示狀態（`true` 顯示 / `false` 不顯示 / `null` 子類型依父類型預設，頂層預設顯示）；僅影響教會佈告欄，不影響行事曆後台與篩選。單筆事項可於 `calendar.js`（新增／編輯／複製／詳情快速切換／批量新增）覆寫 `calendar_events.show_on_board`。
   * **自訂欄位定義**：編輯某類別的欄位配置。可新增/修改/刪除欄位（`cal_addField`, `cal_updateField`, `cal_deleteField`、`cal_reorderFields`）。
   * **繼承欄位處理**：子類別會自動繼承父類別的欄位。提供開關按鈕（`toggleInheritedField`）讓子類別能排除或啟用特定的繼承欄位。
   * **資料庫初始化與移轉**：提供一鍵初始化 Sheet 綱要（`cal_setupSchema`）與舊版資料移轉（`cal_migrateOldData`）功能。

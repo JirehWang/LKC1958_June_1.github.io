@@ -441,9 +441,20 @@
           </div>
         </div>
 
-        <div class="mb-3">
-          <label class="form-label fw-bold">行程標題（選填）</label>
-          <input type="text" id="evf_title" class="form-control" placeholder="月曆上顯示的文字；留空 = 自動取第一個欄位（講道資訊為 講題(講員)）">
+        <div class="row g-3 mb-3">
+          <div class="col-md-7">
+            <label class="form-label fw-bold">行程標題（選填）</label>
+            <input type="text" id="evf_title" class="form-control" placeholder="月曆上顯示的文字；留空 = 自動取第一個欄位（講道資訊為 講題(講員)）">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label fw-bold" for="evf_showOnBoard">教會佈告欄</label>
+            <select id="evf_showOnBoard" class="form-select" onchange="updateEventBoardVisibilityHint()">
+              <option value="">依類型預設</option>
+              <option value="true">顯示於教會佈告欄</option>
+              <option value="false">不顯示於教會佈告欄</option>
+            </select>
+            <div class="form-text small" id="evf_showOnBoardHint">依所選類型預設顯示</div>
+          </div>
         </div>
 
         <hr>
@@ -535,9 +546,20 @@
                 <option value="">-- 選擇類型 --</option>
               </select>
             </div>
-            <div>
-              <label class="form-label small fw-bold">行程標題（選填，套用到所有日期）</label>
-              <input type="text" id="batch_title" class="form-control form-control-sm" placeholder="月曆上顯示的文字；留空 = 自動取第一個欄位（講道資訊為 講題(講員)）">
+            <div class="row g-2">
+              <div class="col-md-7">
+                <label class="form-label small fw-bold">行程標題（選填，套用到所有日期）</label>
+                <input type="text" id="batch_title" class="form-control form-control-sm" placeholder="月曆上顯示的文字；留空 = 自動取第一個欄位（講道資訊為 講題(講員)）">
+              </div>
+              <div class="col-md-5">
+                <label class="form-label small fw-bold" for="batch_showOnBoard">教會佈告欄</label>
+                <select id="batch_showOnBoard" class="form-select form-select-sm" onchange="updateBatchBoardVisibilityHint()">
+                  <option value="">依類型預設</option>
+                  <option value="true">顯示於教會佈告欄</option>
+                  <option value="false">不顯示於教會佈告欄</option>
+                </select>
+                <div class="form-text small" id="batch_showOnBoardHint">依所選類型預設</div>
+              </div>
             </div>
           </div>
         </div>
@@ -667,8 +689,8 @@
 <script src="gateway-route.js?v=20261128"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../supabase/supabase-config.js"></script>
-<script src="calendar-supabase.js?v=20260910_2"></script>
-<script src="calendar.js?v=20260910_2"></script>
+<script src="calendar-supabase.js?v=20261230_board_vis"></script>
+<script src="calendar.js?v=20261230_board_vis"></script>
 <script>
   function openSermonTemplateModal() {
     openTemplateDownloadModal();

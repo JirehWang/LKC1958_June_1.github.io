@@ -35,19 +35,44 @@
     return _supabase;
   }
 
+  function isMissingShowOnBoardColumn(error) {
+    if (!error) return false;
+    const code = String(error.code || '').toUpperCase();
+    const msg = String(error.message || '');
+    return /show_on_board/i.test(msg) && (
+      code === '42703' ||
+      code === 'PGRST204' ||
+      /does not exist|not found|schema cache|column/i.test(msg)
+    );
+  }
+
   async function fetchCalendar(sb, bounds) {
     // 涵蓋前一主日（bounds.start 前一天），供小組聚會「套用講道」使用；
     // 本週佈告欄的講道資訊、行事曆事項與當週主日仍嚴格只取 [bounds.start, bounds.end]。
     const prevSunday = core.getPreviousSundayYmd(bounds.start) || bounds.start;
-    const [typesRes, fieldsRes, eventsRes] = await Promise.all([
-      sb.from('calendar_types').select('type_id,parent_type_id,name,icon,color,hidden'),
+    const loadTypesAndEvents = (includeShowOnBoard) => Promise.all([
+      sb.from('calendar_types').select(
+        includeShowOnBoard
+          ? 'type_id,parent_type_id,name,icon,color,hidden,show_on_board'
+          : 'type_id,parent_type_id,name,icon,color,hidden'
+      ),
       sb.from('calendar_fields').select('field_id,type_id,name'),
       sb.from('calendar_events')
-        .select('event_id,type_id,date,title,field_values')
+        .select(
+          includeShowOnBoard
+            ? 'event_id,type_id,date,title,field_values,show_on_board'
+            : 'event_id,type_id,date,title,field_values'
+        )
         .gte('date', prevSunday)
         .lte('date', bounds.end)
         .order('date', { ascending: true })
     ]);
+
+    let [typesRes, fieldsRes, eventsRes] = await loadTypesAndEvents(true);
+    if (isMissingShowOnBoardColumn(typesRes.error) || isMissingShowOnBoardColumn(eventsRes.error)) {
+      console.warn('[ChurchBoard] calendar_*.show_on_board 尚未建立，暫時回退為全部顯示');
+      [typesRes, fieldsRes, eventsRes] = await loadTypesAndEvents(false);
+    }
     if (typesRes.error) throw typesRes.error;
     if (fieldsRes.error) throw fieldsRes.error;
     if (eventsRes.error) throw eventsRes.error;
@@ -71,7 +96,7 @@
       bounds.end
     );
     return {
-      weekEvents: allEvents.filter(ev => core.isInRange(ev.date, bounds.start, bounds.end)),
+      weekEvents: allEvents.filter(ev => ev.showOnBoard !== false && core.isInRange(ev.date, bounds.start, bounds.end)),
       groupSermonPool: allEvents.filter(ev => ev.isSermon)
     };
   }
@@ -131,14 +156,27 @@
 
     const bounds = core.getMonthBounds(year, month);
     const sb = getClient();
-    const [typesRes, eventsRes, pagesRes, schedRes, worRes, attRes] = await Promise.all([
-      sb.from('calendar_types').select('type_id,parent_type_id,name'),
-      sb.from('calendar_events').select('type_id,date').gte('date', bounds.gridStart).lte('date', bounds.gridEnd),
+    const loadCalForMonth = (includeShowOnBoard) => Promise.all([
+      sb.from('calendar_types').select(
+        includeShowOnBoard ? 'type_id,parent_type_id,name,show_on_board' : 'type_id,parent_type_id,name'
+      ),
+      sb.from('calendar_events').select(
+        includeShowOnBoard ? 'type_id,date,show_on_board' : 'type_id,date'
+      ).gte('date', bounds.gridStart).lte('date', bounds.gridEnd)
+    ]);
+
+    const [[initialTypesRes, initialEventsRes], pagesRes, schedRes, worRes, attRes] = await Promise.all([
+      loadCalForMonth(true),
       sb.from('ministry_pages').select('page_name,template_type'),
       sb.from('ministry_schedules').select('page_name,date,assignments').gte('date', bounds.gridStart).lte('date', bounds.gridEnd),
       sb.from('worship_schedules').select('date').gte('date', bounds.gridStart).lte('date', bounds.gridEnd),
       sb.from('group_attendance_records').select('date').gte('date', bounds.gridStart).lte('date', bounds.gridEnd)
     ]);
+    let typesRes = initialTypesRes;
+    let eventsRes = initialEventsRes;
+    if (isMissingShowOnBoardColumn(typesRes.error) || isMissingShowOnBoardColumn(eventsRes.error)) {
+      [typesRes, eventsRes] = await loadCalForMonth(false);
+    }
     if (typesRes.error) throw typesRes.error;
     if (eventsRes.error) throw eventsRes.error;
     if (pagesRes.error) throw pagesRes.error;
@@ -155,9 +193,10 @@
         date: String(ev.date || '').slice(0, 10),
         typeName: t.name || '',
         typeFullName: parent ? `${parent.name} · ${t.name || ''}` : (t.name || ''),
-        isSermon: Boolean(parent && String(parent.name || '').includes('講道'))
+        isSermon: Boolean(parent && String(parent.name || '').includes('講道')),
+        showOnBoard: core.resolveCalendarBoardVisibility(ev, t, parent)
       };
-    });
+    }).filter(ev => ev.showOnBoard !== false);
     const groupPageNames = (pagesRes.data || [])
       .filter(p => p && p.template_type === 'gathering')
       .map(p => p.page_name);
