@@ -570,6 +570,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     margin: 0;
     break-after: page;
     page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    contain: strict;
   }
   .print-page:last-child { break-after: auto; page-break-after: auto; }
   .print-page .label-table td { padding: 1.4mm 2mm; }
