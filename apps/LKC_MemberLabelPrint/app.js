@@ -32,6 +32,7 @@
     },
     resetSettings: document.getElementById('reset-settings'),
     settingsSaveStatus: document.getElementById('settings-save-status'),
+    clearPrintLines: document.getElementById('clear-print-lines'),
     printButton: document.getElementById('print-button'),
     labelTotal: document.getElementById('label-total'),
     pageTotal: document.getElementById('page-total'),
@@ -78,14 +79,16 @@
   function settingsFromInputs() {
     const raw = {};
     Object.entries(els.settings).forEach(([key, input]) => {
-      if (input.value !== '') raw[key] = input.value;
+      if (input.type === 'checkbox') raw[key] = input.checked;
+      else if (input.value !== '') raw[key] = input.value;
     });
     return Core.normalizeSettings({ ...state.settings, ...raw });
   }
 
   function syncSettingsInputs() {
     Object.entries(els.settings).forEach(([key, input]) => {
-      input.value = String(state.settings[key]);
+      if (input.type === 'checkbox') input.checked = state.settings[key];
+      else input.value = String(state.settings[key]);
     });
   }
 
@@ -232,6 +235,78 @@
     els.nextPage.disabled = state.currentPage >= total - 1;
   }
 
+  function createGuides(page, printable) {
+    const guides = document.createElement('div');
+    guides.className = printable ? 'label-guides label-guides-print' : 'label-guides label-guides-select';
+    const { columns, rowsPerPage } = state.settings;
+    guides.style.width = page.querySelector('table').style.width;
+    guides.style.height = rowsPerPage === 13 ? '100%' : page.querySelector('table').style.height;
+    for (const [axis, count] of [['h', rowsPerPage], ['v', columns]]) {
+      for (let i = 0; i <= count; i++) {
+        const key = axis + i;
+        const line = document.createElement(printable ? 'div' : 'button');
+        line.className = 'guide-line guide-' + axis;
+        line.dataset.line = key;
+        if (!printable) {
+          line.type = 'button';
+          line.setAttribute('aria-label', (axis === 'h' ? '橫線 ' : '直線 ') + (i + 1));
+          line.setAttribute('aria-pressed', String(state.settings.printLines.includes(key)));
+        }
+        line.classList.toggle('is-selected', state.settings.printLines.includes(key));
+        line.style[axis === 'h' ? 'top' : 'left'] = (i * 100 / count) + '%';
+        guides.appendChild(line);
+      }
+    }
+    if (!printable) {
+      let dragging = false;
+      let select = false;
+      const visited = new Set();
+      function mark(line) {
+        if (!line || !line.dataset.line || visited.has(line.dataset.line)) return;
+        visited.add(line.dataset.line);
+        const lines = new Set(state.settings.printLines);
+        if (select) lines.add(line.dataset.line); else lines.delete(line.dataset.line);
+        state.settings.printLines = [...lines];
+        line.classList.toggle('is-selected', select);
+        line.setAttribute('aria-pressed', String(select));
+      }
+      guides.addEventListener('pointerdown', event => {
+        const line = event.target.closest('.guide-line');
+        if (!line) return;
+        event.preventDefault();
+        dragging = true;
+        select = !state.settings.printLines.includes(line.dataset.line);
+        visited.clear();
+        guides.setPointerCapture(event.pointerId);
+        mark(line);
+      });
+      guides.addEventListener('pointermove', event => {
+        if (!dragging) return;
+        const line = document.elementFromPoint(event.clientX, event.clientY)?.closest('.guide-line');
+        if (line && guides.contains(line)) mark(line);
+      });
+      function finish() {
+        if (!dragging) return;
+        dragging = false;
+        saveSettings();
+        render();
+      }
+      guides.addEventListener('pointerup', finish);
+      guides.addEventListener('pointercancel', finish);
+      guides.addEventListener('click', event => {
+        if (event.detail !== 0) return;
+        const line = event.target.closest('.guide-line');
+        if (!line) return;
+        visited.clear();
+        select = !state.settings.printLines.includes(line.dataset.line);
+        mark(line);
+        saveSettings();
+        render();
+      });
+    }
+    return guides;
+  }
+
   function renderPrintPages() {
     els.printRoot.replaceChildren();
     state.pages.forEach((pageLabels, pageIndex) => {
@@ -239,6 +314,7 @@
       page.className = 'print-page';
       page.setAttribute('aria-label', `第 ${pageIndex + 1} 頁`);
       makePageTable(pageLabels, page);
+      page.appendChild(createGuides(page, true));
       els.printRoot.appendChild(page);
     });
   }
@@ -251,18 +327,8 @@
     if (!source) return;
     const preview = source.cloneNode(true);
     // 只在預覽副本疊加等高刀模線，保留原表格的列印補償。
-    const guides = document.createElement('div');
-    guides.className = 'label-guides';
-    guides.setAttribute('aria-hidden', 'true');
-    const { columns, rowsPerPage } = state.settings;
-    guides.style.width = preview.querySelector('table').style.width;
-    guides.style.height = rowsPerPage === 13 ? '100%' : preview.querySelector('table').style.height;
-    guides.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
-    guides.style.gridTemplateRows = `repeat(${rowsPerPage}, 1fr)`;
-    for (let i = 0; i < columns * rowsPerPage; i++) {
-      guides.appendChild(document.createElement('div'));
-    }
-    preview.appendChild(guides);
+    preview.querySelector('.label-guides-print')?.remove();
+    preview.appendChild(createGuides(preview, false));
     preview.style.transformOrigin = 'top left';
     preview.style.transform = 'scale(' + target.clientWidth / source.getBoundingClientRect().width + ')';
     target.appendChild(preview);
@@ -382,6 +448,11 @@
   els.resetSettings.addEventListener('click', () => {
     state.settings = Core.normalizeSettings(Core.DEFAULT_SETTINGS);
     syncSettingsInputs();
+    saveSettings();
+    render();
+  });
+  els.clearPrintLines.addEventListener('click', () => {
+    state.settings.printLines = [];
     saveSettings();
     render();
   });

@@ -96,6 +96,7 @@ test('layout settings clamp to printable and calibration ranges', () => {
       offsetY: 0,
       offsetYLeft: 0,
       offsetYRight: 0,
+      printLines: [],
       fontSize: 20
     }
   );

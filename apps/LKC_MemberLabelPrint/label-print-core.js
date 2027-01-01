@@ -12,6 +12,7 @@
     offsetY: 0,
     offsetYLeft: 0,
     offsetYRight: 0,
+    printLines: [],
     fontSize: 20
   });
 
@@ -39,6 +40,9 @@
       offsetY: clampDecimal(settings.offsetY, DEFAULT_SETTINGS.offsetY, -10, 10),
       offsetYLeft: clampDecimal(settings.offsetYLeft, DEFAULT_SETTINGS.offsetYLeft, -10, 10),
       offsetYRight: clampDecimal(settings.offsetYRight, DEFAULT_SETTINGS.offsetYRight, -10, 10),
+      printLines: Array.isArray(settings.printLines)
+        ? [...new Set(settings.printLines.filter(line => typeof line === 'string' && /^[hv](?:[0-9]|1[0-9]|20)$/.test(line)))]
+        : [],
       fontSize: clampDecimal(settings.fontSize, DEFAULT_SETTINGS.fontSize, 10, 24)
     };
   }
