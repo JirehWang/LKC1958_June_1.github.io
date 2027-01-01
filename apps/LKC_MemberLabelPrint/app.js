@@ -31,6 +31,7 @@
       fontSize: document.getElementById('font-size')
     },
     resetSettings: document.getElementById('reset-settings'),
+    settingsSaveStatus: document.getElementById('settings-save-status'),
     printButton: document.getElementById('print-button'),
     labelTotal: document.getElementById('label-total'),
     pageTotal: document.getElementById('page-total'),
@@ -63,8 +64,9 @@
   function saveSettings() {
     try {
       window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+      if (els.settingsSaveStatus) els.settingsSaveStatus.textContent = '校正參數已自動儲存在這個瀏覽器。';
     } catch (_) {
-      // Private browsing may disable localStorage. Printing remains available.
+      if (els.settingsSaveStatus) els.settingsSaveStatus.textContent = '無法儲存校正參數，關閉頁面後可能需要重新設定。';
     }
   }
 
