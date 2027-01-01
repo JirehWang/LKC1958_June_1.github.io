@@ -77,7 +77,8 @@ function saveSongs(payload) {
 
   // 讀取現有資料，建立字典
   const oldData = sheet.getDataRange().getValues();
-  let existingDict = {};
+  const existingDict = {};
+  const indexes = new Map(), changedKeys = new Set();
   if (oldData.length > 1) {
     const oldHeaders = oldData[0].map(h => String(h).trim());
     const dIdx = oldHeaders.indexOf('日期');
@@ -87,10 +88,11 @@ function saveSongs(payload) {
     const tIdx = oldHeaders.indexOf('聚會類別');
     const lIdx = oldHeaders.indexOf('主領');
     const leaderIdx = oldHeaders.indexOf('Leader');
-    oldData.slice(1).forEach(row => {
+    oldData.slice(1).forEach((row,i) => {
       const dNum = worship_toDateNum(row[dIdx]);
       const mName = String(row[nIdx] || '').trim();
       if (dNum > 0) {
+        indexes.set(`${dNum}_${mName}`,i+2);
         existingDict[`${dNum}_${mName}`] = {
           '日期': row[dIdx] instanceof Date
             ? Utilities.formatDate(row[dIdx], tz, "yyyy-MM-dd")
@@ -115,6 +117,7 @@ function saveSongs(payload) {
     const normalizedSongs = rawSongs
       ? rawSongs.split(/[,，、\/\\|；;]+/).map(s => s.trim()).filter(s => s).join('、')
       : '';
+    changedKeys.add(key);
     existingDict[key] = {
       '日期': item['日期'],
       '聚會名稱': mName,
@@ -126,26 +129,18 @@ function saveSongs(payload) {
     };
   });
 
-  // 清除過期資料（1年前）
-  const cutoffDate = new Date();
-  cutoffDate.setFullYear(cutoffDate.getFullYear() - 1);
-  const cutoffStr = Utilities.formatDate(cutoffDate, tz, "yyyy-MM-dd");
-
-  let finalRows = [];
-  Object.values(existingDict).forEach(obj => {
-    let dateStr = obj['日期'];
-    if (dateStr instanceof Date) dateStr = Utilities.formatDate(dateStr, tz, "yyyy-MM-dd");
-    if (String(dateStr).trim() >= cutoffStr) finalRows.push(obj);
-  });
-
-  finalRows.sort((a, b) => worship_toDateNum(a['日期']) - worship_toDateNum(b['日期']));
-
-  sheet.clearContents();
-  sheet.appendRow(headers);
-  if (finalRows.length > 0) {
-    const rows = finalRows.map(obj => headers.map(h => obj[h] || ''));
-    sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
+  // 僅更新指定場次，歷史列不可重建、排序或清除。
+  if (!oldData[0]?.[0]) sheet.getRange(1,1,1,headers.length).setValues([headers]);
+  else if (oldData[0].slice(0,5).join('|') !== headers.slice(0,5).join('|') ||
+           (oldData[0][5] && oldData[0][5] !== headers[5])) throw Error('Unexpected song headers');
+  else if (!oldData[0][5]) sheet.getRange(1,6).setValue(headers[5]);
+  const additions = [];
+  for (const key of changedKeys) {
+    const values = headers.map(h => existingDict[key][h] || '');
+    if (indexes.has(key)) sheet.getRange(indexes.get(key),1,1,headers.length).setValues([values]);
+    else additions.push(values);
   }
+  if (additions.length) sheet.getRange(sheet.getLastRow()+1,1,additions.length,headers.length).setValues(additions);
 
   return { status: 'success', message: '曲目資料已成功儲存！' };
 }

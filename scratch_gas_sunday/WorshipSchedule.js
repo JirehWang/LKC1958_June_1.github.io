@@ -204,15 +204,17 @@ function getMergedSchedule(year, quarter) {
         const sdIdx = sHeaders.indexOf('日期');
         const snIdx = sHeaders.indexOf('聚會名稱');
         const ssIdx = sHeaders.indexOf('敬拜曲目');
+        const linkIdx = sHeaders.indexOf('曲目連結');
         let songsDict = {};
         sData.slice(1).forEach(row => {
           const dNum = worship_toDateNum(row[sdIdx]);
           const mName = String(row[snIdx] || '').trim();
-          if (dNum > 0) songsDict[`${dNum}_${mName}`] = String(row[ssIdx] || '').trim();
+          if (dNum > 0) songsDict[`${dNum}_${mName}`] = { songs: String(row[ssIdx] || '').trim(), links: String(row[linkIdx] || '').trim() };
         });
         finalSchedule.forEach(row => {
           const key = `${worship_toDateNum(row['日期'])}_${String(row['聚會名稱'] || '').trim()}`;
-          row['敬拜曲目'] = songsDict[key] || '';
+          row['敬拜曲目'] = songsDict[key]?.songs || '';
+          row.songLinks = songsDict[key]?.links || '';
         });
       }
     }

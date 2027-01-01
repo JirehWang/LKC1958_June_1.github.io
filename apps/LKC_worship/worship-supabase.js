@@ -76,7 +76,7 @@
     const date = item['日期'];
     if (!date) return null;
 
-    const fixedKeys = new Set(['日期', '聚會名稱', '聚會類別', '年度', '季度', '牧師', '題目', '經文', '敬拜曲目', 'leaves', 'hasWarning', 'warningMessage']);
+    const fixedKeys = new Set(['日期', '聚會名稱', '聚會類別', '年度', '季度', '牧師', '題目', '經文', '敬拜曲目', 'songLinks', 'leaves', 'hasWarning', 'warningMessage']);
     const assignments = {};
     Object.keys(item).forEach(k => {
       if (!fixedKeys.has(k)) {
@@ -106,6 +106,25 @@
   }
 
   // ── 整合行事曆講道與事項資訊 (即時熱響應水合) ─────────────────
+  // 只接受行事曆的聚會名稱與講道，避免同日會議被用作聚會標題。
+  function worshipCalendarEvents(types, events) {
+    const roots = new Set(types.filter(t => !t.parent_type_id && t.name === '講道資訊').map(t => t.type_id));
+    const allowed = new Set(types.filter(t => (!t.parent_type_id && t.name === '聚會名稱') ||
+      roots.has(t.parent_type_id)).map(t => t.type_id));
+    return events.filter(e => allowed.has(e.type_id));
+  }
+
+  function worshipNamedEvent(types, events, values, current) {
+    const type = types.find(t => !t.parent_type_id && t.name === '聚會名稱');
+    if (!type) return null;
+    const matches = events.filter(e => e.type_id === type.type_id).map(e => {
+      const title = String(e.title || '').trim();
+      return { ...e, title: title && title !== '(無標題)' ? title :
+        String(values[e.event_id]?.['聚會名稱'] || '').trim() };
+    }).filter(e => e.title && e.title !== '(無標題)');
+    return matches.find(e => e.title === current) || matches[0] || null;
+  }
+
   async function hydrateSchedulesWithCalendar(sb, clientRows) {
     if (!sb || !Array.isArray(clientRows) || clientRows.length === 0) return clientRows;
     const dates = [...new Set(clientRows.map(r => r && r['日期']).filter(Boolean))];
@@ -133,7 +152,7 @@
       const subTypeNameById = {};
       sermonSubTypes.forEach(t => { subTypeNameById[t.type_id] = t.name; });
 
-      const events = eventsRes.data || [];
+      const events = worshipCalendarEvents(types, eventsRes.data || []);
       const eventIds = events.map(e => e.event_id);
 
       const fieldById = {};
@@ -194,23 +213,7 @@
         const { effectiveSubId, sermonEvent } = resolveSermonForDate(date);
 
         // 1. 聚會名稱
-        let namedEvent = null;
-        const currentMeeting = String(row['聚會名稱'] || '').trim();
-        if (currentMeeting && currentMeeting !== '(無標題)') {
-          namedEvent = dayEvents.find(e => {
-            const t = (e.title || '').trim();
-            return t && (t.includes(currentMeeting) || currentMeeting.includes(t));
-          }) || null;
-        } else {
-          const meetingNameType = types.find(t => t.name === '聚會名稱');
-          if (meetingNameType) {
-            namedEvent = dayEvents.find(e => e.type_id === meetingNameType.type_id) || null;
-          }
-          if (!namedEvent && dayEvents.length > 0) {
-            namedEvent = dayEvents.find(e => !sermonSubIds.has(e.type_id)) || null;
-          }
-        }
-
+        const namedEvent = worshipNamedEvent(types, dayEvents, valuesByEvent, row['聚會名稱']);
         if (namedEvent && namedEvent.title && namedEvent.title !== '(無標題)') {
           row['聚會名稱'] = String(namedEvent.title).trim();
         }
@@ -336,7 +339,7 @@
     },
 
     // 5. 取得季度排班 (支援冷熱分流)
-    async getSchedule(payload, includeSongLinks = false) {
+    async getSchedule(payload, includeSongLinks = payload?.includeSongLinks === true) {
       const year = payload && payload.year;
       const quarter = payload && payload.quarter;
 
@@ -581,7 +584,7 @@
         const sermonSubTypes = sermonRoot ? types.filter(t => t.parent_type_id === sermonRoot.type_id) : [];
         const sermonSubIds = new Set(sermonSubTypes.map(t => t.type_id));
 
-        const events = eventsRes.data || [];
+        const events = worshipCalendarEvents(types, eventsRes.data || []);
         const eventIds = events.map(e => e.event_id);
 
         const fieldById = {};
@@ -643,22 +646,7 @@
 
           const { effectiveSubId, sermonEvent } = resolveSermonForDate(d);
 
-          let namedEvent = null;
-          if (meetingName && meetingName !== '(無標題)') {
-            namedEvent = dayEvents.find(e => {
-              const t = (e.title || '').trim();
-              return t && (t.includes(meetingName) || meetingName.includes(t));
-            }) || null;
-          } else {
-            const meetingNameType = types.find(t => t.name === '聚會名稱');
-            if (meetingNameType) {
-              namedEvent = dayEvents.find(e => e.type_id === meetingNameType.type_id) || null;
-            }
-            if (!namedEvent && dayEvents.length > 0) {
-              namedEvent = dayEvents.find(e => !sermonSubIds.has(e.type_id)) || null;
-            }
-          }
-
+          const namedEvent = worshipNamedEvent(types, dayEvents, valuesByEvent, meetingName);
           const entryData = {
             effectiveSermonSubTypeId: effectiveSubId,
             sermon: sermonEvent ? {

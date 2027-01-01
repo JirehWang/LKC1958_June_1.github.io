@@ -359,7 +359,7 @@ function getCalendarDataForDates(data) {
     const dayEvents = eventsByDate[date] || [];
     const effectiveSubId = (settings[date] && settings[date].trim()) || defaultSubId;
     let sermonEvent = null;
-    if (effectiveSubId) {
+    if (effectiveSubId && sermonSubIds.has(effectiveSubId)) {
       sermonEvent = dayEvents.find(e => e.typeId === effectiveSubId) || null;
     }
     if (!sermonEvent && sermonSubIds.size > 0) {
@@ -380,24 +380,11 @@ function getCalendarDataForDates(data) {
     const { effectiveSubId, sermonEvent } = resolveSermonForDate(date);
 
     // 2. namedEvent：per-(date, meetingName)
-    let namedEvent = null;
-    if (meetingName) {
-      namedEvent = dayEvents.find(e => {
-        const t = (e['顯示標題'] || '').toString().trim();
-        // 雙向 includes：標題包含名稱、或名稱包含標題（容錯講道資訊標題常帶括號）
-        return t && (t.indexOf(meetingName) !== -1 || meetingName.indexOf(t) !== -1);
-      }) || null;
-    } else {
-      // 🔧 如果 meetingName 為空（代表本地尚未填寫聚會名稱），則嘗試在 dayEvents 中尋找類型為「聚會名稱」的事項！
-      const meetingNameType = types.find(t => t['名稱'] === '聚會名稱');
-      if (meetingNameType) {
-        namedEvent = dayEvents.find(e => e.typeId === meetingNameType.typeId) || null;
-      }
-      if (!namedEvent && dayEvents.length > 0) {
-        // 排除屬於 sermonSubIds 的講道事項，避免非預期的講道 fallback
-        namedEvent = dayEvents.find(e => !sermonSubIds.has(e.typeId)) || null;
-      }
-    }
+    const names = dayEvents.filter(e => typeById[e.typeId]?.['名稱'] === '聚會名稱')
+      .map(e => ({ ...e, '顯示標題': e['顯示標題'] && e['顯示標題'] !== '(無標題)'
+        ? e['顯示標題'] : valuesByEvent[e.eventId]?.['聚會名稱'] }))
+      .filter(e => e['顯示標題']);
+    const namedEvent = names.find(e => e['顯示標題'] === meetingName) || names[0] || null;
 
     const key = meetingName ? `${date}|${meetingName}` : date;
     result[key] = {

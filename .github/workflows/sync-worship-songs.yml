@@ -1,0 +1,28 @@
+name: Worship songs to GAS
+on:
+  schedule:
+    - cron: '0 19 * * *' # 03:00 Asia/Taipei
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Write and verify changed songs and links
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: worship-songs-to-gas
+  cancel-in-progress: false
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test tests/worship-song-sync.test.js
+      - run: node scripts/sync-worship-songs.js ${{ (github.event_name == 'schedule' || inputs.apply) && '--apply' || '' }}

@@ -770,7 +770,7 @@ async function loadDashboard() {
   try {
     const [_, result] = await Promise.all([
       ensurePositionsLoaded(),
-      callAPI('getSchedule', { year, quarter })
+      callAPI('getSchedule', { year, quarter, includeSongLinks: true })
     ]);
     if (result && result.status === 'success') {
       const syncTimeEl = document.getElementById('syncTime');
@@ -813,9 +813,37 @@ function getWorshipRoleIcon(role, fallback = '') {
   return WORSHIP_ROLE_ICONS[key] || fallback;
 }
 
+function worshipSongItems(row) {
+  const raw = String(row['敬拜曲目'] || '').trim();
+  const names = ['-', '【待定】'].includes(raw) ? [] : raw.split(/[\n\r,，、|；;]+/).map(x => x.trim()).filter(Boolean);
+  const links = String(row.songLinks || '').split(/\r\n?|\n/).map(x => x.trim()).filter(Boolean);
+  return Array.from({ length: Math.max(names.length, links.length) }, (_, i) => {
+    const url = links.length === 1 ? links[0] : links[i];
+    let href = '';
+    try {
+      const parsed = new URL(url);
+      if (['https:', 'http:'].includes(parsed.protocol)) href = parsed.href;
+    } catch { /* 未填或無效的連結保留歌名 */ }
+    return { name: names[i] || '連結 ' + (i + 1), href };
+  });
+}
+
+function worshipSongBadge(item, className) {
+  const el = document.createElement(item.href ? 'a' : 'span');
+  el.className = className;
+  el.textContent = '🎵 ' + item.name + (item.href ? ' ↗' : '');
+  if (item.href) {
+    el.href = item.href;
+    el.target = '_blank';
+    el.rel = 'noopener noreferrer';
+    el.style.textDecoration = 'underline';
+  }
+  return el.outerHTML;
+}
+
 function getScheduleRoles(rows) {
   const metadata = new Set(['日期', '聚會名稱', '聚會類別', '牧師', '題目', '經文', '敬拜曲目',
-    'hasWarning', 'warningMessage', '年度', '季度', 'leaves']);
+    'hasWarning', 'warningMessage', '年度', '季度', 'leaves', 'songLinks']);
   const keys = new Set(rows.flatMap(row => Object.keys(row)));
   const ordered = currentPositions.map(p => p.positionName).filter(role => role && keys.has(role));
   return [...new Set([...ordered, ...keys])].filter(key => !metadata.has(key));
@@ -938,13 +966,12 @@ function renderDashboardTable(data) {
     cardsHtml += `</div>`;
 
     // 渲染敬拜曲目
-    const songs = row['敬拜曲目'] || '';
+    const songList = worshipSongItems(row);
     cardsHtml += `<div class="card-section-title">🎵 敬拜曲目</div>`;
-    if (songs && songs !== '-' && songs !== '【待定】') {
-      const songList = songs.split(/[\n\r,，、\/\\|；;]+/).map(s => s.trim()).filter(x => x);
+    if (songList.length) {
       cardsHtml += `<div class="song-badges-container">`;
       songList.forEach(song => {
-        cardsHtml += `<span class="song-badge-item">🎵 ${song}</span>`;
+        cardsHtml += worshipSongBadge(song, 'song-badge-item');
       });
       cardsHtml += `</div>`;
     } else {
@@ -1067,13 +1094,12 @@ function renderDashboardTable(data) {
     });
     
     // 敬拜曲目
-    const songs = row['敬拜曲目'] || '';
+    const songList = worshipSongItems(row);
     let songsContent = '';
-    if (songs && songs !== '-' && songs !== '【待定】') {
-      const songList = songs.split(/[\n\r,，、\/\\|；;]+/).map(s => s.trim()).filter(x => x);
+    if (songList.length) {
       songsContent = `<div style="display:flex; flex-wrap:wrap; gap:4px; justify-content:center;">`;
       songList.forEach(song => {
-        songsContent += `<span class="song-badge">🎵 ${song}</span>`;
+        songsContent += worshipSongBadge(song, 'song-badge');
       });
       songsContent += `</div>`;
     } else {
@@ -1172,15 +1198,13 @@ function copyWorshipEvent(idx, btn) {
     }
 
     // 敬拜曲目
-    const songs = row['敬拜曲目'] || '';
-    if (songs && songs !== '-' && songs !== '【待定】') {
-      const songList = songs.split(/[\n\r,，、\/\\|；;]+/).map(s => s.trim()).filter(x => x);
-      if (songList.length > 0) {
-        lines.push(`🎵 敬拜曲目：`);
-        songList.forEach((song, i) => {
-          lines.push(`  ${i + 1}. ${song}`);
-        });
-      }
+    const songList = worshipSongItems(row);
+    if (songList.length) {
+      lines.push('🎵 敬拜曲目：');
+      songList.forEach((song, i) => {
+        lines.push('  ' + (i + 1) + '. ' + song.name);
+        if (song.href) lines.push(song.href);
+      });
     }
   }
 
