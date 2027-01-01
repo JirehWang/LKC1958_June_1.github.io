@@ -302,20 +302,23 @@
   async function importFile(file) {
     if (!file) return;
     try {
-      const text = await file.text();
-      const rows = Core.parseUploadText(text, file.name);
+      const excel = /\.xlsx?$/i.test(file.name);
+      const rows = excel
+        ? Core.readMembers(await file.arrayBuffer(), window.XLSX)
+        : Core.parseUploadText(await file.text(), file.name);
       if (!rows.length) throw new Error('檔案裡沒有可列印的內容。');
 
       state.importedRows = rows;
       state.fileName = file.name;
       const extension = file.name.toLowerCase().split('.').pop();
-      els.hasHeader.checked = /^(姓名|編號|名稱|左欄|name)$/i.test(rows[0][0].trim());
+      els.hasHeader.checked = !excel && /^(姓名|編號|名稱|左欄|name)$/i.test(rows[0][0].trim());
       els.fileName.textContent = file.name;
       els.fileBadge.textContent = extension.toUpperCase();
       els.uploadSummary.hidden = false;
       els.fileCount.textContent = `${rows.length} 列資料`;
       updateColumnOptions();
-      setMessage('檔案已在本機讀取。請確認欄位對應，再查看列印預覽。', 'success');
+      els.mappingPanel.hidden = excel;
+      setMessage(excel ? '已依原順序合併代號和姓名，請確認預覽。' : '檔案已在本機讀取。請確認欄位對應，再查看列印預覽。', 'success');
       rebuildLabels();
     } catch (error) {
       state.importedRows = [];

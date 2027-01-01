@@ -37,7 +37,7 @@
               <div class="step-number">01</div>
               <div>
                 <h2 id="upload-heading">匯入名單</h2>
-                <p>選擇 CSV、TSV 或 TXT 檔案</p>
+                <p>Excel（.xls、.xlsx）或 CSV、TSV、TXT</p>
               </div>
             </div>
 
@@ -45,9 +45,10 @@
               <span class="upload-glyph" aria-hidden="true">↑</span>
               <span class="dropzone-title">拖曳檔案到這裡</span>
               <span class="dropzone-help">或點擊選擇檔案</span>
-              <input id="member-file" class="file-input" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+              <input id="member-file" class="file-input" type="file" accept=".xls,.xlsx,.csv,.tsv,.txt,text/csv,text/plain">
             </label>
 
+            <p class="format-note">Excel 請只在一張工作表的 A1 填「代號」、B1 填「姓名」。每列合印一張標籤，其他欄位不列印。</p>
             <p class="privacy-note">名單只在此瀏覽器處理，關閉頁面後即清除。版面校正會保存在本機。</p>
             <button class="text-button" id="sample" type="button">載入 26 格校正試印頁</button>
 
@@ -185,7 +186,9 @@
 
   <div id="print-root" class="print-root" aria-hidden="true"></div>
 
-  <script src="./label-print-core.js"></script>
-  <script src="./app.js"></script>
+  <!-- SheetJS CE 0.20.3, Apache-2.0, https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js -->
+  <script src="./xlsx.full.min.js"></script>
+  <script src="./label-print-core.js?v=excel1"></script>
+  <script src="./app.js?v=excel1"></script>
 </body>
 </html>

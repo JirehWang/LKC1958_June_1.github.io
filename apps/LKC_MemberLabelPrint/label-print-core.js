@@ -100,7 +100,7 @@
     if (extension === 'csv') return parseDelimitedText(source, ',');
     if (extension === 'tsv') return parseDelimitedText(source, '\t');
     if (extension !== 'txt') {
-      throw new Error('目前支援 CSV、TSV、TXT。Excel 欄位格式會依你提供的清單調整。');
+      throw new Error('請選擇 XLS、XLSX、CSV、TSV 或 TXT 檔案。');
     }
 
     if (source.split(/\r?\n/).some(line => line.includes('\t'))) {
@@ -149,7 +149,31 @@
     return pages;
   }
 
+  function readMembers(data, XLSX) {
+    if (!XLSX) throw new Error('無法載入 Excel 解析器，請重新整理頁面。');
+    const book = XLSX.read(data, {type:'array', cellFormula:false, cellHTML:false});
+    const value = cell => XLSX.utils.format_cell(cell).trim();
+    const sheets = book.SheetNames.map(name => book.Sheets[name]).filter(sheet =>
+      value(sheet.A1) === '代號' && value(sheet.B1) === '姓名');
+    if (sheets.length !== 1) throw new Error('請確認只有一張工作表的 A1 為「代號」、B1 為「姓名」。');
+    const sheet = sheets[0];
+    const labels = [];
+    for (const row of Object.keys(sheet).filter(key => /^[AB][1-9]\d*$/.test(key))
+      .map(key => Number(key.slice(1))).filter(n => n > 1)
+      .sort((a,b) => a-b).filter((n,i,rows) => rows[i-1] !== n)) {
+      const code = value(sheet['A' + row]);
+      const name = value(sheet['B' + row]);
+      if (!code && !name) continue;
+      if (!code || !name || sheet['A' + row].t === 'e' || sheet['B' + row].t === 'e') {
+        throw new Error('第 ' + row + ' 列的代號或姓名缺漏或有錯誤，請修正後重新匯入。');
+      }
+      labels.push([code + ' ' + name]);
+    }
+    return labels;
+  }
+
   return {
+    readMembers,
     DEFAULT_SETTINGS,
     mapRowsToLabels,
     normalizeSettings,

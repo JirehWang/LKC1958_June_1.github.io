@@ -26,11 +26,35 @@ test('plain text uploads become one label per non-empty line', () => {
   ]);
 });
 
-test('Excel files receive a clear format-pending message', () => {
-  assert.throws(
-    () => parseUploadText('binary placeholder', 'members.xls'),
-    /Excel 欄位格式會依你提供的清單調整/
-  );
+test('Excel combines codes and names, retaining formatted zeros and row order', () => {
+  const XLSX = require('../apps/LKC_MemberLabelPrint/xlsx.full.min.js');
+  const {readMembers} = require('../apps/LKC_MemberLabelPrint/label-print-core.js');
+  const book = XLSX.utils.book_new();
+  const sheet = XLSX.utils.aoa_to_sheet([['代號','姓名'],[1,'測試甲'],[],['A002','測試乙']]);
+  sheet.A2.z = '0000';
+  XLSX.utils.book_append_sheet(book, sheet, '任意表名');
+  for (const bookType of ['xls','xlsx']) {
+    const data = XLSX.write(book, {bookType, type:'array'});
+    assert.deepEqual(readMembers(data, XLSX), [['0001 測試甲'], ['A002 測試乙']]);
+  }
+});
+
+test('Excel picks only the roster sheet and never prints extra columns or incomplete rows', () => {
+  const XLSX = require('../apps/LKC_MemberLabelPrint/xlsx.full.min.js');
+  const { readMembers } = require('../apps/LKC_MemberLabelPrint/label-print-core.js');
+  for (const bookType of ['xls', 'xlsx']) {
+    const book = XLSX.utils.book_new();
+    const read = () => readMembers(XLSX.write(book, { bookType, type: 'array' }), XLSX);
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['說明']]), '說明');
+    assert.throws(read, /代號.*姓名/);
+    const rows = [['代號', '姓名', '備註'], ['A001', '測試甲、測試乙', '不列印']];
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), '名冊');
+    assert.deepEqual(read(), [['A001 測試甲、測試乙']]);
+    book.Sheets['名冊'] = XLSX.utils.aoa_to_sheet([...rows, ['A002']]);
+    assert.throws(read, /第 3 列/);
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), '副本');
+    assert.throws(read, /只有一張/);
+  }
 });
 
 test('column mapping can skip a header and emits paired labels in row order', () => {
