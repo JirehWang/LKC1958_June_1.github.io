@@ -8,6 +8,7 @@ async function callAPI(action, payload) {
   if (window.WorshipSupabaseService && typeof window.WorshipSupabaseService[action] === 'function') {
     return await window.WorshipSupabaseService[action](payload);
   }
+  if (action === 'saveSongs') throw new Error('曲目連結儲存服務尚未載入，請重新整理後再試');
   if (typeof window.churchAPI !== 'function') {
     throw new Error("中央安全設定檔 (config.js) 尚未載入");
   }
@@ -33,6 +34,7 @@ async function loadByDateRange() {
 async function loadSongs(payload) {
   showPlaceholder('<div class="spinner-border spinner-border-sm text-primary me-2"></div> 讀取中...');
   dirtyRows.clear();
+  songsData = [];
   updateSaveBtn();
 
   try {
@@ -40,6 +42,7 @@ async function loadSongs(payload) {
     if (result.status === 'success' && result.data.length > 0) {
       songsData = result.data;
       renderCards();
+      updateSaveBtn();
       document.getElementById('syncTime').innerText = new Date().toLocaleTimeString();
     } else {
       showPlaceholder('📋 此區間無聚會資料');
@@ -47,6 +50,40 @@ async function loadSongs(payload) {
   } catch (err) {
     showPlaceholder(`❌ 讀取失敗：${err.message}`);
   }
+}
+
+function linkLines(text) {
+  return (text || '').split(/\r\n?|\n/).map(line => line.trim()).filter(Boolean);
+}
+
+function isSongLink(value) {
+  try {
+    return /^https?:\/\//i.test(value) && !/\s/.test(value) && Boolean(new URL(value).hostname);
+  } catch {
+    return false;
+  }
+}
+
+function showLinks(card, text, editing = false) {
+  const list = card.querySelector('.links-list');
+  const input = card.querySelector('.links-input');
+  input.hidden = !editing;
+  input.value = text || '';
+  input.setCustomValidity('');
+  list.hidden = editing;
+  list.replaceChildren();
+  if (editing) return;
+  for (const url of linkLines(text)) {
+    const link = document.createElement(isSongLink(url) ? 'a' : 'div');
+    if (link.tagName === 'A') {
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+    link.textContent = url;
+    list.appendChild(link);
+  }
+  if (!list.childElementCount) list.textContent = '尚未加入連結';
 }
 
 // --- 渲染卡片列表 ---
@@ -89,6 +126,13 @@ function renderCards() {
           <div class="hint-text" id="songs-hint-${idx}" style="display:none;">
             💡 每首歌一行，或以任意符號分隔，儲存後自動整理
           </div>
+          <div class="song-links">
+            <label for="links-input-${idx}">曲目連結</label>
+            <div class="links-list text-muted"></div>
+            <textarea hidden class="songs-input links-input" id="links-input-${idx}" rows="3"
+              autocapitalize="off" spellcheck="false" oninput="this.setCustomValidity('')"
+              placeholder="每行一個網址，不限筆數&#10;https://…"></textarea>
+          </div>
         </div>
       </div>
       
@@ -99,6 +143,7 @@ function renderCards() {
       </div>
     `;
     card.querySelector('.badge-b').textContent = `主領：${leader || '待定'}`;
+    showLinks(card, row.songLinks);
     container.appendChild(card);
   });
 
@@ -108,6 +153,7 @@ function renderCards() {
 
 // --- 進入編輯模式 ---
 function editRow(idx) {
+  showLinks(document.getElementById(`card-${idx}`), songsData[idx].songLinks, true);
   // 顯示 textarea，隱藏 display
   document.getElementById(`songs-display-${idx}`).style.display = 'none';
   document.getElementById(`songs-input-${idx}`).style.display = 'block';
@@ -121,19 +167,34 @@ function editRow(idx) {
     <button class="btn-save-row" onclick="saveRow(${idx})">💾 暫存修改</button>
   `;
 
-  dirtyRows.add(idx);
   updateSaveBtn();
 }
 
 // --- 確認單列 ---
 function saveRow(idx) {
-  const raw = document.getElementById(`songs-input-${idx}`).value.trim();
+  const input = document.getElementById(`links-input-${idx}`);
+  const links = linkLines(input.value);
+  const invalid = links.find(url => !isSongLink(url));
+  if (invalid) {
+    input.setCustomValidity('每行請填一個完整網址，以 https:// 或 http:// 開頭');
+    input.reportValidity();
+    const start = input.value.indexOf(invalid);
+    input.setSelectionRange(start, start + invalid.length);
+    return false;
+  }
+  songsData[idx].songLinks = links.join('\n');
+  showLinks(document.getElementById(`card-${idx}`), songsData[idx].songLinks);
+  dirtyRows.add(idx);
+  const songInput = document.getElementById(`songs-input-${idx}`);
+  const original = songsData[idx]['敬拜曲目'] || '';
+  const raw = songInput.value.trim();
   // 將任意分隔符號（含換行）統一轉成「、」
-  const normalized = raw
+  const normalized = songInput.value === original.split('、').join('\n') ? original : raw
     ? raw.split(/[\n\r,，、\/\\|；;]+/).map(s => s.trim()).filter(s => s).join('、')
     : '';
 
   songsData[idx]['敬拜曲目'] = normalized;
+  songInput.value = normalized.split('、').join('\n');
 
   // 更新 display
   const display = document.getElementById(`songs-display-${idx}`);
@@ -156,6 +217,7 @@ function saveRow(idx) {
 
 // --- 取消編輯 ---
 function cancelRow(idx) {
+  showLinks(document.getElementById(`card-${idx}`), songsData[idx].songLinks);
   const original = songsData[idx]['敬拜曲目'] || '';
   document.getElementById(`songs-input-${idx}`).value = original
     ? original.split('、').join('\n')
@@ -169,24 +231,24 @@ function cancelRow(idx) {
     <button class="btn-edit-row" onclick="editRow(${idx})">✏️ 編輯曲目</button>
   `;
 
-  dirtyRows.delete(idx);
   updateSaveBtn();
 }
 
 // --- 儲存全部 ---
 async function saveAllSongs() {
   // 先確認所有還在編輯中的列
-  dirtyRows.forEach(idx => {
+  for (let idx = 0; idx < songsData.length; idx++) {
     const input = document.getElementById(`songs-input-${idx}`);
-    if (input && input.style.display !== 'none') saveRow(idx);
-  });
+    if (input && input.style.display !== 'none' && saveRow(idx) === false) return;
+  }
+  if (!dirtyRows.size) return;
 
   const btn = document.getElementById('saveAllBtn');
   btn.disabled = true;
   btn.innerText = '儲存中...';
 
   try {
-    const result = await callAPI('saveSongs', { songsData: songsData });
+    const result = await callAPI('saveSongs', { songsData: [...dirtyRows].map(idx => songsData[idx]) });
     if (result.status === 'success') {
       userNotification.success('🎉 曲目資料已成功儲存！');
       dirtyRows.clear();

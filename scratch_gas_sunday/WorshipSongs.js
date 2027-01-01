@@ -19,11 +19,15 @@ function getSongs(payload) {
       const dateIdx = headers.indexOf('日期');
       const nameIdx = headers.indexOf('聚會名稱');
       const songsIdx = headers.indexOf('敬拜曲目');
+      const linksIdx = headers.indexOf('曲目連結');
       data.slice(1).forEach(row => {
         const dNum = worship_toDateNum(row[dateIdx]);
         const mName = String(row[nameIdx] || '').trim();
         if (dNum > 0) {
-          localSongsDict[`${dNum}_${mName}`] = String(row[songsIdx] || '').trim();
+          localSongsDict[`${dNum}_${mName}`] = {
+            songs: String(row[songsIdx] || '').trim(),
+            songLinks: String(row[linksIdx] || '').trim()
+          };
         }
       });
     }
@@ -48,7 +52,8 @@ function getSongs(payload) {
       '聚會名稱': row['聚會名稱'] || '',
       '聚會類別': row['聚會類別'] || '',
       '主領': String(row['主領'] || '').trim() || String(row.Leader || '').trim(),
-      '敬拜曲目': localSongsDict[key] || ''
+      '敬拜曲目': localSongsDict[key]?.songs || '',
+      songLinks: localSongsDict[key]?.songLinks || ''
     };
   });
 
@@ -57,7 +62,7 @@ function getSongs(payload) {
 
 /**
  * 儲存曲目資料
- * payload: { songsData: [{ 日期, 聚會名稱, 聚會類別, 主領, 敬拜曲目 }] }
+ * payload: { songsData: [{ 日期, 聚會名稱, 聚會類別, 主領, 敬拜曲目, songLinks }] }
  */
 function saveSongs(payload) {
   const ss = getWorshipSS();
@@ -67,7 +72,7 @@ function saveSongs(payload) {
   const songsData = payload.songsData || [];
   if (!songsData.length) return { status: 'success', message: '無資料可儲存' };
 
-  const headers = ['日期', '聚會名稱', '聚會類別', '主領', '敬拜曲目'];
+  const headers = ['日期', '聚會名稱', '聚會類別', '主領', '敬拜曲目', '曲目連結'];
   const tz = ss.getSpreadsheetTimeZone(); // 提到迴圈外，下方多處重用
 
   // 讀取現有資料，建立字典
@@ -78,6 +83,7 @@ function saveSongs(payload) {
     const dIdx = oldHeaders.indexOf('日期');
     const nIdx = oldHeaders.indexOf('聚會名稱');
     const sIdx = oldHeaders.indexOf('敬拜曲目');
+    const linksIdx = oldHeaders.indexOf('曲目連結');
     const tIdx = oldHeaders.indexOf('聚會類別');
     const lIdx = oldHeaders.indexOf('主領');
     const leaderIdx = oldHeaders.indexOf('Leader');
@@ -92,7 +98,8 @@ function saveSongs(payload) {
           '聚會名稱': mName,
           '聚會類別': String(row[tIdx] || '').trim(),
           '主領': String(row[lIdx] || '').trim() || String(row[leaderIdx] || '').trim(),
-          '敬拜曲目': String(row[sIdx] || '').trim()
+          '敬拜曲目': String(row[sIdx] || '').trim(),
+          '曲目連結': String(row[linksIdx] || '')
         };
       }
     });
@@ -113,7 +120,9 @@ function saveSongs(payload) {
       '聚會名稱': mName,
       '聚會類別': String(item['聚會類別'] || '').trim(),
       '主領': String(item['主領'] || '').trim() || String(item.Leader || '').trim(),
-      '敬拜曲目': normalizedSongs
+      '敬拜曲目': normalizedSongs,
+      '曲目連結': String(item.songLinks ?? item['曲目連結'] ?? existingDict[key]?.['曲目連結'] ?? '')
+        .split(/\r\n?|\n/).map(line => line.trim()).filter(Boolean).join('\n')
     };
   });
 

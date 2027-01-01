@@ -159,6 +159,17 @@
       font-weight: normal;
     }
 
+    .song-card { min-width: 0; }
+    .song-links {
+      border-top: 1px solid #dce9e2;
+      padding-top: 10px;
+      margin-top: 12px;
+      font-size: .9rem;
+    }
+    .song-links label { color: #006030; font-weight: 600; }
+    .song-links a { display: block; overflow-wrap: anywhere; margin-top: 5px; }
+    .song-links textarea.songs-input { min-height: 76px; margin-top: 6px; }
+
     .songs-input {
       width: 100%;
       min-height: 100px;
@@ -350,8 +361,8 @@
 <script src="gateway-route.js?v=20261123"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../supabase/supabase-config.js"></script>
-<script src="worship-supabase.js"></script>
-<script src="worship_songs.js?v=20270101_leader"></script>
+<script src="worship-supabase.js?v=20270101_links"></script>
+<script src="worship_songs.js?v=20270101_links"></script>
 <script src="../../help-bot.js" data-help-system="LKC_worship_admin" data-help-src="../../help-data/LKC_worship_admin.json" defer></script>
 </body>
 </html>

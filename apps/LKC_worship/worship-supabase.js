@@ -39,7 +39,7 @@
   }
 
   // 將 Supabase 資料庫中的 schedule row 轉換為前端預期的物件格式
-  function transformDbScheduleToClient(row) {
+  function transformDbScheduleToClient(row, includeSongLinks = false) {
     if (!row) return null;
     const base = {
       '日期': row.date,
@@ -67,6 +67,7 @@
       });
     }
 
+    if (includeSongLinks) base.songLinks = row.song_links || '';
     return base;
   }
 
@@ -335,7 +336,7 @@
     },
 
     // 5. 取得季度排班 (支援冷熱分流)
-    async getSchedule(payload) {
+    async getSchedule(payload, includeSongLinks = false) {
       const year = payload && payload.year;
       const quarter = payload && payload.quarter;
 
@@ -357,7 +358,7 @@
         .order('date', { ascending: true });
 
       if (error) throw error;
-      const clientRows = (data || []).map(transformDbScheduleToClient);
+      const clientRows = (data || []).map(row => transformDbScheduleToClient(row, includeSongLinks));
       await hydrateSchedulesWithCalendar(sb, clientRows);
       return {
         status: 'success',
@@ -366,7 +367,7 @@
     },
 
     // 6. 依日期區間取得排班 (支援冷熱分流)
-    async getScheduleByDateRange(payload) {
+    async getScheduleByDateRange(payload, includeSongLinks = false) {
       const start = payload && payload.startDate;
       const end = payload && payload.endDate;
 
@@ -385,7 +386,7 @@
 
       const { data, error } = await query;
       if (error) throw error;
-      const clientRows = (data || []).map(transformDbScheduleToClient);
+      const clientRows = (data || []).map(row => transformDbScheduleToClient(row, includeSongLinks));
       await hydrateSchedulesWithCalendar(sb, clientRows);
       return {
         status: 'success',
@@ -413,9 +414,9 @@
     // 8. 取得曲目 (轉呼叫 getSchedule / getScheduleByDateRange)
     async getSongs(payload) {
       if (payload && payload.startDate) {
-        return await this.getScheduleByDateRange(payload);
+        return await this.getScheduleByDateRange(payload, true);
       }
-      return await this.getSchedule(payload);
+      return await this.getSchedule(payload, true);
     },
 
     // 9. 儲存曲目
@@ -430,10 +431,15 @@
         const date = item['日期'];
         const songs = item['敬拜曲目'] || '';
         if (date) {
-          await sb
+          const changes = { songs, updated_at: new Date().toISOString() };
+          if (typeof item.songLinks === 'string') changes.song_links = item.songLinks;
+          const { data, error } = await sb
             .from('worship_schedules')
-            .update({ songs: songs, updated_at: new Date().toISOString() })
-            .eq('date', date);
+            .update(changes)
+            .eq('date', date)
+            .select('date');
+          if (error) throw new Error(error.message);
+          if (!data?.length) throw new Error(date + ' 找不到可更新的排班');
         }
       }
 
