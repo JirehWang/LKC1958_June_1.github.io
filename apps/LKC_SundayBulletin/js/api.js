@@ -182,39 +182,53 @@ const ChurchAPI = {
   // getSongs 動作支援 { startDate, endDate } 或 { year, quarter }
   // 回傳每列含：日期 / 聚會名稱 / 聚會類別 / 主領 / 敬拜曲目
   // ==========================================
+  async _worshipRow(date, action) {
+    let rows;
+    const sb = this._getSupabaseClient();
+    if (sb && Number(date.slice(0, 4)) >= 2025) {
+      try {
+        const { data, error } = await sb.from('worship_schedules')
+          .select('date,meeting_name,meeting_category,songs,positions_assignment')
+          .eq('date', date);
+        if (error) throw error;
+        rows = data.map(r => ({
+          ...r.positions_assignment, 日期: r.date, 聚會名稱: r.meeting_name,
+          聚會類別: r.meeting_category, 敬拜曲目: r.songs
+        }));
+      } catch (err) {
+        console.warn('[LKworship] Supabase 讀取失敗，改用 GAS', err.message);
+      }
+    }
+    if (!rows) {
+      const [year, month] = date.split('-').map(Number);
+      const params = action === 'getSongs' ? { startDate: date, endDate: date }
+        : { year, quarter: 'Q' + Math.ceil(month / 3) };
+      rows = this._unwrap(await this.callGAS(CONFIG.LKWORSHIP_GAS_URL, action, params));
+    }
+    const day = (Array.isArray(rows) ? rows : []).filter(r =>
+      this._dateMatch(r['日期'] || r.date || r[0], date));
+    return day.find(r => String(r['聚會類別'] || '').includes('華語')) ||
+      day.find(r => String(r['聚會名稱'] || '').includes('華語')) || day[0] || null;
+  },
+
+  _worshipPeople(row) {
+    const read = key => String(row?.[key] || '').trim();
+    const parts = [read('配唱1') || read('Vocal'), read('配唱2') || read('H. Vocal'), read('配唱3')];
+    return {
+      leader: read('主領') || read('Leader'),
+      singers: parts.filter(Boolean).join('、') || read('配唱')
+    };
+  },
+
   async fetchWorshipSongs(date, requireMatch = false) {
     try {
-      const result = await this.callGAS(CONFIG.LKWORSHIP_GAS_URL, 'getSongs', {
-        startDate: date,
-        endDate:   date
-      });
-      const rows = this._unwrap(result);
-      debug('[LKworship-songs]', date, '| rows:', Array.isArray(rows) ? rows.length : 0);
-
-      if (!Array.isArray(rows) || rows.length === 0) {
-        return requireMatch
-          ? { success: false, source: 'LKworship-songs', error: '查無曲目資料' }
-          : { success: true,  source: 'LKworship-songs', data: { songs: '', leader: '', raw: null } };
+      const row = await this._worshipRow(date, 'getSongs');
+      if (!row && requireMatch) {
+        return { success: false, source: 'LKworship-songs', error: '查無曲目資料' };
       }
-
-      // 在當天的列中找華語場次（聚會類別或聚會名稱含「華語」）
-      const dayRows = rows.filter(r => this._dateMatch(r['日期'] || r['date'], date));
-      const zhRow =
-        dayRows.find(r => String(r['聚會類別'] || '').includes('華語')) ||
-        dayRows.find(r => String(r['聚會名稱'] || '').includes('華語')) ||
-        dayRows[0] || null;
-
-      if (!zhRow) {
-        return { success: true, source: 'LKworship-songs', data: { songs: '', leader: '', raw: null } };
-      }
-
       return {
         success: true, source: 'LKworship-songs',
-        data: {
-          songs:  zhRow['敬拜曲目'] || '',
-          leader: zhRow['主領']     || '',
-          raw:    zhRow
-        }
+        data: { songs: row?.['敬拜曲目'] || '', leader: this._worshipPeople(row).leader, raw: row }
       };
     } catch (err) {
       console.error('[LKworship-songs]', err);
@@ -224,27 +238,10 @@ const ChurchAPI = {
 
   async fetchWorshipSchedule(date, requireMatch = false) {
     try {
-      const d = new Date(date);
-      const year    = d.getFullYear();
-      const quarter = 'Q' + Math.ceil((d.getMonth() + 1) / 3);
-
-      const result = await this.callGAS(CONFIG.LKWORSHIP_GAS_URL, 'getSchedule', { year, quarter });
-      const scheduleData = this._unwrap(result);
-      let row = null;
-      if (Array.isArray(scheduleData)) {
-        row = scheduleData.find(r => this._dateMatch(r['日期'] || r[0], date)) || null;
-        if (!row && !requireMatch) row = scheduleData[scheduleData.length - 1] || null;
-      }
-
-      let singers = '';
-      if (row) {
-        const parts = [row['配唱1'] || '', row['配唱2'] || '', row['配唱3'] || ''].filter(Boolean);
-        singers = parts.length > 0 ? parts.join('、') : (row['配唱'] || '');
-      }
-
+      const row = await this._worshipRow(date, 'getSchedule');
       return {
         success: true, source: 'LKworship',
-        data: { leader: row ? (row['主領'] || '') : '', singers, raw: row || {} }
+        data: { ...this._worshipPeople(row), raw: row || {} }
       };
     } catch (err) {
       console.error('[LKworship]', err);

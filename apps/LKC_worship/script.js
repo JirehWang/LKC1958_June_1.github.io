@@ -813,6 +813,14 @@ function getWorshipRoleIcon(role, fallback = '') {
   return WORSHIP_ROLE_ICONS[key] || fallback;
 }
 
+function getScheduleRoles(rows) {
+  const metadata = new Set(['日期', '聚會名稱', '聚會類別', '牧師', '題目', '經文', '敬拜曲目',
+    'hasWarning', 'warningMessage', '年度', '季度', 'leaves']);
+  const keys = new Set(rows.flatMap(row => Object.keys(row)));
+  const ordered = currentPositions.map(p => p.positionName).filter(role => role && keys.has(role));
+  return [...new Set([...ordered, ...keys])].filter(key => !metadata.has(key));
+}
+
 function renderDashboardTable(data) {
   const container = document.getElementById('dashboardContainer');
   loadedDashboardData = data || []; // 儲存已載入的資料供團員查詢使用
@@ -832,18 +840,7 @@ function renderDashboardTable(data) {
   
   // 固定欄位：日期、聚會名稱、聚會類別、牧師、題目、經文、敬拜曲目
   // 然後才是服事同工（主領、配唱...等動態欄位）
-  const fixedHeaders = ['日期', '聚會名稱', '聚會類別', '牧師', '題目', '經文', '敬拜曲目'];
-  const allKeys = Object.keys(data[0]);
-  const excludedHeaders = ['hasWarning', 'warningMessage', '年度', '季度', 'leaves'];
-  const positionHeaders = currentPositions
-    .map(p => p.positionName)
-    .filter(role => role && data.some(row => Object.prototype.hasOwnProperty.call(row, role)));
-  const fallbackHeaders = allKeys.filter(k =>
-    !fixedHeaders.includes(k) &&
-    !excludedHeaders.includes(k) &&
-    !positionHeaders.includes(k)
-  );
-  const dynamicHeaders = [...positionHeaders, ...fallbackHeaders];
+  const dynamicHeaders = getScheduleRoles(data);
 
   // 建立雙視圖的容器
   container.innerHTML = `
@@ -1159,19 +1156,7 @@ function copyWorshipEvent(idx, btn) {
     if (scripture && scripture !== '-') lines.push(`📜 經文：${scripture}`);
 
     // 服事同工
-    const positionHeaders = (currentPositions || [])
-      .map(p => p.positionName)
-      .filter(role => role && Object.prototype.hasOwnProperty.call(row, role));
-    const allKeys = Object.keys(row);
-    const fixedHeaders = ['日期', '聚會名稱', '聚會類別', '牧師', '題目', '經文', '敬拜曲目', '狀態'];
-    const excludedHeaders = ['hasWarning', 'warningMessage', '年度', '季度', 'leaves'];
-    const fallbackHeaders = allKeys.filter(k =>
-      !fixedHeaders.includes(k) &&
-      !excludedHeaders.includes(k) &&
-      !positionHeaders.includes(k)
-    );
-    const dynamicHeaders = [...positionHeaders, ...fallbackHeaders];
-
+    const dynamicHeaders = getScheduleRoles([row]).filter(role => role !== '狀態');
     const coworkerLines = [];
     dynamicHeaders.forEach(role => {
       let person = (row[role] || '').trim();
@@ -1677,7 +1662,7 @@ function smartGenerateSchedule() {
         let candidates = (pos.personnel || '').split(',').map(s => s.trim()).filter(x => x);
         let pick = "";
         
-        if (name === '主領') {
+        if (name === '主領' || name === 'Leader') {
           if (!leaderPool.length) leaderPool = [...candidates];
           let valid = leaderPool.filter(p => !leaves.includes(p) && p !== previousLeader);
           if (valid.length) { pick = valid[Math.floor(Math.random()*valid.length)]; leaderPool = leaderPool.filter(p => p !== pick); }
@@ -1691,7 +1676,7 @@ function smartGenerateSchedule() {
 
       let finalPick = row[name];
       if (finalPick && finalPick !== "【待定】") assigned.push(finalPick);
-      if (name === '主領') previousLeader = finalPick;
+      if (name === '主領' || name === 'Leader') previousLeader = finalPick;
       
       let allCands = (pos.personnel || '').split(',').map(s => s.trim()).filter(x => x);
       allCands.forEach(c => consecutive[name][c] = (c === finalPick ? (consecutive[name][c]||0)+1 : 0));
@@ -2004,8 +1989,8 @@ function queryMemberSchedule() {
   const matches = [];
   loadedDashboardData.forEach(row => {
     const positions = [];
-    currentPositions.forEach(pos => {
-      const role = pos.positionName;
+    getScheduleRoles([row]).forEach(role => {
+      if (role === '狀態') return;
       if (row[role] && String(row[role]).trim() === kw) {
         positions.push(role);
       }

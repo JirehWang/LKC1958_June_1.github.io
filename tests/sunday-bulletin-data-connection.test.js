@@ -22,6 +22,46 @@ function loadBulletinModel() {
   return context.module.exports;
 }
 
+test('worship imports match the Mandarin service and read English assignments from Supabase', async () => {
+  const api = loadChurchApi();
+  const date = '2027-01-03';
+  api._getSupabaseClient = () => ({
+    from(table) {
+      assert.equal(table, 'worship_schedules');
+      return { select: () => ({ eq(field, value) {
+        assert.equal(field, 'date');
+        assert.equal(value, date);
+        return { data: [
+          { date, meeting_name: '台語', positions_assignment: { Leader: 'A' } },
+          { date, meeting_category: '華語', songs: 'song', positions_assignment: {
+            主領: ' ', Leader: 'B', Vocal: 'C', 'H. Vocal': 'D'
+          } }
+        ] };
+      } }) };
+    }
+  });
+  api.callGAS = async () => { throw Error('unexpected fallback'); };
+  const schedule = await api.fetchWorshipSchedule(date, true);
+  assert.equal(schedule.data.leader, 'B');
+  assert.equal(schedule.data.singers, 'C、D');
+  const songs = await api.fetchWorshipSongs(date);
+  assert.equal(songs.data.leader, 'B');
+  assert.equal(songs.data.songs, 'song');
+});
+
+test('worship fallback accepts both role formats and never borrows another Sunday', async () => {
+  const api = loadChurchApi();
+  api.callGAS = async () => [
+    { 日期: '2026-12-27', 主領: '甲', 配唱1: '乙', 配唱2: '丙' },
+    { 日期: '2027-01-03', Leader: '丁', Vocal: '戊' }
+  ];
+  const old = await api.fetchWorshipSchedule('2026-12-27');
+  assert.equal(old.data.leader, '甲');
+  assert.equal(old.data.singers, '乙、丙');
+  assert.equal((await api.fetchWorshipSongs('2027-01-03')).data.leader, '丁');
+  assert.equal((await api.fetchWorshipSchedule('2027-01-10')).data.leader, '');
+});
+
 function loadChurchApi() {
   const source = fs.readFileSync(
     path.join(repoRoot, 'apps', 'LKC_SundayBulletin', 'js', 'api.js'),

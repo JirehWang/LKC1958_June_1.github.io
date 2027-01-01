@@ -277,7 +277,7 @@ function getScheduleData(year, quarter) {
   let prevLeader = null;
   result.forEach(row => {
     let warnings = [];
-    let curLeader = row['主領'];
+    const curLeader = String(row['主領'] || '').trim() || String(row.Leader || '').trim();
     if (curLeader && curLeader === prevLeader) warnings.push(`主領 [${curLeader}] 連續服事`);
     let names = [];
     posHeaders.forEach(h => {

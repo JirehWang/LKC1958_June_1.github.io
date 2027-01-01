@@ -47,7 +47,7 @@ function getSongs(payload) {
       '日期': row['日期'] || '',
       '聚會名稱': row['聚會名稱'] || '',
       '聚會類別': row['聚會類別'] || '',
-      '主領': row['主領'] || '',
+      '主領': String(row['主領'] || '').trim() || String(row.Leader || '').trim(),
       '敬拜曲目': localSongsDict[key] || ''
     };
   });
@@ -80,6 +80,7 @@ function saveSongs(payload) {
     const sIdx = oldHeaders.indexOf('敬拜曲目');
     const tIdx = oldHeaders.indexOf('聚會類別');
     const lIdx = oldHeaders.indexOf('主領');
+    const leaderIdx = oldHeaders.indexOf('Leader');
     oldData.slice(1).forEach(row => {
       const dNum = worship_toDateNum(row[dIdx]);
       const mName = String(row[nIdx] || '').trim();
@@ -90,7 +91,7 @@ function saveSongs(payload) {
             : String(row[dIdx]).trim(),
           '聚會名稱': mName,
           '聚會類別': String(row[tIdx] || '').trim(),
-          '主領': String(row[lIdx] || '').trim(),
+          '主領': String(row[lIdx] || '').trim() || String(row[leaderIdx] || '').trim(),
           '敬拜曲目': String(row[sIdx] || '').trim()
         };
       }
@@ -111,7 +112,7 @@ function saveSongs(payload) {
       '日期': item['日期'],
       '聚會名稱': mName,
       '聚會類別': String(item['聚會類別'] || '').trim(),
-      '主領': String(item['主領'] || '').trim(),
+      '主領': String(item['主領'] || '').trim() || String(item.Leader || '').trim(),
       '敬拜曲目': normalizedSongs
     };
   });
