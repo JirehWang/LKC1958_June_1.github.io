@@ -148,9 +148,11 @@
     const pageCapacity = columns * rowsPerPage;
     if (!labels.length) return [];
 
+    const startSlot = clampInteger(layout.startSlot, 1, 1, pageCapacity);
+    const positioned = [...Array(startSlot - 1).fill(''), ...labels];
     const pages = [];
-    for (let offset = 0; offset < labels.length; offset += pageCapacity) {
-      const page = labels.slice(offset, offset + pageCapacity);
+    for (let offset = 0; offset < positioned.length; offset += pageCapacity) {
+      const page = positioned.slice(offset, offset + pageCapacity);
       while (page.length < pageCapacity) page.push('');
       pages.push(page);
     }

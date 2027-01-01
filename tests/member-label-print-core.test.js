@@ -84,6 +84,18 @@ test('pagination fills every page slot and keeps row-major label order', () => {
   assert.equal(pages[1][25], '');
 });
 
+test('start slot leaves only the beginning of the first sheet blank', () => {
+  const labels = Array.from({length: 27}, (_, i) => String(i + 1));
+  const pages = paginateLabels(labels, {columns: 2, rowsPerPage: 13, startSlot: 25});
+  assert.equal(pages.length, 2);
+  assert.deepEqual(pages[0].slice(0, 24), Array(24).fill(''));
+  assert.deepEqual(pages[0].slice(24), ['1', '2']);
+  assert.equal(pages[1][0], '3');
+  assert.equal(pages[1][24], '27');
+  assert.deepEqual(paginateLabels([], {startSlot: 26}), []);
+  assert.equal(paginateLabels(['A'], {columns: 2, rowsPerPage: 13, startSlot: 100})[0][25], 'A');
+});
+
 test('layout settings clamp to printable and calibration ranges', () => {
   assert.deepEqual(
     normalizeSettings({ columns: 99, rowsPerPage: 0, labelWidthMm: 4, offsetX: 30 }),

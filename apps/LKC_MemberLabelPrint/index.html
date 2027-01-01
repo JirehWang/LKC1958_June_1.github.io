@@ -137,6 +137,12 @@
               <input id="font-size" type="number" min="10" max="24" step="0.5" inputmode="decimal">
             </label>
 
+            <label class="field font-field" for="start-slot">
+              <span>第一頁從哪一格開始印</span>
+              <select id="start-slot"></select>
+            </label>
+            <p>從左到右、由上往下數。第一頁前面的格子會留白，下一頁從第 1 格繼續。</p>
+
             <div class="settings-actions">
               <p>在預覽中點選或拖曳經過格線，可選擇或取消列印各條線。</p>
               <button id="clear-print-lines" class="text-button" type="button">清除列印格線</button>
@@ -199,7 +205,7 @@
 
   <!-- SheetJS CE 0.20.3, Apache-2.0, https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js -->
   <script src="./xlsx.full.min.js"></script>
-  <script src="./label-print-core.js?v=lines2"></script>
-  <script src="./app.js?v=lines2"></script>
+  <script src="./label-print-core.js?v=start1"></script>
+  <script src="./app.js?v=start1"></script>
 </body>
 </html>

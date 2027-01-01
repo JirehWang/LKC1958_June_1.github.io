@@ -32,6 +32,7 @@
     },
     resetSettings: document.getElementById('reset-settings'),
     settingsSaveStatus: document.getElementById('settings-save-status'),
+    startSlot: document.getElementById('start-slot'),
     clearPrintLines: document.getElementById('clear-print-lines'),
     printButton: document.getElementById('print-button'),
     labelTotal: document.getElementById('label-total'),
@@ -50,6 +51,7 @@
     labels: [],
     pages: [],
     currentPage: 0,
+    startSlot: 1,
     settings: loadSettings()
   };
 
@@ -337,7 +339,19 @@
   function render() {
     sample.hidden = Boolean(state.importedRows.length);
     els.rightColumnField.hidden = !els.pairColumns.checked;
-    state.pages = Core.paginateLabels(state.labels, state.settings);
+    const capacity = state.settings.columns * state.settings.rowsPerPage;
+    state.startSlot = Math.max(1, Math.min(capacity, state.startSlot));
+    els.startSlot.replaceChildren();
+    for (let index = 0; index < capacity; index++) {
+      const option = document.createElement('option');
+      const column = index % state.settings.columns;
+      const columnName = state.settings.columns === 2 ? (column === 0 ? '左' : '右') : '第 ' + (column + 1) + ' 欄';
+      option.value = String(index + 1);
+      option.textContent = '第 ' + (index + 1) + ' 格（第 ' + (Math.floor(index / state.settings.columns) + 1) + ' 排' + columnName + '）';
+      els.startSlot.appendChild(option);
+    }
+    els.startSlot.value = String(state.startSlot);
+    state.pages = Core.paginateLabels(state.labels, { ...state.settings, startSlot: state.startSlot });
     state.currentPage = Math.min(state.currentPage, Math.max(0, state.pages.length - 1));
     setPageNavigation();
     renderPrintPages();
@@ -382,6 +396,7 @@
       if (!rows.length) throw new Error('檔案裡沒有可列印的內容。');
 
       state.importedRows = rows;
+      state.startSlot = 1;
       state.fileName = file.name;
       const extension = file.name.toLowerCase().split('.').pop();
       els.hasHeader.checked = !excel && /^(姓名|編號|名稱|左欄|name)$/i.test(rows[0][0].trim());
@@ -422,6 +437,11 @@
 
   els.fileInput.addEventListener('change', event => importFile(event.target.files[0]));
   els.clearFile.addEventListener('click', clearFile);
+  els.startSlot.addEventListener('change', () => {
+    state.startSlot = Number(els.startSlot.value) || 1;
+    state.currentPage = 0;
+    render();
+  });
   els.dropzone.addEventListener('dragover', event => {
     event.preventDefault();
     els.dropzone.classList.add('is-dragging');
