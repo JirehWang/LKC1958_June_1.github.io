@@ -298,12 +298,14 @@
       <!-- 季度查詢 -->
       <div class="col-12 col-md-auto">
         <div class="input-group input-group-sm">
-          <span class="input-group-text fw-bold bg-white text-success">季度</span>
-          <select id="quarterSelect" class="form-select" style="min-width:100px;">
-            <option value="2026-Q1">2026-Q1</option>
-            <option value="2026-Q2" selected>2026-Q2</option>
-            <option value="2026-Q3">2026-Q3</option>
-            <option value="2026-Q4">2026-Q4</option>
+          <label for="yearSelect" class="input-group-text fw-bold bg-white text-success">年份</label>
+          <select id="yearSelect" class="form-select" style="min-width:78px;"></select>
+          <label for="quarterSelect" class="input-group-text fw-bold bg-white text-success">季度</label>
+          <select id="quarterSelect" class="form-select" style="min-width:64px;">
+            <option value="Q1">Q1</option>
+            <option value="Q2">Q2</option>
+            <option value="Q3">Q3</option>
+            <option value="Q4">Q4</option>
           </select>
           <button class="btn btn-outline-success fw-bold px-3" onclick="loadByQuarter()">讀取</button>
         </div>
@@ -349,7 +351,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../supabase/supabase-config.js"></script>
 <script src="worship-supabase.js"></script>
-<script src="worship_songs.js?v=20260830_supabase"></script>
+<script src="worship_songs.js?v=20270101_split"></script>
 <script src="../../help-bot.js" data-help-system="LKC_worship_admin" data-help-src="../../help-data/LKC_worship_admin.json" defer></script>
 </body>
 </html>

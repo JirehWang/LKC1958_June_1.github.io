@@ -16,8 +16,8 @@ async function callAPI(action, payload) {
 
 // --- 讀取：季度 ---
 async function loadByQuarter() {
-  const val = document.getElementById('quarterSelect').value;
-  const [year, quarter] = val.split('-');
+  const year = document.getElementById('yearSelect').value;
+  const quarter = document.getElementById('quarterSelect').value;
   await loadSongs({ year, quarter });
 }
 
@@ -222,10 +222,12 @@ window.onload = () => {
   const currentYear = today.getFullYear();
   const currentMonth = today.getMonth(); // 0-11
   const currentQuarter = 'Q' + (Math.floor(currentMonth / 3) + 1);
-  const targetVal = `${currentYear}-${currentQuarter}`;
-
+  const yearSelect = document.getElementById('yearSelect');
   const quarterSelect = document.getElementById('quarterSelect');
-  if (quarterSelect && Array.from(quarterSelect.options).some(opt => opt.value === targetVal)) {
-    quarterSelect.value = targetVal;
+  yearSelect.options.length = 0;
+  for (let year = 2026; year <= currentYear + 5; year++) {
+    yearSelect.add(new Option(String(year), String(year)));
   }
+  yearSelect.value = String(currentYear);
+  quarterSelect.value = currentQuarter;
 };
