@@ -10,6 +10,8 @@
     labelHeightMm: 22.8,
     offsetX: 0,
     offsetY: 0,
+    offsetYLeft: 0,
+    offsetYRight: 0,
     fontSize: 20
   });
 
@@ -35,6 +37,8 @@
       labelHeightMm: clampDecimal(settings.labelHeightMm, DEFAULT_SETTINGS.labelHeightMm, 10, 40),
       offsetX: clampDecimal(settings.offsetX, DEFAULT_SETTINGS.offsetX, -10, 10),
       offsetY: clampDecimal(settings.offsetY, DEFAULT_SETTINGS.offsetY, -10, 10),
+      offsetYLeft: clampDecimal(settings.offsetYLeft, DEFAULT_SETTINGS.offsetYLeft, -10, 10),
+      offsetYRight: clampDecimal(settings.offsetYRight, DEFAULT_SETTINGS.offsetYRight, -10, 10),
       fontSize: clampDecimal(settings.fontSize, DEFAULT_SETTINGS.fontSize, 10, 24)
     };
   }

@@ -26,6 +26,8 @@
       labelHeightMm: document.getElementById('label-height'),
       offsetX: document.getElementById('offset-x'),
       offsetY: document.getElementById('offset-y'),
+      offsetYLeft: document.getElementById('offset-y-left'),
+      offsetYRight: document.getElementById('offset-y-right'),
       fontSize: document.getElementById('font-size')
     },
     resetSettings: document.getElementById('reset-settings'),
@@ -167,6 +169,9 @@
       for (let columnIndex = 0; columnIndex < state.settings.columns; columnIndex += 1) {
         const cellIndex = rowIndex * state.settings.columns + columnIndex;
         const cell = document.createElement('td');
+        const columnOffset = columnIndex === 0 ? state.settings.offsetYLeft : columnIndex === 1 ? state.settings.offsetYRight : 0;
+        cell.style.setProperty('--text-offset-y', (offsetY + columnOffset) + 'mm');
+        cell.dataset.verticalOffset = String(offsetY + columnOffset);
         const text = String(pageLabels[cellIndex] || '');
         cell.setAttribute('aria-label', text || '空白標籤');
         if (text) {
@@ -192,7 +197,7 @@
     for (const span of els.printRoot.querySelectorAll('.label-text')) {
       const cell = span.parentElement;
       const width = cell.clientWidth - (4 + 2 * Math.abs(offsetX)) * 96 / 25.4;
-      const height = cell.clientHeight - (2 + 2 * Math.abs(offsetY)) * 96 / 25.4;
+      const height = cell.clientHeight - (2 + 2 * Math.abs(Number(cell.dataset.verticalOffset) || 0)) * 96 / 25.4;
       span.style.width = Math.max(1, width) + 'px';
       let size = fontSize;
       while (true) {

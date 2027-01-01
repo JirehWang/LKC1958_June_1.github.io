@@ -94,6 +94,8 @@ test('layout settings clamp to printable and calibration ranges', () => {
       labelHeightMm: 22.8,
       offsetX: 10,
       offsetY: 0,
+      offsetYLeft: 0,
+      offsetYRight: 0,
       fontSize: 20
     }
   );
