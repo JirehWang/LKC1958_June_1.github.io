@@ -59,6 +59,7 @@ function renderCards() {
     card.className = 'song-card';
     card.id = `card-${idx}`;
 
+    const leader = String(row['主領'] || '').trim() || String(row.Leader || '').trim();
     const songs = row['敬拜曲目'] || '';
     const songItems = songs
       ? songs.split('、').map(s => `<div class="song-item">🎵 ${s.trim()}</div>`).join('')
@@ -73,7 +74,7 @@ function renderCards() {
           </div>
           <div class="badge-container">
             <span class="badge-g">${row['聚會類別'] || '聚會'}</span>
-            <span class="badge-b ${row['主領'] ? '' : 'empty'}">主領：${row['主領'] || '待定'}</span>
+            <span class="badge-b ${leader ? '' : 'empty'}"></span>
           </div>
         </div>
         
@@ -97,6 +98,7 @@ function renderCards() {
         </div>
       </div>
     `;
+    card.querySelector('.badge-b').textContent = `主領：${leader || '待定'}`;
     container.appendChild(card);
   });
 
