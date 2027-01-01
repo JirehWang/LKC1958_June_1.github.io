@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f6f5">
+  <title>會友姓名標籤列印</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="列印工具首頁">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <span>列印工具</span>
+      </a>
+      <span class="topbar-note">本機處理 · 不上傳資料</span>
+    </header>
+
+    <main class="main-content">
+      <section class="page-heading" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">MEMBER DIRECTORY</p>
+          <h1 id="page-title">會友姓名標籤列印</h1>
+          <p class="page-description">匯入名單、校準每格位置，再以 A4 原尺寸列印。</p>
+        </div>
+        <div class="template-chip">
+          <span class="chip-dot" aria-hidden="true"></span>
+          <span>總清單範本 · 2 欄 × 13 列</span>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <aside class="control-column" aria-label="列印設定">
+          <section class="panel upload-panel" aria-labelledby="upload-heading">
+            <div class="panel-heading">
+              <div class="step-number">01</div>
+              <div>
+                <h2 id="upload-heading">匯入名單</h2>
+                <p>選擇 CSV、TSV 或 TXT 檔案</p>
+              </div>
+            </div>
+
+            <label class="dropzone" id="dropzone" for="member-file">
+              <span class="upload-glyph" aria-hidden="true">↑</span>
+              <span class="dropzone-title">拖曳檔案到這裡</span>
+              <span class="dropzone-help">或點擊選擇檔案</span>
+              <input id="member-file" class="file-input" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+            </label>
+
+            <p class="privacy-note">名單只在此瀏覽器處理，關閉頁面後即清除。版面校正會保存在本機。</p>
+            <button class="text-button" id="sample" type="button">載入 26 格校正試印頁</button>
+
+            <div id="upload-summary" class="upload-summary" hidden>
+              <div id="file-badge" class="file-badge" aria-hidden="true">TXT</div>
+              <div class="file-details">
+                <span id="file-name" class="file-name"></span>
+                <span id="file-count" class="file-count"></span>
+              </div>
+              <button id="clear-file" class="icon-button" type="button" aria-label="清除目前名單" title="清除名單">×</button>
+            </div>
+
+            <div id="mapping-panel" class="mapping-panel" hidden>
+              <div class="mapping-options">
+                <label class="check-row">
+                  <input id="has-header" type="checkbox">
+                  <span>第一列是欄名</span>
+                </label>
+                <label class="check-row">
+                  <input id="pair-columns" type="checkbox">
+                  <span>每列左右各印一格</span>
+                </label>
+              </div>
+              <div class="field-grid">
+                <label class="field">
+                  <span>左欄文字</span>
+                  <select id="left-column"></select>
+                </label>
+                <label class="field" id="right-column-field">
+                  <span>右欄文字</span>
+                  <select id="right-column"></select>
+                </label>
+              </div>
+              <div id="data-preview" class="data-preview" aria-live="polite"></div>
+            </div>
+
+            <p id="upload-message" class="message" role="status" aria-live="polite">尚未匯入名單。</p>
+          </section>
+
+          <section class="panel settings-panel" aria-labelledby="settings-heading">
+            <div class="panel-heading">
+              <div class="step-number">02</div>
+              <div>
+                <h2 id="settings-heading">版面校正</h2>
+                <p>正值向右、向下，負值向左、向上</p>
+              </div>
+            </div>
+
+            <div class="field-grid two-up">
+              <label class="field">
+                <span>每頁欄數</span>
+                <input id="columns" type="number" min="1" max="4" step="1" inputmode="numeric">
+              </label>
+              <label class="field">
+                <span>每頁列數</span>
+                <input id="rows-per-page" type="number" min="1" max="20" step="1" inputmode="numeric">
+              </label>
+              <label class="field">
+                <span>標籤寬度 <small>mm</small></span>
+                <input id="label-width" type="number" min="40" max="100" step="0.1" inputmode="decimal">
+              </label>
+              <label class="field">
+                <span>基準列高 <small>mm</small></span>
+                <input id="label-height" type="number" min="10" max="40" step="0.1" inputmode="decimal">
+              </label>
+              <label class="field">
+                <span>文字左右校正 <small>mm</small></span>
+                <input id="offset-x" type="number" min="-10" max="10" step="0.1" inputmode="decimal">
+              </label>
+              <label class="field">
+                <span>文字上下校正 <small>mm</small></span>
+                <input id="offset-y" type="number" min="-10" max="10" step="0.1" inputmode="decimal">
+              </label>
+            </div>
+
+            <label class="field font-field">
+              <span>字體大小 <small>pt</small></span>
+              <input id="font-size" type="number" min="10" max="24" step="0.5" inputmode="decimal">
+            </label>
+
+            <div class="settings-actions">
+              <p>文字會自動縮小以留在格內，校正每次以 0.1 mm 為單位。</p>
+              <button id="reset-settings" class="text-button" type="button">恢復範本預設</button>
+            </div>
+          </section>
+        </aside>
+
+        <section class="panel preview-panel" aria-labelledby="preview-heading">
+          <div class="preview-header">
+            <div class="panel-heading preview-title">
+              <div class="step-number">03</div>
+              <div>
+                <h2 id="preview-heading">列印預覽</h2>
+                <p>等高虛線僅供對位，文字位置已含列印補償。</p>
+              </div>
+            </div>
+            <button id="print-button" class="primary-button" type="button" disabled>
+              <span class="print-glyph" aria-hidden="true">⌑</span>
+              列印標籤
+            </button>
+          </div>
+
+          <div class="preview-toolbar">
+            <div class="preview-metrics">
+              <strong id="label-total">0</strong><span>張標籤</span>
+              <span class="metric-divider" aria-hidden="true"></span>
+              <strong id="page-total">0</strong><span>頁</span>
+            </div>
+            <div class="page-navigation">
+              <button id="previous-page" class="page-button" type="button" aria-label="上一頁" disabled>‹</button>
+              <span id="page-indicator" aria-live="polite">尚無頁面</span>
+              <button id="next-page" class="page-button" type="button" aria-label="下一頁" disabled>›</button>
+            </div>
+          </div>
+
+          <p id="layout-warning" class="layout-warning" role="status" hidden></p>
+
+          <div class="paper-stage">
+            <div id="screen-page" class="paper-preview" aria-label="A4 標籤頁預覽"></div>
+          </div>
+
+          <div class="print-hint">
+            <span class="hint-mark" aria-hidden="true">i</span>
+            <p>列印時請選 A4、直式、縮放 100%、邊界無，並關閉頁首頁尾。建議先用普通紙試印。</p>
+          </div>
+        </section>
+      </div>
+
+      <footer class="page-footer">
+        <span>列印位置設定只保存在目前裝置。</span>
+        <span>上傳清單不會離開瀏覽器。</span>
+      </footer>
+    </main>
+  </div>
+
+  <div id="print-root" class="print-root" aria-hidden="true"></div>
+
+  <script src="./label-print-core.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
