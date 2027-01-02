@@ -1106,6 +1106,7 @@ module.exports = {
   createDomainAdapters,
   createGasReader,
   fetchSupabaseRows,
+  gasGroupDate,
   normalizeAttendance,
   normalizeBulletin,
   normalizeGroup,

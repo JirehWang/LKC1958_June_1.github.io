@@ -15,6 +15,18 @@ flowchart LR
 
 - **名單單一真實來源（SSOT）原則（2026-12 確認）**：所有名單（`church_members` 會友名單、`groups` 小組清單、`group_members` 小組成員、`new_family_cases` 新家人清單、`official_members` 正式會員名單）一律以 **Supabase 為主**，GAS／Google Sheets 為備份與歷史匯出層；遇差異時不得預設由 GAS 覆寫 Supabase。
 - 稽核範圍預設為最近 365 個含首尾日期；會友名單與小組現況為全量快照，主日出席、新家人、週報與小組點名依日期窗查詢。
+
+~~~mermaid
+flowchart LR
+    GroupForm[小組出席] --> Records[Supabase group_attendance_records]
+    GroupForm -. 即時備份 .-> GroupGas[GAS GroupAttendance]
+    Records -->|同一交易| Queue[group_attendance_backup_queue]
+    Queue --> Worker[GitHub Actions group-attendance-backup]
+    Worker -->|讀取最新版| Records
+    Worker -->|RAW_MODE 比對與補送| GroupGas
+    Worker -->|讀回一致才確認相同版本| Queue
+~~~
+
 - church_members、attendance_records、new_family_cases、groups、group_members、group_attendance_records、sunday_bulletins 與 sunday_bulletin_reports 依穩定識別鍵比對 MATCHED、單側存在、內容差異與識別錯誤；`groups` 兩側皆排除 `status === '隱藏'`（與 GAS `_readGroupsFromSheet()` 對齊），避免隱藏小組造成假性 `SUPABASE_ONLY`。
 - 寫入時間戳記契約（2026-12 起，既有無法回追歷史紀錄不回填）：
   - GAS `CacheManager.js` 的 `異動日期`（index 5）保留完整 ISO 8601 時間與時區（不再截斷為 `yyyy/MM/dd`）；`AttendanceDB.js` `{類別}點名紀錄`、`GroupCore.js` `小組清單`（L 欄 `異動時間`，保留 H:K `district_uuid` 等階層欄位）、`GroupAttendance.js` `_名單`／`_點名紀錄` 寫入時皆補上 `異動時間` 欄位，並隨讀取 API 回傳 `updated_at`。
