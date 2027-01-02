@@ -6,6 +6,16 @@
 
 以 tests/group-attendance-write.test.js 驗證跨日、新增、修改與 GAS 寫入結果。合併前另以正式唯讀對帳確認差異及來源讀取失敗均為零。
 
+### GAS 備份與復原
+
+瀏覽器保留原有即時備份。supabase/group_attendance_backup.sql 在主表新增、出缺席或新朋友欄位更新、刪除時，以小組與日期合併待辦，換發 revision。只排入安裝後的異動，無須在瀏覽器保存姓名，也不掃描歷史資料回填。僅伺服器角色能處理佇列。
+
+待辦三分鐘後可執行。group-attendance-backup.yml 每十五分鐘排程一次，也可在 main 手動執行。每批最多三十筆，排程可能延遲。scripts/group-attendance-backup.js 每次嘗試都重新讀取兩端，只有比對不一致才送出。刪除須有刪除標記且主表查無資料。GAS 114 在鎖內以台北日期防重複。讀回核對一致才清除該版本。
+
+一次最多三次嘗試，間隔一秒、兩秒。仍失敗時保留待辦並將下次等待從五分鐘倍增至最多六小時。若工作失敗，先看 Actions 的 deferred 數與佇列 attempts，檢查權限、來源及試算表重複日期，修正後重跑。不要手動清除未確認的待辦。年度對帳仍是獨立的唯讀檢查。
+
+驗證使用 tests/group-backup.test.js 與 tests/group-backup-queue.test.sql。後者以暫存表驗證權限、併發更新和刪除後重建，最後回滾。
+
 本專案為林口教會（LKC）各小組/團契專屬點名系統的前端 Web 應用程式，部署於 GitHub Pages。本系統提供小組長極簡的手機點名介面、小組歷史出席記錄追蹤，以及小組名單編修功能。
 
 ---

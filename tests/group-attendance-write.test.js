@@ -29,10 +29,11 @@ function applyGasBackup({action, payload}, happy = false) {
   let saved;
   const sheet = {
     appendRow(row) { saved = row; },
-    getDataRange: () => ({getValues: () => [['日期'], [new Date(input.date)]]}),
-    getRange: () => ({setValues(rows) { saved = rows[0]; }})
+    getDataRange: () => ({getValues: () => action === 'submitAttendance' ? [['日期']] : [['日期'], [new Date(input.date)]]}),
+    getRange: () => ({getValues: () => [['LK099','','']], setValues(rows) { saved = rows[0]; }})
   };
   const gas = vm.createContext({
+    SpreadsheetApp: {flush() {}},
     LockService: {getScriptLock: () => ({waitLock() {}, releaseLock() {}})},
     getGroupSheet: () => sheet, getMemberLookups: () => ({n2u:{}}),
     Utilities: {formatDate: date => new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Taipei'}).format(date)},

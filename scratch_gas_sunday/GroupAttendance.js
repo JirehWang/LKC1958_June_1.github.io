@@ -255,6 +255,16 @@ function submitAttendance(groupName, date, present, absent, newFriends) {
     const totalCount = presentUids.length + nfList.length;
 
     _ensureGroupRecordSheetSchema(rSheet);
+    // Check and append under the same script lock, including retries after a lost response.
+    date = _groupBackupDay(date);
+    const existing = _findAttendanceRowByDate(rSheet, date);
+    if (existing !== -1) {
+      const row = rSheet.getRange(existing, 2, 1, 3).getValues()[0];
+      if (_sameGroupAttendance(row, presentUids, absentUids, newFriends)) {
+        return { success: true, unchanged: true };
+      }
+      return { success: false, message: "同日已有不同點名紀錄，請改用修改紀錄。" };
+    }
     rSheet.appendRow([
       date,
       presentUids.join(", "),
@@ -264,6 +274,7 @@ function submitAttendance(groupName, date, present, absent, newFriends) {
       new Date().toISOString()
     ]);
 
+    SpreadsheetApp.flush();
     firebaseInvalidate(['getStats', 'getAllGroupsStats', 'getWeeklyReport', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex']);
     return { success: true, message: "點名成功" };
   } catch (e) {
@@ -627,6 +638,8 @@ function updateAttendanceRecord(groupName, originalDate, newDate, present, absen
     const rSheet = getGroupSheet(groupName + "_點名紀錄");
     if (!rSheet) return { success: false, message: "找不到紀錄表" };
 
+    originalDate = _groupBackupDay(originalDate);
+    newDate = _groupBackupDay(newDate);
     const targetRowIndex = _findAttendanceRowByDate(rSheet, originalDate);
     if (targetRowIndex === -1) {
       return { success: false, message: "找不到該日期的紀錄，無法修改" };
@@ -649,6 +662,12 @@ function updateAttendanceRecord(groupName, originalDate, newDate, present, absen
     const totalCount = presentUids.length + nfList.length;
 
     _ensureGroupRecordSheetSchema(rSheet);
+    if (newDate !== originalDate && _findAttendanceRowByDate(rSheet, newDate) !== -1) {
+      return { success: false, message: "目標日期已有點名紀錄。" };
+    }
+    if (newDate === originalDate && _sameGroupAttendance(
+      rSheet.getRange(targetRowIndex, 2, 1, 3).getValues()[0], presentUids, absentUids, newFriends
+    )) return { success: true, unchanged: true };
     rSheet.getRange(targetRowIndex, 1, 1, 6).setValues([[
       newDate,
       presentUids.join(", "),
@@ -658,6 +677,7 @@ function updateAttendanceRecord(groupName, originalDate, newDate, present, absen
       new Date().toISOString()
     ]]);
 
+    SpreadsheetApp.flush();
     firebaseInvalidate(['getStats', 'getAllGroupsStats', 'getWeeklyReport', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex']);
     return { success: true, message: "紀錄修改成功" };
   } catch (e) {
@@ -686,6 +706,7 @@ function deleteAttendanceRecord(groupName, originalDate) {
     const targetRowIndex = _findAttendanceRowByDate(rSheet, originalDate);
     if (targetRowIndex !== -1) {
       rSheet.deleteRow(targetRowIndex);
+      SpreadsheetApp.flush();
       firebaseInvalidate(['getStats', 'getAllGroupsStats', 'getWeeklyReport', 'memberStatus_getMembers', 'memberStatus_getProfile', 'memberStatus_getServiceIndex']);
       return { success: true, message: "紀錄刪除成功" };
     }
@@ -703,16 +724,31 @@ function deleteAttendanceRecord(groupName, originalDate) {
 }
 
 // 共用：依日期字串 (yyyy-MM-dd, GMT+8) 找列數
+function _groupBackupDay(value) {
+  const d = new Date(value);
+  if (!value || isNaN(d.getTime())) throw new Error("無效的點名日期");
+  return Utilities.formatDate(d, "GMT+8", "yyyy-MM-dd");
+}
+
+function _sameGroupAttendance(row, present, absent, friends) {
+  const list = value => String(value || '').split(/[,，、]/).map(v => v.trim()).filter(Boolean).sort();
+  return [present, absent, friends].every((v, i) => JSON.stringify(list(v)) === JSON.stringify(list(row[i])));
+}
+
 function _findAttendanceRowByDate(rSheet, dateStr) {
+  dateStr = _groupBackupDay(dateStr);
   const data = rSheet.getDataRange().getValues();
+  let found = -1;
   for (let i = 1; i < data.length; i++) {
     if (!data[i][0]) continue;
     const d = new Date(data[i][0]);
+    if (isNaN(d.getTime())) throw new Error("點名日期無法辨識，請檢查紀錄表");
     if (Utilities.formatDate(d, "GMT+8", "yyyy-MM-dd") === dateStr) {
-      return i + 1;
+      if (found !== -1) throw new Error("同日點名紀錄重複，請先人工核對");
+      found = i + 1;
     }
   }
-  return -1;
+  return found;
 }
 
 // ── 7. 幸福小組結案、刪除與雲端封存 ──────────────────────────────────────
