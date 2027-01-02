@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 test('報支表單切換類型、同步資料並啟動列印', () => {
-  const ids = ['form','prepare-pdf','pdf-actions','pdf-status','share-pdf','download-pdf','type','date','outDate','outProofDate','purpose','amount','applicant','item','unit','quantity','price','reason','reasonOther','details','proof','paste','title','outPurpose','outAmount','outApplicant','outItem','outUnit','outQuantity','outPrice','outProofAmount','outProofPurpose','outHundredMillions','outTotal','outThousands','outHundreds','outTens','outOnes','outDonation','outVendor','outReason'];
+  const ids = ['form','receipt-section','receipt-files','receipt-preview','receipt-status','paste-label','prepare-pdf','pdf-actions','pdf-status','share-pdf','download-pdf','type','date','outDate','outProofDate','purpose','amount','applicant','item','unit','quantity','price','reason','reasonOther','details','proof','paste','title','outPurpose','outAmount','outApplicant','outItem','outUnit','outQuantity','outPrice','outProofAmount','outProofPurpose','outHundredMillions','outTotal','outThousands','outHundreds','outTens','outOnes','outDonation','outVendor','outReason'];
   const nodes = Object.fromEntries(ids.map(id => [id, {value:'', textContent:'', hidden:false, events:{}, addEventListener(event, fn) { this.events[event] = fn; }}]));
   nodes.type.value = 'receipt';
   let printed = 0;
@@ -50,7 +50,7 @@ test('PDF 在本機產生為 A4，且放入填寫的欄位', async () => {
 });
 
 test('PDF 產生與分享分開，修改資料後舊檔不能分享', async () => {
-  const ids = ['form','prepare-pdf','pdf-actions','pdf-status','share-pdf','download-pdf','type','date','outDate','outProofDate','purpose','amount','applicant','item','unit','quantity','price','reason','reasonOther','details','proof','paste','title','outPurpose','outAmount','outApplicant','outItem','outUnit','outQuantity','outPrice','outProofAmount','outProofPurpose','outHundredMillions','outTotal','outThousands','outHundreds','outTens','outOnes','outDonation','outVendor','outReason'];
+  const ids = ['form','receipt-section','receipt-files','receipt-preview','receipt-status','paste-label','prepare-pdf','pdf-actions','pdf-status','share-pdf','download-pdf','type','date','outDate','outProofDate','purpose','amount','applicant','item','unit','quantity','price','reason','reasonOther','details','proof','paste','title','outPurpose','outAmount','outApplicant','outItem','outUnit','outQuantity','outPrice','outProofAmount','outProofPurpose','outHundredMillions','outTotal','outThousands','outHundreds','outTens','outOnes','outDonation','outVendor','outReason'];
   const nodes=Object.fromEntries(ids.map(id=>[id,{value:'',textContent:'',hidden:false,events:{},addEventListener(event,fn){this.events[event]=fn;}}]));
   nodes.form.reportValidity=()=>true; nodes.type.value='none'; nodes.amount.value='100'; nodes.purpose.value='購買/文具：教材';
   const calls=[]; const fileClass=require('node:buffer').File;
@@ -68,3 +68,66 @@ test('PDF 產生與分享分開，修改資料後舊檔不能分享', async () =
   assert.equal(calls[1].files[0].name,'單據報支憑證.pdf');
 });
 
+test('多頁 PDF 與圖片收據合併後保留所有原始 PDF 頁面', async () => {
+  const PDFLib=require('../apps/LKC_ExpenseForm/vendor/pdf-lib-1.17.1.min.js');
+  const fileClass=require('node:buffer').File;
+  const baseDoc=await PDFLib.PDFDocument.create(); baseDoc.addPage([595.28,841.89]);
+  const source=await PDFLib.PDFDocument.create(); source.addPage([200,300]).drawText('receipt one'); source.addPage([300,400]).drawText('receipt two');
+  const receipt=new fileClass([await source.save()],'電子收據.pdf',{type:'application/pdf'});
+  const photo=new fileClass(['image'],'照片.jpg',{type:'image/jpeg'});
+  const jpeg=Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAEAAQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD3+iiigD//2Q==','base64');
+  class FakeImage { constructor(){this.naturalWidth=2;this.naturalHeight=2;} set src(value){queueMicrotask(()=>this.onload());} }
+  const canvas={getContext(){return {fillRect(){},drawImage(){}};},toBlob(cb){cb(new Blob([jpeg],{type:'image/jpeg'}));}};
+  const sandbox={window:{PDFLib},document:{createElement(){return canvas;}},Image:FakeImage,URL:{createObjectURL(){return 'blob:test';},revokeObjectURL(){}},Blob,Uint8Array};
+  new Function('window','document','Image','URL','Blob','Uint8Array',fs.readFileSync('apps/LKC_ExpenseForm/receipt.js','utf8'))(sandbox.window,sandbox.document,sandbox.Image,sandbox.URL,Blob,Uint8Array);
+  const merged=await sandbox.window.ExpenseReceipts.merge(new Blob([await baseDoc.save()],{type:'application/pdf'}),[receipt,photo]);
+  const result=await PDFLib.PDFDocument.load(await merged.arrayBuffer());
+  assert.equal(result.getPageCount(),4);
+  assert.deepEqual(result.getPage(1).getSize(),{width:200,height:300});
+  assert.deepEqual(result.getPage(2).getSize(),{width:300,height:400});
+  assert.throws(()=>sandbox.window.ExpenseReceipts.validate([{name:'other.txt',type:'text/plain',size:1}]),/照片/);
+  assert.throws(()=>sandbox.window.ExpenseReceipts.validate([{name:'empty.pdf',type:'application/pdf',size:0}]),/為空/);
+  assert.equal(sandbox.window.ExpenseReceipts.kind({name:'INVOICE.PDF',type:''}),'pdf');
+  assert.equal(sandbox.window.ExpenseReceipts.kind({name:'SCAN.GIF',type:''}),'image');
+  assert.equal(sandbox.window.ExpenseReceipts.kind({name:'SCAN.BMP',type:''}),'image');
+  const cropSource=await PDFLib.PDFDocument.create();
+  const cropPage=cropSource.addPage([600,800]);
+  cropPage.setCropBox(100,200,300,400);
+  cropPage.drawText('cropped receipt',{x:150,y:300});
+  const cropFile=new fileClass([await cropSource.save()],'裁切發票.pdf',{type:'application/pdf'});
+  const cropMerged=await sandbox.window.ExpenseReceipts.merge(new Blob([await baseDoc.save()],{type:'application/pdf'}),[cropFile]);
+  const cropResult=await PDFLib.PDFDocument.load(await cropMerged.arrayBuffer());
+  assert.equal(cropResult.getPageCount(),2);
+  const invalidPdf=new fileClass(['not a pdf'],'損壞.pdf',{type:'application/pdf'});
+  const baseBlob=new Blob([await baseDoc.save()],{type:'application/pdf'});
+  await assert.rejects(()=>sandbox.window.ExpenseReceipts.merge(baseBlob,[invalidPdf]),/無法開啟/);
+});
+
+test('選取收據後列印提示先產生包含附件的 PDF', async () => {
+  const ids=['form','receipt-section','receipt-files','receipt-list','receipt-status','receipt-preview','paste-label','prepare-pdf','pdf-actions','pdf-status','share-pdf','download-pdf','type','date','outDate','outProofDate','purpose','amount','applicant','item','unit','quantity','price','reason','reasonOther','details','proof','paste','title','outPurpose','outAmount','outApplicant','outItem','outUnit','outQuantity','outPrice','outProofAmount','outProofPurpose','outHundredMillions','outTotal','outThousands','outHundreds','outTens','outOnes','outDonation','outVendor','outReason'];
+  function element(){return {value:'',textContent:'',hidden:false,events:{},classList:{toggle(){}},addEventListener(event,fn){this.events[event]=fn;},replaceChildren(){},append(){},removeAttribute(){},setAttribute(){}};}
+  const nodes=Object.fromEntries(ids.map(id=>[id,element()])); nodes.type.value='receipt'; nodes.form.reportValidity=()=>true;
+  const file={name:'電子收據.pdf',type:'application/pdf',size:100}; let printed=0,merged=0,stopped=0;
+  const sandbox={document:{getElementById:id=>nodes[id],createElement:element},window:{print(){printed++;},ExpenseReceipts:{kind:f=>f.name.endsWith('.pdf')?'pdf':'image',validate(files){if(files.some(f=>f.name.endsWith('.txt')))throw new Error('請選擇照片、圖片或 PDF 檔案。');},merge:async(blob,files)=>{merged=files.length;return blob;}},ExpensePDF:{create:async()=>new Blob(['pdf'],{type:'application/pdf'})}},URL:{createObjectURL(){return 'blob:test';},revokeObjectURL(){}},File:require('node:buffer').File,Blob};
+  vm.runInNewContext(fs.readFileSync('apps/LKC_ExpenseForm/app.js','utf8'),sandbox);
+  nodes['receipt-files'].events.change({target:{files:[file],value:'x'},stopPropagation(){stopped++;}});
+  assert.equal(stopped,1);
+  assert.match(nodes['receipt-status'].textContent,/已選取 1/);
+  nodes.form.events.submit({preventDefault(){}}); assert.equal(printed,0); assert.match(nodes['pdf-status'].textContent,/先產生 PDF/);
+  await nodes['prepare-pdf'].events.click(); assert.equal(merged,1); assert.equal(nodes['pdf-actions'].hidden,false);
+  nodes['receipt-files'].events.change({target:{files:[{name:'bad.txt',type:'text/plain',size:10}],value:'y'},stopPropagation(){stopped++;}});
+  assert.equal(stopped,2);
+  assert.equal(nodes['pdf-actions'].hidden,false);
+  assert.match(nodes['receipt-status'].textContent,/照片/);
+  nodes['receipt-files'].events.change({target:{files:[{name:'photo.heic',type:'image/heic',size:50}],value:'z'},stopPropagation(){stopped++;}});
+  assert.equal(nodes['paste-label'].textContent,'PDF 電子發票／收據將放入此處並附於後頁');
+  const imgNodes=Object.fromEntries(ids.map(id=>[id,element()])); imgNodes.type.value='receipt'; imgNodes.form.reportValidity=()=>true;
+  const imgSandbox={document:{getElementById:id=>imgNodes[id],createElement:element},window:{print(){},ExpenseReceipts:{kind:()=> 'image',validate(){},merge:async b=>b},ExpensePDF:{create:async()=>new Blob(['pdf'],{type:'application/pdf'})}},URL:{createObjectURL(){return 'blob:img';},revokeObjectURL(){}},File:require('node:buffer').File,Blob};
+  vm.runInNewContext(fs.readFileSync('apps/LKC_ExpenseForm/app.js','utf8'),imgSandbox);
+  imgNodes['receipt-files'].events.change({target:{files:[{name:'photo.heic',type:'image/heic',size:50}],value:'z'},stopPropagation(){}});
+  imgNodes['receipt-preview'].events.error();
+  assert.equal(imgNodes['receipt-preview'].hidden,true);
+  assert.match(imgNodes['paste-label'].textContent,/無法預覽/);
+  nodes.type.value='none'; nodes.form.events.change(); assert.equal(nodes['receipt-section'].hidden,true);
+  nodes.form.events.submit({preventDefault(){}}); assert.equal(printed,1);
+});

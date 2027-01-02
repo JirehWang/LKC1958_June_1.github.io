@@ -8,6 +8,31 @@
     return `${title}${safe ? '－' + safe : ''}.pdf`;
   }
   let pdfFile = null, revision = 0;
+  let receipts = [], previewUrl = '';
+  function renderReceipts() {
+    const list=byId('receipt-list'); list.replaceChildren();
+    receipts.forEach((file,index)=>{
+      const row=document.createElement('li'), name=document.createElement('span'), remove=document.createElement('button');
+      name.textContent=file.name; remove.type='button'; remove.textContent='移除'; remove.setAttribute('aria-label',`移除 ${file.name}`);
+      remove.addEventListener('click',()=>{receipts.splice(index,1); invalidatePdf(); renderReceipts();});
+      row.append(name,remove); list.append(row);
+    });
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl=''; const preview=byId('receipt-preview');
+    if (receipts.length && window.ExpenseReceipts.kind(receipts[0])==='image') {
+      previewUrl=URL.createObjectURL(receipts[0]); preview.src=previewUrl; preview.hidden=false;
+    } else { preview.removeAttribute('src'); preview.hidden=true; }
+    byId('paste').classList.toggle('has-receipt',receipts.length>0);
+    byId('paste-label').textContent=receipts.length ? (previewUrl ? '第一張電子發票／收據預覽' : 'PDF 電子發票／收據將放入此處並附於後頁') : '憑證黏貼處';
+    byId('receipt-status').textContent=receipts.length ? `已選取 ${receipts.length} 個檔案；產生 PDF 後請檢查每頁。` : '';
+  }
+  byId('receipt-preview').addEventListener('error', () => {
+    if (!previewUrl) return;
+    const preview=byId('receipt-preview');
+    preview.hidden=true;
+    byId('paste-label').textContent='無法預覽此圖片，請改用 JPG 或 PNG';
+    if (receipts.length) byId('receipt-status').textContent=`無法預覽「${receipts[0].name}」，請確認是否為 JPG 或 PNG。`;
+  });
   function invalidatePdf() {
     revision++;
     pdfFile = null;
@@ -44,6 +69,7 @@
   function update() {
     const noReceipt = value('type') === 'none';
     byId('details').hidden = !noReceipt;
+    byId('receipt-section').hidden = noReceipt;
     byId('proof').hidden = !noReceipt;
     byId('paste').hidden = noReceipt;
     byId('title').textContent = noReceipt ? '收據報支單' : '單據報支憑證';
@@ -63,15 +89,27 @@
   }
   form.addEventListener('input', () => { invalidatePdf(); update(); });
   form.addEventListener('change', () => { invalidatePdf(); update(); });
-  form.addEventListener('submit', event => { event.preventDefault(); update(); window.print(); });
+  form.addEventListener('submit', event => {
+    event.preventDefault(); update();
+    if (value('type') !== 'none' && receipts.length) { byId('pdf-status').textContent='已附加電子發票／收據，請先產生 PDF，再開啟 PDF 列印，才能包含全部附件。'; return; }
+    window.print();
+  });
+  byId('receipt-files').addEventListener('change', event => {
+    if (event.stopPropagation) event.stopPropagation();
+    const added=Array.from(event.target.files || []); event.target.value='';
+    try { window.ExpenseReceipts.validate([...receipts,...added]); receipts.push(...added); invalidatePdf(); renderReceipts(); }
+    catch (error) { byId('receipt-status').textContent=error.message || '無法加入檔案。'; }
+  });
   byId('prepare-pdf').addEventListener('click', async () => {
     if (!form.reportValidity()) return;
-    update(); const current = revision; const button = byId('prepare-pdf');
+    update(); const current = revision; const selectedReceipts = [...receipts]; const button = byId('prepare-pdf');
     button.disabled = true; byId('pdf-status').textContent = '正在產生 PDF…';
     try {
       const out = id => byId(id).textContent;
       const data = {noReceipt:value('type') === 'none', date:out('outDate'), purpose:value('purpose'), amount:out('outAmount'), applicant:value('applicant'), item:value('item'), unit:value('unit'), quantity:value('quantity'), price:value('price'), donation:out('outDonation'), vendor:out('outVendor'), other:value('reason') === '其他' ? value('reasonOther') : '', total:`${out('outHundredMillions')} ${out('outTotal')} 萬　${out('outThousands')} 仟　${out('outHundreds')} 佰　${out('outTens')} 拾　${out('outOnes')} 元整`};
-      const blob = await window.ExpensePDF.create(data);
+      let blob = await window.ExpensePDF.create(data);
+      if (current !== revision) return;
+      if (!data.noReceipt && selectedReceipts.length) blob = await window.ExpenseReceipts.merge(blob, selectedReceipts);
       if (current !== revision) return;
       pdfFile = new File([blob], pdfName(data.noReceipt, data.purpose), {type:'application/pdf'});
       byId('pdf-actions').hidden = false;
@@ -95,4 +133,3 @@
   });
   update();
 })();
-
