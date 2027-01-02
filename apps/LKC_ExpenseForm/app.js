@@ -8,8 +8,54 @@
     return `${title}${safe ? '－' + safe : ''}.pdf`;
   }
   let pdfFile = null, revision = 0;
-  let receipts = [], previewUrl = '';
+  let receipts = [], previewUrl = '', previewSeq = 0, firstFileRef = null;
+  const placement = { scale: 1, x: 0, y: 0 };
+  let dragState = null;
+  function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+  function applyPlacement() {
+    const scaleInput = byId('receipt-scale');
+    const scaleLabel = byId('receipt-scale-label');
+    if (scaleInput) scaleInput.value = String(placement.scale);
+    if (scaleLabel) scaleLabel.textContent = `${Math.round(placement.scale * 100)}%`;
+    const stage = byId('paste-stage');
+    if (!stage) return;
+    const rect = typeof stage.getBoundingClientRect === 'function' ? stage.getBoundingClientRect() : { width: 0, height: 0 };
+    const tx = rect.width ? placement.x * rect.width : 0;
+    const ty = rect.height ? placement.y * rect.height : 0;
+    const transform = `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(${placement.scale})`;
+    const img = byId('receipt-preview');
+    const pdfCanvas = byId('receipt-pdf-preview');
+    if (img && img.style) img.style.transform = transform;
+    if (pdfCanvas && pdfCanvas.style) pdfCanvas.style.transform = transform;
+  }
+  function resetPlacement(shouldInvalidate) {
+    placement.scale = 1;
+    placement.x = 0;
+    placement.y = 0;
+    applyPlacement();
+    if (shouldInvalidate) invalidatePdf();
+  }
+  function setScale(nextScale) {
+    const rounded = Math.round(clamp(Number(nextScale) || 1, 0.5, 3) * 100) / 100;
+    if (rounded === placement.scale) return;
+    placement.scale = rounded;
+    invalidatePdf();
+    applyPlacement();
+  }
+  function clearPdfPreview() {
+    const pdfCanvas = byId('receipt-pdf-preview');
+    if (!pdfCanvas) return;
+    pdfCanvas.hidden = true;
+    pdfCanvas.width = 0;
+    pdfCanvas.height = 0;
+  }
   function renderReceipts() {
+    const seq = ++previewSeq;
+    const currentFirst = receipts.length ? receipts[0] : null;
+    if (currentFirst !== firstFileRef) {
+      firstFileRef = currentFirst;
+      resetPlacement(false);
+    }
     const list=byId('receipt-list'); list.replaceChildren();
     receipts.forEach((file,index)=>{
       const row=document.createElement('li'), name=document.createElement('span'), remove=document.createElement('button');
@@ -19,20 +65,104 @@
     });
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl=''; const preview=byId('receipt-preview');
-    if (receipts.length && window.ExpenseReceipts.kind(receipts[0])==='image') {
+    const stage=byId('paste-stage');
+    const adjust=byId('receipt-adjust');
+    clearPdfPreview();
+    const extraCount = Math.max(0, receipts.length - 1);
+    const extraText = extraCount ? `；另有 ${extraCount} 個附件將於產生 PDF 後附於後頁` : '';
+    const firstKind = receipts.length ? window.ExpenseReceipts.kind(receipts[0]) : '';
+    if (adjust) adjust.hidden = !firstKind;
+    if (stage) stage.hidden = !firstKind;
+    if (firstKind === 'image') {
       previewUrl=URL.createObjectURL(receipts[0]); preview.src=previewUrl; preview.hidden=false;
-    } else { preview.removeAttribute('src'); preview.hidden=true; }
+      byId('paste-label').textContent=`第一張電子發票／收據預覽${extraText}`;
+      applyPlacement();
+    } else {
+      preview.removeAttribute('src'); preview.hidden=true;
+      if (firstKind === 'pdf') {
+        const pdfCanvas = byId('receipt-pdf-preview');
+        byId('paste-label').textContent = 'PDF 電子發票／收據將放入此處並附於後頁';
+        if (pdfCanvas && typeof window.ExpenseReceipts.renderFirstPagePreview === 'function') {
+          byId('paste-label').textContent = '正在載入 PDF 預覽…';
+          window.ExpenseReceipts.renderFirstPagePreview(receipts[0], pdfCanvas).then(info => {
+            if (seq !== previewSeq) return;
+            pdfCanvas.hidden = false;
+            const total = info && info.pageCount ? info.pageCount : 1;
+            const pageLabel = total > 1 ? `第 1 / ${total} 頁，產生 PDF 後將附全部原頁` : '產生 PDF 後將附原頁';
+            byId('paste-label').textContent = `PDF 電子發票／收據預覽（${pageLabel}${extraText}）`;
+            applyPlacement();
+          }).catch(() => {
+            if (seq !== previewSeq) return;
+            clearPdfPreview();
+            if (stage) stage.hidden = true;
+            if (adjust) adjust.hidden = true;
+            byId('paste-label').textContent = 'PDF 已加入，暫時無法於此預覽（產生 PDF 後仍會嘗試合併）';
+          });
+        } else {
+          if (stage) stage.hidden = true;
+          if (adjust) adjust.hidden = true;
+        }
+      } else {
+        byId('paste-label').textContent='憑證黏貼處';
+      }
+    }
     byId('paste').classList.toggle('has-receipt',receipts.length>0);
-    byId('paste-label').textContent=receipts.length ? (previewUrl ? '第一張電子發票／收據預覽' : 'PDF 電子發票／收據將放入此處並附於後頁') : '憑證黏貼處';
     byId('receipt-status').textContent=receipts.length ? `已選取 ${receipts.length} 個檔案；產生 PDF 後請檢查每頁。` : '';
   }
   byId('receipt-preview').addEventListener('error', () => {
     if (!previewUrl) return;
     const preview=byId('receipt-preview');
     preview.hidden=true;
+    const stage=byId('paste-stage'); if (stage) stage.hidden=true;
+    const adjust=byId('receipt-adjust'); if (adjust) adjust.hidden=true;
     byId('paste-label').textContent='無法預覽此圖片，請改用 JPG 或 PNG';
     if (receipts.length) byId('receipt-status').textContent=`無法預覽「${receipts[0].name}」，請確認是否為 JPG 或 PNG。`;
   });
+  const scaleInput = byId('receipt-scale');
+  if (scaleInput) {
+    scaleInput.addEventListener('input', event => { if (event.stopPropagation) event.stopPropagation(); setScale(scaleInput.value); });
+    scaleInput.addEventListener('change', event => { if (event.stopPropagation) event.stopPropagation(); setScale(scaleInput.value); });
+  }
+  const zoomInBtn = byId('receipt-zoom-in');
+  if (zoomInBtn) zoomInBtn.addEventListener('click', () => setScale(placement.scale + 0.1));
+  const zoomOutBtn = byId('receipt-zoom-out');
+  if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => setScale(placement.scale - 0.1));
+  const resetBtn = byId('receipt-reset');
+  if (resetBtn) resetBtn.addEventListener('click', () => resetPlacement(true));
+  const pasteStage = byId('paste-stage');
+  if (pasteStage) {
+    pasteStage.addEventListener('pointerdown', event => {
+      if (!receipts.length || event.button > 0) return;
+      const rect = typeof pasteStage.getBoundingClientRect === 'function' ? pasteStage.getBoundingClientRect() : null;
+      if (!rect || !rect.width || !rect.height) return;
+      dragState = { id: event.pointerId, startX: event.clientX, startY: event.clientY, origX: placement.x, origY: placement.y, rect, moved: false };
+      if (pasteStage.classList) pasteStage.classList.add('dragging');
+      if (pasteStage.setPointerCapture) pasteStage.setPointerCapture(event.pointerId);
+      if (event.preventDefault) event.preventDefault();
+    });
+    pasteStage.addEventListener('pointermove', event => {
+      if (!dragState || event.pointerId !== dragState.id) return;
+      const dx = (event.clientX - dragState.startX) / dragState.rect.width;
+      const dy = (event.clientY - dragState.startY) / dragState.rect.height;
+      if (Math.abs(dx) > 0.001 || Math.abs(dy) > 0.001) dragState.moved = true;
+      placement.x = clamp(dragState.origX + dx, -1.5, 1.5);
+      placement.y = clamp(dragState.origY + dy, -1.5, 1.5);
+      applyPlacement();
+    });
+    const endDrag = event => {
+      if (!dragState || event.pointerId !== dragState.id) return;
+      const moved = dragState.moved;
+      dragState = null;
+      if (pasteStage.classList) pasteStage.classList.remove('dragging');
+      if (pasteStage.releasePointerCapture) { try { pasteStage.releasePointerCapture(event.pointerId); } catch (_) {} }
+      if (moved) invalidatePdf();
+    };
+    pasteStage.addEventListener('pointerup', endDrag);
+    pasteStage.addEventListener('pointercancel', endDrag);
+  }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', applyPlacement);
+  }
   function invalidatePdf() {
     revision++;
     pdfFile = null;
@@ -109,7 +239,10 @@
       const data = {noReceipt:value('type') === 'none', date:out('outDate'), purpose:value('purpose'), amount:out('outAmount'), applicant:value('applicant'), item:value('item'), unit:value('unit'), quantity:value('quantity'), price:value('price'), donation:out('outDonation'), vendor:out('outVendor'), other:value('reason') === '其他' ? value('reasonOther') : '', total:`${out('outHundredMillions')} ${out('outTotal')} 萬　${out('outThousands')} 仟　${out('outHundreds')} 佰　${out('outTens')} 拾　${out('outOnes')} 元整`};
       let blob = await window.ExpensePDF.create(data);
       if (current !== revision) return;
-      if (!data.noReceipt && selectedReceipts.length) blob = await window.ExpenseReceipts.merge(blob, selectedReceipts);
+      if (!data.noReceipt && selectedReceipts.length) {
+        const mergeOpts = { firstPlacement: { scale: placement.scale, x: placement.x, y: placement.y } };
+        blob = await window.ExpenseReceipts.merge(blob, selectedReceipts, mergeOpts);
+      }
       if (current !== revision) return;
       pdfFile = new File([blob], pdfName(data.noReceipt, data.purpose), {type:'application/pdf'});
       byId('pdf-actions').hidden = false;

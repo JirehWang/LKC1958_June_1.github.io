@@ -131,3 +131,106 @@ test('選取收據後列印提示先產生包含附件的 PDF', async () => {
   nodes.type.value='none'; nodes.form.events.change(); assert.equal(nodes['receipt-section'].hidden,true);
   nodes.form.events.submit({preventDefault(){}}); assert.equal(printed,1);
 });
+
+test('PDF 第一頁可透過 PDF.js 即時預覽，失敗時降級提示且不影響合併', async () => {
+  const docCalls = { destroyed: 0, getDocumentArg: null, rendered: 0 };
+  const fakeCanvas = {
+    width: 0,
+    height: 0,
+    hidden: true,
+    getContext() { return { fillRect() {} }; },
+  };
+  const fakePdfjs = {
+    GlobalWorkerOptions: { workerSrc: '' },
+    getDocument(arg) {
+      docCalls.getDocumentArg = arg;
+      return {
+        promise: Promise.resolve({
+          numPages: 3,
+          async getPage(num) {
+            assert.equal(num, 1);
+            return {
+              getViewport({ scale }) { return { width: 595 * scale, height: 842 * scale }; },
+              render() { docCalls.rendered++; return { promise: Promise.resolve() }; },
+            };
+          },
+          async destroy() { docCalls.destroyed++; },
+        }),
+      };
+    },
+  };
+  const sandbox = { window: { pdfjsLib: fakePdfjs }, document: { createElement() {}, head: { appendChild() {} } }, Image: class {}, URL: { createObjectURL(){}, revokeObjectURL(){} }, Blob, Uint8Array };
+  new Function('window','document','Image','URL','Blob','Uint8Array', fs.readFileSync('apps/LKC_ExpenseForm/receipt.js','utf8'))(sandbox.window, sandbox.document, sandbox.Image, sandbox.URL, Blob, Uint8Array);
+  const fileClass = require('node:buffer').File;
+  const pdfFile = new fileClass(['%PDF-1.4'], '電子發票.pdf', { type: 'application/pdf' });
+  const info = await sandbox.window.ExpenseReceipts.renderFirstPagePreview(pdfFile, fakeCanvas);
+  assert.equal(info.pageCount, 3);
+  assert.equal(docCalls.rendered, 1);
+  assert.equal(docCalls.destroyed, 1);
+  assert.equal(docCalls.getDocumentArg.cMapPacked, true);
+  assert.match(docCalls.getDocumentArg.cMapUrl, /jsdelivr\.net\/npm\/pdfjs-dist@3\.11\.174\/cmaps\/$/);
+  assert.ok(fakeCanvas.width > 0 && fakeCanvas.height > 0);
+
+  const ids=['form','receipt-section','receipt-files','receipt-list','receipt-status','receipt-preview','receipt-pdf-preview','paste-label','prepare-pdf','pdf-actions','pdf-status','share-pdf','download-pdf','type','date','outDate','outProofDate','purpose','amount','applicant','item','unit','quantity','price','reason','reasonOther','details','proof','paste','title','outPurpose','outAmount','outApplicant','outItem','outUnit','outQuantity','outPrice','outProofAmount','outProofPurpose','outHundredMillions','outTotal','outThousands','outHundreds','outTens','outOnes','outDonation','outVendor','outReason'];
+  function element(){return {value:'',textContent:'',hidden:false,width:0,height:0,events:{},classList:{toggle(){}},addEventListener(event,fn){this.events[event]=fn;},replaceChildren(){},append(){},removeAttribute(){},setAttribute(){}};}
+  const nodes=Object.fromEntries(ids.map(id=>[id,element()])); nodes.type.value='receipt'; nodes.form.reportValidity=()=>true;
+  const appSandbox={document:{getElementById:id=>nodes[id],createElement:element},window:{print(){},ExpenseReceipts:{kind:()=> 'pdf',validate(){},merge:async b=>b,renderFirstPagePreview:async()=>({pageCount:2})},ExpensePDF:{create:async()=>new Blob(['pdf'],{type:'application/pdf'})}},URL:{createObjectURL(){return 'blob:test';},revokeObjectURL(){}},File:fileClass,Blob};
+  vm.runInNewContext(fs.readFileSync('apps/LKC_ExpenseForm/app.js','utf8'),appSandbox);
+  nodes['receipt-files'].events.change({target:{files:[pdfFile],value:'a'},stopPropagation(){}});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(nodes['receipt-pdf-preview'].hidden,false);
+  assert.match(nodes['paste-label'].textContent,/第 1 \/ 2 頁/);
+
+  const failNodes=Object.fromEntries(ids.map(id=>[id,element()])); failNodes.type.value='receipt'; failNodes.form.reportValidity=()=>true;
+  const failSandbox={document:{getElementById:id=>failNodes[id],createElement:element},window:{print(){},ExpenseReceipts:{kind:()=> 'pdf',validate(){},merge:async b=>b,renderFirstPagePreview:async()=>{throw new Error('offline');}},ExpensePDF:{create:async()=>new Blob(['pdf'],{type:'application/pdf'})}},URL:{createObjectURL(){return 'blob:test';},revokeObjectURL(){}},File:fileClass,Blob};
+  vm.runInNewContext(fs.readFileSync('apps/LKC_ExpenseForm/app.js','utf8'),failSandbox);
+  failNodes['receipt-files'].events.change({target:{files:[pdfFile],value:'a'},stopPropagation(){}});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(failNodes['receipt-pdf-preview'].hidden,true);
+  assert.match(failNodes['paste-label'].textContent,/暫時無法於此預覽/);
+});
+
+test('首張憑證可拖曳移動與縮放，並同步套用至合併 PDF 裁切框', async () => {
+  const PDFLib=require('../apps/LKC_ExpenseForm/vendor/pdf-lib-1.17.1.min.js');
+  const fileClass=require('node:buffer').File;
+  const rSandbox={window:{PDFLib},document:{createElement(){}},Image:class{},URL:{createObjectURL(){},revokeObjectURL(){}},Blob,Uint8Array};
+  new Function('window','document','Image','URL','Blob','Uint8Array',fs.readFileSync('apps/LKC_ExpenseForm/receipt.js','utf8'))(rSandbox.window,rSandbox.document,rSandbox.Image,rSandbox.URL,Blob,Uint8Array);
+  const {fit,normalizePlacement,merge}=rSandbox.window.ExpenseReceipts;
+  assert.deepEqual(normalizePlacement({scale:9,x:-5,y:5}),{scale:3,x:-1.5,y:1.5});
+  const baseFrame=fit(200,200,{x:90,y:45,width:415,height:570},{scale:1,x:0,y:0});
+  const zoomed=fit(200,200,{x:90,y:45,width:415,height:570},{scale:2,x:0.1,y:-0.2});
+  assert.equal(zoomed.width,baseFrame.width*2);
+  assert.ok(zoomed.x+zoomed.width/2>baseFrame.x+baseFrame.width/2);
+  assert.ok(zoomed.y+zoomed.height/2>baseFrame.y+baseFrame.height/2); // CSS negative y (up) maps to higher PDF y
+
+  const baseDoc=await PDFLib.PDFDocument.create(); baseDoc.addPage([595.28,841.89]);
+  const srcDoc=await PDFLib.PDFDocument.create(); srcDoc.addPage([300,400]).drawText('ZOOM TARGET',{x:100,y:200});
+  const pdfFile=new fileClass([await srcDoc.save()],'invoice.pdf',{type:'application/pdf'});
+  const merged=await merge(new Blob([await baseDoc.save()],{type:'application/pdf'}),[pdfFile],{firstPlacement:{scale:2,x:0.1,y:-0.1}});
+  const outDoc=await PDFLib.PDFDocument.load(await merged.arrayBuffer());
+  assert.equal(outDoc.getPageCount(),2);
+
+  const ids=['form','receipt-section','receipt-files','receipt-list','receipt-status','receipt-adjust','receipt-scale','receipt-scale-label','receipt-zoom-in','receipt-zoom-out','receipt-reset','paste-stage','receipt-preview','receipt-pdf-preview','paste-label','prepare-pdf','pdf-actions','pdf-status','share-pdf','download-pdf','type','date','outDate','outProofDate','purpose','amount','applicant','item','unit','quantity','price','reason','reasonOther','details','proof','paste','title','outPurpose','outAmount','outApplicant','outItem','outUnit','outQuantity','outPrice','outProofAmount','outProofPurpose','outHundredMillions','outTotal','outThousands','outHundreds','outTens','outOnes','outDonation','outVendor','outReason'];
+  function element(){return {value:'',textContent:'',hidden:false,width:0,height:0,style:{},events:{},classList:{toggle(){},add(){},remove(){}},getBoundingClientRect(){return {width:415,height:570};},setPointerCapture(){},releasePointerCapture(){},addEventListener(event,fn){this.events[event]=fn;},replaceChildren(){},append(){},removeAttribute(){},setAttribute(){}};}
+  const nodes=Object.fromEntries(ids.map(id=>[id,element()])); nodes.type.value='receipt'; nodes.form.reportValidity=()=>true;
+  let capturedOpts=null;
+  const appSandbox={document:{getElementById:id=>nodes[id],createElement:element},window:{print(){},addEventListener(){},ExpenseReceipts:{kind:()=> 'pdf',validate(){},renderFirstPagePreview:async()=>({pageCount:1}),merge:async(b,f,opts)=>{capturedOpts=opts;return b;}},ExpensePDF:{create:async()=>new Blob(['pdf'],{type:'application/pdf'})}},URL:{createObjectURL(){return 'blob:t';},revokeObjectURL(){}},File:fileClass,Blob};
+  vm.runInNewContext(fs.readFileSync('apps/LKC_ExpenseForm/app.js','utf8'),appSandbox);
+  nodes['receipt-files'].events.change({target:{files:[pdfFile],value:'a'},stopPropagation(){}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(nodes['receipt-adjust'].hidden,false);
+  nodes['receipt-zoom-in'].events.click();
+  nodes['receipt-zoom-in'].events.click();
+  assert.equal(nodes['receipt-scale-label'].textContent,'120%');
+  nodes['paste-stage'].events.pointerdown({pointerId:1,button:0,clientX:100,clientY:100,preventDefault(){}});
+  nodes['paste-stage'].events.pointermove({pointerId:1,clientX:141.5,clientY:43});
+  nodes['paste-stage'].events.pointerup({pointerId:1});
+  await nodes['prepare-pdf'].events.click();
+  assert.equal(capturedOpts.firstPlacement.scale,1.2);
+  assert.ok(Math.abs(capturedOpts.firstPlacement.x-0.1)<1e-6);
+  assert.ok(Math.abs(capturedOpts.firstPlacement.y+0.1)<1e-6);
+  assert.equal(nodes['pdf-actions'].hidden,false);
+  nodes['receipt-reset'].events.click();
+  assert.equal(nodes['receipt-scale-label'].textContent,'100%');
+  assert.equal(nodes['pdf-actions'].hidden,true);
+});
