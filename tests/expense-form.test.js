@@ -52,7 +52,7 @@ test('PDF 在本機產生為 A4，且放入填寫的欄位', async () => {
 test('PDF 產生與分享分開，修改資料後舊檔不能分享', async () => {
   const ids = ['form','prepare-pdf','pdf-actions','pdf-status','share-pdf','download-pdf','type','date','outDate','outProofDate','purpose','amount','applicant','item','unit','quantity','price','reason','reasonOther','details','proof','paste','title','outPurpose','outAmount','outApplicant','outItem','outUnit','outQuantity','outPrice','outProofAmount','outProofPurpose','outHundredMillions','outTotal','outThousands','outHundreds','outTens','outOnes','outDonation','outVendor','outReason'];
   const nodes=Object.fromEntries(ids.map(id=>[id,{value:'',textContent:'',hidden:false,events:{},addEventListener(event,fn){this.events[event]=fn;}}]));
-  nodes.form.reportValidity=()=>true; nodes.type.value='none'; nodes.amount.value='100';
+  nodes.form.reportValidity=()=>true; nodes.type.value='none'; nodes.amount.value='100'; nodes.purpose.value='購買/文具：教材';
   const calls=[]; const fileClass=require('node:buffer').File;
   const sandbox={document:{getElementById:id=>nodes[id]},window:{ExpensePDF:{create:async()=>new Blob(['pdf'],{type:'application/pdf'})}},navigator:{canShare:()=>true,share:async data=>calls.push(data)},File:fileClass,Blob};
   vm.runInNewContext(fs.readFileSync('apps/LKC_ExpenseForm/app.js','utf8'),sandbox);
@@ -60,7 +60,11 @@ test('PDF 產生與分享分開，修改資料後舊檔不能分享', async () =
   assert.equal(nodes['pdf-actions'].hidden,false); assert.equal(calls.length,0);
   await nodes['share-pdf'].events.click(); assert.equal(calls.length,1);
   assert.equal(calls[0].files[0].type,'application/pdf');
+  assert.equal(calls[0].files[0].name,'收據報支單－購買 文具：教材.pdf');
   nodes.form.events.input(); assert.equal(nodes['pdf-actions'].hidden,true);
   await nodes['share-pdf'].events.click(); assert.equal(calls.length,1);
+  nodes.type.value='receipt'; nodes.purpose.value='///';
+  await nodes['prepare-pdf'].events.click(); await nodes['share-pdf'].events.click();
+  assert.equal(calls[1].files[0].name,'單據報支憑證.pdf');
 });
 
