@@ -25,7 +25,8 @@ window.onload = async () => {
         showLoading("🚀 正在啟動安全通道...");
         await ensureAPIReady();
         document.getElementById('displayGroupName').innerText = groupName || '未知名組別';
-        document.getElementById('attendanceDate').valueAsDate = new Date();
+        document.getElementById('attendanceDate').value =
+            window.GroupSupabaseService.attendanceDate(new Date().toISOString());
         await checkGroupStatus();
     } catch (e) {
         console.error(e);
@@ -232,10 +233,9 @@ async function loadGroupProgress() {
             const splitRegex = /[^\u4e00-\u9fa5a-zA-Z0-9\s]+/;
 
             tbody.innerHTML = recentRecordsData.map((row, index) => {
-                const dateObj = new Date(row[0]);
-                const dateStr = `${dateObj.getMonth() + 1}/${dateObj.getDate()}`;
-
-                const fullDateStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+                const fullDateStr = window.GroupSupabaseService.attendanceDate(row[0]);
+                if (!fullDateStr) throw new Error('歷史點名日期無效');
+                const dateStr = fullDateStr.slice(5).split('-').map(Number).join('/');
                 row.fullDateStr = fullDateStr;
 
                 const presentRaw = row[1] ? row[1].toString().split(splitRegex).map(s=>s.trim()).filter(n=>n) : [];
@@ -272,9 +272,12 @@ function openEditAttendanceModal(index) {
     const row = recentRecordsData[index];
     const originalDate = row.fullDateStr;
     const splitRegex = /[^\u4e00-\u9fa5a-zA-Z0-9\s]+/; 
-    const presentUidArr = row[1] ? row[1].toString().split(splitRegex).map(s=>s.trim()).filter(n=>n) : [];
+    // GAS and the Supabase adapter serialize rosters with list delimiters.
+    // Keep punctuation within a BEST name intact when editing history.
+    const roster = raw => String(raw || '').split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+    const presentUidArr = roster(row[1]);
     const presentUidSet = new Set(presentUidArr.map(s => s.toUpperCase()));
-    const absentUidArr = row[2] ? row[2].toString().split(splitRegex).map(s=>s.trim()).filter(n=>n) : [];
+    const absentUidArr = roster(row[2]);
     const historicalIds = [...new Map([...presentUidArr, ...absentUidArr].map(s => [s.toUpperCase(), s])).values()];
     const currentById = new Map(currentMembers.map(m => [String(m.uid || m.name || '').trim().toUpperCase(), m]));
     const newFriendsArr = row[3] ? row[3].toString().split(splitRegex).map(s=>s.trim()).filter(n=>n) : [];
@@ -318,7 +321,7 @@ async function submitAttendanceEdit() {
     const newDate = document.getElementById('editAttendanceDate').value;
     const newFriends = getNewFriendsForSubmit('edit');
 
-    // 都送 UID（cb.value 已是 UID）；篩掉空字串
+    // 保留歷史識別值，由寫入服務統一解析姓名與 UID。
     const present = Array.from(document.querySelectorAll('.edit-attendance-check:checked')).map(cb => cb.value).filter(v => v);
     const absent = Array.from(document.querySelectorAll('.edit-attendance-check:not(:checked)')).map(cb => cb.value).filter(v => v);
 
@@ -1015,7 +1018,7 @@ async function saveUpdatedList() {
 
 async function submitAttendance() {
     const date = document.getElementById('attendanceDate').value;
-    // 送 UID 列表（cb.value 已是 UID）；篩掉空字串避免主日尚未綁定 UID 的會友造成髒資料
+    // 無 UID 的成員送姓名，由寫入服務核對後再寫入兩端。
     // 額外臨時加入的主日會友：勾選會進入 present；未勾選則不列入本組 absent
     const present = Array.from(document.querySelectorAll('.attendance-check:checked')).map(cb => cb.value).filter(v => v);
     const absent = Array.from(document.querySelectorAll('.attendance-check:not(.extra-attendance-check):not(:checked)')).map(cb => cb.value).filter(v => v);

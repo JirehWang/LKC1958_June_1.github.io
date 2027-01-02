@@ -186,7 +186,62 @@
     }, 50);
   }
 
+  // Preserve calendar dates. Convert only instants with an explicit time zone.
+  function attendanceDate(value) {
+    const raw = String(value || '').trim();
+    const day = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(.*)$/.exec(raw);
+    if (!day) return '';
+    const date = [day[1], day[2].padStart(2, '0'), day[3].padStart(2, '0')].join('-');
+    const midnight = new Date(date + 'T00:00:00Z');
+    if (!Number.isFinite(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== date) return '';
+    if (!day[4]) return date;
+    if (!/^T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/i.test(day[4])) return '';
+    const instant = new Date(date + day[4]);
+    if (!Number.isFinite(instant.getTime())) return '';
+    return new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(instant);
+  }
+
+  async function attendanceRoster(sb, groupName, present, absent) {
+    const uid = /^LK\d+$/i;
+    const clean = item => String(item ?? '').trim();
+    const names = [...new Set([...present, ...absent].map(clean).filter(v => !uid.test(v)))];
+    const identities = new Map();
+    if (names.length) {
+      if (names.some(name => !name || /[(,，、]/.test(name))) {
+        return {message: '成員識別資料不完整，請先核對名單。'};
+      }
+      const {data, error} = await sb.from('church_members').select('uid,name').in('name', names);
+      if (error) throw error;
+      for (const member of data || []) {
+        const key = clean(member.name);
+        const id = clean(member.uid).toUpperCase();
+        if (!uid.test(id) || (identities.has(key) && identities.get(key) !== id)) {
+          return {message: '名單有同名或編號不明的成員，請先確認會友編號。'};
+        }
+        identities.set(key, id);
+      }
+      if (names.some(name => !identities.has(name))) {
+        const group = await sb.from('groups').select('group_type').eq('name', groupName).maybeSingle();
+        if (group.error) throw group.error;
+        if (group.data?.group_type !== '幸福小組') {
+          return {message: '有成員查無會友編號，請先核對名單再送出。'};
+        }
+      }
+    }
+    const resolve = value => {
+      const key = clean(value);
+      return uid.test(key) ? key.toUpperCase() : identities.get(key) || key;
+    };
+    const attendees = [...new Set(present.map(resolve))];
+    const missing = [...new Set(absent.map(resolve))];
+    if (missing.some(key => attendees.includes(key))) return {message: '同一成員同時列為出席與缺席，請核對名單。'};
+    return {attendees, absent: missing};
+  }
+
   const GroupSupabaseService = {
+    attendanceDate,
     // ── 1. 取得小組清單 (getGroups) ──────────────────────────────
     async getGroups(payload) {
       const sb = getSupabase();
@@ -549,7 +604,7 @@
           data: (records || []).map(r => {
             const uids = r.present_uids || r.present_members || [];
             return [
-              r.date ? String(r.date).slice(0, 10).replace(/-/g, '/') : '',
+              attendanceDate(r.date).replace(/-/g, '/'),
               Array.isArray(uids) ? uids.join(', ') : String(uids || ''),
               Array.isArray(r.absent_uids) ? r.absent_uids.join(', ') : String(r.absent_uids || ''),
               Array.isArray(r.new_friends) ? r.new_friends.join(', ') : String(r.new_friends || '')
@@ -667,9 +722,7 @@
       if (!sb) return null;
 
       const groupName = String(payload.groupName || '').trim();
-      const dateStr = String(payload.date || '').slice(0, 10);
-      const attendees = Array.isArray(payload.present) ? payload.present : (Array.isArray(payload.attendees) ? payload.attendees : []);
-      const absent = Array.isArray(payload.absent) ? payload.absent : [];
+      const dateStr = attendanceDate(payload.date);
       let newFriends = [];
       if (Array.isArray(payload.newFriends)) {
         newFriends = payload.newFriends;
@@ -680,9 +733,17 @@
       const notes = String(payload.notes || '').trim();
 
       if (!groupName || !dateStr) {
-        return { success: false, message: '小組名稱與日期不可為空' };
+        return { success: false, message: '請確認小組名稱與點名日期是否有效。' };
       }
 
+      const present = payload.present ?? payload.attendees ?? [];
+      if (!Array.isArray(present) || !Array.isArray(payload.absent ?? [])) {
+        return {success:false, message:'出缺席名單格式錯誤。'};
+      }
+      const roster = await attendanceRoster(sb, groupName, present, payload.absent ?? []);
+      if (roster.message) return {success:false, message:roster.message};
+      const {attendees, absent} = roster;
+      const backup = {groupName, present: attendees, absent, newFriends: newFriends.join(', ')};
       const record = {
         group_name: groupName,
         date: dateStr,
@@ -701,12 +762,7 @@
         });
         if (error) throw error;
         syncToGasBackup('updateAttendanceRecord', {
-          groupName,
-          originalDate: String(payload.originalDate || dateStr).slice(0, 10),
-          newDate: dateStr,
-          present: attendees,
-          absent,
-          newFriends: Array.isArray(newFriends) ? newFriends.join(', ') : String(newFriends || '')
+          ...backup, originalDate: dateStr, newDate: dateStr
         });
       } else {
         // The database unique constraint decides the winner, including concurrent submissions.
@@ -715,7 +771,7 @@
         }).select('id').maybeSingle();
         if (error) throw error;
         if (!data) return { success: false, message: '此小組當天已有點名紀錄，請使用「修改紀錄」。' };
-        syncToGasBackup('submitAttendance', payload);
+        syncToGasBackup('submitAttendance', {...backup, date: dateStr});
       }
 
       return { success: true, message: '小組點名已成功送出！' };
@@ -727,8 +783,9 @@
       if (!sb) return null;
 
       const groupName = String(payload.groupName || '').trim();
-      const originalDate = String(payload.originalDate || '').slice(0, 10);
-      const newDate = String(payload.newDate || payload.date || originalDate).slice(0, 10);
+      const originalDate = attendanceDate(payload.originalDate);
+      const newDate = attendanceDate(payload.newDate ?? payload.date ?? originalDate);
+      if (!originalDate || !newDate) return {success:false, message:'點名日期無效，請重新選擇。'};
 
       if (originalDate && newDate && originalDate !== newDate) {
         return { success: false, message: '暫時無法修改點名日期，請保留原日期以免遺失紀錄。' };
