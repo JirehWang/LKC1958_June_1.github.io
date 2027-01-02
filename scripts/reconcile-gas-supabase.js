@@ -451,6 +451,15 @@ function expandGasGroupMembers(record) {
   }));
 }
 
+function gasGroupDate(value) {
+  // Sheets midnight can arrive as 16:00Z on the previous UTC day.
+  const raw = text(value);
+  if (/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+    return toDateOnly(new Date(raw), DEFAULT_TIME_ZONE);
+  }
+  return dateOnly(value);
+}
+
 function normalizeGroupAttendance(record) {
   const row = record || {};
   return {
@@ -706,7 +715,7 @@ function createDomainAdapters({ config, gas, supabase, fetchImpl } = {}) {
           : ensureArray(unwrapData(statsPayload), 'GAS 小組點名');
         rawRows.forEach(row => {
           if (!Array.isArray(row)) return;
-          const date = dateOnly(row[0]);
+          const date = gasGroupDate(row[0]);
           if (!date || date < window.start || date > window.end) return;
           gasRecords.push(normalizeGroupAttendance({
             group_name: groupName,

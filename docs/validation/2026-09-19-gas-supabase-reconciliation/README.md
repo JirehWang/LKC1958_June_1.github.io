@@ -1,5 +1,7 @@
 # GAS ↔ Supabase 年度同步稽核
 
+小組出席 RAW_MODE 回傳含時區的 ISO 時間時，先轉成台北日期，再篩選含首尾的稽核區間及建立比對鍵。純日期保留原日。以 tests/reconcile-gas-supabase.test.js 覆蓋兩端跨日，並以相同區間重跑稽核確認差異及讀取失敗均為零。
+
 ## 目標
 
 建立一個只讀的年度稽核流程，確認 GAS 與 Supabase 的雙邊資料是否一致；稽核紀錄固定寫入獨立的 Sync Controller GAS／Google Sheets，避免 Supabase 故障時遺失稽核證據。

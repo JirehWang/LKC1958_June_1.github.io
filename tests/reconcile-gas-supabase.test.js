@@ -6,10 +6,33 @@ const assert = require('node:assert/strict');
 const {
   STATUS,
   buildRequestedWindow,
+  createDomainAdapters,
   normalizeAttendance,
   normalizeMemberGas,
   runAudit
 } = require('../scripts/reconcile-gas-supabase.js');
+
+test('group RAW_MODE uses Taipei dates before inclusive window filtering', async () => {
+  const dates = [
+    '2026-01-02T15:59:59Z', '2026-01-02T16:00:00.000Z',
+    '2026-01-04', '2026/1/5', '2026-01-06T00:00:00+08:00',
+    '2026-01-06T16:00:00Z'
+  ];
+  const adapters = createDomainAdapters({
+    config: { groupAdminCode: 'test' },
+    gas: { main: async action => action === 'getGroups'
+      ? { groups: [{ name: 'A' }] }
+      : { data: dates.map(date => [date]) } },
+    supabase: { from: () => ({ select: () => ({
+      gte() { return this; }, lte() { return this; }, data: []
+    }) }) }
+  });
+  const { gasRecords } = await adapters.group_attendance_records.load({
+    window: { start: '2026-01-03', end: '2026-01-06' }
+  });
+  assert.deepEqual(gasRecords.map(row => row.date),
+    ['2026-01-03', '2026-01-04', '2026-01-05', '2026-01-06']);
+});
 
 class FakeLedger {
   constructor() {
