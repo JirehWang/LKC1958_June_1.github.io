@@ -2,6 +2,11 @@
   const byId = id => document.getElementById(id);
   const form = byId('form');
   const value = id => byId(id).value.trim();
+  function pdfName(noReceipt, purpose) {
+    const title = noReceipt ? '收據報支單' : '單據報支憑證';
+    const safe = Array.from(purpose.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60).join('').replace(/[.\s]+$/g, '');
+    return `${title}${safe ? '－' + safe : ''}.pdf`;
+  }
   let pdfFile = null, revision = 0;
   function invalidatePdf() {
     revision++;
@@ -68,7 +73,7 @@
       const data = {noReceipt:value('type') === 'none', date:out('outDate'), purpose:value('purpose'), amount:out('outAmount'), applicant:value('applicant'), item:value('item'), unit:value('unit'), quantity:value('quantity'), price:value('price'), donation:out('outDonation'), vendor:out('outVendor'), other:value('reason') === '其他' ? value('reasonOther') : '', total:`${out('outHundredMillions')} ${out('outTotal')} 萬　${out('outThousands')} 仟　${out('outHundreds')} 佰　${out('outTens')} 拾　${out('outOnes')} 元整`};
       const blob = await window.ExpensePDF.create(data);
       if (current !== revision) return;
-      pdfFile = new File([blob], data.noReceipt ? '收據報支單.pdf' : '單據報支憑證.pdf', {type:'application/pdf'});
+      pdfFile = new File([blob], pdfName(data.noReceipt, data.purpose), {type:'application/pdf'});
       byId('pdf-actions').hidden = false;
       byId('pdf-status').textContent = 'PDF 已產生，請選擇分享或下載。';
     } catch (error) { byId('pdf-status').textContent = error.message || '無法產生 PDF，請稍後再試。'; }
